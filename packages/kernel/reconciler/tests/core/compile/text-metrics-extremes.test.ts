@@ -4,11 +4,11 @@ import { fallbackMeasurer } from '../../../../core/src/compile/text';
 
 describe('fallbackMeasurer 边界', () => {
   it('size=0 → 返回 (0, 0)（与 text="" 退化一致）', () => {
-    expect(fallbackMeasurer('hello', { size: 0 })).toEqual({ width: 0, height: 0 });
+    expect(fallbackMeasurer('hello', { size: 0 })).toEqual({ width: 0, height: 0, ascent: 0, descent: 0 });
   });
 
   it('文字=“”+尺寸>0→宽度=0、高度=尺寸×1.2', () => {
-    expect(fallbackMeasurer('', { size: 10 })).toEqual({ width: 0, height: 12 });
+    expect(fallbackMeasurer('', { size: 10 })).toEqual({ width: 0, height: 12, ascent: 8, descent: 2 });
   });
 
   it('负 size → 抛错且 message 含具体值', () => {
@@ -25,11 +25,14 @@ describe('fallbackMeasurer 边界', () => {
     expect(() => fallbackMeasurer('x', { size: Infinity })).toThrow(/finite/);
   });
 
-  it('多 codepoint emoji 文本：按 length（UTF-16 code unit）算宽——已知不准，但不应崩', () => {
-    // '👨‍👩‍👧' 由多 codepoint 组成，length 远大于 1 视觉字符
-    const res = fallbackMeasurer('👨‍👩‍👧', { size: 10 });
+  it('组合重音的两种编码均按基字母估宽', () => {
+    const font = { size: 10 };
+    const base = fallbackMeasurer('e', font).width;
+    expect(fallbackMeasurer('é', font).width).toBe(base);
+    expect(fallbackMeasurer('e\u0301', font).width).toBe(base);
+  });
 
-    expect(res.width).toBeGreaterThan(0);
-    expect(res.height).toBe(12);
+  it('家庭 emoji 整体占 1em，不为连接符或代理项另加宽度', () => {
+    expect(fallbackMeasurer('👨‍👩‍👧', { size: 10 }).width).toBe(10);
   });
 });

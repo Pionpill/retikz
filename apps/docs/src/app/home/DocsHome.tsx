@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button';
 import { ButtonGroup } from '@/components/ui/button-group';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
-import { MODULE_LANDING_PREVIEW, ModuleLandingPage } from '@/modules/docs/components';
+import { MODULE_LANDING_PREVIEW } from '@/modules/docs/components/module-landing/constants';
+import { ModuleLandingPage } from '@/modules/docs/components/module-landing/ModuleLandingPage';
 import { modules } from '@/modules/docs/data';
 
 /** Docs 首页：提供真实模块与 About 的全局入口。 */
@@ -141,17 +142,17 @@ export const DocsHome: FC = () => {
       span: { columns: 4, rows: 3 },
       location: ['kernel', 'packages', 'core', 'compilation-output'],
       preview: {
-        files: 'output-implementation',
+        files: 'scene-lowering',
         size: 'md' as const,
         ...MODULE_LANDING_PREVIEW,
       },
     },
     {
-      id: 'coordinate-overview',
+      id: 'coordinate-flow',
       span: { columns: 2, rows: 3 },
-      location: ['kernel', 'packages', 'core', 'coordinates'],
+      location: ['kernel', 'packages', 'core', 'coordinate'],
       preview: {
-        files: 'coordinate-overview',
+        files: 'coordinate-flow',
         size: 'md' as const,
         ...MODULE_LANDING_PREVIEW,
       },

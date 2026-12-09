@@ -1,25 +1,18 @@
-import type { Lang } from '@/i18n';
-
-/** 增量更新机制图文案 */
-export const text: Record<Lang, Record<string, [string, string]>> = {
+export const updateReuseI18n = {
   zh: {
-    edge0: ['mode: ReconcilerMode.Incremental', ''],
-    edge1: ['mode: ReconcilerMode.Full', ''],
-    edge2: ['编译成功', ''],
-    check: ['编译模式', '包含基础元素与 Composite'],
-    local: ['构建 Weave', '保留实际阶段产物'],
-    full: ['一次性工作区', '完成后释放阶段结果'],
-    merge: ['新树与完整输出', 'snapshot'],
-    replace: ['替换完整 Scene', 'snapshot'],
+    styleGroup: '仅改 Node A 样式（几何未变）',
+    moveGroup: '移动 Node A 位置（锚点变化）',
+    nodeADirty: ['Node A', '局部重编译'],
+    pathReused: ['Path A → B', '复用上次产物'],
+    pathDirty: ['Path A → B', '沿锚点依赖重算'],
+    nodeBReused: ['Node B', '无关元素 · 复用缓存'],
   },
   en: {
-    edge0: ['mode: ReconcilerMode.Incremental', ''],
-    edge1: ['mode: ReconcilerMode.Full', ''],
-    edge2: ['Prepared', ''],
-    check: ['Compilation mode', 'Basic elements and Composites'],
-    local: ['Build Weave', 'Retain actual stage products'],
-    full: ['One-shot workspace', 'Release stage results after output'],
-    merge: ['New tree and output', 'snapshot'],
-    replace: ['Replace complete Scene', 'snapshot'],
+    styleGroup: 'Style-only change on Node A (same geometry)',
+    moveGroup: 'Move Node A (anchors changed)',
+    nodeADirty: ['Node A', 'Recompiled'],
+    pathReused: ['Path A → B', 'Reused from cache'],
+    pathDirty: ['Path A → B', 'Recomputed via anchor'],
+    nodeBReused: ['Node B', 'Unrelated · cached'],
   },
-};
+} as const;

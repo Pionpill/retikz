@@ -17,7 +17,7 @@ it('静态检查展开 include 后接受真实源码标题锚点，并保留绝�
       '#### <ApiSourceLink path="source.ts">IRValue</ApiSourceLink> / <ApiSourceLink>ValueSchema</ApiSourceLink>\n\n[valid](/kernel/reference#irvalue--valueschema)\n[broken](#missing)\n[broken route](/kernel/missing)',
       'utf8',
     );
-    const checker = path.resolve(import.meta.dirname, '../scripts/check-doc-reference-includes.mjs');
+    const checker = path.resolve(import.meta.dirname, '../scripts/check-doc-reference-includes.js');
     const result = JSON.parse(
       execFileSync(
         process.execPath,

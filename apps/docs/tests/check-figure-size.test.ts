@@ -25,7 +25,7 @@ type FigureSizeUtils = {
 };
 
 const loadFigureSizeUtils = async (): Promise<FigureSizeUtils> => {
-  const moduleUrl = new URL('../scripts/figure-size-utils.mjs', import.meta.url).href;
+  const moduleUrl = new URL('../scripts/figure-size-utils.js', import.meta.url).href;
 
   return (await import(moduleUrl)) as FigureSizeUtils;
 };

@@ -529,6 +529,27 @@ export const kernelV05: Release = {
       ],
       subVersions: [
         {
+          version: 'beta.2',
+          date: '2026-12-09',
+          summary: { zh: '子树上下文与默认文字度量', en: 'Subtree context and fallback text metrics' },
+          items: [
+            {
+              label: { zh: '在选定子树共享编译期值', en: 'Share compile-time values within a subtree' },
+              content: {
+                zh: '用 createCompositeContextKey 创建键，在 Composite 回调中用 provideContext 为一个子项绑定值，后代通过 readContext 读取最近绑定。值不写入 IR 或 Scene。自行构造 CompositeCompileContext 的实现和测试替身需补齐这两个方法。',
+                en: 'Create a key with createCompositeContextKey, bind a value to one child with provideContext, and read the nearest binding with readContext. Values stay outside IR and Scene. Implementations and test doubles that construct CompositeCompileContext must supply both methods.',
+              },
+            },
+            {
+              label: { zh: '无 Canvas 时的文本布局', en: 'Text layout without Canvas' },
+              content: {
+                zh: '默认估算器按字符宽度和字素簇估宽，并使用非对称基线。SSR 和离线输出中的节点尺寸、换行和锚点可能改变；显式测量器仍优先。',
+                en: 'The fallback measurer uses character advances, grapheme clusters, and an asymmetric baseline. Node sizes, wrapping, and anchors can change in SSR and offline output; explicit measurers still take precedence.',
+              },
+            },
+          ],
+        },
+        {
           version: 'beta.1',
           date: '2026-12-07',
           summary: {
@@ -1187,6 +1208,27 @@ export const kernelV05: Release = {
       ],
       subVersions: [
         {
+          version: 'beta.2',
+          date: '2026-12-09',
+          summary: { zh: '增量复用与来源归属修正', en: 'Incremental reuse and provenance fixes' },
+          items: [
+            {
+              label: { zh: '按读取值验证复用', en: 'Validate reuse against observed context' },
+              content: {
+                zh: '测量与子树复用会核对实际读取的上下文，防止遮蔽或换值后复用旧结果；图案定义和嵌套线条样式变化也会使相关结果失效。',
+                en: 'Measurement and subtree reuse check the context values actually read, so shadowing or replacing a value cannot reuse stale output. Pattern definitions and nested stroke styles also participate in reuse checks.',
+              },
+            },
+            {
+              label: { zh: '保留分组的来源', en: 'Preserve group provenance' },
+              content: {
+                zh: '修正保留子分组时的 Scope 来源归属。',
+                en: 'Retained child groups now report the correct Scope provenance.',
+              },
+            },
+          ],
+        },
+        {
           version: 'beta.1',
           date: '2026-12-07',
           summary: {
@@ -1510,6 +1552,20 @@ export const kernelV05: Release = {
         },
       ],
       subVersions: [
+        {
+          version: 'beta.2',
+          date: '2026-12-09',
+          summary: { zh: 'Layout 默认完整替换', en: 'Layout uses full replacement by default' },
+          items: [
+            {
+              label: { zh: '按需启用增量协调', en: 'Opt into incremental reconciliation' },
+              content: {
+                zh: "未指定 reconciler.mode 时，Layout 现在与 Vanilla 一样使用 full，输入变更走完整替换。依赖原有增量行为的应用请显式传入 reconciler={{ mode: 'incremental' }}。",
+                en: "When reconciler.mode is omitted, Layout now uses full replacement on input changes, matching Vanilla. To retain incremental updates, pass reconciler={{ mode: 'incremental' }} explicitly.",
+              },
+            },
+          ],
+        },
         {
           version: 'beta.1',
           date: '2026-12-07',

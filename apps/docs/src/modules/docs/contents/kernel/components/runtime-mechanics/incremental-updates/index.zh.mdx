@@ -1,96 +1,94 @@
 ---
 title: 增量更新
-description: 沿一次节点改色，追踪输入准备、Reconciler 会话、Weave 编译与 Render 提交，区分完整替换和基础元素批次。
+description: 从宿主视角理解图形变更后如何分流到目标刷新、局部元素批次或完整替换，以及依赖传播与原子提交边界。
 ---
 
-<ComponentAlert
-  type="warn"
-  title="实验性功能"
-  description="增量更新目前为实验性功能。完整输入更新、基础元素批次和宿主提交具有不同边界，不保证每次更新都只重算局部。"
-/>
+图形首次挂载之后，大多数交互只会改一个节点的高亮色、拖动某个元素的位置，或切换动画开关。如果每次细微改动都把整幅图推倒重编，大型图形的响应延迟会迅速放大。
 
-把节点 A 从橙色改成蓝色，哪些工作需要重做？本文沿 Vanilla DOM 的 session 更新追踪：Vanilla 准备输入，Reconciler 会话组合 Core 原子阶段，Render 准备并提交画面，成功后才发布新结果。React 提供宿主根元素，绘制使用相同的 DOM 渲染目标。
+本文从跨包功能视角说明宿主如何识别变化类型、何时进入增量复用、依赖如何在元素间传播，以及失败时为何不会破坏旧画面。Weave 状态事务、任务队列与差异算法等单包细节，请进一步阅读[调度机制](/kernel/packages/reconciler)。
 
-阅读前先了解[渲染链路](/kernel/components/runtime-mechanics/rendering-pipeline)中的 IR、Scene 与包职责。单次编译见 [Core 编译流程](/kernel/packages/core/compilation)。
+## 变化场景
 
-## 整体流程
+下面这组对比展示了一次最常见的局部状态变更：只把节点 `A` 的填充色从橙色改为蓝色，节点 `B` 的内容、位置与样式完全不动。理想情况下，系统只重算 `A` 并刷新画面，而不必重新布局整张图。
 
-本例包含具有唯一 id 的两个根节点 A、B。第二次输入只改变 A 的 `style.fill`，但仍提交包含 A、B 的完整文档。下面的布局仅用于并列比较改色前后的画面。
+<ComponentPreview files="update-example" mode="simple" type="illustration" />
 
-<ComponentPreview files="update-example" size="md" hideCode type="illustration" />
+## 三条更新路径
 
-普通 React／Vanilla 输入更新走完整替换；Reconciler 的批次入口需要调用方提供当前基础元素树上的明确操作。两者都返回完整编译结果。是否复用元素编译状态、是否局部修改宿主，由不同层决定。
+一次挂载完成后的变更并不一定都要重新编译。宿主与协调层会根据变化的性质，把更新分流到开销递增的三条路径，最终统一汇入原子提交：
 
-<ComponentPreview files="update-overview" size="md" hideCode type="flow" />
+<ComponentPreview files="update-overview" mode="simple" type="flow" />
 
-## 输入准备
+| 更新路径                            | 典型触发条件                                                                       | 跨包开销                                                          |
+| ----------------------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| **仅刷新目标**（`updateTarget`）    | 仅动画开关、快照时间、事件处理函数或 Canvas 尺寸变化，输入声明与编译选项未变       | 跳过 Reconciler 重算与 Core 编译，直接用当前 `Scene` 刷新渲染目标 |
+| **局部元素批次**（`update(batch)`） | `incremental` 模式下，仅部分节点、路径、作用域属性或同级成员增删改                 | 仅标记受影响元素及其下游依赖为脏，未受影响的元素直接复用缓存产物  |
+| **完整场景替换**（`replace`）       | 根场景配置变化、编译选项或扩展贡献变化、Composite 节点增删，或显式切到 `full` 模式 | 以新输入完整重新编译整幅场景，生成全新快照后替换提交              |
 
-React 将组件声明转换为 `InputScene`。`SceneRuntime` 归一化作者输入并绑定 Composite 实例输入；已有 IR 则直接进入协调器。首次和后续完整输入都调用 `SceneReconciler.replace`：首次提交是 mount，之后是 update。
+## 宿主接入差异
 
-这条链路不经过通用 Runtime 包的 Source／Computation 注册图。`replace` 显式重建编译结果，没有基于文档内容相等而跳过编译的保证。仅修改渲染配置时，控制器可调用 `updateTarget` 复用已有编译结果。
+React 与 Vanilla 共享同一个 `SceneRuntime` 与 `@retikz/reconciler` 底座，**两者默认均采用 `full` 模式**（不保留增量缓存，场景输入变化时走 `replace()`），只有在显式开启 `reconciler={{ mode: 'incremental' }}` 后才进入增量协调；差异在于增量批次的构建方式：
 
-## 编译与复用
+<DocTabs defaultValue="react">
+<DocTab value="react" label="React（<Layout>）">
 
-非增量会话由完整遍历驱动执行 mount / replace；增量会话由 Weave 独立执行首屏构建、完整替换和批次更新。首屏在新候选树上计算所有作者元素，更新时选择失效阶段；两种驱动共享 Core 阶段与输出组装能力。显式选择 `ReconcilerMode.Incremental` 时，保留作者 Weave 树和实际阶段产物；默认的 `ReconcilerMode.Full` 不保留缓存，只允许 mount / replace，调用 update 会报错。配置类型以 `mode` 为判别字段，`updateStrategy` 仅在增量模式下可配置，非法组合由 TypeScript 拒绝。`@retikz/reconciler` 同时导出 `FullSceneReconcilerOptions` 和 `IncrementalSceneReconcilerOptions`，可分别声明两种模式的配置。probe、实例输入和 artifacts 在两种模式下保持相同语义。
+- **默认全量模式，按需开启增量**：未指定 `reconciler.mode` 时，`<Layout>` 与 Vanilla 保持一致，默认采用 `full` 模式，场景输入变化走 `runtime.replace()`；显式传入 `reconciler={{ mode: 'incremental' }}` 时启用增量会话。
+- **开启增量后自动构建元素批次**：在 `incremental` 模式下，当场景输入变化且根场景配置、编译选项与嵌入贡献都未变动时，`<Layout>` 会按同级显式 `key` / `id`（匿名元素按位置）对比新旧规范化 IR，把差异组装成元素级插入、移除与更新批次交给 `runtime.update(batch)`。
+- **自动回退**：即使开启 `incremental` 模式，遇到根场景属性变化、Composite 节点新增 / 删除 / 重排、显式传入 `compile.compositeInputs`、同级身份冲突或编译选项变化时，仍会无缝回退为 `runtime.replace()`；若仅渲染配置变化，无论哪种模式都直接调用 `runtime.updateTarget()`。
 
-<ComponentPreview files="update-reuse" size="md" hideCode type="flow" />
+</DocTab>
+<DocTab value="vanilla" label="Vanilla（SceneView / SceneRuntime）">
 
-Weave 节点的 current / pending 分别保存已提交和候选状态，包含输入、阶段产物、依赖与已完成的局部输出贡献。贡献在延迟路径完成后捕获，命中时恢复资源、排序及来源；Scope 根据子节点结果组装，不逐层缓存完整后代输出。`SceneReconciler.update(batch, expected)` 可在已有基础元素树上应用 `WeaveBatch`；`expected` 必须是当前会话结果，旧结果会被拒绝。含 Composite 的场景可以更新作者基础元素；生成节点不可寻址，修改 Composite 作者输入需 replace。auto 策略下空批次保留当前结果；full 策略强制重新计算，包括空批次。
+- **默认全量替换**：`SceneView` 与 `SceneRuntime` 默认采用 `full` 模式；`SceneView.replace()` 始终执行完整场景替换并同步更新动画配置与宿主尺寸；通过 `hydrate()` 增删事件处理器或响应系统减动效偏好变化时，自动走 `updateTarget()`，不触发重编译。
+- **`SceneRuntime` 开放显式批次入口**：需要精细控制增量更新的集成方可直接持有 `SceneRuntime` 并显式传入 `reconciler: { mode: 'incremental' }`，再通过 `getScopeId()` 定位作用域并调用 `update(batch)` 提交局部补丁。
 
-会话结果只返回版本和编译产物。批次需要的作用域标识通过 `session.getScopeId(path, expected)` 查询：省略路径或传入 `[]` 获取根标识，`[1, 0]` 表示依次选择根的第二个子元素、该 Scope 的第一个子元素，每一步都必须是作者声明的 Scope。查询返回字符串，可用于 `scope`、`id`、`child` 三种目标的 `scopeId`，也可用于插入操作的 `parentId`。
+</DocTab>
+</DocTabs>
 
-查询仅允许在已挂载、空闲的增量会话中进行；`expected` 默认为当前结果，传入旧结果或其它会话的结果会报错。路径按当前已发布结构解释，不进入 Composite 生成内容。Scope 存续期间标识稳定，插入兄弟元素可能改变查询路径；删除 Scope 或完整替换场景后，旧标识失效。失败事务成功回滚后，原标识仍可使用。
+## 复用边界与原子提交
 
-生命周期由 `ReconcilerLifecyclePhase` 定义，包含挂载、更新和卸载；一批内容变化发生在更新阶段，其中 `WeaveElementPatchKind.Insert`、`Update` 和 `Remove` 分别表示插入、修改和删除。两个常量均可从 `@retikz/reconciler` 导入，内容操作的 payload 保持原有契约。
+进入局部元素批次后，决定“哪些元素必须重算、哪些可以复用”的核心不是改动发生在哪里，而是**变化是否影响了下游依赖的几何契约**：
 
-通过 `SceneReconciler` 的 `trace` 选项可观察这些阶段：首次成功发布结果报告 `mount`，包括直接调用 `replace()` 建立会话；已有结果后的完整替换、非空批次和强制全量更新报告 `update`。编译工作量仍按 `element-compile` 或 `scene-compile` 计数，auto 策略的空批次与仅更新输出目标不报告编译记录。已挂载会话成功清理后报告一次 `unmount`，使用 `ReconcilerTraceUnit.Session`（`session`）和 `outcome: 'dispose'`，计数为 `visited: 1`、`reused: 0`、`changed: 1`。清理失败时不报告成功，重试成功后补报；重复清理和未挂载会话的清理不报告卸载记录。trace 回调异常记录为诊断，不影响已完成的发布或清理。
+<ComponentPreview files="update-reuse" mode="simple" type="flow" />
 
-批次更新从直接变化进入 Weave 的同步队列。计算完成后先比较实际产物，再通知直接消费者；消费者按自己读取的位置、锚点或边界确认是否需要重算。例如，节点改色不会使只读取连接几何的路径重算；文字改变但连接几何相同时，也能停止这条依赖分支。需要计算时，Weave 将仍有效的 Core 局部产物通过 prepared 传入，保留正文测量等独立结果。
-
-内部的 <ApiSourceLink path="packages/kernel/reconciler/src/weave/schedule/queue.ts">`WeaveTaskQueue`</ApiSourceLink> 按稳定元素身份和就绪阶段合并任务。执行环境从候选节点及父 Scope 的准备结果取得，不靠遍历作者子树捕获。读取点需要生产者时，先完成其候选阶段，再继续消费者。Node、Coordinate 保留声明时的名称可见性，Path 使用所属环境闭合时的名称；调度顺序不会放宽前向引用。
-
-Scope 先准备继承环境，再从子布局计算包络和最终投影，最后组装路径与分组输出。Composite 保留现有生成子树与隔离试算，生成名称先就绪，延迟 Path 随后完成。
-
-计算与完整输出组装分开进行。无关元素直接提供已提交贡献，不为组装而创建执行环境、检查复用或写入候选状态；清洁 Scope 使用已编译结果和子贡献组装输出，不另存完整后代输出。多源依赖读取前先完成相关候选，避免混用新旧包络。
-
-普通属性更新复用地址和名称索引。插删刷新变动容器后续子元素的地址；改名和命名空间变化维护相关声明及读取订阅。完整 Scene 的排序、资源、诊断和来源组装仍需要读取保留产物，因此整次更新不保证只有局部成本。普通 React／Vanilla 输入更新尚未接入此批次入口。
-
-## 宿主提交
-
-Vanilla DOM 通过 `createRenderTarget` 接入 Reconciler 的单目标提交事务。首次挂载或显式替换递交 `snapshot`；增量更新递交 `patch`，按当前基线版本有序应用最终图元与根状态的变化。只改配置时补丁列表为空，不重算图元。
-
-Scene 快照根据编译 provenance 记录图元身份、owner 与拓扑，供 Render 验证和水合使用。这些身份不等于 Weave 批次中的节点地址，也不保证宿主进行局部更新。
-
-React Layout 将已挂载的根元素传给 DOM 渲染目标，并订阅成功发布的结果。Reconciler 输出目标的回滚保证不覆盖 React 自身的提交周期。
-
-## 失败处理
-
-准备阶段保留旧结果。会话先准备输出目标，再提交候选 Weave 状态和目标；两者成功后才发布新结果。完整替换使用新树，发布成功前不会替换旧树。
-
-<ComponentPreview files="update-commit" size="lg" hideCode type="flow" />
-
-提交失败时，会话先回滚目标，再恢复候选 Weave 状态。恢复成功后仍可读取旧结果；恢复失败则进入 broken 状态并禁止正常读写，需要释放会话。准备函数尚未返回提交 token 就失败时，由该函数负责清理自身已取得的资源。
-
-发布后的告警回调、trace 或提交 token 清理失败记录为诊断，不撤销已发布版本。Vanilla 只通知成功发布的处理结果；React 更新失败时保留最后一次成功结果。
-
-## 完整实现流程
-
-下面定位普通 Vanilla DOM 输入替换的实现。成员名用于源码阅读，不是应用需要逐个调用的 API。
-
-<ComponentPreview files="update-implementation" size="lg" hideCode type="flow" />
-
-作者输入和 IR 都从 `SceneRuntime.replace` 进入会话，再沿 `SceneReconciler.replace` 查看模式分派：非增量进入完整遍历，增量创建新 Weave 树并调用 `executeWeaveMount`。`publish` 调用目标准备和提交，Render 目标将候选结果物化为宿主帧；最后会话发布结果，控制器通知订阅者。
+- **纯视觉变化留在局部**：只修改 `Node A` 的填充色或描边色时，它的包围盒与锚点坐标不变，依赖 `A` 锚点的 `Path A → B` 与独立节点 `Node B` 都可以直接复用上次编译产物。
+- **几何或锚点变化沿依赖传播**：移动 `Node A` 或改变其文字尺寸时，它的边缘交点随之变化，协调器会沿依赖关系将 `Path A → B` 标脏并重算，而无关的 `Node B` 依然保持复用。
+- **同级稳定身份决定复用命中**：在动态列表中增删元素时，为元素提供稳定的 `key` 或 `id` 可以避免同级位置错位导致的整片重算。
+- **失败不污染旧画面**：无论走哪一条更新路径，编译与渲染目标准备都先在提交前完成。一旦发生校验错误、引用缺失或渲染目标准备异常，本轮更新会回滚并记录诊断，屏幕上始终保留上一次成功提交的完整帧。
 
 ## 延伸阅读
 
 <LinkedSections
   items={[
-    { title: 'Core 编译流程', description: '单元素编译、组装与 Weave 接入', url: '/kernel/packages/core/compilation' },
     {
-      title: '编译产物',
-      description: 'Scene、附加产物与诊断',
-      url: '/kernel/packages/core/compilation-output',
+      title: '调度机制（Reconciler）',
+      description: '总览 @retikz/reconciler 的执行层、Weave 增量层与会话层分工。',
+      url: '/kernel/packages/reconciler',
     },
-    { title: 'Render', description: 'SVG 与 Canvas 的消费及提交边界', url: '/kernel/packages/render' },
+    {
+      title: 'Weave 依赖调度',
+      description: '查看脏节点传播顺序、依赖图维护与队列调度细节。',
+      url: '/kernel/packages/reconciler/weave-scheduling',
+    },
+    {
+      title: 'Weave 元素复用',
+      description: '了解单个节点、路径与作用域在增量重算中的缓存命中条件。',
+      url: '/kernel/packages/reconciler/weave-element-reuse',
+    },
+    {
+      title: '原子提交事务',
+      description: '了解 Reconciler 如何通过两阶段准备与提交保证失败回滚。',
+      url: '/kernel/packages/reconciler/reconcile-commit',
+    },
+    {
+      title: 'React 适配原理',
+      description: '查看 <Layout> 如何在 React 渲染周期内构建元素批次并触发回退。',
+      url: '/kernel/packages/react/mechanism',
+    },
+    {
+      title: 'Vanilla 运行时',
+      description: '了解 SceneRuntime 的 replace、update 与 updateTarget 接口语义。',
+      url: '/kernel/packages/vanilla/runtime',
+    },
   ]}
 />

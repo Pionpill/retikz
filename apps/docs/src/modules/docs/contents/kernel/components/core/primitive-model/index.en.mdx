@@ -51,7 +51,7 @@ The inner frame is the starting point for later geometry: the shape encloses it 
 | `padding` | Distance from content to shape   | Shape grows, bounding box grows                                                                  |
 | `margin`  | Layout clearance outside the box | Shape stays; layout always expands, while connection points depend on the boundary / anchor path |
 
-All three (`padding`, `minimumSize`, `margin`) default to no additional geometric effect.
+`padding` defaults to `8` user units on each side so text has breathing room; `minimumSize` and `margin` both default to `0`, adding no extra geometric effect when omitted.
 
 ## Shape
 
@@ -98,7 +98,7 @@ The boundary sets the shape of the connection surface; `margin` always expands b
 
 <ComponentPreview files="margin-boundary-gap" mode="simple" type="illustration" />
 
-Each column nests three layers: the innermost gray block is the text area, the solid currentColor outline is the rectangular shape, the dashed ring is the boundary, and the gray dots are named directional anchors. These shape / boundary examples are rect-driven, so `margin` moves the connection surface and anchors outward; the right column borrows circle only to change the surface shape. See [Node Geometry](/kernel/components/node/usage) for param-driven shapes and complete boundary options.
+Each column nests three layers: the innermost gray block is the text area, the solid currentColor outline is the rectangular shape, the dashed ring is the boundary, and the gray dots are named directional anchors. These shape / boundary examples are rect-driven, so `margin` moves the connection surface and anchors outward; the right column borrows circle only to change the surface shape. See [Node usage](/kernel/components/node/usage) for param-driven shapes and complete boundary options.
 
 ## Anchors
 
@@ -118,10 +118,10 @@ The top row uses a rectangle to explain standard directional, angle, and edge-pr
 
 | Anchor family        | Geometry owner                | Authority                                        |
 | -------------------- | ----------------------------- | ------------------------------------------------ |
-| `center` / direction | Node shape / boundary         | [Node Geometry](/kernel/components/node/usage)   |
+| `center` / direction | Node shape / boundary         | [Node usage](/kernel/components/node/usage)      |
 | Numeric angle        | Selected connection boundary  | [Path target](/kernel/components/path/reference) |
-| Shape-specific name  | The corresponding shape       | [Shapes](/kernel/components/node/shape)          |
-| `{ side, fraction }` | Real edge of the visual shape | [Node Geometry](/kernel/components/node/usage)   |
+| Shape-specific name  | The corresponding shape       | [Node shapes](/kernel/components/node/shape)     |
+| `{ side, fraction }` | Real edge of the visual shape | [Node usage](/kernel/components/node/usage)      |
 
 IR / schema keeps `top` / `right` / `bottom` / `left` plus four corners as its standard directional vocabulary, with `center` separate. A named direction asks the shape / boundary first and falls back to its AABB when absent; a numeric angle casts a ray onto the selected boundary; shape-specific names and edge proportions remain owned by the visual shape.
 
@@ -135,7 +135,7 @@ Complete names, per-shape semantic points, and boundary exceptions live on the N
 
 ## Try it yourself
 
-First edit the content and add a line break, then switch among rectangle, circle, ellipse, diamond, polygon, star, and sector to see one Node adopt different visual shapes. The first five derive their outer size from the content and inner frame; star and sector instead use representative geometry parameters supplied by the demo and place the text over that fixed geometry. The last two are optional Extension shapes; this demo injects them explicitly through `<Layout shapes>`, and ordinary use likewise imports their matching Definitions from `@retikz/extension`. Sector uses equal inner and outer radii for its open-arc state.
+First edit the content and add a line break, then switch among rectangle, circle, ellipse, diamond, polygon, star, and sector to see one Node adopt different visual shapes. The first five derive their outer size from the content and inner frame; star and sector instead use representative geometry parameters supplied by the demo and place the text over that fixed geometry. The last two are optional Extension shapes; this demo injects them explicitly through `<Layout compile={{ shapes }}>` (see [Layout usage](/kernel/components/layout/usage#compile-options-and-capability-injection) for capability injection), and ordinary use likewise imports their matching Definitions from `@retikz/extension`. Sector uses equal inner and outer radii for its open-arc state.
 
 Next switch among the four boundary modes: `shape`, `circle`, `rectangle`, and `ellipse`. Circle and ellipse also let you compare `fit: 'tight'` with `fit: 'bounds'`, while all three regular connection surfaces accept `gap`. Then adjust the source angle and observe the real connection endpoint. The final `fill`, `stroke`, and `strokeWidth` fields provide only minimal appearance feedback; use the [Text](/kernel/components/node/text), [Node](/kernel/components/node/usage), and [Shapes](/kernel/components/node/shape) pages for the complete APIs.
 

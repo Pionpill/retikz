@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { Lang } from '@/i18n';
 import { cn } from '@/lib';
-import { useAiChatStore } from '@/modules/docs/ai-chat';
+import { useAiChatStore } from '@/modules/docs/ai-chat/useAiChatStore';
 import { useComponentPreviewStore, useRightPanelStore } from '@/modules/docs/store';
 
 import { ComponentPreviewDialog } from './ComponentPreviewDialog';
@@ -20,7 +20,8 @@ import {
   PreviewToolbarButton,
   usePreviewPanelState,
 } from './preview-panel';
-import { InlineSourcePanel, useSourcePanelState } from './source-panel';
+import { InlineSourcePanel } from './source-panel/InlineSourcePanel';
+import { useSourcePanelState } from './source-panel/useSourcePanelState';
 import type {
   AlignKey,
   ComponentPreviewDemoComponent,
@@ -55,7 +56,7 @@ export type ComponentPreviewCardProps = {
   /** 代码区视图集合；缺省时整段代码面板与 Dialog 右栏都不渲染。 */
   source?: ComponentRenderSource;
   /** 源码面板首次需要完整视图时通知资源宿主 */
-  onSourceRequested?: () => void;
+  onSourceRequested?: () => void | Promise<void>;
   /** 根据当前控件状态派生显式源码视图 */
   buildSourceViews?: (values: Readonly<PreviewControlValues>) => Omit<ComponentRenderSource, 'react'>;
   /** React 源码视图默认选中的文件名。 */

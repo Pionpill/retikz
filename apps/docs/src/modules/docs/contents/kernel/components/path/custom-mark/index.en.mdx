@@ -11,11 +11,9 @@ Read [Marks](/kernel/components/path/mark) first. Use an existing `shape` for ti
 
 Ordinary marks provide no endpoint shortening geometry. If the same shape must also work as an endpoint arrow, define a [custom arrow](/kernel/components/path/custom-arrow); it can then be used as a mark too.
 
-## Define the capability
+## Minimal complete result
 
-This example defines a `ring`: `baseSize: 10` sets the side length of the local reference square, and `anchor: [5, 5]` aligns its center with the sampled path position. These are also the defaults, written explicitly here to explain the coordinates. `hollow: true` requests the resolved stroke color and outline width.
-
-`emit(context)` returns `Iterable<ScenePrimitive>`. The example emits an ellipse for the ring. Change the local radius to see how `params.radius` changes the output; overall scale applies to the entire mark.
+The example below defines and registers a `ring` mark whose radius comes from `params.radius`. Adjust the local radius to see the emitted output change while overall `scale` scales the complete mark.
 
 <ComponentPreview
   files={['custom-mark', 'custom-mark.preview.tsx', 'ring-mark.ts']}
@@ -23,6 +21,10 @@ This example defines a `ring`: `baseSize: 10` sets the side length of the local 
   size="sm"
   caption="The ring stays anchored at its center, and the main stroke remains intact through it. The example uses scale: 2 to enlarge the output."
 />
+
+## Define the capability
+
+In the `ring` definition, `baseSize: 10` sets the side length of the local reference square and `anchor: [5, 5]` aligns its center with the sampled path position (also the defaults). `hollow: true` requests the resolved stroke color and outline width, and `emit(context)` returns `Iterable<ScenePrimitive>`.
 
 Names must be unique across the combined mark registry. `params` is a JSON object and defaults to an empty object in the context. The definition owns its field meanings and constraints. This example accepts only a finite radius greater than 0 and at most 5; other values produce a domain error.
 
@@ -80,7 +82,7 @@ const view = mountSceneView(document.getElementById('diagram')!, input, {
 ```
 
 </DocTab>
-<DocTab value="ir" label="IR / Core">
+<DocTab value="ir" label="Vanilla + IR">
 
 IR stores only names and JSON parameters. Pass the definition function through compile options. The resulting `scene` can be consumed by an SVG or Canvas renderer.
 
@@ -176,6 +178,11 @@ These are the members most often used to define, inject, and reference a custom 
       title: 'Custom arrows',
       description: 'Define endpoint geometry when shortening is needed',
       url: '/kernel/components/path/custom-arrow',
+    },
+    {
+      title: 'Implementation',
+      description: 'Understand path syntax, cursors, deferred endpoints, and marks',
+      url: '/kernel/components/path/mechanism',
     },
     {
       title: 'API reference',

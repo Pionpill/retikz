@@ -1,5 +1,5 @@
 ---
-title: React 适配 · react
+title: react · 框架适配
 description: 用 React JSX 声明 Retikz 图形、通过上下文配置默认主题与渲染策略，并在客户端增量驱动 SVG 或 Canvas 宿主
 ---
 
@@ -61,7 +61,7 @@ export const PipelineDiagram = () => (
 </DocStep>
 <DocStep title="绑定交互与响应更新">
 
-需要响应点击等交互时，直接给带 `id` 的图元传 `onClick` 等属性；组件状态变化触发重新渲染后，`<Layout>` 默认在既有增量会话上提交最小变更：
+需要响应点击等交互时，直接给带 `id` 的图元传 `onClick` 等属性；组件状态变化触发重新渲染后，`<Layout>` 默认复用同一会话执行完整替换，需要细粒度局部更新时可显式传入 `reconciler={{ mode: 'incremental' }}`：
 
 ```tsx
 import { Draw, Layout, Node } from '@retikz/react';

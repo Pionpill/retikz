@@ -12,7 +12,7 @@ Use Kernel in an existing Vite or similar TypeScript project. Published packages
 
 <PackageManagerInstall packages="@retikz/react react react-dom" />
 
-Put this in your TSX entry. In an existing React application, use the Layout subtree inside a component without calling createRoot again.
+Put this in your TSX entry. In an existing React application, use the `Layout` subtree inside a component without calling `createRoot` again.
 
 ```tsx
 import { Draw, Layout, Node } from '@retikz/react';
@@ -40,7 +40,7 @@ createRoot(document.getElementById('diagram')!).render(
 
 <PackageManagerInstall packages="@retikz/vanilla" />
 
-Put this in your TypeScript entry. The package root provides drawing constructors; the /dom entry mounts SVG in the browser.
+Put this in your TypeScript entry. The package root provides drawing constructors; the `/dom` entry mounts SVG in the browser.
 
 ```ts
 import { node, path, scene } from '@retikz/vanilla';
@@ -51,8 +51,8 @@ const input = scene({
     node({ id: 'a', position: [0, 0], text: 'A' }),
     node({ id: 'b', position: [100, 0], text: 'B' }),
     node({ id: 'c', position: [200, 0], text: 'C' }),
-    path({ id: 'ab', way: ['a', 'b'], arrow: '->' }),
-    path({ id: 'bc', way: ['b', 'c'], arrow: '->' }),
+    path({ way: ['a', 'b'], arrow: '->' }),
+    path({ way: ['b', 'c'], arrow: '->' }),
   ],
 });
 
@@ -112,9 +112,14 @@ Keep four rules in mind before moving on:
 <LinkedSections
   items={[
     {
+      title: 'Basics',
+      description: 'Learn the coordinate system and positioning modes',
+      url: '/kernel/components/basic',
+    },
+    {
       title: 'Layout',
       description: 'Learn the top-level container, canvas sizing, and direct IR rendering',
-      url: '/kernel/components/layout',
+      url: '/kernel/components/layout/usage',
     },
     {
       title: 'Node',

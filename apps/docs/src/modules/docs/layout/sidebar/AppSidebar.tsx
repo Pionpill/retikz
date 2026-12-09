@@ -37,9 +37,9 @@ export const AppSidebar: FC<AppSidebarProps> = props => {
       const visual = sections.find(section => section.id === 'visual');
       if (components && visual) {
         return [
-          { ...components, pages: components.pages.filter(page => page.sidebarGroup !== 'kernel.internals') },
+          { ...components, pages: components.pages.filter(page => page.sidebarGroup !== 'common.internals') },
           visual,
-          { ...components, pages: components.pages.filter(page => page.sidebarGroup === 'kernel.internals') },
+          { ...components, pages: components.pages.filter(page => page.sidebarGroup === 'common.internals') },
         ];
       }
     }

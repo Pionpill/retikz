@@ -160,16 +160,17 @@ const view = mountSceneView(document.getElementById('diagram')!, ir);
 
 ### 何时使用
 
-| 分类       | 属性                   | 作用                                            |
-| ---------- | ---------------------- | ----------------------------------------------- |
-| 整体对象   | `position`             | 设置父坐标系位置，或按自身锚点对齐整组          |
-|            | `id` + `boundingShape` | 让整组可从外部引用；包络不计入 path 走线        |
-| 子树上下文 | `transforms`           | 整体变换子图；不计算子元素原始位置              |
-|            | `localNamespace`       | 隔离可复用子图 id；`scope.id` 仍注册到外层      |
-|            | `theme`                | 切换局部领域主题；Core 图元不会自动着色         |
-|            | `defaults`             | 统一默认值；元素显式值仍然优先                  |
-|            | `clip`                 | 限制子树可见区域；不定义 renderer 专属语义      |
-|            | `zIndex`               | 调整整组相对父级内容的栈序；不重排组内 children |
+| 分类       | 属性                          | 作用                                                       |
+| ---------- | ----------------------------- | ---------------------------------------------------------- |
+| 整体对象   | `position`                    | 设置父坐标系位置，或按自身锚点对齐整组                     |
+|            | `id` + `boundingShape`        | 让整组可从外部引用；包络不计入 path 走线                   |
+| 子树上下文 | `transforms`                  | 整体变换子图；不计算子元素原始位置                         |
+|            | `localNamespace`              | 隔离可复用子图 id；`scope.id` 仍注册到外层                 |
+|            | `theme`                       | 切换局部领域主题；Core 图元不会自动着色                    |
+|            | `defaults`                    | 统一默认值；元素显式值仍然优先                             |
+|            | `clip`                        | 限制子树可见区域；不定义 renderer 专属语义                 |
+|            | `zIndex`                      | 调整整组相对父级内容的栈序；不重排组内 children            |
+|            | `paintOnly` / `pointerEvents` | 将子树作为辅助绘制层（不发布名称与视口贡献）或关闭指针命中 |
 
 <ComponentAlert
   type="warn"
@@ -254,7 +255,7 @@ const view = mountSceneView(document.getElementById('diagram')!, ir);
 
 ### 局部主题与样式默认值
 
-**局部 Theme。** `<Scope theme>` 把稀疏的 `name` / `mode` selector 写入 `IRScope.theme`，只影响其后代 Composite。字段逐项继承：例如 `{ mode: ThemeMode.Dark }` 只切换明暗环境，仍保留外层的 `name`。编译时 Core 根据当前 theme registry 重新生成 shared colors；未注册的主题会立即报错。完整示例见 [Layout 的主题配置](/kernel/components/layout/usage#主题配置)。
+**局部 Theme。** `<Scope theme>` 把稀疏的 `name` / `mode` selector 写入 `IRScope.theme`，只影响其后代 Composite。字段逐项继承：例如 `{ mode: 'dark' }` 只切换明暗环境，仍保留外层的 `name`。编译时 Core 根据当前 theme registry 重新生成 shared colors；未注册的主题会立即报错。完整示例见 [Layout 的主题配置](/kernel/components/layout/usage#主题配置)。
 
 Theme 与样式默认值是两条独立通道：`defaults.reset` 不重置 Theme，Theme 也不直接填充 Node / Path 的颜色。省略 `name` 时使用所属包的默认基线；在嵌套 `Scope` 中省略 `name` 会继承外层主题，不能重置为基线。
 
@@ -287,6 +288,19 @@ Theme 与样式默认值是两条独立通道：`defaults.reset` 不重置 Theme
   title="共享默认值也能缩小配置"
   description="把真正共享的局部样式写在 Scope 上，可以避免为每个 child 重复同一组字段，通常能显著减小配置对象和持久化 JSON。Plot 等 Tier 2 包也常在 lowering 时把系列或图层样式集中为 Scope 默认值，以压缩生成 IR 的体积。"
 />
+
+### 辅助层与指针命中
+
+需要绘制辅助框、标尺或覆盖层时，可用 `paintOnly` 与 `pointerEvents="none"` 分别控制编译参与和指针命中（两者独立，Node 与 Path 也支持同样的顶层属性）：
+
+- **`paintOnly`**：只保留绘制输出。后代仍按普通方式渲染并可引用已有节点，但不会对外发布名称，也不会撑大外层自动视口或布局包络。适合辅助框、编辑手柄等装饰层。
+- **`pointerEvents="none"`**：关闭该组及其子树的指针事件命中，不改变正常布局、名称发布与自动视口。
+
+```tsx
+<Scope paintOnly pointerEvents="none">
+  <Draw way={['A', 'B']} style={{ stroke: '#94a3b8', dashPattern: [4, 4] }} />
+</Scope>
+```
 
 ### 可见容器边界
 
@@ -362,6 +376,18 @@ Scope 保留内容包络与引用，但不绘制自身外框。需要背景、�
       type: 'IRTheme',
       description: '提供由后代组合图元（Composite）继承的局部 Theme 覆盖；未声明字段继续沿用外层 Theme。',
     },
+    {
+      name: 'paintOnly',
+      kind: 'property',
+      type: 'true',
+      description: '仅保留绘制输出；后代仍可引用已有节点，但不发布名称，也不计入外层布局包络与自动视口。',
+    },
+    {
+      name: 'pointerEvents',
+      kind: 'property',
+      type: "'none'",
+      description: '关闭当前 Scope 及其子树的指针命中，不影响正常布局与名称解析。',
+    },
   ]}
 />
 
@@ -369,6 +395,12 @@ Scope 保留内容包络与引用，但不绘制自身外框。需要背景、�
 
 <LinkedSections
   items={[
+    { title: '自定义裁剪区', description: '定义并注册新的裁剪能力', url: '/kernel/components/scope/custom' },
+    {
+      title: '实现原理',
+      description: '理解局部坐标、命名空间与 Scene 分组',
+      url: '/kernel/components/scope/mechanism',
+    },
     { title: 'API 参考', description: '查询可保存的数据结构', url: '/kernel/components/scope/reference' },
     { title: '水合', description: '给整体分组绑定事件', url: '/kernel/packages/render/hydration' },
   ]}

@@ -8,7 +8,7 @@
 2. 从正文 `<ComponentPreview>` 按出现顺序提取并去重主 demo ID。
 3. 复用当前工作区 docs 服务（读取实际端口，不写死），通过真实浏览器 DOM 测量后导出 SVG（需要 Node 22+ 与本地 Chrome / Edge）：
    ```bash
-   node .agents/skills/docs/scripts/grab-svg.mjs --url <actual-blog-url> --out .markdown/<slug> --demos <comma-separated-demo-ids>
+   node .agents/skills/docs/scripts/grab-svg.js --url <actual-blog-url> --out .markdown/<slug> --demos <comma-separated-demo-ids>
    ```
    无法运行脚本时，可用预览器自带 Download SVG。
 4. 若双语图内文字不同，分别输出 `X.zh.svg` / `X.en.svg`。检查导出 SVG 中的 CSS `var(...)` / `currentColor` 是否已解析为独立可用颜色；未解析时在导出副本中固化实测色值（不改源 demo）。

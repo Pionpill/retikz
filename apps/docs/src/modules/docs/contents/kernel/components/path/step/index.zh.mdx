@@ -60,9 +60,9 @@ import { mountSceneView } from '@retikz/vanilla/dom';
 const input = scene({
   children: [
     path({
-      way: [
-        [0, 0],
-        [120, 0],
+      children: [
+        { type: 'step', kind: 'move', to: [0, 0] },
+        { type: 'step', kind: 'line', to: [120, 0] },
       ],
     }),
   ],
@@ -96,7 +96,7 @@ const view = mountSceneView(document.getElementById('diagram')!, ir);
 </DocTab>
 </DocTabs>
 
-`<Draw>` 完整继承 `<Path>` 的全部属性（包括 `label`、`marks`、`rotate`、`scale`、`id`、`meta` 与 `animations`），两者编译到同一套路径语义。区别在于几何书写形式：单条紧凑连线用 `<Draw way>` 一行即可；需要显式 Step 序列、多次 `move` 创建独立子路径，或给单段单独配置动作、控制点与标签时，用 `<Path>` + `<Step>` 更清晰：
+`<Draw>` 与 `<Path>` + `<Step>` 共享相同的路径级属性与语义（切换时机见[使用指南](/kernel/components/path/usage#何时切换到-path-与-step)）；核心分工如下：
 
 |                  | `<Draw>`                                  | `<Path>` + `<Step>`            |
 | ---------------- | ----------------------------------------- | ------------------------------ |
@@ -121,7 +121,7 @@ const view = mountSceneView(document.getElementById('diagram')!, ir);
 
 ### 子路径与闭合
 
-在一个面板中比较折线、多子路径与闭合填充三种 Path 组合。多次 `move` 会抬笔并从新位置开始独立子路径；填充示例用 `cycle` 对应的 `Z` 闭合轮廓。折角与单独的闭合操作见 [Way](/kernel/components/path/draw)，本面板只承担 Path 容器层的结构差异。
+在一个面板中比较折线、多子路径与闭合填充三种 Path 组合。多次 `move` 会抬笔并从新位置开始独立子路径；填充示例用 `cycle` 对应的 `Z` 闭合轮廓。折角与单独的闭合操作见 [Draw · 路径写法](/kernel/components/path/draw)，本面板只承担 Path 容器层的结构差异。
 
 <ComponentPreview
   files={['path-structure', 'path-structure.preview.tsx']}
@@ -202,12 +202,14 @@ const view = mountSceneView(document.getElementById('diagram')!, ir);
 
 <ComponentAlert
   title="Vanilla 写法"
-  description="Vanilla 暂未提供 way 文法的 smooth token；用 Vanilla 时把 smooth 作为 IR 对象放进 path children：{ type: 'step', kind: 'smooth', points: [...], tension }。下方代码视图的 Vanilla 标签即此形态。"
+  description="Vanilla 暂未提供 way 文法的 smooth token；用 Vanilla 时把 smooth 作为 IR 对象放进 path children：{ type: 'step', kind: 'smooth', points: [...], tension }。上方代码视图的 Vanilla 标签即此形态。"
 />
+
+`smooth.points` 支持完整 Target 值域。中间节点引用表示经过其解析位置；最后一个无显式 anchor / offset 的 NodeTarget 沿末段入射方向裁剪到连接边界，再应用箭头缩短。显式 anchor / offset 保留指定位置，`tension` 为正数控制臂倍率，默认 `1`。
 
 ### 出 / 入射角与自环
 
-`<Step kind="bend">` 除对称的 `bendDirection` + `bendAngle` 外，还可用 `outAngle` / `inAngle` 指定起点出射角与终点入射角，画非对称曲线；`looseness` 调控制点距离（松紧，缺省 ≈1）。**out/in 给定时优先于 `bendDirection`**。当 `from == to`（同节点 / 同坐标）时退化为**自环**——这是 out/in 最大价值场景（状态机自跳转），对称 bend 画不出。面板可在自环与双端点连接间切换，并配合虚点线方向参考调整出入射角与松紧度。
+`<Step kind="bend">` 除对称的 `bendDirection` + `bendAngle` 外，还可用 `outAngle` / `inAngle` 指定起点出射角与终点入射角，画非对称曲线；`looseness` 调控制点距离（松紧，默认 `1`）。**out/in 给定时优先于 `bendDirection`**。当 `from == to`（同节点 / 同坐标）时退化为**自环**——这是 out/in 最大价值场景（状态机自跳转），对称 bend 画不出。面板可在自环与双端点连接间切换，并配合虚点线方向参考调整出入射角与松紧度。
 
 任一 `outAngle` 或 `inAngle` 即选择切线模式，缺少的另一项默认分别为 `0` 或 `180`；`looseness` 默认 `1`，仅在切线模式生效。角度使用屏幕绝对方向：`0` 向右，`90` 向下。
 
@@ -235,13 +237,11 @@ const view = mountSceneView(document.getElementById('diagram')!, ir);
 
 ### 箭头
 
-`arrow.start` / `arrow.end` 分别配置起末箭头的外观与 `endpointOverlap`。`marks` 按步骤参数或累计长度放置内容，不截断主线；两者在 `<Path>` 与 `<Draw>` 上等价。完整规则和示例见[箭头与标记](/kernel/components/path/arrow)。
+`arrow.start` / `arrow.end` 分别配置起末箭头的外观与 `endpointOverlap`，`marks` 按步骤参数或累计长度放置内容且不截断主线；两者在 `<Path>` 与 `<Draw>` 上等价。完整规则和示例见 [arrow · 箭头](/kernel/components/path/arrow)与 [mark · 标记](/kernel/components/path/mark)。
 
 ### 端点连接面
 
-`smooth.points` 支持完整 Target 值域。中间节点引用表示经过其解析位置；最后一个无显式 anchor / offset 的 NodeTarget 沿末段入射方向裁剪到连接边界，再应用箭头缩短。显式 anchor / offset 保留指定位置，`tension` 为正数控制臂倍率，默认 1。
-
-连接面只改变这条边贴到节点的位置，不改变节点的外观。端点引用节点时（`{ id }` 对象形态，或 way 里的 id），可加 `boundary` 字段，**只对这一个端点**覆盖目标节点的 [`boundary`](/kernel/components/node/mechanism#视觉形状与连接几何)（连接面）。取值与节点 `boundary` 同形：`'shape'`（视觉形状自身）/ `'circle'`（真圆）/ 任意注册 shape 名 / `{ type, params }`。
+连接面只改变这条边贴到节点的位置，不改变节点的外观。端点引用节点时（`Step.to` 或 `way` 中的 `{ id, ... }` 对象形态），可加 `boundary` 字段，**只对这一个端点**覆盖目标节点的 [`boundary`](/kernel/components/node/usage#形状与连接面)（连接面）。取值与节点 `boundary` 同形：`'shape'`（视觉形状自身）/ `'circle'`（真圆）/ 任意注册 shape 名 / `{ type, params }`。
 
 ```tsx
 <Path arrow="->">
@@ -250,9 +250,7 @@ const view = mountSceneView(document.getElementById('diagram')!, ir);
 </Path>
 ```
 
-`circle` / `rectangle` / `ellipse` 共用 `fit: 'tight' | 'bounds'` 与有符号 `gap`；默认是贴合形状的 `tight` 与 `gap: 0`。`rectangle` 的两种 fit 结果一致；负 gap 可向内收缩，但可能穿过视觉形状。
-
-`boundary` 只在"连接面有意义"的地方生效：端点自动贴边（未显式给 `anchor`）以及该端点的标准方位 / 角度锚点。在没有方向引用的场合——`between` 端点、`offset` 的 `of`、节点中心——它不生效。节点默认连接面写在 [`<Node boundary>`](/kernel/components/node/mechanism#视觉形状与连接几何)，端点 `boundary` 是单边覆盖。
+内置规则连接面（`circle` / `rectangle` / `ellipse`）的 `fit` 与 `gap` 选项同 [Node 使用指南 · 形状与连接面](/kernel/components/node/usage#形状与连接面)。`boundary` 仅在自动贴边及该端点的标准方位 / 角度锚点生效，在 `between`、`offset` 的 `of` 或节点中心等无方向引用中不生效。
 
 下例的五角星未设置节点 `boundary`。面板默认展示圆形连接面，可直接比较 `tight` / `bounds` 并调整 `gap`；切回星形轮廓可对照真实形状连接面。浅灰虚点线是当前圆形连接面，会与真实端点一起更新。
 
@@ -276,7 +274,7 @@ const view = mountSceneView(document.getElementById('diagram')!, ir);
 
 ### 中段标记
 
-`marks` 每项直接配置 `pos`、`shape` 与尺寸和外观字段，可通过 `params` 传递自定义参数。`pos ∈ [0, 1]` 表示整条路径的定位比例；`positionMode` 默认 length，也可选择 step；`positionGeometry` 可独立选择 original 或 rounded。默认沿切线定向，可用 `rotate` 指定固定角度。尺寸与端点箭头一样随 `strokeWidth` 缩放。标记只放置图元，即使位于端点也不截断路径。
+`marks` 在整条路径的任意位置（`pos ∈ [0, 1]`）沿切线放置普通标记或已注册箭头，且不截断宿主描边。完整内置形状、`positionMode`、`positionGeometry` 与尺寸规则见 [mark · 标记](/kernel/components/path/mark)。
 
 <ComponentPreview
   files={['path-marks', 'path-marks.preview.tsx']}
@@ -298,18 +296,18 @@ const view = mountSceneView(document.getElementById('diagram')!, ir);
 
 <Comparison target="tikz" title="Path 写法映射">
 
-| retikz                             | TikZ 对照                |
-| ---------------------------------- | ------------------------ |
-| `style.lineCap` / `style.lineJoin` | `line cap` / `line join` |
-| `marks` 与端点箭头随线宽缩放       | 标记与端点箭头随线宽缩放 |
-| `cornerRadius={r}`                 | `rounded corners=<r>`    |
-| `style.color`                      | `color=`                 |
+| retikz                             | TikZ 对照                                             |
+| ---------------------------------- | ----------------------------------------------------- |
+| `style.lineCap` / `style.lineJoin` | `line cap` / `line join`                              |
+| `marks` / `arrow` 尺寸随线宽缩放   | `decorations.markings` / `arrows.meta` 箭头随线宽缩放 |
+| `cornerRadius={r}`                 | `rounded corners=<r>`                                 |
+| `style.color`                      | `color=`                                              |
 
 </Comparison>
 
 ## 样式
 
-`style.strokeWidth` 设置数值线宽。`dashOffset` 只移动虚线节奏的起点。`lineCap` / `lineJoin` 分别控制端点与拐点；面板保留整体与描边两个透明度通道，便于直接观察效果。
+基础描边与填充示例见[使用指南 · 设置外观](/kernel/components/path/usage#设置外观)；下面在显式 Path 上进一步展示 `lineCap` / `lineJoin`、分通道透明度、渐变描边与 `zIndex` 栈序。
 
 <ComponentPreview
   files={['path-style', 'path-style.preview.tsx']}
@@ -420,7 +418,7 @@ const view = mountSceneView(document.getElementById('diagram')!, ir);
       type: 'number',
       description: '终点入射角（度），与 `outAngle` 配合控制切线方向。',
     },
-    { name: 'Step.looseness', kind: 'property', type: 'number', description: '调整出入射曲线控制点距离，默认约 1。' },
+    { name: 'Step.looseness', kind: 'property', type: 'number', description: '调整出入射曲线控制点距离，默认 1。' },
     {
       name: 'Step.startAngle',
       kind: 'property',
@@ -447,16 +445,11 @@ const view = mountSceneView(document.getElementById('diagram')!, ir);
       description: '圆使用数值半径；椭圆可分别指定 x、y 半径。',
     },
     {
-      name: 'way',
-      kind: 'property',
-      type: 'WayDSL',
-      description: '在 `<Path>` 或 `<Draw>` 中用 TikZ 风格简写声明走向；`<Path>` 也可改传 `children` 和 `<Step />`。',
-    },
-    {
       name: 'children',
       kind: 'property',
       type: 'ReactNode',
-      description: '直接传入一组 `<Step />`，按顺序定义 move、line、curve 等路径动作。',
+      description:
+        '在 `<Path>` 中按顺序传入 `<Step />` 子元素定义路径动作；Vanilla 中对应 `path({ children })`（与 `way` 互斥）。',
     },
     {
       name: 'arrow',

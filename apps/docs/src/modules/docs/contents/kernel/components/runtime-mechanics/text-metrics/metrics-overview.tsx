@@ -1,75 +1,113 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { BuiltinRelationRole } from '@retikz/graph';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import {
+  LogicFigureEntityKind,
+  LogicFigureRelationKind,
+  logicFigureGraphProps,
+  logicFigureRelationKinds,
+} from '@/modules/docs/components/logic-figure';
 
 import { metricsOverviewI18n } from './metrics-overview.i18n';
 
-/** 文字度量总览的语言选项 */
+/** 文字度量跨包链路图的显示语言 */
 export type MetricsOverviewProps = { lang?: Lang };
 
-/** 展示文字度量的职责交接 */
+const lines = (pair: readonly [string, string]) => [
+  { text: pair[0], font: { size: 13 } },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+];
+
+/** 展示文本声明经三级测量回退、Core 布局锁定坐标后交由 Render 直接绘制的链路 */
 const MetricsOverview: FC<MetricsOverviewProps> = props => {
   const { lang = 'zh' } = props;
   const t = metricsOverviewI18n[lang];
+
   return (
-    <PreviewFlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
-      <FlowLayout id="flow" kind="linear" direction="down" containerWidth="match-largest">
-        <FlowLayout id="row-0" kind="linear" direction="right" itemWidth="fill">
+    <PreviewFlowDiagram
+      {...logicFigureGraphProps()}
+      relationKinds={logicFigureRelationKinds}
+      style={{ maxWidth: '100%', height: 'auto' }}
+    >
+      <FlowLayout id="metrics-overview" kind="linear" direction="right" gap={20} align="center">
+        <FlowEntities items={[{ id: 'input', role: 'activity', text: lines(t.input) }]} />
+
+        <FlowLayout
+          id="measure-col"
+          kind="linear"
+          direction="down"
+          gap={14}
+          align="center"
+          excludeFromBounds={['fallback-group']}
+        >
           <FlowEntities
             items={[
               {
-                id: 'input',
-                role: 'state',
-                text: [{ text: t.input[0] }, { text: t.input[1], font: { size: 12 }, fill: 'gray' }],
-              },
-              {
-                id: 'provide',
+                id: 'measurer',
                 role: 'activity',
-                text: [{ text: t.provide[0] }, { text: t.provide[1], font: { size: 12 }, fill: 'gray' }],
-              },
-              {
-                id: 'content',
-                role: 'activity',
-                text: [{ text: t.content[0] }, { text: t.content[1], font: { size: 12 }, fill: 'gray' }],
+                text: lines(t.measurer),
+                kind: LogicFigureEntityKind.Important,
               },
             ]}
           />
+
+          <FlowGroup
+            id="fallback-group"
+            caption={{
+              side: 'top',
+              title: { text: t.fallbackGroup, textColor: 'gray', font: { size: 12, weight: 'normal' } },
+            }}
+            border={{ stroke: 'lightgray', dashPattern: [4, 3] }}
+            padding={{ top: 8, right: 12, bottom: 10, left: 12 }}
+            cornerRadius={6}
+          >
+            <FlowLayout id="fallback-items" kind="linear" direction="down" gap={8} itemWidth="match-largest">
+              <FlowEntities
+                items={[
+                  { id: 'explicit', role: 'activity', text: lines(t.explicit), kind: LogicFigureEntityKind.Secondary },
+                  { id: 'canvas', role: 'activity', text: lines(t.canvas), kind: LogicFigureEntityKind.Secondary },
+                  { id: 'fallback', role: 'activity', text: lines(t.fallback), kind: LogicFigureEntityKind.Secondary },
+                ]}
+              />
+            </FlowLayout>
+          </FlowGroup>
         </FlowLayout>
-        <FlowLayout id="row-1" kind="linear" direction="right" itemWidth="fill">
-          <FlowEntities
-            items={[
-              {
-                id: 'node',
-                role: 'activity',
-                text: [{ text: t.node[0] }, { text: t.node[1], font: { size: 12 }, fill: 'gray' }],
-              },
-              {
-                id: 'scene',
-                role: 'state',
-                text: [{ text: t.scene[0] }, { text: t.scene[1], font: { size: 12 }, fill: 'gray' }],
-              },
-              {
-                id: 'render',
-                role: 'activity',
-                text: [{ text: t.render[0] }, { text: t.render[1], font: { size: 12 }, fill: 'gray' }],
-              },
-            ]}
-          />
-        </FlowLayout>
+
+        <FlowEntities items={[{ id: 'core', role: 'activity', text: lines(t.core) }]} />
+
+        <FlowEntities
+          items={[
+            {
+              id: 'scene',
+              role: 'activity',
+              text: lines(t.scene),
+              kind: LogicFigureEntityKind.Important,
+            },
+          ]}
+        />
+
+        <FlowEntities items={[{ id: 'render', role: 'activity', text: lines(t.render) }]} />
       </FlowLayout>
+
       <FlowRelations
         items={[
-          { source: 'input', target: 'provide', routing: { kind: 'orthogonal', cornerRadius: 0 } },
-          { source: 'provide', target: 'content', routing: { kind: 'orthogonal', cornerRadius: 0 } },
-          { source: 'content', target: 'node', routing: { kind: 'orthogonal', cornerRadius: 0 } },
-          { source: 'node', target: 'scene', routing: { kind: 'orthogonal', cornerRadius: 0 } },
-          { source: 'scene', target: 'render', routing: { kind: 'orthogonal', cornerRadius: 0 } },
+          { source: 'input', target: 'measurer' },
+          {
+            source: { id: 'fallback-group', side: 'top' },
+            target: { id: 'measurer', side: 'bottom' },
+            role: BuiltinRelationRole.Dependency,
+            kind: LogicFigureRelationKind.Secondary,
+          },
+          { source: 'measurer', target: 'core' },
+          { source: 'core', target: 'scene' },
+          { source: 'scene', target: 'render' },
         ]}
       />
     </PreviewFlowDiagram>
   );
 };
+
 export default MetricsOverview;

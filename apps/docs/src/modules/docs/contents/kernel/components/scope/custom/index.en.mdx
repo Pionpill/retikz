@@ -103,11 +103,13 @@ Register the same Definition through `compileToScene` (or `mountSceneView`) via 
 import { compileToScene, node, renderToSvg, scene, scope } from '@retikz/vanilla';
 import { roundedRectClip } from './rounded-rect-clip';
 
-const input = scene([
-  scope({ clip: { kind: 'rounded-rect', params: { x: -150, y: -72, width: 300, height: 144, radius: 36 } } }, [
-    node({ position: [0, 0], text: 'custom clip' }),
-  ]),
-]);
+const input = scene({
+  children: [
+    scope({ clip: { kind: 'rounded-rect', params: { x: -150, y: -72, width: 300, height: 144, radius: 36 } } }, [
+      node({ position: [0, 0], text: 'custom clip' }),
+    ]),
+  ],
+});
 
 const { scene: compiled } = compileToScene(input, { compile: { clips: [roundedRectClip] } });
 const svg = renderToSvg(compiled);
@@ -125,7 +127,7 @@ import { roundedRectClip } from './rounded-rect-clip';
 const { scene } = compileToScene(ir, { compile: { clips: [roundedRectClip] } });
 ```
 
-A `{ capability: 'clip', name: kind }` provider in a provider graph likewise creates a complete Definition and participates in the same conflict checks as explicit `clips`.
+A `{ capability: 'clip', name: kind }` provider in the [provider system](/kernel/packages/core/providers) likewise creates a complete Definition and participates in the same conflict checks as explicit `clips`.
 
 ## Errors and limitations
 

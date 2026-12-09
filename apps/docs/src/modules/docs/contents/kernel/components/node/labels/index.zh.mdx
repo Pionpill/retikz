@@ -94,7 +94,7 @@ import { Node, NodeLabel } from '@retikz/react';
 - `opacity` 为 `0..1`，显式设置时**覆盖**节点整体透明度，省略时继承节点透明度；行和片段透明度在此有效透明度之上继续相乘，显式 `0` 会保留
 - `textAlign` 控制文本块内的行对齐，默认 `middle`；它与控制边界附着的 `align` 独立。`lineHeight` 默认有效字号的 1.2 倍，内容更高时行槽随之扩展；`maxTextWidth` 设置自动折行与溢出预算，`textWrap` 和 `textOverflow` 控制禁止自动换行、行内裁切/截断/省略与最大可见行数
 
-正文与两类标签使用相同的折行规则：优先在词边界折行，过长单词按完整字素拆分；公式保持完整，超过宽度时独占一行并允许溢出。空行仍占用行槽。
+正文与两类标签使用相同的折行规则：优先在词边界折行，过长单词按完整字素拆分；公式保持完整，超过 `maxTextWidth` 时独占一行并允许溢出（Node 固定 `layout.width` 约束见[使用指南](/kernel/components/node/usage#宽度折行与溢出)）。空行仍占用行槽。
 
 <ComponentPreview
   files={['node-label-list', 'node-label-list.preview.tsx']}
@@ -128,7 +128,7 @@ import { Node } from '@retikz/react';
 
 ## 间距与内外侧
 
-`distance` 是节点边界与**旋转后标签视觉框**之间沿摆放方向的净距，省略时使用 `<Layout compile={{ labelDistance: 12 }}>`（默认 `12`）；写 `0` 时视觉框恰好贴住边界。`placement: 'inside'` 会把方向转向节点内部，并在边界内侧保留同样的净距；矩形节点还可以写 `position: { side, fraction }`，把标签附着到某条边界的比例位置上。`position: 'center'` 始终使用最终节点矩形中心，会忽略 `placement` 与 `distance`。
+`distance` 是节点边界与**旋转后标签视觉框**之间沿摆放方向的净距，省略时使用 `<Layout compile={{ labelDistance: 12 }}>`（默认 `12`）；写 `0` 时视觉框恰好贴住边界。`placement: 'inside'` 会把方向转向节点内部，并在边界内侧保留同样的净距；`align`（`'start' | 'middle' | 'end'`，默认 `'middle'`）控制标签沿附着点切线方向的对齐偏移；支持边上比例点的形状（如 `rectangle` / `ellipse` 等实现了 `computeEdgePoint` 的形状）还可以写 `position: { side, fraction }`，把标签附着到某条边界的比例位置上。`position: 'center'` 始终使用最终节点矩形中心，会忽略 `placement`、`distance` 与 `align`。
 
 - `side` 接 `'top'` / `'right'` / `'bottom'` / `'left'`
 - `fraction` 是边界上的 0..1 比例位置，缺省 `0.5`
@@ -182,63 +182,65 @@ import { Node } from '@retikz/react';
 以下列出本页用于标签附着、摆放和视觉样式的成员；完整字段与类型见 [API 参考](/kernel/components/node/reference)。
 
 <ComponentProps
-    items={[
-      {
-        name: 'label',
-        kind: 'property',
-        type: "InputNode['label']",
-        description: '接受一个标签对象或对象数组；标签独立于节点正文，且不撑大节点形状。',
-      },
-      {
-        name: 'IRNodeLabel.position',
-        kind: 'property',
-        type: "IRNodeLabel['position']",
-        defaultValue: "'top'",
-        description: `选择标签附着位置：
-
-- 命名方位：\`'top' | 'top-right' | 'right' | 'bottom-right' | 'bottom' | 'bottom-left' | 'left' | 'top-left' | 'center'\`。命名方向从节点边界附着；\`'center'\` 固定最终节点矩形中心，并忽略 \`placement\` 与 \`distance\`
-- 角度：\`number\`，按节点中心向该角度的射线附着标签
-- 边界比例：\`{ side: 'top' | 'right' | 'bottom' | 'left'; fraction?: number }\`。附着到指定边，\`fraction\` 缺省为 \`0.5\`，范围为 \`0..1\``,
-},
-{
-  name: 'IRNodeLabel.placement',
-  kind: 'property',
-  type: "'outside' | 'inside'",
-  defaultValue: "'outside'",
-  description: '决定标签从附着点向节点外侧或内侧偏移；内侧标签不能使用引线。',
-},
-{
-  name: 'IRNodeLabel.distance',
-  kind: 'property',
-  type: 'number',
-  defaultValue: 'CompileOptions.labelDistance（默认 12）',
-  description: '设置节点边界到旋转后标签视觉框的净距，单位为用户坐标。',
-},
-{
-  name: 'IRNodeLabel.rotate',
-  kind: 'property',
-  type: "'none' | 'radial' | 'tangent' | number",
-  description: '`none` 不旋转，`radial` 沿附着方向，`tangent`在该方向加 90°；数字指定角度。',
-  defaultValue: "'none'",
-},
-{
-  name: 'IRNodeLabel.keepUpright',
-  kind: 'property',
-  type: 'boolean',
-  description: '文字倒置时翻转 180°，不改变标签附着点。',
-  defaultValue: 'false',
-},
-{
-  name: 'IRNodeLabel.pin',
-  kind: 'property',
-  type: "IRNodeLabel['pin']",
-  description:`仅外侧标签可用的引线：
-
-- \`true\`：使用默认细实线
-- \`{ stroke?, strokeWidth?, dashPattern?, dashOffset?, lineCap?, lineJoin?, opacity? }\`：自定义引线样式；\`strokeWidth\` 缺省为 \`1\`，\`dashPattern\` 与 \`dashOffset\` 控制虚线`,
-  },
+  items={[
+    {
+      name: 'label',
+      kind: 'property',
+      type: "InputNode['label']",
+      description: '接受一个标签对象或对象数组；标签独立于节点正文，且不撑大节点形状。',
+    },
+    {
+      name: 'IRNodeLabel.position',
+      kind: 'property',
+      type: "IRNodeLabel['position']",
+      defaultValue: "'top'",
+      description:
+        "选择标签附着位置：\n\n- 命名方位：`'top' | 'top-right' | 'right' | 'bottom-right' | 'bottom' | 'bottom-left' | 'left' | 'top-left' | 'center'`。命名方向从节点边界附着；`'center'` 固定最终节点矩形中心，并忽略 `placement`、`distance` 与 `align`\n- 角度：`number`，按节点中心向该角度的射线附着标签\n- 边界比例：`{ side: 'top' | 'right' | 'bottom' | 'left'; fraction?: number }`。附着到指定边，`fraction` 缺省为 `0.5`，范围为 `0..1`",
+    },
+    {
+      name: 'IRNodeLabel.placement',
+      kind: 'property',
+      type: "'outside' | 'inside'",
+      defaultValue: "'outside'",
+      description: '决定标签从附着点向节点外侧或内侧偏移；内侧标签不能使用引线。',
+    },
+    {
+      name: 'IRNodeLabel.align',
+      kind: 'property',
+      type: "'start' | 'middle' | 'end'",
+      defaultValue: "'middle'",
+      description: '沿附着点切线方向对齐标签块；独立于多行文本块内部的 `textAlign`，在 `position: "center"` 时不生效。',
+    },
+    {
+      name: 'IRNodeLabel.distance',
+      kind: 'property',
+      type: 'number',
+      defaultValue: 'CompileOptions.labelDistance（默认 12）',
+      description: '设置节点边界到旋转后标签视觉框的净距，单位为用户坐标。',
+    },
+    {
+      name: 'IRNodeLabel.rotate',
+      kind: 'property',
+      type: "'none' | 'radial' | 'tangent' | number",
+      description: '`none` 不旋转，`radial` 沿附着方向，`tangent` 在该方向加 90°；数字指定角度。',
+      defaultValue: "'none'",
+    },
+    {
+      name: 'IRNodeLabel.keepUpright',
+      kind: 'property',
+      type: 'boolean',
+      description: '文字倒置时翻转 180°，不改变标签附着点。',
+      defaultValue: 'false',
+    },
+    {
+      name: 'IRNodeLabel.pin',
+      kind: 'property',
+      type: "IRNodeLabel['pin']",
+      description:
+        '仅外侧标签可用的引线：\n\n- `true`：使用默认细实线\n- `{ stroke?, strokeWidth?, dashPattern?, dashOffset?, lineCap?, lineJoin?, opacity? }`：自定义引线样式；`strokeWidth` 缺省为 `1`，`dashPattern` 与 `dashOffset` 控制虚线',
+    },
   ]}
-  />
+/>
 
 ## 延伸阅读
 

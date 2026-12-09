@@ -32,9 +32,9 @@ Once an anchor is specified, the endpoint no longer reads the adjacent step's di
 
 <ComponentPreview files="anchors-explicit" mode="simple" type="illustration" />
 
-The mental rule is simply “omit anchor for dynamic, provide anchor for fixed.” See [Path API Reference](/kernel/components/path/reference) for the complete target union, `offset`, angles, and edge proportions; see [Node Geometry](/kernel/components/node/usage) and [Shapes](/kernel/components/node/shape) for standard anchors, boundaries, and shape-specific names.
+The mental rule is simply “omit anchor for dynamic, provide anchor for fixed.” See [Path API Reference](/kernel/components/path/reference) for the complete target union, `offset`, angles, and edge proportions; see [Node usage](/kernel/components/node/usage) and [Node shapes](/kernel/components/node/shape) for standard anchors, boundaries, and shape-specific names.
 
-`axis-line` is an intentional exception: it takes the target center or explicit anchor, then projects it onto one local axis, so an omitted anchor does not dynamically attach on the target side. The source still clips normally toward the projected endpoint; see [Step composition · Orthogonal connections](/kernel/components/path/step#orthogonal-connections).
+Single-axis projection steps (`axis-line`; see [Step composition · Orthogonal connections](/kernel/components/path/step#orthogonal-connections)) are an intentional exception: they project only the target center or explicit anchor onto one local axis, so an omitted anchor does not dynamically attach on the target side, while the source still clips normally toward the projected endpoint.
 
 ## Lines and routing
 
@@ -42,23 +42,21 @@ Endpoint mode decides where a connection lands; path steps decide how it travels
 
 <ComponentPreview files="connection-styles" mode="simple" type="illustration" />
 
-| Route           | Common form                 | Best for                      |
-| --------------- | --------------------------- | ----------------------------- |
-| Straight        | `['a', 'b']`                | Default relationship          |
-| Orthogonal fold | `DrawWay.Hv` / `DrawWay.Vh` | Flowcharts and structure maps |
-| Curve           | `{ bend }` / `{ curve }`    | Avoidance and parallel edges  |
+| Route           | Common form                                     | Best for                      |
+| --------------- | ----------------------------------------------- | ----------------------------- |
+| Straight        | `['a', 'b']`                                    | Default relationship          |
+| Orthogonal fold | `'-\|'` / `'\|-'` (`DrawWay.Hv` / `DrawWay.Vh`) | Flowcharts and structure maps |
+| Curve           | `{ bend }` / `{ curve }`                        | Avoidance and parallel edges  |
 
 Complete step and path-definition parameters belong to [Path](/kernel/components/path/usage) and [Path API Reference](/kernel/components/path/reference). This concept page gives selection guidance instead of duplicating an API dictionary.
 
-A path can move relative to its previous endpoint: `{ relative }` applies a temporary offset without advancing the accumulated base, while `{ relativeAccumulate }` advances it. Shared authoring shorthand (React and Vanilla) also accepts `'+dx,dy'` / `'++dx,dy'`:
+Paths can also offset relative to the current cursor (`+` without advancing the base vs `++` advancing it; see [Positioning · Path-Relative Targets](/kernel/components/basic/position#path-relative-targets) for all forms):
 
 <ComponentPreview files="connection-relative" mode="simple" type="illustration" />
 
 For a stable waypoint, declare a non-rendering `Coordinate` and route the path through it:
 
 <ComponentPreview files="connection-coordinate" mode="simple" type="illustration" />
-
-[Positioning](/kernel/components/basic/position) owns the valid contexts for entity positions, offsets, between points, and path-relative targets.
 
 ## Group connections
 
@@ -70,7 +68,7 @@ The light-gray dashed outline is the cluster's combined bounds. Group connection
 
 ## Try it yourself
 
-The target Node uses an ellipse as its visual shape and a rectangle as its default boundary. Keep `anchor="auto"` and move the source angle: the endpoint continually intersects the target boundary toward the source. Then lock `top`, `right`, or a numeric angle; the source keeps moving while the target endpoint stays fixed. The `boundary` control overrides only this edge's target endpoint. Returning to “Inherit rectangle” leaves the target Node's own default untouched.
+In this playground, the target Node uses an ellipse as its visual shape and is configured with a rectangle boundary (to separate appearance from connection surface). Keep the panel's `anchor` control set to automatic (omitting `anchor`) and move the source angle: the endpoint continually intersects the target boundary toward the source. Then lock `top`, `right`, or a numeric angle; the source keeps moving while the target endpoint stays fixed. The `boundary` control overrides only this edge's target endpoint. Returning to “Inherit rectangle” leaves the target Node's own setting untouched.
 
 <ComponentPreview
   files={['primitive-relations-playground', 'primitive-relations-playground.preview.tsx']}

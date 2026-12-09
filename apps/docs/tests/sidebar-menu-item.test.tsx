@@ -283,22 +283,22 @@ describe('<AppSidebar>', () => {
 
     const components = renderSidebar({ moduleId: 'kernel', sectionId: 'components', pageId: 'introduction' });
 
-    expect(components.textContent).toContain('kernel.introduction');
-    expect(components.textContent).toContain('kernel.getStart');
+    expect(components.textContent).toContain('common.introduction');
+    expect(components.textContent).toContain('common.getStart');
     expect(components.textContent).toContain('kernel.concepts');
-    expect(components.textContent).toContain('kernel.components');
+    expect(components.textContent).toContain('common.components');
     expect(Array.from(components.querySelectorAll('h4')).map(heading => heading.textContent)).toEqual([
       'kernel.concepts',
-      'kernel.components',
+      'common.components',
       'kernel.visual',
-      'kernel.internals',
+      'common.internals',
     ]);
 
     const visual = renderSidebar({ moduleId: 'kernel', sectionId: 'visual', pageId: 'pattern', subPageId: 'usage' });
 
-    expect(visual.textContent).toContain('kernel.components');
+    expect(visual.textContent).toContain('common.components');
     expect(visual.textContent).toContain('kernel.visual');
-    expect(visual.textContent).toContain('kernel.internals');
+    expect(visual.textContent).toContain('common.internals');
 
     const about = renderSidebar({ moduleId: 'about', sectionId: null, pageId: 'introduction' });
 
@@ -309,7 +309,7 @@ describe('<AppSidebar>', () => {
     expect(about.textContent).toContain('about.versioning');
     expect(about.textContent).toContain('about.developer');
     expect(about.textContent).toContain('about.sourceCodeGuide');
-    expect(about.textContent).not.toContain('kernel.introduction');
+    expect(about.textContent).not.toContain('common.introduction');
 
     const moduleHome = renderSidebar(null);
 
@@ -346,19 +346,19 @@ describe('<AppSidebar>', () => {
           'kernel.pkgFoundationValidationErrors',
           'kernel.pkgFoundationTypesSchemas',
           'kernel.pkgFoundationUtilities',
-          'kernel.pkgFoundationApiReference',
+          'common.apiReference',
         ].includes(label),
       ),
     ).toEqual([
       'kernel.pkgFoundationUtilities',
       'kernel.pkgFoundationTypesSchemas',
       'kernel.pkgFoundationValidationErrors',
-      'kernel.pkgFoundationApiReference',
+      'common.apiReference',
     ]);
     expect(container.textContent).toContain('kernel.pkgGroupCore');
     expect(container.textContent).toContain('kernel.pkgGroupExtension');
     expect(container.textContent).toContain('kernel.pkgGroupFramework');
     expect(container.textContent).toContain('kernel.pkgGroupRender');
-    expect(findButton(container, 'kernel.changelog')).toBeUndefined();
+    expect(findButton(container, 'common.changelog')).toBeUndefined();
   });
 });

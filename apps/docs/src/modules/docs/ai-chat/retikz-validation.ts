@@ -1,7 +1,7 @@
 import { SceneSchema } from '@retikz/core';
 import type { ZodError } from 'zod';
 
-import { parseRetikzJsx } from '@/lib';
+import { parseRetikzJsx } from '@/lib/jsx-to-ir';
 
 export type RetikzBlockFormat = 'ir' | 'tsx';
 

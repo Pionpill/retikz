@@ -1,4 +1,4 @@
-﻿import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import type { EllipsePrimitive, RectPrimitive, ScenePrimitive } from '../../../../core/src/contract';
 import type { IROffsetPosition, IRScene } from '../../../../core/src/schemas';
@@ -213,7 +213,7 @@ describe('OffsetPosition: 编译解析（Node.position）', () => {
         type: 'scene',
         children: [{ type: 'node', position: { of: [0, 0], offset: [10, 0] }, text: 'X' }],
       };
-      const [x] = rects(compileTestResult(ir).scene.primitives).map(rectCenter);
+      const [x] = rects(compileTestResult(ir, { precision: 6 }).scene.primitives).map(rectCenter);
 
       expect(x[0]).toBeCloseTo(10);
       expect(x[1]).toBeCloseTo(0);
@@ -323,7 +323,7 @@ describe('OffsetPosition: 编译解析（Node.position）', () => {
           },
         ],
       };
-      const scene = compileTestResult(ir).scene;
+      const scene = compileTestResult(ir, { precision: 6 }).scene;
       const pathPrim = scene.primitives.find(p => p.type === 'path');
 
       expect(pathPrim).toBeDefined();
@@ -366,7 +366,7 @@ describe('OffsetPosition: 编译解析（Node.position）', () => {
           },
         ],
       };
-      const cs = rects(compileTestResult(ir).scene.primitives).map(rectCenter);
+      const cs = rects(compileTestResult(ir, { precision: 6 }).scene.primitives).map(rectCenter);
       const [a, b, c, d, e, f] = cs;
 
       expect(a[0]).toBeCloseTo(0);

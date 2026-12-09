@@ -3,9 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { ScenePrimitive, TextPrimitive } from '../../../../core/src/contract';
 import type { IRScene } from '../../../../core/src/schemas';
 import { compileTestResult } from '../../helpers/compilation';
-
-// fallback measurer 不提供 ascent / descent，Node label 规范化为上下对称视觉盒
-const visualMiddle = (t: TextPrimitive): number => t.y;
+import { fallbackLineCenterY } from '../../helpers/fallback-line';
 
 /** 收集 scene 里所有 TextPrimitive（包括 group 嵌套里的） */
 const collectTexts = (prims: Array<ScenePrimitive>): Array<TextPrimitive> => {
@@ -219,7 +217,7 @@ describe('Node 标签', () => {
       expect(labelText.x).toBeGreaterThan(10);
 
       // right 方向（角度 0）：label 垂直居中于节点中心线 → 视觉中心 y ≈ 0
-      expect(visualMiddle(labelText)).toBeCloseTo(0);
+      expect(fallbackLineCenterY(labelText)).toBeCloseTo(0);
     });
 
     it('数字角度 90：retikz polar y 向下，相当于 bottom', () => {
@@ -372,7 +370,7 @@ describe('Node 标签', () => {
       };
       const labelText = findLabel(compileTestResult(ir).scene.primitives, 'foo')!;
 
-      expect(labelText.measuredWidth).toBeCloseTo(33, 1);
+      expect(labelText.measuredWidth).toBeCloseTo(27.52, 2);
     });
 
     it('label.textColor 缺省时继承 node.textColor', () => {
