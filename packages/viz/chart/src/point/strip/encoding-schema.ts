@@ -1,8 +1,8 @@
 import { NonBlankStringSchema } from '@retikz/foundation';
 import { strictObject, union } from 'zod';
+import type { infer as ZodInfer } from 'zod';
 
-import { ChartPositionScaleBindingSchema } from '../../_chart/schemas';
-import { createChartDirectMappingSchema } from '../../_chart/schemas';
+import { ChartPositionScaleBindingSchema, createChartDirectMappingSchema } from '../../_chart/schemas';
 import { PointColorScaleBindingSchema, PointOpacityScaleBindingSchema, PointSizeScaleBindingSchema } from '../shared';
 
 /** 校验条带图位置通道的尺度操作或已有尺度引用 */
@@ -55,3 +55,19 @@ export const StripChartEncodingsSchema = strictObject({
   opacity: StripOpacityEncodingSchema.optional(),
   shape: StripShapeEncodingSchema.optional(),
 }).describe('Strip Chart exact direct field mapping plan');
+
+export type IRStripPositionScaleBinding = ZodInfer<typeof StripPositionScaleBindingSchema>;
+
+export type IRStripColorScaleBinding = ZodInfer<typeof StripColorScaleBindingSchema>;
+
+export type IRStripXEncoding = ZodInfer<typeof StripXEncodingSchema>;
+
+export type IRStripYEncoding = ZodInfer<typeof StripYEncodingSchema>;
+
+export type IRStripColorEncoding = ZodInfer<typeof StripColorEncodingSchema>;
+
+export type IRStripSizeEncoding = ZodInfer<typeof StripSizeEncodingSchema>;
+
+export type IRStripOpacityEncoding = ZodInfer<typeof StripOpacityEncodingSchema>;
+
+export type IRStripShapeEncoding = ZodInfer<typeof StripShapeEncodingSchema>;

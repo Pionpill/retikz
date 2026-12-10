@@ -7,8 +7,8 @@ import {
   PositiveNumberSchema,
   NormalizedFractionSchema,
 } from '@retikz/foundation';
-import type { infer as ZodInfer, RefinementCtx, ZodArray, ZodObject } from 'zod';
 import { array, boolean, discriminatedUnion, enum as zodEnum, literal, number, record, strictObject, union } from 'zod';
+import type { infer as ZodInfer, RefinementCtx, ZodArray, ZodObject, input as ZodInput } from 'zod';
 
 import { CoordinateOperationSchema } from '../coordinate';
 import { GuideSchema, GuideTextStyleSchema } from '../guide';
@@ -548,3 +548,15 @@ export const PlotSchema: ZodObject<typeof plotBaseSchema.shape & { marks: ZodArr
     .describe(
       'Plot IR root: a JSON-serializable, data-free grammar-of-graphics composite node (namespace "plot"); bound to external data and lowered to core Scope/Node/Path/Step/Coordinate at compile time via createPlotCompositeDefinitions',
     );
+
+export type IRPlotDataExecution = ZodInfer<typeof PlotDataExecutionSchema>;
+
+/** Plot IR 根节点（plot composite 节点） */
+export type IRPlot = Omit<ZodInfer<typeof PlotSchema>, 'coordinate' | 'composition' | 'scales'> &
+  Pick<ZodInput<typeof PlotSchema>, 'coordinate' | 'composition' | 'scales'>;
+
+/** Plot 与高层图表共同复用的 JSON-safe facet 作者配置 */
+export type IRPlotFacetConfiguration = ZodInfer<typeof PlotFacetConfigurationSchema>;
+
+/** 不含identity与dimension的facet选项 */
+export type IRPlotFacetOptions = ZodInfer<typeof PlotFacetOptionsSchema>;

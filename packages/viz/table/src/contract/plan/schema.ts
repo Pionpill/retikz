@@ -1,6 +1,8 @@
 import { NonBlankStringSchema, NonNegativeIntegerSchema } from '@retikz/foundation';
 import { discriminatedUnion, enum as zodEnum, literal, strictObject } from 'zod';
+import type { infer as ZodInfer } from 'zod';
 
+import type { DeepReadonly } from '../../shared';
 import { TableCellAppearanceTracePath, TableCellPlanSourceKind } from './constants';
 
 /** Cell cascade 中正式 Source defaults 的来源记录 */
@@ -32,3 +34,6 @@ export const TableCellPlanSourceSchema = discriminatedUnion('kind', [
 export const TableCellAppearanceTracePathSchema = zodEnum(TableCellAppearanceTracePath).describe(
   'Canonical JSON Pointer for a resolved Cell appearance winner leaf.',
 );
+
+/** Cell plan winner 的当前来源合同 */
+export type TableCellPlanSource = DeepReadonly<ZodInfer<typeof TableCellPlanSourceSchema>>;

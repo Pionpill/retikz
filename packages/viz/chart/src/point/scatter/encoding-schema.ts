@@ -1,5 +1,6 @@
 import { PlotFacetOptionsSchema } from '@retikz/plot';
 import { strictObject } from 'zod';
+import type { infer as ZodInfer } from 'zod';
 
 import {
   ChartPositionScaleBindingSchema,
@@ -55,3 +56,19 @@ export const ScatterChartEncodingsSchema = strictObject({
 })
   .superRefine((encodings, context) => refineChartFacetEncodings(encodings, context, 'Scatter'))
   .describe('Scatter Chart exact field mapping plan');
+
+export type IRScatterPositionScaleBinding = ZodInfer<typeof ScatterPositionScaleBindingSchema>;
+
+export type IRScatterColorScaleBinding = ZodInfer<typeof ScatterColorScaleBindingSchema>;
+
+export type IRScatterXEncoding = ZodInfer<typeof ScatterXEncodingSchema>;
+
+export type IRScatterYEncoding = ZodInfer<typeof ScatterYEncodingSchema>;
+
+export type IRScatterColorEncoding = ZodInfer<typeof ScatterColorEncodingSchema>;
+
+export type IRScatterSizeEncoding = ZodInfer<typeof ScatterSizeEncodingSchema>;
+
+export type IRScatterOpacityEncoding = ZodInfer<typeof ScatterOpacityEncodingSchema>;
+
+export type IRScatterShapeEncoding = ZodInfer<typeof ScatterShapeEncodingSchema>;

@@ -6,15 +6,31 @@ import {
   PositiveIntegerSchema,
   PositiveNumberSchema,
 } from '@retikz/foundation';
-import type { infer as ZodInfer, RefinementCtx, ZodArray, ZodEnum, ZodOptional } from 'zod';
+import type { ValueOf } from '@retikz/foundation';
 import { array, discriminatedUnion, enum as zodEnum, literal, number, strictObject, union } from 'zod';
+import type { infer as ZodInfer, RefinementCtx, ZodArray, ZodEnum, ZodOptional } from 'zod';
 
-import { TableCellLocationSchema, TableCellRoleSchema } from '../../schemas';
-import { TableCellAppearanceSchema, TableDefaultsSchema, TableVisualChannel } from '../../schemas';
+import {
+  TableCellLocationSchema,
+  TableCellRoleSchema,
+  TableCellAppearanceSchema,
+  TableDefaultsSchema,
+  TableVisualChannel,
+} from '../../schemas';
 import { TableLegendDescriptorSchema } from '../encoding';
 import { TableCellAppearanceTracePathSchema, TableCellPlanSourceSchema } from '../plan';
 import { TableCellSourceSchema } from '../structure';
-import { TableBorderContributionOrigin } from './constants';
+
+/** Table border contribution 的闭合来源类型 */
+export const TableBorderContributionOrigin = {
+  /** 显式 Table、Cell 或 rule border */
+  Explicit: 'explicit',
+  /** Table Source defaults 产生的 border */
+  Defaults: 'defaults',
+} as const;
+
+/** Table border contribution 的闭合来源类型值 */
+export type TableBorderContributionOrigin = ValueOf<typeof TableBorderContributionOrigin>;
 
 const TableBorderSideSchema = zodEnum(['top', 'right', 'bottom', 'left']);
 

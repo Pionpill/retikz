@@ -1,6 +1,6 @@
 import { PlotFacetOptionsSchema } from '@retikz/plot';
-import type { infer as ZodInfer } from 'zod';
 import { strictObject } from 'zod';
+import type { infer as ZodInfer } from 'zod';
 
 import {
   ChartPositionScaleBindingSchema,
@@ -57,3 +57,15 @@ export const RangedDotChartEncodingsSchema = strictObject({
     }
   })
   .describe('Ranged Dot Chart exact field mapping plan');
+
+/** Ranged Dot category 字段映射 */
+export type IRRangedDotCategoryEncoding = ZodInfer<typeof RangedDotCategoryEncodingSchema>;
+
+/** Ranged Dot start 字段映射 */
+export type IRRangedDotStartEncoding = ZodInfer<typeof RangedDotStartEncodingSchema>;
+
+/** Ranged Dot end 字段映射 */
+export type IRRangedDotEndEncoding = ZodInfer<typeof RangedDotEndEncodingSchema>;
+
+/** Ranged Dot 共享颜色字段映射 */
+export type IRRangedDotColorEncoding = ZodInfer<typeof RangedDotColorEncodingSchema>;

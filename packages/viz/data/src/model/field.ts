@@ -4,7 +4,7 @@ import { RetikzDataError } from '../error';
 import type { DataRecord } from '../shared';
 import { FieldMeasurementType } from './constants';
 import type { FieldSourcePathMap, FieldMeasurementTypeMap } from './contract';
-import type { IRDataModel } from './types';
+import type { IRDataModel } from './schema';
 
 /** 未显式映射的逻辑字段保留原名，不从映射对象的原型读取路径 */
 export const physicalFieldPathOf = (field: string, mapping?: FieldSourcePathMap): string =>
