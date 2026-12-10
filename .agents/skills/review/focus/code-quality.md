@@ -1,6 +1,6 @@
 # 代码质量
 
-- 补查 Oxlint 未覆盖的约束：按 [命名规范](../../standard/naming/SKILL.md) 检查泛型命名、export 顺序、类成员顺序（属性 → get/set → constructor → 公开方法 → 私有方法）与禁用箭头函数类字段；生产源码不得创建或调用原生 Error 家族及 `globalThis` 变体，只有 `RetikzError` 可直接继承原生错误，派生类与异常包装遵循[错误契约](../../standard/organization/boundaries.md#调试与错误边界)
+- 补查 Oxlint 未覆盖的约束：按 [命名规范](../../standard/naming/SKILL.md) 与 [声明组织](../../standard/organization/declarations.md) 检查泛型命名、export 顺序、顶层声明成块与依赖顺序（含伴生配对一致性、非互递归前向引用与导出/私有分区）、类成员顺序（属性 → get/set → constructor → 公开方法 → 私有方法）、禁用箭头函数类字段、巨型有状态闭包/超长内联 `.superRefine`、barrel 混入逻辑、裸导出可变容器及同模块重复 `import`；生产源码不得创建或调用原生 Error 家族及 `globalThis` 变体，只有 `RetikzError` 可直接继承原生错误，派生类与异常包装遵循[错误契约](../../standard/organization/boundaries.md#调试与错误边界)
 - 核查公开 API 抛出 `Retikz<Package>Error` 时包根是否导出该错误类与错误码；错误缺省 `details` 复用共享空对象，不重复写入 `code`
 - 核查热路径比较与缓存键：已有专用比较器或编码器时禁止手写 `JSON.stringify` / `jsonStructuralEquals`；固定结构高频比较禁止 `new Set([...Object.keys(...)])` 与仅为计数分配临时数组
 - 改动涉及 React Compiler 配置或 gating 时，核对官方配置契约、gating 函数的导入和布尔返回语义；不以 lint 通过代替此项审查
@@ -14,7 +14,7 @@
 
 - 对象类型只声明本分支拥有的字段，不用 `prop?: never` 罗列不支持的选项；仅在字段缺席参与判别，或契约要求对已有变量也强制互斥时保留。
 
-- **正确性与类型安全**：边界值、引用解析、重复调用、错误诊断、React / Vanilla 或 plot adapter 对等、`as any` / ignore / 非必要断言、测试覆盖。若审查目标是测试资产本身是否过期、重复或临时，转用 [测试资产评审](../../test/review/SKILL.md)，不要在本 skill 中混合展开。
+- **正确性与类型安全**：边界值、引用解析、重复调用、错误诊断、React / Vanilla 或 plot adapter 对等、`as any` / ignore / 非必要断言（区分受控 Registry 擦除边界与可消除 `as` 断言：工厂/上下文过度宽化、未泛型保型工具、`safeParse` 弃用 `result.data`）、导出衍生类型（`*Props` / `IR*`）遗漏或错挂 JSDoc、测试覆盖。若审查目标是测试资产本身是否过期、重复或临时，转用 [测试资产评审](../../test/review/SKILL.md)，不要在本 skill 中混合展开。
 - **复用与简化**：重复实现、死代码、可下沉 shared / math / core 的工具、过度工程、热路径重复计算。
 - **schema / 数据结构 / AI 友好**：JSON 可序列化、zod `.describe` 完整与质量、const object enum、非法状态不可表达、同名同义。
 
