@@ -1,7 +1,7 @@
 import type { IRNode, IRPath, IRPosition, IRScope, IRTextBlock } from '@retikz/core';
 
-import type { IRStandardPathStrokeStyle } from '../../shared/types';
 import { enumerateLattice } from '../shared/lattice';
+import type { IRStandardPathStrokeStyle } from '../shared/path-style';
 import { AxesArrowMode, AxesLabelEnd, AxesTickSide } from './constants';
 import type { CanonicalAxes } from './resolve';
 import { resolveAxes } from './resolve';

@@ -10,7 +10,7 @@ import type {
 import { intrinsicLayoutProposal, requiredLayoutProbe, resolveLayoutAxisSize } from '@retikz/layout';
 
 import { RetikzStandardError, RetikzStandardErrorCode } from '../../shared/errors';
-import { surfaceBoundaryPath, surfaceClip } from '../../shared/surface-geometry';
+import { roundedRectClip, roundedRectPath } from '../../shared/geometry';
 import type { CanonicalCell } from './resolve';
 
 /** 内容一次自然测量的结果与含 padding 的需求 */
@@ -123,7 +123,7 @@ const emitCell = (placed: CellPlacement, context: CompositeCompileContext): Comp
       },
     },
     [
-      surfaceBoundaryPath(width, height, radius, {
+      roundedRectPath(width, height, radius, {
         zIndex: -1,
         style: { fill, stroke: 'none', opacity: { fill: opacity.fill } },
       }),
@@ -134,7 +134,7 @@ const emitCell = (placed: CellPlacement, context: CompositeCompileContext): Comp
               {
                 zIndex: 0,
                 defaults: cellContentDefaults(cell),
-                ...(overflow === 'clip' ? { clip: surfaceClip(width, height, radius) } : {}),
+                ...(overflow === 'clip' ? { clip: roundedRectClip(width, height, radius) } : {}),
               },
               [
                 context.replay(result, {
@@ -149,7 +149,7 @@ const emitCell = (placed: CellPlacement, context: CompositeCompileContext): Comp
               ],
             ),
           ]),
-      surfaceBoundaryPath(width, height, radius, { zIndex: 1, style: { ...border, fill: 'none' } }),
+      roundedRectPath(width, height, radius, { zIndex: 1, style: { ...border, fill: 'none' } }),
     ],
   );
 };

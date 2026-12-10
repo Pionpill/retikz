@@ -1,7 +1,7 @@
 import type { IRPath, IRScope } from '@retikz/core';
 
-import type { IRStandardPathBorderStyle, IRStandardPathStrokeStyle } from '../../shared/types';
 import { enumerateLattice } from '../shared/lattice';
+import type { IRStandardPathBorderStyle, IRStandardPathStrokeStyle } from '../shared/path-style';
 import { GridBorderOrder } from './constants';
 import type { GridNumericBounds } from './geometry';
 import type { CanonicalGridLine } from './resolve';

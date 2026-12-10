@@ -11,7 +11,7 @@ import { LayoutAxisProposalKind } from '@retikz/core';
 import { LayoutOverflow, requiredLayoutProbe } from '@retikz/layout';
 
 import { RetikzStandardError, RetikzStandardErrorCode } from '../../shared/errors';
-import { surfaceBoundaryPath, surfaceClip } from '../../shared/surface-geometry';
+import { roundedRectClip, roundedRectPath } from '../../shared/geometry';
 import type { CanonicalSurface } from './resolve';
 import { resolveSurface } from './resolve';
 import type { IRSurface } from './types';
@@ -125,7 +125,7 @@ export function compileSurfaceContent(
     {
       zIndex: 0,
       ...(reference && surface.localNamespace ? { localNamespace: true } : {}),
-      ...(surface.overflow === LayoutOverflow.Clip ? { clip: surfaceClip(width, height, cornerRadius) } : {}),
+      ...(surface.overflow === LayoutOverflow.Clip ? { clip: roundedRectClip(width, height, cornerRadius) } : {}),
     },
     [
       context.createScope(
@@ -139,7 +139,7 @@ export function compileSurfaceContent(
     surface.background === undefined
       ? []
       : [
-          surfaceBoundaryPath(width, height, cornerRadius, {
+          roundedRectPath(width, height, cornerRadius, {
             zIndex: -1,
             style: {
               fill: surface.background.fill,
@@ -152,7 +152,7 @@ export function compileSurfaceContent(
     surface.border === undefined
       ? []
       : [
-          surfaceBoundaryPath(width, height, cornerRadius, {
+          roundedRectPath(width, height, cornerRadius, {
             zIndex: 1,
             style: { ...surface.border, fill: 'none' },
           }),

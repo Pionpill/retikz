@@ -10,7 +10,7 @@ import type { infer as ZodInfer, RefinementCtx } from 'zod';
 import { array, enum as zodEnum, literal, strictObject } from 'zod';
 
 import { STANDARD_NAMESPACE } from '../../shared';
-import { StandardPathBorderStyleSchema } from '../../shared/schemas';
+import { StandardPathBorderStyleSchema } from '../shared/path-style';
 import { FrameHeaderDirection } from './constants';
 
 const frameHeaderShape = {

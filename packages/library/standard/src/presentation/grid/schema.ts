@@ -4,8 +4,8 @@ import type { infer as ZodInfer, RefinementCtx } from 'zod';
 import { boolean, enum as zodEnum, literal, number, strictObject, union } from 'zod';
 
 import { STANDARD_NAMESPACE } from '../../shared';
-import { StandardPathBorderStyleSchema, StandardPathStrokeStyleSchema } from '../../shared/schemas';
 import { getLatticeRangeError } from '../shared/lattice';
+import { StandardPathBorderStyleSchema, StandardPathStrokeStyleSchema } from '../shared/path-style';
 import { DEFAULT_GRID_LINE_SPACING, GridBorderOrder } from './constants';
 import { computeGridBounds } from './geometry';
 

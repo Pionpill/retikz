@@ -11,8 +11,8 @@ import type { infer as ZodInfer, RefinementCtx } from 'zod';
 import { array, discriminatedUnion, enum as zodEnum, literal, number, strictObject, union } from 'zod';
 
 import { STANDARD_NAMESPACE } from '../../shared';
-import { StandardPathStrokeStyleSchema } from '../../shared/schemas';
 import { getLatticeRangeError } from '../shared/lattice';
+import { StandardPathStrokeStyleSchema } from '../shared/path-style';
 import { AxesArrowMode, AxesLabelEnd, AxesTickExtent, AxesTickSide, AxesTickSourceKind } from './constants';
 import { axesTickRangeOf, enumerateAxesTickValues, resolveAxesExtent } from './ticks';
 

@@ -1,8 +1,8 @@
 import type { IRClip, IRPath } from '@retikz/core';
 import { rectOutline } from '@retikz/math';
 
-/** 构造 Surface background 或 border 共用的矩形 Path */
-export const surfaceBoundaryPath = (
+/** 构造圆角矩形边界 Path（供背景、边框等盒子外框共用） */
+export const roundedRectPath = (
   width: number,
   height: number,
   cornerRadius: number,
@@ -21,8 +21,8 @@ export const surfaceBoundaryPath = (
   ],
 });
 
-/** 构造与 Surface rounded boundary 一致的 content clip */
-export const surfaceClip = (width: number, height: number, cornerRadius: number): IRClip => ({
+/** 构造与圆角矩形边界一致的路径裁剪 */
+export const roundedRectClip = (width: number, height: number, cornerRadius: number): IRClip => ({
   kind: 'path',
   params: {
     commands: rectOutline([0, 0], [width, height], cornerRadius),
