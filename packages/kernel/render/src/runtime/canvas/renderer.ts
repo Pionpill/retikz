@@ -12,7 +12,7 @@ import type { RenderSceneFrame, SceneRuntimeSnapshot } from '../scene-frame';
 import { createHydrationCleanupQueue, runBestEffortCleanup, runtimeStructuralEquals } from '../shared';
 import type { CanvasAnimationState } from './animation';
 import {
-  canvasAnimationCommitRecoveryFailures,
+  recoverCanvasAnimationCommitFailure,
   createCanvasAnimation,
   createCanvasAnimationCleanupQueue,
   recoverCanvasAnimationSetupFailure,
@@ -275,8 +275,7 @@ export const createBuiltinCanvasRenderer = (
             try {
               rollbackAnimationRebind = animationCandidate?.commit();
             } catch (cause) {
-              const recovery =
-                cause instanceof RetikzRenderError ? canvasAnimationCommitRecoveryFailures.get(cause) : undefined;
+              const recovery = recoverCanvasAnimationCommitFailure(cause);
               if (recovery !== undefined) {
                 retryAnimationCommitRollback = recovery.retryRollback;
                 throw recovery.cause;

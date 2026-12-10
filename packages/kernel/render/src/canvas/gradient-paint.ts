@@ -86,23 +86,31 @@ const buildUnitGradient = (
   warn: InputGradientCommon['warn'],
 ): CanvasGradient | undefined => {
   let gradient: CanvasGradient;
-  if (spec.kind === 'linearGradient') {
-    const line = gradientLineFromAngle(spec.angle);
-    gradient = ctx.createLinearGradient(line.x1, line.y1, line.x2, line.y2);
-  } else if (spec.kind === 'radialGradient') {
-    const [cx, cy] = spec.center ?? [0.5, 0.5];
-    gradient = ctx.createRadialGradient(cx, cy, 0, cx, cy, spec.radius ?? 0.5);
-  } else {
-    const createConicGradient = (
-      ctx as { createConicGradient?: (startAngle: number, x: number, y: number) => CanvasGradient }
-    ).createConicGradient;
-    if (typeof createConicGradient !== 'function') {
-      warn('Canvas renderer does not support conicGradient paint on this host; paint is skipped.');
-      return undefined;
-    }
 
-    const [cx, cy] = spec.center ?? [0.5, 0.5];
-    gradient = createConicGradient.call(ctx, ((spec.angle ?? 0) * Math.PI) / 180, cx, cy);
+  switch (spec.kind) {
+    case 'linearGradient': {
+      const line = gradientLineFromAngle(spec.angle);
+      gradient = ctx.createLinearGradient(line.x1, line.y1, line.x2, line.y2);
+      break;
+    }
+    case 'radialGradient': {
+      const [cx, cy] = spec.center ?? [0.5, 0.5];
+      gradient = ctx.createRadialGradient(cx, cy, 0, cx, cy, spec.radius ?? 0.5);
+      break;
+    }
+    case 'conicGradient': {
+      const createConicGradient = (
+        ctx as { createConicGradient?: (startAngle: number, x: number, y: number) => CanvasGradient }
+      ).createConicGradient;
+      if (typeof createConicGradient !== 'function') {
+        warn('Canvas renderer does not support conicGradient paint on this host; paint is skipped.');
+        return undefined;
+      }
+
+      const [cx, cy] = spec.center ?? [0.5, 0.5];
+      gradient = createConicGradient.call(ctx, ((spec.angle ?? 0) * Math.PI) / 180, cx, cy);
+      break;
+    }
   }
 
   return addStops(gradient, spec, resolveStopColor);
@@ -117,58 +125,46 @@ const buildNativeGradient = (
   warn: InputGradientCommon['warn'],
 ): CanvasGradient | undefined => {
   let gradient: CanvasGradient;
-  if (spec.kind === 'linearGradient') {
-    const line = gradientLineFromAngle(spec.angle);
-    gradient = ctx.createLinearGradient(
-      bbox.x + line.x1 * bbox.w,
-      bbox.y + line.y1 * bbox.h,
-      bbox.x + line.x2 * bbox.w,
-      bbox.y + line.y2 * bbox.h,
-    );
-  } else if (spec.kind === 'radialGradient') {
-    const [cx, cy] = spec.center ?? [0.5, 0.5];
-    const x = bbox.x + cx * bbox.w;
-    const y = bbox.y + cy * bbox.h;
-    gradient = ctx.createRadialGradient(x, y, 0, x, y, (spec.radius ?? 0.5) * Math.max(bbox.w, bbox.h));
-  } else {
-    const createConicGradient = (
-      ctx as { createConicGradient?: (startAngle: number, x: number, y: number) => CanvasGradient }
-    ).createConicGradient;
-    if (typeof createConicGradient !== 'function') {
-      warn('Canvas renderer does not support conicGradient paint on this host; paint is skipped.');
-      return undefined;
-    }
 
-    const [cx, cy] = spec.center ?? [0.5, 0.5];
-    gradient = createConicGradient.call(
-      ctx,
-      ((spec.angle ?? 0) * Math.PI) / 180,
-      bbox.x + cx * bbox.w,
-      bbox.y + cy * bbox.h,
-    );
+  switch (spec.kind) {
+    case 'linearGradient': {
+      const line = gradientLineFromAngle(spec.angle);
+      gradient = ctx.createLinearGradient(
+        bbox.x + line.x1 * bbox.w,
+        bbox.y + line.y1 * bbox.h,
+        bbox.x + line.x2 * bbox.w,
+        bbox.y + line.y2 * bbox.h,
+      );
+      break;
+    }
+    case 'radialGradient': {
+      const [cx, cy] = spec.center ?? [0.5, 0.5];
+      const x = bbox.x + cx * bbox.w;
+      const y = bbox.y + cy * bbox.h;
+      gradient = ctx.createRadialGradient(x, y, 0, x, y, (spec.radius ?? 0.5) * Math.max(bbox.w, bbox.h));
+      break;
+    }
+    case 'conicGradient': {
+      const createConicGradient = (
+        ctx as { createConicGradient?: (startAngle: number, x: number, y: number) => CanvasGradient }
+      ).createConicGradient;
+      if (typeof createConicGradient !== 'function') {
+        warn('Canvas renderer does not support conicGradient paint on this host; paint is skipped.');
+        return undefined;
+      }
+
+      const [cx, cy] = spec.center ?? [0.5, 0.5];
+      gradient = createConicGradient.call(
+        ctx,
+        ((spec.angle ?? 0) * Math.PI) / 180,
+        bbox.x + cx * bbox.w,
+        bbox.y + cy * bbox.h,
+      );
+      break;
+    }
   }
 
   return addStops(gradient, spec, resolveStopColor);
-};
-
-/** 在已构建的 current path 上按 objectBoundingBox 语义执行一次 gradient fill */
-export const fillObjectGradient = (input: InputGradientFill): void => {
-  const { ctx, spec, bbox, fillOpacity, drawFill, resolveStopColor, warn } = input;
-  if (!validBBox(bbox)) {
-    warnInvalidBBox(warn);
-    return;
-  }
-
-  ctx.save();
-  ctx.transform(bbox.w, 0, 0, bbox.h, bbox.x, bbox.y);
-  const gradient = buildUnitGradient(ctx, spec, resolveStopColor, warn);
-  if (gradient !== undefined) {
-    if (fillOpacity !== undefined) ctx.globalAlpha *= fillOpacity;
-    ctx.fillStyle = gradient;
-    drawFill();
-  }
-
-  ctx.restore();
 };
 
 const normalizeGradientAngle = (angle: number | undefined): number => {
@@ -197,6 +193,26 @@ const textureSize = (width: number, height: number): { width: number; height: nu
   const resolvedHeight = Math.floor(height * factor);
 
   return resolvedWidth >= 2 && resolvedHeight >= 2 ? { width: resolvedWidth, height: resolvedHeight } : undefined;
+};
+
+/** 在已构建的 current path 上按 objectBoundingBox 语义执行一次 gradient fill */
+export const fillObjectGradient = (input: InputGradientFill): void => {
+  const { ctx, spec, bbox, fillOpacity, drawFill, resolveStopColor, warn } = input;
+  if (!validBBox(bbox)) {
+    warnInvalidBBox(warn);
+    return;
+  }
+
+  ctx.save();
+  ctx.transform(bbox.w, 0, 0, bbox.h, bbox.x, bbox.y);
+  const gradient = buildUnitGradient(ctx, spec, resolveStopColor, warn);
+  if (gradient !== undefined) {
+    if (fillOpacity !== undefined) ctx.globalAlpha *= fillOpacity;
+    ctx.fillStyle = gradient;
+    drawFill();
+  }
+
+  ctx.restore();
 };
 
 /** 构建保持 objectBoundingBox 映射且不缩放描边几何的 Canvas stroke style */

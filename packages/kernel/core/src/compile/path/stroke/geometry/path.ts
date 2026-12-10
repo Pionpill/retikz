@@ -67,8 +67,18 @@ export type StrokeLabelSample = {
   occurrence: StrokeCommandOccurrence;
 };
 
-const clampUnit = (value: number): number => Math.max(0, Math.min(1, value));
 type StrokeCommandGeometry = Pick<StrokeCommandOccurrence, 'command' | 'from' | 'to'>;
+
+const clampUnit = (value: number): number => Math.max(0, Math.min(1, value));
+
+const roundPoint = (point: IRPosition, round: (value: number) => number): IRPosition => [
+  round(point[0]),
+  round(point[1]),
+];
+
+/** 复用曲线度量计算参数对应的前缀长度 */
+const approximateOccurrenceLengthTo = (occurrence: StrokeCommandOccurrence, end: number): number =>
+  curveMetrics.distanceAt(occurrence.metrics, end);
 
 /** 将 Core 的最终 drawable command 映射为不含 Drawing 语义的 Math 曲线段 */
 export const curveSegmentOfOccurrence = ({ command, from, to }: StrokeCommandGeometry): CurveSegment => {
@@ -87,6 +97,7 @@ export const sampleStrokeOccurrence = (occurrence: StrokeCommandOccurrence, para
   const t = clampUnit(parameter);
   const sample = curve.sampleAt(segment, t);
   if (segment.kind !== 'quadraticBezier' && segment.kind !== 'cubicBezier') return sample;
+
   const inverse = 1 - t;
   const derivative = (axis: 0 | 1): number =>
     segment.kind === 'quadraticBezier'
@@ -95,16 +106,19 @@ export const sampleStrokeOccurrence = (occurrence: StrokeCommandOccurrence, para
         (inverse * inverse * (segment.control1[axis] - segment.from[axis]) +
           2 * inverse * t * (segment.control2[axis] - segment.control1[axis]) +
           t * t * (segment.to[axis] - segment.control2[axis]));
+
   const derivativeX = derivative(0);
   const derivativeY = derivative(1);
   const speed = Math.hypot(derivativeX, derivativeY);
   if (speed > 1e-12) return { point: sample.point, tangent: [derivativeX / speed, derivativeY / speed] };
+
   const second = (axis: 0 | 1): number =>
     segment.kind === 'quadraticBezier'
       ? 2 * (segment.to[axis] - 2 * segment.control[axis] + segment.from[axis])
       : 6 *
         (inverse * (segment.control2[axis] - 2 * segment.control1[axis] + segment.from[axis]) +
           t * (segment.to[axis] - 2 * segment.control2[axis] + segment.control1[axis]));
+
   const side = t === 1 ? -1 : 1;
   let dx = side * second(0);
   let dy = side * second(1);
@@ -112,17 +126,15 @@ export const sampleStrokeOccurrence = (occurrence: StrokeCommandOccurrence, para
     dx = segment.to[0] - 3 * segment.control2[0] + 3 * segment.control1[0] - segment.from[0];
     dy = segment.to[1] - 3 * segment.control2[1] + 3 * segment.control1[1] - segment.from[1];
   }
+
   const magnitude = Math.hypot(dx, dy);
   return magnitude === 0 ? sample : { point: sample.point, tangent: [dx / magnitude, dy / magnitude] };
 };
 
-/** 复用曲线度量计算参数对应的前缀长度 */
-const approximateOccurrenceLengthTo = (occurrence: StrokeCommandOccurrence, end: number): number =>
-  curveMetrics.distanceAt(occurrence.metrics, end);
-
 /** 将 occurrence 内的弧长距离换算为曲线参数 */
 export const parameterAtStrokeOccurrenceDistance = (occurrence: StrokeCommandOccurrence, distance: number): number =>
   curveMetrics.parameterAt(occurrence.metrics, distance);
+
 /** 从最终 commands 与其 source step provenance 建立逻辑绘制 occurrence */
 export const createStrokePathGeometry = (
   commands: ReadonlyArray<PathCommand>,
@@ -149,14 +161,24 @@ export const createStrokePathGeometry = (
 
     let from = cursor;
     let to: IRPosition;
-    if (command.kind === 'line' || command.kind === 'quad' || command.kind === 'cubic') {
-      to = command.to;
-    } else if (command.kind === 'arc' || command.kind === 'ellipseArc') {
-      const arcSegment = curveSegmentOfOccurrence({ command, from: cursor, to: cursor });
-      from = curve.sampleAt(arcSegment, 0).point;
-      to = curve.sampleAt(arcSegment, 1).point;
-    } else {
-      to = subPathStart;
+    switch (command.kind) {
+      case 'line':
+      case 'quad':
+      case 'cubic': {
+        to = command.to;
+        break;
+      }
+      case 'arc':
+      case 'ellipseArc': {
+        const arcSegment = curveSegmentOfOccurrence({ command, from: cursor, to: cursor });
+        from = curve.sampleAt(arcSegment, 0).point;
+        to = curve.sampleAt(arcSegment, 1).point;
+        break;
+      }
+      case 'close': {
+        to = subPathStart;
+        break;
+      }
     }
 
     const rawOccurrence = {
@@ -194,10 +216,12 @@ export const createStrokePathGeometry = (
   return { occurrences, subPaths, totalLength: logicalDistance };
 };
 
-const sampleGeometryOccurrences = (
-  occurrences: ReadonlyArray<StrokeCommandOccurrence>,
+/** 按整条未切断逻辑路径采样 host label */
+export const sampleStrokePathGeometry = (
+  geometry: StrokePathGeometry,
   position: number,
 ): StrokeLabelSample | undefined => {
+  const { occurrences } = geometry;
   if (occurrences.length === 0) return undefined;
 
   const totalLength = occurrences.reduce(
@@ -232,12 +256,6 @@ const sampleGeometryOccurrences = (
 
   return undefined;
 };
-
-/** 按整条未切断逻辑路径采样 host label */
-export const sampleStrokePathGeometry = (
-  geometry: StrokePathGeometry,
-  position: number,
-): StrokeLabelSample | undefined => sampleGeometryOccurrences(geometry.occurrences, position);
 
 /**
  * 建立单次编译内的步骤索引，按既有 step-local 参数语义采样
@@ -279,11 +297,6 @@ export const createStrokeStepSampler = (geometry: StrokePathGeometry) => {
   };
 };
 
-const roundPoint = (point: IRPosition, round: (value: number) => number): IRPosition => [
-  round(point[0]),
-  round(point[1]),
-];
-
 /** 保留原曲线形状，输出给定参数区间的命令 */
 export const sliceOccurrenceCommand = (
   occurrence: StrokeCommandOccurrence,
@@ -294,52 +307,53 @@ export const sliceOccurrenceCommand = (
   const start = clampUnit(fromParameter);
   const end = clampUnit(toParameter);
   const segment = curve.slice(curveSegmentOfOccurrence(occurrence), start, end);
-  if (segment.kind === 'line') {
-    return { kind: 'line', to: roundPoint(segment.to, round) };
+
+  switch (segment.kind) {
+    case 'line': {
+      return { kind: 'line', to: roundPoint(segment.to, round) };
+    }
+    case 'quadraticBezier': {
+      return {
+        kind: 'quad',
+        control: roundPoint(segment.control, round),
+        to: roundPoint(segment.to, round),
+      };
+    }
+    case 'cubicBezier': {
+      return {
+        kind: 'cubic',
+        control1: roundPoint(segment.control1, round),
+        control2: roundPoint(segment.control2, round),
+        to: roundPoint(segment.to, round),
+      };
+    }
+    case 'arc': {
+      const sliced: Extract<PathCommand, { kind: 'arc' }> = {
+        kind: 'arc',
+        center: roundPoint(segment.center, round),
+        radius: round(segment.radius),
+        startAngle: segment.startAngleDeg,
+        endAngle: segment.endAngleDeg,
+      };
+      if (segment.counterClockwise !== undefined) sliced.counterClockwise = segment.counterClockwise;
+
+      return sliced;
+    }
+    case 'ellipseArc': {
+      const sliced: Extract<PathCommand, { kind: 'ellipseArc' }> = {
+        kind: 'ellipseArc',
+        center: roundPoint(segment.center, round),
+        radiusX: round(segment.radiusX),
+        radiusY: round(segment.radiusY),
+        startAngle: segment.startAngleDeg,
+        endAngle: segment.endAngleDeg,
+      };
+      if (segment.rotationDeg !== undefined) sliced.rotation = segment.rotationDeg;
+      if (segment.counterClockwise !== undefined) sliced.counterClockwise = segment.counterClockwise;
+
+      return sliced;
+    }
   }
-
-  if (segment.kind === 'quadraticBezier') {
-    return {
-      kind: 'quad',
-      control: roundPoint(segment.control, round),
-      to: roundPoint(segment.to, round),
-    };
-  }
-
-  if (segment.kind === 'cubicBezier') {
-    return {
-      kind: 'cubic',
-      control1: roundPoint(segment.control1, round),
-      control2: roundPoint(segment.control2, round),
-      to: roundPoint(segment.to, round),
-    };
-  }
-
-  if (segment.kind === 'arc') {
-    const sliced: Extract<PathCommand, { kind: 'arc' }> = {
-      kind: 'arc',
-      center: roundPoint(segment.center, round),
-      radius: round(segment.radius),
-      startAngle: segment.startAngleDeg,
-      endAngle: segment.endAngleDeg,
-    };
-    if (segment.counterClockwise !== undefined) sliced.counterClockwise = segment.counterClockwise;
-
-    return sliced;
-  }
-
-  const sliced: Extract<PathCommand, { kind: 'ellipseArc' }> = {
-    kind: 'ellipseArc',
-    center: roundPoint(segment.center, round),
-    radiusX: round(segment.radiusX),
-    radiusY: round(segment.radiusY),
-    startAngle: segment.startAngleDeg,
-    endAngle: segment.endAngleDeg,
-  };
-  if (segment.rotationDeg !== undefined) sliced.rotation = segment.rotationDeg;
-  if (segment.counterClockwise !== undefined) sliced.counterClockwise = segment.counterClockwise;
-
-  return sliced;
 };
 
 /** 按绘制段均分参数采样参考路径；圆角路径按最终几何弧长采样 */

@@ -155,6 +155,14 @@ export type RendererFactory = {
   (input: Extract<InputRendererFactory, Readonly<{ backend: 'canvas' }>>): CanvasRenderer;
 };
 
+/** nominal renderer define helper 的判别重载 */
+export type DefineRenderer = {
+  /** 定义 SVG renderer */
+  (input: InputSvgRendererDefinition): SvgRenderer;
+  /** 定义 Canvas renderer */
+  (input: InputCanvasRendererDefinition): CanvasRenderer;
+};
+
 /** Render 私有 renderer executor */
 type RendererExecutor = Pick<RendererDefinitionBase, 'dispose'> & {
   read: () => RendererRead;
@@ -175,47 +183,31 @@ type RendererRegistration =
 
 const rendererExecutors = new WeakMap<object, RendererExecutor>();
 
-/** 判断动态宿主是否为 SVGSVGElement，兼容跨 realm 与无 DOM 构造器测试环境 */
-export const isSvgHost = (value: unknown): value is SVGSVGElement => {
+const matchesHostElement = (
+  value: unknown,
+  constructorName: 'SVGSVGElement' | 'HTMLCanvasElement',
+  tagName: 'svg' | 'canvas',
+): boolean => {
   if (typeof value !== 'object' || value === null) return false;
 
-  const constructor = (globalThis as { SVGSVGElement?: typeof SVGSVGElement }).SVGSVGElement;
-  if (constructor !== undefined) {
+  const constructor = Reflect.get(globalThis, constructorName);
+  if (typeof constructor === 'function') {
     if (value instanceof constructor) return true;
-    const realmConstructor = Reflect.get(Reflect.get(value, 'ownerDocument') ?? {}, 'defaultView')?.SVGSVGElement;
+    const realmConstructor = Reflect.get(Reflect.get(value, 'ownerDocument') ?? {}, 'defaultView')?.[constructorName];
     return typeof realmConstructor === 'function' && value instanceof realmConstructor;
   }
 
-  return Reflect.get(value, 'tagName')?.toString().toLowerCase() === 'svg';
-};
-
-/** 判断动态宿主是否为 HTMLCanvasElement，兼容跨 realm 与无 DOM 构造器测试环境 */
-export const isCanvasHost = (value: unknown): value is HTMLCanvasElement => {
-  if (typeof value !== 'object' || value === null) return false;
-
-  const constructor = (globalThis as { HTMLCanvasElement?: typeof HTMLCanvasElement }).HTMLCanvasElement;
-  if (constructor !== undefined) {
-    if (value instanceof constructor) return true;
-    const realmConstructor = Reflect.get(Reflect.get(value, 'ownerDocument') ?? {}, 'defaultView')?.HTMLCanvasElement;
-    return typeof realmConstructor === 'function' && value instanceof realmConstructor;
-  }
-
-  return Reflect.get(value, 'tagName')?.toString().toLowerCase() === 'canvas';
-};
-
-/** nominal renderer define helper 的判别重载 */
-export type DefineRenderer = {
-  /** 定义 SVG renderer */
-  (input: InputSvgRendererDefinition): SvgRenderer;
-  /** 定义 Canvas renderer */
-  (input: InputCanvasRendererDefinition): CanvasRenderer;
+  return Reflect.get(value, 'tagName')?.toString().toLowerCase() === tagName;
 };
 
 const registerRenderer = (input: RendererRegistration, prepareFrame: PrepareFrame): Renderer => {
   const frame = new RenderSceneFrame();
   const { backend, host, capability, read, dispose } = input;
   const runtimeBackend: unknown = backend;
-  const validHost = runtimeBackend === 'svg' ? isSvgHost(host) : runtimeBackend === 'canvas' && isCanvasHost(host);
+  const validHost =
+    runtimeBackend === 'svg'
+      ? matchesHostElement(host, 'SVGSVGElement', 'svg')
+      : runtimeBackend === 'canvas' && matchesHostElement(host, 'HTMLCanvasElement', 'canvas');
   if (!validHost) {
     throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeRendererInvalid, cause: input });
   }
@@ -292,6 +284,13 @@ const defineRendererImplementation = (input: InputRendererDefinition): Renderer 
     throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeRendererInvalid, cause });
   }
 };
+
+/** 判断动态宿主是否为 SVGSVGElement，兼容跨 realm 与无 DOM 构造器测试环境 */
+export const isSvgHost = (value: unknown): value is SVGSVGElement => matchesHostElement(value, 'SVGSVGElement', 'svg');
+
+/** 判断动态宿主是否为 HTMLCanvasElement，兼容跨 realm 与无 DOM 构造器测试环境 */
+export const isCanvasHost = (value: unknown): value is HTMLCanvasElement =>
+  matchesHostElement(value, 'HTMLCanvasElement', 'canvas');
 
 /** 定义 nominal renderer */
 export const defineRenderer = defineRendererImplementation as DefineRenderer;
