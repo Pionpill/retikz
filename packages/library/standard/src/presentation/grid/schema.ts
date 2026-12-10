@@ -5,9 +5,9 @@ import type { ValueOf } from '@retikz/foundation';
 import { boolean, enum as zodEnum, literal, number, strictObject, union } from 'zod';
 import type { infer as ZodInfer, RefinementCtx, input as ZodInput } from 'zod';
 
-import { STANDARD_NAMESPACE } from '../../shared';
-import { getLatticeRangeError } from '../shared/lattice';
-import { StandardPathBorderStyleSchema, StandardPathStrokeStyleSchema } from '../shared/path-style';
+import { STANDARD_NAMESPACE } from '../../_shared';
+import { getLatticeRangeError } from '../_shared/lattice';
+import { StandardPathBorderStyleSchema, StandardPathStrokeStyleSchema } from '../_shared/path-style';
 import { computeGridBounds } from './bounds';
 
 /** Grid 边框的 sibling 绘制顺序 */

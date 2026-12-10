@@ -1,7 +1,7 @@
 import type { IRPath, IRTarget } from '@retikz/core';
 import { pickDefined } from '@retikz/foundation';
 
-import { SHAPE_PATH_KEYS } from '../shared';
+import { SHAPE_PATH_KEYS } from '../_shared';
 import type { IRRectangle } from './schema';
 
 /** 将 Rectangle 意图下沉为单一 Core Path */

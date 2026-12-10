@@ -1,7 +1,7 @@
 import type { CompositeArtifactOf, CompositeDefinition, CoreDependencyProvider } from '@retikz/core';
 import { defineComposite } from '@retikz/core';
 
-import { LAYOUT_NAMESPACE, createLayoutCompositeProvider } from '../shared';
+import { LAYOUT_NAMESPACE, createLayoutCompositeProvider } from '../_layout';
 import { compileFlexLayout } from './pipeline';
 import { FlexLayoutArtifactSchema, FlexLayoutSchema } from './schema';
 import type { FlexLayoutArtifact, IRFlexLayout } from './schema';

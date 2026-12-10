@@ -15,7 +15,7 @@ import {
   LayoutOverflow,
   LayoutSizeSchema,
 } from '../../src';
-import { resolveLayoutContainerBox } from '../../src/shared/resolve';
+import { resolveLayoutContainerBox } from '../../src/_layout/resolve';
 
 describe('共享布局 schema', () => {
   it('描述公共容器和项目对象契约', () => {

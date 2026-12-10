@@ -9,8 +9,8 @@ import { pathClipProvider } from '@retikz/extension';
 import { mergeDefinedProperties } from '@retikz/foundation';
 import { flexLayoutProvider, gridLayoutProvider } from '@retikz/layout';
 
+import { RetikzStandardError, RetikzStandardErrorCode } from '../../_shared/errors';
 import { surfaceProvider } from '../../presentation';
-import { RetikzStandardError, RetikzStandardErrorCode } from '../../shared/errors';
 import { blockProviders } from '../composite';
 import { block } from '../factories';
 import type { CodeBlockDefinition } from './contract';

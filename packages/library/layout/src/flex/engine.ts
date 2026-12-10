@@ -1,4 +1,3 @@
-import { RetikzLayoutError, RetikzLayoutErrorCode } from '../errors';
 import {
   LayoutAlignment,
   LayoutDistribution,
@@ -6,7 +5,8 @@ import {
   distributeWeightedLayoutSizes,
   layoutEpsilon,
   resolveSpaceDistribution,
-} from '../shared';
+} from '../_layout';
+import { RetikzLayoutError, RetikzLayoutErrorCode } from '../errors';
 import type { FlexLayoutWrap } from './schema';
 
 /** Flex 主轴求解所需的稳定有限 item 输入 */

@@ -1,5 +1,5 @@
+import type { KeyedLayoutItem } from '../_layout';
 import { RetikzLayoutError, RetikzLayoutErrorCode } from '../errors';
-import type { KeyedLayoutItem } from '../shared';
 import type { MeasuredGridItem } from './layout-state';
 import type { CanonicalGridLayoutItem } from './resolve';
 import { GRID_LAYOUT_MAX_TRACKS_PER_AXIS, GridAutoFlow, GridOverlap } from './schema';

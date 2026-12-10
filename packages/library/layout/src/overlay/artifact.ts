@@ -1,5 +1,5 @@
-import type { LayoutRect } from '../shared';
-import { createLayoutArtifactItem } from '../shared';
+import type { LayoutRect } from '../_layout';
+import { createLayoutArtifactItem } from '../_layout';
 import type { PlacedOverlayItem } from './layout-state';
 import { OverlayPlacementKind } from './schema';
 import type { OverlayLayoutArtifact } from './schema';

@@ -1,8 +1,8 @@
 import { defineComposite } from '@retikz/core';
 import type { CoreDependencyProvider } from '@retikz/core';
 
-import { STANDARD_NAMESPACE } from '../../shared';
-import type { ShapeProperties } from '../shared';
+import { STANDARD_NAMESPACE } from '../../_shared';
+import type { ShapeProperties } from '../_shared';
 import { lowerRectangle } from './pipeline';
 import { RectangleSchema } from './schema';
 import type { IRRectangle } from './schema';

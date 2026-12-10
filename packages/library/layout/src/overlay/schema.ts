@@ -16,7 +16,7 @@ import {
   LayoutItemBaseSchema,
   LayoutItemKind,
   refineUniqueLayoutItemKeys,
-} from '../shared';
+} from '../_layout';
 
 /** Overlay item 的 placement 模式 */
 export const OverlayPlacementKind = {

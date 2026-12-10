@@ -18,7 +18,7 @@ import {
   LayoutRowColumnGapSchema,
   LayoutSpacingArtifactSchema,
   refineUniqueLayoutItemKeys,
-} from '../shared';
+} from '../_layout';
 
 /** FlexLayout 的主轴方向 */
 export const FlexLayoutDirection = {

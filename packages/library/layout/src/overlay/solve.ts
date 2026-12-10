@@ -1,14 +1,14 @@
 import type { LayoutChildResult } from '@retikz/core';
 import { BuiltinLayoutAlignmentGuideName, LayoutAlignmentGuideDimension } from '@retikz/core';
 
-import type { LayoutAlignment, LayoutEdgeAlignment, LayoutRect } from '../shared';
+import type { LayoutAlignment, LayoutEdgeAlignment, LayoutRect } from '../_layout';
 import {
   alignAllocationInSlot,
   compensatedLayoutSum,
   contentRectOf,
   positionedLayoutSlotOf,
   structuralGuideOffsetOf,
-} from '../shared';
+} from '../_layout';
 import type { CanonicalOverlayLayoutItem } from './resolve';
 import { LayoutSizeParticipation, OverlayPlacementKind } from './schema';
 

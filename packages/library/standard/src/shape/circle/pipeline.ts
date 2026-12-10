@@ -1,7 +1,7 @@
 import type { IRPath, IRTarget } from '@retikz/core';
 import { pickDefined } from '@retikz/foundation';
 
-import { DEFAULT_SHAPE_CLOSED, SHAPE_PATH_KEYS, shapeAngles, shapeBoxGeometry } from '../shared';
+import { DEFAULT_SHAPE_CLOSED, SHAPE_PATH_KEYS, shapeAngles, shapeBoxGeometry } from '../_shared';
 import { CircleFitSchema } from './schema';
 import type { IRCircle } from './schema';
 

@@ -12,7 +12,7 @@ import {
   LayoutIntrinsicMode,
 } from '@retikz/core';
 
-import type { LayoutRect } from '../shared';
+import type { LayoutRect } from '../_layout';
 import {
   LayoutAlignment,
   LayoutAxisSizeKind,
@@ -33,7 +33,7 @@ import {
   resolveLayoutAxisSize,
   resolveOutgoingPlacedGuide,
   structuralGuideOffsetOf,
-} from '../shared';
+} from '../_layout';
 import { createFlexLayoutArtifact } from './artifact';
 import {
   formFlexLines,

@@ -1,7 +1,7 @@
 import type { IRPath } from '@retikz/core';
 import { pickDefined } from '@retikz/foundation';
 
-import { SHAPE_PATH_KEYS, shapeAngles } from '../shared';
+import { SHAPE_PATH_KEYS, shapeAngles } from '../_shared';
 import { ArcSchema } from './schema';
 import type { IRArc } from './schema';
 

@@ -2,7 +2,7 @@ import type { CompositeDefinition, CoreDependencyProvider } from '@retikz/core';
 import { defineComposite } from '@retikz/core';
 import { pathClipProvider } from '@retikz/extension';
 
-import { STANDARD_NAMESPACE } from '../../shared';
+import { STANDARD_NAMESPACE } from '../../_shared';
 import { evaluateSurface } from './pipeline';
 import { SURFACE_TYPE } from './schema';
 import { SurfaceSchema } from './schema';

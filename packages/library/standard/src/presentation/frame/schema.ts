@@ -11,8 +11,8 @@ import type { ValueOf } from '@retikz/foundation';
 import { array, enum as zodEnum, literal, strictObject } from 'zod';
 import type { infer as ZodInfer, RefinementCtx, input as ZodInput } from 'zod';
 
-import { STANDARD_NAMESPACE } from '../../shared';
-import { StandardPathBorderStyleSchema } from '../shared/path-style';
+import { STANDARD_NAMESPACE } from '../../_shared';
+import { StandardPathBorderStyleSchema } from '../_shared/path-style';
 
 /** Frame 标题区的排列方向 */
 export const FrameHeaderDirection = {

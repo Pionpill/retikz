@@ -11,7 +11,7 @@ import {
   unionLayoutArtifactRects,
 } from '@retikz/layout';
 
-import { RetikzStandardError, RetikzStandardErrorCode } from '../../shared/errors';
+import { RetikzStandardError, RetikzStandardErrorCode } from '../../_shared/errors';
 import { LegendContentKind, LegendDirection } from './constants';
 import type { MeasuredLegendItem } from './layout';
 import { createLegendRampStructure, pairedFlowItemsOf, translateLegendRampStructure } from './layout';

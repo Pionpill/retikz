@@ -1,5 +1,5 @@
-import type { LayoutAxisSpan, LayoutRect, LayoutSpacingArtifact } from '../shared';
-import { appendAxisSpacingSegments, createLayoutArtifactItem, rectAxis, sortLayoutSpacing } from '../shared';
+import type { LayoutAxisSpan, LayoutRect, LayoutSpacingArtifact } from '../_layout';
+import { appendAxisSpacingSegments, createLayoutArtifactItem, rectAxis, sortLayoutSpacing } from '../_layout';
 import type { FlexAxes, FlexLineState, MeasuredFlexItem, PlacedFlexItem } from './layout-state';
 import type { FlexLayoutArtifact } from './schema';
 

@@ -1,7 +1,7 @@
 import type { CompositeArtifactOf, CompositeDefinition, CoreDependencyProvider } from '@retikz/core';
 import { defineComposite } from '@retikz/core';
 
-import { LAYOUT_NAMESPACE, createLayoutCompositeProvider } from '../shared';
+import { LAYOUT_NAMESPACE, createLayoutCompositeProvider } from '../_layout';
 import { compileOverlayLayout } from './pipeline';
 import { OverlayLayoutArtifactSchema, OverlayLayoutSchema } from './schema';
 import type { IROverlayLayout, OverlayLayoutArtifact } from './schema';

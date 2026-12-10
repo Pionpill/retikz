@@ -11,9 +11,9 @@ import { NonNegativeNumberSchema, PositiveNumberSchema } from '@retikz/foundatio
 import { array, discriminatedUnion, enum as zodEnum, literal, number, strictObject, union } from 'zod';
 import type { infer as ZodInfer, RefinementCtx, input as ZodInput } from 'zod';
 
-import { STANDARD_NAMESPACE } from '../../shared';
-import { getLatticeRangeError } from '../shared/lattice';
-import { StandardPathStrokeStyleSchema } from '../shared/path-style';
+import { STANDARD_NAMESPACE } from '../../_shared';
+import { getLatticeRangeError } from '../_shared/lattice';
+import { StandardPathStrokeStyleSchema } from '../_shared/path-style';
 import { AxesArrowMode, AxesLabelEnd, AxesTickExtent, AxesTickSide, AxesTickSourceKind } from './constants';
 import { axesTickRangeOf, enumerateAxesTickValues, resolveAxesExtent } from './ticks';
 

@@ -8,7 +8,7 @@ import type {
 } from '@retikz/core';
 import { BuiltinLayoutAlignmentGuideName, LayoutAlignmentGuideDimension, LayoutIntrinsicMode } from '@retikz/core';
 
-import type { LayoutRect } from '../shared';
+import type { LayoutRect } from '../_layout';
 import {
   LayoutAlignment,
   alignResolvedLayoutSlot,
@@ -29,7 +29,7 @@ import {
   resolveKnownLayoutContribution,
   resolveLayoutAxisSize,
   structuralGuideOffsetOf,
-} from '../shared';
+} from '../_layout';
 import { createOverlayLayoutArtifact } from './artifact';
 import type { PlacedOverlayItem } from './layout-state';
 import { resolveOverlayLayout } from './resolve';

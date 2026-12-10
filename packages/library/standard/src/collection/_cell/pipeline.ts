@@ -9,8 +9,8 @@ import type {
 } from '@retikz/core';
 import { intrinsicLayoutProposal, requiredLayoutProbe, resolveLayoutAxisSize } from '@retikz/layout';
 
-import { RetikzStandardError, RetikzStandardErrorCode } from '../../shared/errors';
-import { roundedRectClip, roundedRectPath } from '../../shared/geometry';
+import { RetikzStandardError, RetikzStandardErrorCode } from '../../_shared/errors';
+import { roundedRectClip, roundedRectPath } from '../../_shared/geometry';
 import type { CanonicalCell } from './resolve';
 
 /** 内容一次自然测量的结果与含 padding 的需求 */

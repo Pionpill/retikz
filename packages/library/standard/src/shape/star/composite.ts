@@ -1,8 +1,8 @@
 import { defineComposite } from '@retikz/core';
 import type { CoreDependencyProvider } from '@retikz/core';
 
-import { STANDARD_NAMESPACE } from '../../shared';
-import type { ShapeProperties } from '../shared';
+import { STANDARD_NAMESPACE } from '../../_shared';
+import type { ShapeProperties } from '../_shared';
 import { lowerStar } from './pipeline';
 import { StarSchema } from './schema';
 import type { IRStar } from './schema';

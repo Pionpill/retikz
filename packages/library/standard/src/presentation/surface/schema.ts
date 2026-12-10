@@ -14,7 +14,7 @@ import { LayoutOverflow, LayoutOverflowSchema } from '@retikz/layout';
 import { literal, strictObject } from 'zod';
 import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
-import { STANDARD_NAMESPACE } from '../../shared';
+import { STANDARD_NAMESPACE } from '../../_shared';
 
 /** Surface composite 的稳定类型名 */
 export const SURFACE_TYPE = 'surface' as const;

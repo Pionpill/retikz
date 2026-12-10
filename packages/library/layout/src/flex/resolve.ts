@@ -1,7 +1,7 @@
 import { resolveBoxSpacing } from '@retikz/core';
 
-import type { CanonicalLayoutContainerBox, IRLayoutContainerBox, LayoutInsets } from '../shared';
-import { resolveLayoutContainerBox } from '../shared';
+import type { CanonicalLayoutContainerBox, IRLayoutContainerBox, LayoutInsets } from '../_layout';
+import { resolveLayoutContainerBox } from '../_layout';
 import { FlexLayoutItemSchema, FlexLayoutSchema } from './schema';
 import type { IRFlexLayout, IRFlexLayoutItem } from './schema';
 

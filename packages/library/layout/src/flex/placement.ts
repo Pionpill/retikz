@@ -1,8 +1,7 @@
 import type { CompositeCompileContext, LayoutChildResult, LayoutProposal } from '@retikz/core';
 import { BuiltinLayoutAlignmentGuideName } from '@retikz/core';
 
-import { RetikzLayoutError, RetikzLayoutErrorCode } from '../errors';
-import type { LayoutAxisSpan, LayoutRect } from '../shared';
+import type { LayoutAxisSpan, LayoutRect } from '../_layout';
 import {
   LayoutAlignment,
   alignAllocationInSlot,
@@ -12,7 +11,8 @@ import {
   requiredSourceChildProbe,
   resolveSpaceDistribution,
   structuralGuideOffsetOf,
-} from '../shared';
+} from '../_layout';
+import { RetikzLayoutError, RetikzLayoutErrorCode } from '../errors';
 import { resolveFlexItemCrossSlotStart } from './engine';
 import type { FlexAxes, FlexLineState, MeasuredFlexItem, PlacedFlexItem } from './layout-state';
 import { crossMarginsOf, mainMarginsOf, physicalProposal, slotSizeOn } from './measurement';

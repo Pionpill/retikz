@@ -13,7 +13,7 @@ import {
 import { array, discriminatedUnion, enum as zodEnum, literal, number, strictObject } from 'zod';
 import type { infer as ZodInfer, RefinementCtx, input as ZodInput } from 'zod';
 
-import { STANDARD_NAMESPACE } from '../../shared';
+import { STANDARD_NAMESPACE } from '../../_shared';
 import { LegendContentKind, LegendDirection, LegendSampleAlignment, LegendWrap } from './constants';
 
 /** 校验离散图例项的容器内标识、视觉样本与可选说明子项 */

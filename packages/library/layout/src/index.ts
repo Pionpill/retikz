@@ -50,7 +50,7 @@ export type {
   LayoutSpacingArtifact,
   MeasuredLayoutChild,
   PlacedLayoutChild,
-} from './shared';
+} from './_layout';
 export {
   LAYOUT_NAMESPACE,
   LayoutAlignment,
@@ -85,4 +85,4 @@ export {
   resolveLayoutAxisSize,
   resolveLayoutContainerBox,
   unionLayoutArtifactRects,
-} from './shared';
+} from './_layout';

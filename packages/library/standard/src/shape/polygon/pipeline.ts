@@ -1,7 +1,7 @@
 import type { IRPath } from '@retikz/core';
 import { pointAtEllipseArcAngle } from '@retikz/math';
 
-import { DEFAULT_SHAPE_VERTEX_ANGLE, shapeVertexPath } from '../shared';
+import { DEFAULT_SHAPE_VERTEX_ANGLE, shapeVertexPath } from '../_shared';
 import type { IRPolygon } from './schema';
 
 /** 将 Polygon 意图下沉为单一 Core Path */

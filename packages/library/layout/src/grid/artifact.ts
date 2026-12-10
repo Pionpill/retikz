@@ -1,7 +1,7 @@
 import { LayoutAlignmentGuideDimension } from '@retikz/core';
 
-import type { LayoutAxisSpan, LayoutRect, LayoutSpacingArtifact } from '../shared';
-import { appendAxisSpacingSegments, createLayoutArtifactItem, sortLayoutSpacing } from '../shared';
+import type { LayoutAxisSpan, LayoutRect, LayoutSpacingArtifact } from '../_layout';
+import { appendAxisSpacingSegments, createLayoutArtifactItem, sortLayoutSpacing } from '../_layout';
 import type { MeasuredGridItem, PlacedGridItem } from './layout-state';
 import type { CanonicalGridLayout } from './resolve';
 import type { GridLayoutArtifact } from './schema';

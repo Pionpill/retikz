@@ -27,7 +27,7 @@ import {
   overlayLayoutDefinition,
   OverlayPlacementKind,
 } from '../../src';
-import { sortLayoutSpacing } from '../../src/shared/artifact';
+import { sortLayoutSpacing } from '../../src/_layout/artifact';
 import { compileTestResult } from '../helpers/compilation';
 
 const ArtifactLeafSchema = CompositeBaseSchema.extend({

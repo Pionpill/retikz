@@ -1,7 +1,7 @@
 import type { CompositeDefinition, CoreDependencyProvider } from '@retikz/core';
 import { defineComposite } from '@retikz/core';
 
-import { STANDARD_NAMESPACE } from '../../shared';
+import { STANDARD_NAMESPACE } from '../../_shared';
 import { compileFrame } from './pipeline';
 import { FrameSchema } from './schema';
 import type { IRFrame } from './schema';

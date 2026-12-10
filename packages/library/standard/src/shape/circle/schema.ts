@@ -3,7 +3,7 @@ import { NonNegativeNumberSchema } from '@retikz/foundation';
 import { enum as zodEnum, literal, strictObject, union } from 'zod';
 import type { input as ZodInput } from 'zod';
 
-import { STANDARD_NAMESPACE } from '../../shared';
+import { STANDARD_NAMESPACE } from '../../_shared';
 import {
   ShapeAnglesSchema,
   ShapeBoxAdjustmentSchema,
@@ -12,7 +12,7 @@ import {
   ShapePathSchema,
   refineShapeAngles,
   refineShapeBox,
-} from '../shared';
+} from '../_shared';
 
 /** 盒拟合策略及其默认值 */
 export const CircleFitSchema = zodEnum(['contain', 'cover'])

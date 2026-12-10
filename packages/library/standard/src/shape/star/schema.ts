@@ -3,8 +3,8 @@ import { NonNegativeNumberSchema, NormalizedFractionSchema } from '@retikz/found
 import { literal, strictObject, union, number } from 'zod';
 import type { input as ZodInput } from 'zod';
 
-import { STANDARD_NAMESPACE } from '../../shared';
-import { ShapePathSchema, ShapeVertexAngleSchema } from '../shared';
+import { STANDARD_NAMESPACE } from '../../_shared';
+import { ShapePathSchema, ShapeVertexAngleSchema } from '../_shared';
 
 /** 星形内半径比例 */
 export const StarInnerRatioSchema = NormalizedFractionSchema.default(0.5).describe(

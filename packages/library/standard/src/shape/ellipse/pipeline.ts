@@ -1,7 +1,7 @@
 import type { IRPath, IRTarget } from '@retikz/core';
 import { pickDefined } from '@retikz/foundation';
 
-import { DEFAULT_SHAPE_CLOSED, SHAPE_PATH_KEYS, shapeAngles, shapeBoxGeometry } from '../shared';
+import { DEFAULT_SHAPE_CLOSED, SHAPE_PATH_KEYS, shapeAngles, shapeBoxGeometry } from '../_shared';
 import type { IREllipse } from './schema';
 
 /** 将 Ellipse 意图下沉为单一 Core Path */

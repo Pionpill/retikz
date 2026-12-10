@@ -1,7 +1,7 @@
 import type { CompositeDefinition, CoreDependencyProvider, CompositeArtifactOf } from '@retikz/core';
 import { defineComposite } from '@retikz/core';
 
-import { STANDARD_NAMESPACE } from '../../shared';
+import { STANDARD_NAMESPACE } from '../../_shared';
 import { compileLegend } from './pipeline';
 import { LegendArtifactSchema, LegendSchema } from './schema';
 import type { IRLegend, LegendArtifact } from './schema';

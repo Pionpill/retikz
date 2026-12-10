@@ -1,6 +1,6 @@
 import type { WithOptionalProperties } from '@retikz/foundation';
 
-import { RetikzStandardError, RetikzStandardErrorCode } from '../../../shared/errors';
+import { RetikzStandardError, RetikzStandardErrorCode } from '../../../_shared/errors';
 import type { LatticeOptions, LatticeValue } from './types';
 
 /** 单轴 lowering 允许生成的最大格点数 */

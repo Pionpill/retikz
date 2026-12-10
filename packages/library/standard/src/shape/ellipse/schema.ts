@@ -3,7 +3,7 @@ import { NonNegativeNumberSchema } from '@retikz/foundation';
 import { literal, strictObject, union } from 'zod';
 import type { input as ZodInput } from 'zod';
 
-import { STANDARD_NAMESPACE } from '../../shared';
+import { STANDARD_NAMESPACE } from '../../_shared';
 import {
   ShapePathSchema,
   ShapeAnglesSchema,
@@ -13,7 +13,7 @@ import {
   refineShapeBox,
   refineShapeAngles,
   ShapeRadiusAxesSchema,
-} from '../shared';
+} from '../_shared';
 
 const properties = {
   ...ShapePathSchema.shape,

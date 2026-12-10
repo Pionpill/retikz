@@ -24,7 +24,7 @@ import {
   LayoutItemKind,
   LayoutSpacingArtifactSchema,
   refineUniqueLayoutItemKeys,
-} from '../shared';
+} from '../_layout';
 
 /** GridLayout 单轴最多解析的显式与隐式 track 数 */
 export const GRID_LAYOUT_MAX_TRACKS_PER_AXIS = 10_000;

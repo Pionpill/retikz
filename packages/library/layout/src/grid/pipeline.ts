@@ -9,7 +9,7 @@ import type {
 } from '@retikz/core';
 import { BuiltinLayoutAlignmentGuideName, LayoutAlignmentGuideDimension, LayoutIntrinsicMode } from '@retikz/core';
 
-import type { LayoutInsets, LayoutRect } from '../shared';
+import type { LayoutInsets, LayoutRect } from '../_layout';
 import {
   LayoutAlignment,
   alignAllocationInSlot,
@@ -31,7 +31,7 @@ import {
   resolveLayoutAxisSize,
   resolveOutgoingPlacedGuide,
   structuralGuideOffsetOf,
-} from '../shared';
+} from '../_layout';
 import { createGridLayoutArtifact } from './artifact';
 import { solveGridPlacements } from './cell-placement';
 import type { MeasuredGridItem, PlacedGridItem } from './layout-state';

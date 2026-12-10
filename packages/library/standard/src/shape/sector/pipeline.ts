@@ -2,7 +2,7 @@ import type { IRPath } from '@retikz/core';
 import { pickDefined } from '@retikz/foundation';
 import { pointAtEllipseArcAngle } from '@retikz/math';
 
-import { SHAPE_PATH_KEYS, shapeAngles } from '../shared';
+import { SHAPE_PATH_KEYS, shapeAngles } from '../_shared';
 import type { IRSector } from './schema';
 
 /** 将 Sector 意图下沉为单一 Core Path */
