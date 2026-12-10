@@ -1,4 +1,4 @@
-import type { IRStep } from '@retikz/core';
+import type { IRPolarPosition, IRStep } from '@retikz/core';
 import { BoundaryLabelSchema, PathLabelSchema, PolarPositionSchema, StepSchema, Vector2Schema } from '@retikz/core';
 import {
   createOpenStringSchema,
@@ -7,7 +7,8 @@ import {
   NormalizedFractionSchema,
   PositiveNumberSchema,
 } from '@retikz/foundation';
-import type { ZodType } from 'zod';
+import type { Vector2 } from '@retikz/math';
+import type { infer as ZodInfer, input as ZodInput, ZodType } from 'zod';
 import { array, discriminatedUnion, enum as zodEnum, literal, number, strictObject, union } from 'zod';
 
 import {
@@ -19,7 +20,10 @@ import {
   RibbonWidthInterpolation,
   BuiltinRibbonWidthProfile,
 } from './constants';
-import type { IRRibbonDirection } from './types';
+
+/** 端面轴线的作者输入：角度、非零向量或无命名 origin 的极坐标 */
+type RibbonPolarDirection = Omit<IRPolarPosition, 'origin'> & { origin?: Vector2 | RibbonPolarDirection };
+export type IRRibbonDirection = number | Vector2 | RibbonPolarDirection;
 
 /** Extension 内置 Ribbon profile 与自定义注册名共享的开放名称 schema */
 export const RibbonWidthProfileNameSchema = createOpenStringSchema(BuiltinRibbonWidthProfile).describe(
@@ -185,3 +189,27 @@ export const RibbonPathOptionsSchema = discriminatedUnion('mode', [
   CenterlineRibbonPathOptionsSchema,
   BoundaryRibbonPathOptionsSchema,
 ]);
+
+export type IRRibbonWidthStop = ZodInfer<typeof RibbonWidthStopSchema>;
+
+export type IRFixedRibbonWidth = ZodInput<typeof FixedRibbonWidthSchema>;
+
+export type IRTaperRibbonWidth = ZodInput<typeof TaperRibbonWidthSchema>;
+
+export type IRStopsRibbonWidth = ZodInput<typeof StopsRibbonWidthSchema>;
+
+export type IRProfileRibbonWidth = ZodInput<typeof ProfileRibbonWidthSchema>;
+
+export type IRRibbonWidth = ZodInput<typeof RibbonWidthSchema>;
+
+export type IRRibbonArcCap = ZodInput<typeof RibbonArcCapSchema>;
+
+export type IRRibbonCap = ZodInput<typeof RibbonCapSchema>;
+
+export type IRRibbonEndpoint = ZodInput<typeof RibbonEndpointSchema>;
+
+export type IRRibbonSampling = ZodInput<typeof RibbonSamplingSchema>;
+
+export type IRRibbonPathOptions = ZodInput<typeof RibbonPathOptionsSchema>;
+
+export type IRRibbonLabel = ZodInput<typeof RibbonLabelSchema>;
