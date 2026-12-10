@@ -29,7 +29,7 @@ export const renderPackageModulePreview = (values: PackageModulePreviewValues) =
             { name: 'collection', value: 'Array, Map, Tree' },
             { name: 'presentation', value: 'Grid, Axes, Surface' },
           ]}
-          {...(values.showDependencies ? { dependencies: ['@retikz/core', '@retikz/layout'] } : {})}
+          dependencies={values.showDependencies ? ['@retikz/core', '@retikz/layout'] : undefined}
         />
       </FlexLayoutItem>
       <FlexLayoutItem>
@@ -45,7 +45,7 @@ export const renderPackageModulePreview = (values: PackageModulePreviewValues) =
             { id: 'mod-base', name: 'Base', value: 'Block, BlockSection' },
             { name: 'Entities', value: 'TypeBlock, ClassBlock, ...' },
           ]}
-          {...(values.showInternals ? { internals: [{ name: 'pipeline', value: 'compileBlock()' }] } : {})}
+          internals={values.showInternals ? [{ name: 'pipeline', value: 'compileBlock()' }] : undefined}
         />
       </FlexLayoutItem>
     </FlexLayout>

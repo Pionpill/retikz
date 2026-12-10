@@ -10,7 +10,7 @@ export type ClassInstancePreviewValues = {
 };
 
 export const renderClassInstancePreview = (values: ClassInstancePreviewValues) => {
-  const visibilityProp = values.visibilityMode === 'auto' ? {} : { showVisibility: values.visibilityMode === 'show' };
+  const showVisibility = values.visibilityMode === 'auto' ? undefined : values.visibilityMode === 'show';
   return (
     <Layout>
       <FlexLayout direction="row" gap={28} alignItems="start">
@@ -19,10 +19,10 @@ export const renderClassInstancePreview = (values: ClassInstancePreviewValues) =
             size={{ x: { kind: 'fixed', value: 240 } }}
             name="UserStore"
             templates={['T extends User']}
-            {...visibilityProp}
+            showVisibility={showVisibility}
             sectionFieldDirections={{ methods: values.methodsDirection }}
             attributes={[{ name: 'index', type: 'Map<string, T>', visibility: 'private' }]}
-            {...(values.showStatic ? { staticAttributes: [{ name: 'capacity', type: 'number', value: 100 }] } : {})}
+            staticAttributes={values.showStatic ? [{ name: 'capacity', type: 'number', value: 100 }] : undefined}
             constructor={[{ params: [{ name: 'seed', type: 'T[]', optional: true }] }]}
             methods={[
               { name: 'reindex', params: [{ name: 'rows', type: 'T[]' }], returns: 'void', visibility: 'protected' },
@@ -33,15 +33,15 @@ export const renderClassInstancePreview = (values: ClassInstancePreviewValues) =
                 visibility: 'public',
               },
             ]}
-            {...(values.showStatic ? { staticMethods: [{ name: 'empty', returns: 'UserStore<User>' }] } : {})}
+            staticMethods={values.showStatic ? [{ name: 'empty', returns: 'UserStore<User>' }] : undefined}
           />
         </FlexLayoutItem>
         <FlexLayoutItem>
           <InstanceBlock
             size={{ x: { kind: 'fixed', value: 230 } }}
             name="activeStore"
-            {...(values.showClassName ? { className: 'UserStore<Admin>' } : {})}
-            {...visibilityProp}
+            className={values.showClassName ? 'UserStore<Admin>' : undefined}
+            showVisibility={showVisibility}
             attributes={[
               { name: 'size', type: 'number', value: 3, visibility: 'public' },
               { name: 'ready', value: true, visibility: 'public' },

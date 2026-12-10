@@ -62,7 +62,7 @@ export const renderFunctionLogicPreview = (values: FunctionLogicPreviewValues) =
             id="policy-card"
             size={{ x: { kind: 'fixed', value: 230 } }}
             name="Key Normalization"
-            {...(values.showLogicTitle ? { sectionTitles: { body: 'Rules' } } : {})}
+            sectionTitles={values.showLogicTitle ? { body: 'Rules' } : undefined}
             body={[
               { id: 'rule-trim', label: 'trim', value: 'strip whitespace' },
               { label: 'prefix', value: 'prepend tenant id' },

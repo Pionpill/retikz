@@ -19,7 +19,7 @@ export const renderObjectTypePreview = (values: ObjectTypePreviewValues) => (
             size={{ x: { kind: 'fixed', value: 230 } }}
             name="IndexKey"
             note="alias"
-            {...(values.showTemplates ? { templates: ['K extends string'] } : {})}
+            templates={values.showTemplates ? ['K extends string'] : undefined}
             definition="K | `${K}:${number}`"
             hiddenSectionTitles={values.hideSectionTitles}
           />
@@ -29,8 +29,8 @@ export const renderObjectTypePreview = (values: ObjectTypePreviewValues) => (
             size={{ x: { kind: 'fixed', value: 230 } }}
             name="UserIndex"
             note="extends Base"
-            {...(values.showTemplates ? { templates: ['T extends User'] } : {})}
-            {...(values.methodsFirst ? { sectionOrder: ['templates', 'methods', 'attributes'] } : {})}
+            templates={values.showTemplates ? ['T extends User'] : undefined}
+            sectionOrder={values.methodsFirst ? ['templates', 'methods', 'attributes'] : undefined}
             hiddenSectionTitles={values.hideSectionTitles}
             attributes={[
               { id: 'type-size', name: 'size', type: 'number' },
@@ -45,8 +45,8 @@ export const renderObjectTypePreview = (values: ObjectTypePreviewValues) => (
           id="obj-card"
           size={{ x: { kind: 'fixed', value: 230 } }}
           name="activeIndex"
-          {...(values.showTemplates ? { templates: ['User'] } : {})}
-          {...(values.methodsFirst ? { sectionOrder: ['templates', 'methods', 'attributes'] } : {})}
+          templates={values.showTemplates ? ['User'] : undefined}
+          sectionOrder={values.methodsFirst ? ['templates', 'methods', 'attributes'] : undefined}
           hiddenSectionTitles={values.hideSectionTitles}
           attributes={[
             { id: 'obj-size', name: 'size', type: 'number', value: 42 },
