@@ -214,13 +214,13 @@ describe('createPlotCompositeDefinitions polar 投影几何 (contract)', () => {
     expect(outerRadius).toBeGreaterThan(80);
 
     for (const label of axisLayer.children.filter(isNode)) {
-      const width = String(label.text).length * 11 * 0.6;
+      const { width, height } = measureLabel(label, 11);
       const [x, y] = label.position as [number, number];
 
       expect(x - width / 2).toBeGreaterThanOrEqual(-1e-6);
       expect(x + width / 2).toBeLessThanOrEqual(368 + 1e-6);
-      expect(y - 11 / 2).toBeGreaterThanOrEqual(-1e-6);
-      expect(y + 11 / 2).toBeLessThanOrEqual(362 + 1e-6);
+      expect(y - height / 2).toBeGreaterThanOrEqual(-1e-6);
+      expect(y + height / 2).toBeLessThanOrEqual(362 + 1e-6);
     }
   });
 

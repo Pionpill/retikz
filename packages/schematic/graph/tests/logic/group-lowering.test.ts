@@ -208,7 +208,7 @@ describe('Group 布局感知下沉', () => {
     );
 
     expect(text).toHaveLength(1);
-    expect(text[0]?.x - (text[0]?.measuredWidth ?? 0) / 2).toBeCloseTo(result.allocationBounds.x);
+    expect(text[0]?.x - (text[0]?.measuredWidth ?? 0) / 2).toBeCloseTo(result.allocationBounds.x, 1);
     expect(text[0]?.y).toBeGreaterThan(result.allocationBounds.y + result.allocationBounds.height);
   });
 

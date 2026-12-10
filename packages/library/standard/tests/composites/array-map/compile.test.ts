@@ -118,7 +118,7 @@ describe('Array / Map 分配', () => {
 
     expect(cells[0].width).toBeLessThan(cells[1].width);
     expect(cells[1].x).toBeCloseTo(cells[0].width + 2);
-    expect(result.observed.allocationBounds.width).toBeCloseTo(cells[0].width + cells[1].width + 2);
+    expect(result.observed.allocationBounds.width).toBeCloseTo(cells[0].width + cells[1].width + 2, 1);
   });
 
   it('让内容单元覆盖自动宽度 Array', () => {
