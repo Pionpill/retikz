@@ -2,14 +2,14 @@ import type { infer as ZodInfer } from 'zod';
 import { array, literal, strictObject } from 'zod';
 
 import { ChartRecipeGuidesSchema, createChartSourceSchema } from '../../_chart/schemas';
-import { ChartFamily, ChartType } from '../constants';
 import {
   createPointChartMarkSchema,
   PointMarkEncodingWithoutSizeSchema,
   PointAutoPaddingSchema,
   PointPositionDomainPaddingSchema,
   PointPropertiesWithoutSizeSchema,
-} from '../shared';
+} from '../_shared';
+import { ChartFamily, ChartType } from '../constants';
 import { BubbleChartEncodingsSchema } from './encoding-schema';
 
 /** Bubble recipe 的精确 constant properties schema */

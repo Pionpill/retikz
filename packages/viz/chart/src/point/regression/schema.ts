@@ -17,8 +17,8 @@ import type { infer as ZodInfer, RefinementCtx } from 'zod';
 import { array, boolean, enum as zodEnum, literal, number, strictObject, union } from 'zod';
 
 import { ChartRecipeGuidesSchema, createChartSourceSchema } from '../../_chart/schemas';
+import { PointAutoPaddingSchema, PointPositionDomainPaddingSchema, PointPropertiesSchema } from '../_shared';
 import { ChartFamily, ChartType } from '../constants';
-import { PointAutoPaddingSchema, PointPositionDomainPaddingSchema, PointPropertiesSchema } from '../shared';
 import { RegressionChartEncodingsSchema } from './encoding-schema';
 
 /** Regression 原始观测点的完整常量 properties */

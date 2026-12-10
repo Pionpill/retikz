@@ -8,7 +8,7 @@ import {
   createChartPositionEncodingSchema,
   refineChartFacetEncodings,
 } from '../../_chart/schemas';
-import { PointColorEncodingSchema } from '../shared';
+import { PointColorEncodingSchema } from '../_shared';
 
 /** Ranged Dot category 字段映射 */
 export const RangedDotCategoryEncodingSchema = createChartPositionEncodingSchema('y', 'Ranged Dot');

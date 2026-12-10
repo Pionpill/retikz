@@ -2,7 +2,7 @@ import { applyTransforms, collectTransformFields, resolveTransformRegistry, Tran
 import { describe, expect, it } from 'vitest';
 
 import { collectSourceFields } from '../../../src/pipeline/source-fields';
-import { createFieldCollector } from '../../../src/providers/channel/shared';
+import { createFieldCollector } from '../../../src/providers/channel/_shared';
 import { PlotSchema } from '../../../src/schemas/plot';
 
 describe('分位数带统计 schema（契约）', () => {

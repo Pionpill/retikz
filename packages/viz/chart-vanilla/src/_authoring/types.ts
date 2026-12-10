@@ -5,8 +5,8 @@ import type { RequireExactlyOne } from '@retikz/foundation';
 import type { PreparedPlotData } from '@retikz/plot';
 import type { PlotsLoweringOptions } from '@retikz/plot';
 
-import type { InputChartCoordinate, InputChartPresentation } from '../normalize/chart';
-import type { InputChartPanel } from '../shared';
+import type { InputChartCoordinate, InputChartPresentation } from '../_normalize/chart';
+import type { InputChartPanel } from '../_shared';
 
 /**
  * Chart 各 concrete chartType 共用的 Vanilla 输入字段

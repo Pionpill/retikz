@@ -5,7 +5,7 @@ import { BuiltinPlotMark } from '@retikz/plot';
 import type { ChartMarkDefinition, ChartMarkResolveContext } from '../../_chart/contract';
 import { defineChartMark } from '../../_chart/contract';
 import { chartRecipeId } from '../../_chart/resolve';
-import { markOpacityOf, mergeMarkProperties, requiredFieldOf, resolvePointMark } from '../shared';
+import { markOpacityOf, mergeMarkProperties, requiredFieldOf, resolvePointMark } from '../_shared';
 import type { IRConnectedScatterChartProperties, IRConnectedScatterMark } from './schema';
 import { ConnectedScatterChartMarkSchema } from './schema';
 

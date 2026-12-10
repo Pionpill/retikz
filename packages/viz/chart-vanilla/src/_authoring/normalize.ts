@@ -1,7 +1,7 @@
 import { CHART_NAMESPACE } from '@retikz/chart';
 
-import type { InputChartCoordinate, InputChartPresentation } from '../normalize/chart';
-import { normalizeChartCoordinate, normalizeChartPresentation } from '../normalize/chart';
+import type { InputChartCoordinate, InputChartPresentation } from '../_normalize/chart';
+import { normalizeChartCoordinate, normalizeChartPresentation } from '../_normalize/chart';
 
 type ChartPartitionEncodings = Readonly<{
   row?: unknown;

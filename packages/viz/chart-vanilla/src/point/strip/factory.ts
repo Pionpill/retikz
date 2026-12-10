@@ -2,8 +2,8 @@ import { createStripChartProviderContribution } from '@retikz/chart/point';
 import { embed } from '@retikz/vanilla';
 import type { InputEmbed, InputEmbedContext } from '@retikz/vanilla';
 
-import { buildChartRecipeInput, buildChartRuntime, typedChartPartsOf } from '../../authoring';
-import { lowerChartInput } from '../../shared';
+import { buildChartRecipeInput, buildChartRuntime, typedChartPartsOf } from '../../_authoring';
+import { lowerChartInput } from '../../_shared';
 import { normalizeStripChart } from './normalize';
 import type { StripChartOptions } from './types';
 

@@ -7,7 +7,7 @@ export type {
   ChartTextAuthoring,
   ChartThemeDefinitionsProps,
   InputEmbeddableChartComponent,
-} from '../shared';
+} from '../_shared';
 export {
   ChartCoordinate,
   ChartData,
@@ -17,6 +17,6 @@ export {
   ChartSource,
   ChartSubtitle,
   ChartTitle,
-} from '../shared';
+} from '../_shared';
 export type { ChartThemeProviderProps } from './theme-provider';
 export { ChartThemeProvider } from './theme-provider';

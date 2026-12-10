@@ -2,8 +2,8 @@ import type { LineChartOptions } from '@retikz/chart-vanilla/line';
 import { lineChartInputEmbedAdapter } from '@retikz/chart-vanilla/line';
 import type { IRLineChart } from '@retikz/chart/line';
 
-import type { TypedChartCommonProps } from '../../authoring';
-import { createTypedChartComponent, createTypedChartInput } from '../../authoring';
+import type { TypedChartCommonProps } from '../../_authoring';
+import { createTypedChartComponent, createTypedChartInput } from '../../_authoring';
 import { ChartDisplayName } from '../../display-name';
 import { collectLineChartDeclarations } from './declaration-collection';
 

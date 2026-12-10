@@ -2,8 +2,8 @@ import type { ConnectedScatterChartOptions } from '@retikz/chart-vanilla/point';
 import { connectedScatterChartInputEmbedAdapter } from '@retikz/chart-vanilla/point';
 import type { IRConnectedScatterChart } from '@retikz/chart/point';
 
-import type { TypedChartCommonProps } from '../../authoring';
-import { createTypedChartComponent, createTypedChartInput } from '../../authoring';
+import type { TypedChartCommonProps } from '../../_authoring';
+import { createTypedChartComponent, createTypedChartInput } from '../../_authoring';
 import { ChartDisplayName } from '../../display-name';
 import { collectConnectedScatterChartDeclarations } from './declaration-collection';
 

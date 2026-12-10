@@ -3,8 +3,8 @@ import type { IRNode, IRNodeDefault, IRScope } from '@retikz/core';
 import { cellGeometryAnchor } from '../../contract';
 import type { CellGeometry, ChannelValueResolver } from '../../contract';
 import type { IRPlotMark } from '../../schemas';
-import { colorGroupedScope, constantNodeStyleOverrides, DEFAULT_FILL } from './shared';
-import type { MarkPaint } from './shared';
+import { colorGroupedScope, constantNodeStyleOverrides, DEFAULT_FILL } from './_shared';
+import type { MarkPaint } from './_shared';
 
 /** 柱 node 样式（rectangle + padding0 + 无描边，使 minimumSize 即真实柱尺寸） */
 const barStyle = (fill: MarkPaint, stroke: MarkPaint | undefined): IRNodeDefault => ({

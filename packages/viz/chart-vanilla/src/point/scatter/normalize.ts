@@ -1,6 +1,6 @@
 import type { IRScatterChart } from '@retikz/chart/point';
 
-import { chartSourceOf, normalizeChartPartitionEncodings } from '../../authoring';
+import { chartSourceOf, normalizeChartPartitionEncodings } from '../../_authoring';
 import type { InputScatterChart } from './types';
 
 /** 将 Scatter Chart Vanilla Input 组装为精确 Source IR */

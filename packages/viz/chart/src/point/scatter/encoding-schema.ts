@@ -14,7 +14,7 @@ import {
   PointOpacityEncodingSchema,
   PointShapeEncodingSchema,
   PointSizeEncodingSchema,
-} from '../shared';
+} from '../_shared';
 
 /** 校验散点图位置通道的尺度操作或已有尺度引用 */
 export const ScatterPositionScaleBindingSchema = ChartPositionScaleBindingSchema.describe(

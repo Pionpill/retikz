@@ -1,6 +1,6 @@
 import type { IRBubbleChart } from '@retikz/chart/point';
 
-import { chartSourceOf, normalizeChartPartitionEncodings } from '../../authoring';
+import { chartSourceOf, normalizeChartPartitionEncodings } from '../../_authoring';
 import type { InputBubbleChart } from './types';
 
 /** 将 Bubble Chart Vanilla Input 组装为精确 Source IR */

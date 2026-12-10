@@ -2,8 +2,8 @@ import type { RangedDotChartOptions } from '@retikz/chart-vanilla/point';
 import { rangedDotChartInputEmbedAdapter } from '@retikz/chart-vanilla/point';
 import type { IRRangedDotChart } from '@retikz/chart/point';
 
-import type { TypedChartCommonProps } from '../../authoring';
-import { createTypedChartComponent, createTypedChartInput } from '../../authoring';
+import type { TypedChartCommonProps } from '../../_authoring';
+import { createTypedChartComponent, createTypedChartInput } from '../../_authoring';
 import { ChartDisplayName } from '../../display-name';
 import { collectRangedDotChartDeclarations } from './declaration-collection';
 

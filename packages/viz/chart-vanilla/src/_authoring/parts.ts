@@ -4,8 +4,8 @@ import type { DataRecord } from '@retikz/data';
 import type { PreparedPlotData } from '@retikz/plot';
 import type { PlotsLoweringOptions } from '@retikz/plot';
 
-import type { InputChartCoordinate, InputChartPresentation } from '../normalize/chart';
-import type { InputChartRuntime, InputChartPanel } from '../shared';
+import type { InputChartCoordinate, InputChartPresentation } from '../_normalize/chart';
+import type { InputChartRuntime, InputChartPanel } from '../_shared';
 import type { InputChartCommon } from './types';
 
 /** 未显式提供 dataRef 时使用的稳定数据引用 */

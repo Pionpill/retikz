@@ -12,8 +12,8 @@ import {
   resolveChartGuideDefaults,
   resolveChartEncodingMappings,
 } from '../../_chart/resolve';
+import { pointPositionFieldConsumersOf, resolvePointScaleDefaults } from '../_shared';
 import { ChartType } from '../constants';
-import { pointPositionFieldConsumersOf, resolvePointScaleDefaults } from '../shared';
 import { regressionMarkDefinition, resolveRegressionMarkGroup } from './mark';
 import type { IRRegressionChart } from './schema';
 import { RegressionChartSchema } from './schema';

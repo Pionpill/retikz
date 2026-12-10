@@ -15,8 +15,8 @@ import {
 } from '../../_chart/resolve';
 import type { IRChartRecipeGuides } from '../../_chart/schemas';
 import { RetikzChartError, RetikzChartErrorCode } from '../../error';
+import { pointFieldConsumersOf, pointPropertySlots, resolvePointScaleDefaults, sizeGuideOf } from '../_shared';
 import { ChartType } from '../constants';
-import { pointFieldConsumersOf, pointPropertySlots, resolvePointScaleDefaults, sizeGuideOf } from '../shared';
 import { resolveStripPointMark, stripMarkDefinition } from './mark';
 import type { IRStripChart, IRStripChartProperties } from './schema';
 import { StripChartSchema } from './schema';

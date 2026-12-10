@@ -2,14 +2,14 @@ import type { infer as ZodInfer } from 'zod';
 import { array, literal, strictObject } from 'zod';
 
 import { ChartRecipeGuidesSchema, createChartSourceSchema } from '../../_chart/schemas';
-import { ChartFamily, ChartType } from '../constants';
 import {
   createPointChartMarkSchema,
   PointMarkEncodingSchema,
   PointAutoPaddingSchema,
   PointPositionDomainPaddingSchema,
   PointPropertiesSchema,
-} from '../shared';
+} from '../_shared';
+import { ChartFamily, ChartType } from '../constants';
 import { ScatterChartEncodingsSchema } from './encoding-schema';
 
 /** Scatter recipe 的精确 constant properties schema */

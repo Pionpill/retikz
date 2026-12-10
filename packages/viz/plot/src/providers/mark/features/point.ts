@@ -11,7 +11,7 @@ import { markProperty, unencodedMarkProperties, markInstances, markInstanceKey }
 import { RetikzPlotError } from '../../../error';
 import type { IRPlotMark, IRPlotPointMark } from '../../../schemas';
 import { BuiltinPlotMark, PointMarkSchema } from '../../../schemas';
-import type { MarkPaint } from '../shared';
+import type { MarkPaint } from '../_shared';
 import {
   attachMarkAnchor,
   attachDatumLabel,
@@ -30,7 +30,7 @@ import {
   roleValue,
   fixedRoleValue,
   resolveNodeMarkLabels,
-} from '../shared';
+} from '../_shared';
 import type { MarkDefinition } from '../types';
 import { pointGlyphStyle } from './point-glyph';
 import { POINT_DEFAULT_RADIUS } from './point-glyph';

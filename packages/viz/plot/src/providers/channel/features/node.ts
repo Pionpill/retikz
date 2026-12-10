@@ -39,7 +39,7 @@ import { RetikzPlotError } from '../../../error';
 import type { IRPlotMark, IRPlotChannel } from '../../../schemas';
 import { BuiltinPlotScale } from '../../../schemas';
 import { PLOT_SHAPE_PALETTE } from '../../theme';
-import { createMarkValueResolver, booleanChannelValue, resolveNumericChannel } from '../shared';
+import { createMarkValueResolver, booleanChannelValue, resolveNumericChannel } from '../_shared';
 
 /** opacity 通道连续映射的最小不透明度（range 下界，避免最小值全透明不可见）；契约常量，测试 import 断言 */
 export const OPACITY_MIN = 0.2;

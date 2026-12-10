@@ -3,7 +3,7 @@ import { strictObject, union } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
 import { ChartPositionScaleBindingSchema, createChartDirectMappingSchema } from '../../_chart/schemas';
-import { PointColorScaleBindingSchema, PointOpacityScaleBindingSchema, PointSizeScaleBindingSchema } from '../shared';
+import { PointColorScaleBindingSchema, PointOpacityScaleBindingSchema, PointSizeScaleBindingSchema } from '../_shared';
 
 /** 校验条带图位置通道的尺度操作或已有尺度引用 */
 export const StripPositionScaleBindingSchema = ChartPositionScaleBindingSchema.describe('Strip position scale binding');

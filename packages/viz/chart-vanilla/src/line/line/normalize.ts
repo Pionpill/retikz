@@ -1,6 +1,6 @@
 import type { IRLineChart } from '@retikz/chart/line';
 
-import { chartSourceOf, normalizeChartPartitionEncodings } from '../../authoring';
+import { chartSourceOf, normalizeChartPartitionEncodings } from '../../_authoring';
 import type { InputLineChart } from './types';
 
 /** 将 Line Vanilla Input 组装为 exact Source */

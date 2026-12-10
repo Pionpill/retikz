@@ -9,7 +9,6 @@ import type { InputEmbedAdapter } from '@retikz/vanilla';
 import type { FC, ReactNode } from 'react';
 import { createElement, useMemo } from 'react';
 
-import { RetikzChartReactError } from '../error';
 import type {
   ChartDataProps,
   ChartDataRuntimeProps,
@@ -21,13 +20,14 @@ import type {
   CollectedChartDeclaration,
   CollectedChartDeclarations,
   InputEmbeddableChartComponent,
-} from '../shared';
+} from '../_shared';
 import {
   assertChartExtensionChildren,
   mergeThemeDefinitions,
   prepareStandaloneChartDeclarations,
   useChartThemeDefinitions,
-} from '../shared';
+} from '../_shared';
+import { RetikzChartReactError } from '../error';
 import { mergeAmbientPlotThemeDefinitions, mergePlotRuntimeLowerOptions } from './helpers';
 
 /**
