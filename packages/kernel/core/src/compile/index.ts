@@ -39,7 +39,12 @@ export {
 } from './scene';
 export type { CompileBounds, LayoutBoundsContribution } from './scene';
 export * from './scope';
-export { BuiltinCompileWarningCode, applyScopeTransform, composeScopeTransform, inverseScopeTransform } from './shared';
-export type { CompileWarning, CompileWarningCode, ComposedScopeTransform } from './shared';
+export {
+  BuiltinCompileWarningCode,
+  applyScopeTransform,
+  composeScopeTransform,
+  inverseScopeTransform,
+} from './_shared';
+export type { CompileWarning, CompileWarningCode, ComposedScopeTransform } from './_shared';
 export { DEFAULT_FONT_SIZE, fallbackMeasurer } from './text';
 export type { LoweredTex, LoweredTexPaint, LoweredTexPath, TexLowerer } from './text';

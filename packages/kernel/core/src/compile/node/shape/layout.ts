@@ -8,7 +8,7 @@ import {
   isLayoutProbeRecoverableError,
   safeThrownDetail,
 } from '../../../resolve';
-import { snapshotProviderPosition } from '../../shared';
+import { snapshotProviderPosition } from '../../_shared';
 
 /** 根据包含内边距的内容半尺寸计算形状外接几何，并快照提供者结果 */
 export const layoutNodeShape = (shape: CanonicalNodeShape, halfContentWidth: number, halfContentHeight: number) => {

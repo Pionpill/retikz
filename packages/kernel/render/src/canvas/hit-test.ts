@@ -2,7 +2,7 @@ import { computeSceneTextBounds, getPathArrowPlacement } from '@retikz/core';
 import type { Scene, SceneClipPath, ScenePrimitive } from '@retikz/core';
 import { DEG_TO_RAD } from '@retikz/math';
 
-import { resolveSceneResourceMap } from '../shared';
+import { resolveSceneResourceMap } from '../_shared';
 import { applyTransform, buildClipPath, buildPath, roundedRectPath } from './path-geometry';
 
 /** 命中测试坐标点（场景坐标系） */

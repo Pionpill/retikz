@@ -3,7 +3,7 @@ import { visitSceneContent } from '@retikz/core';
 import type { ValueOf } from '@retikz/foundation';
 import type { SceneCommit, SceneIdentity } from '@retikz/reconciler';
 
-import { readOccurrenceAnimationIndex } from '../shared';
+import { readOccurrenceAnimationIndex } from '../_shared';
 import type { RenderSceneFrame, SceneRuntimeSnapshot } from './scene-frame';
 import { usesPaintContent } from './scene-frame';
 import { runtimeStructuralEquals } from './shared';

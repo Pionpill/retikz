@@ -1,6 +1,6 @@
 import type { Scene } from '@retikz/core';
 
-import { computeDisplaySize } from '../shared';
+import { computeDisplaySize } from '../_shared';
 import { buildSvgDocument } from './builders';
 import type { SvgDocumentOptions } from './builders';
 import type { SvgNode, SvgStyle } from './types';

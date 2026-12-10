@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { GroupPrimitive, IRScene, ScenePrimitive } from '../../../../core/src';
-import { applyTransformChain } from '../../../../core/src/compile/shared';
+import { applyTransformChain } from '../../../../core/src/compile/_shared';
 import { compileTestResult } from '../../helpers/compilation';
 import { sceneRectangles } from '../../helpers/scene-rectangles';
 

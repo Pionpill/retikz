@@ -14,9 +14,9 @@ import type { CanonicalDropShadow } from '../../contract';
 import type { CanonicalNodeBoundary, MergedScopeDefaults, PathResolution } from '../../resolve';
 import type { IRPathBase, IRPosition, IRTarget } from '../../schemas';
 import type { CanonicalTheme } from '../../shared';
+import type { ComposedScopeTransform, CompileWarning } from '../_shared';
 import type { BoundaryStore, CompiledBoundaryGeometry } from '../boundary';
 import type { ClipRegistry, RegisterPaint } from '../resource';
-import type { ComposedScopeTransform, CompileWarning } from '../shared';
 import type { TexLowerer } from '../text';
 import type { PreparedStrokePathCompilation } from './stroke';
 

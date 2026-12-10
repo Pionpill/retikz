@@ -3,6 +3,7 @@ import { encodePropertyPath } from '@retikz/foundation';
 import type { PropertyPath } from '@retikz/foundation';
 import { sceneIdentityEquals } from '@retikz/reconciler';
 
+import { prepareRuntimeSceneContent } from '../../_shared';
 import {
   createClock,
   createIdClockRegistry,
@@ -21,7 +22,6 @@ import {
   isCanvasAnimationIdVisible,
 } from '../../hydration';
 import type { HydrationAnimationControls, HydrationTarget } from '../../hydration';
-import { prepareRuntimeSceneContent } from '../../shared';
 import type { InputRenderRuntimeConfig } from '../config';
 import type { CanvasRendererImmutableOptions } from '../renderer';
 import { occurrenceAnimationTracks, SceneAnimationOccurrenceChangeKind } from '../runtime-options';

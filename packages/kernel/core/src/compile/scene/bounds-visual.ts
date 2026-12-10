@@ -3,7 +3,7 @@ import { boundsToRect, rectToBounds } from '@retikz/math';
 
 import type { ClipResource, GroupPrimitive, PathPrimitive, ScenePrimitive, SceneResources } from '../../contract';
 import { getPathArrowPlacement, computeSceneTextBounds } from '../../contract';
-import { createCompileInvariantError } from '../shared';
+import { createCompileInvariantError } from '../_shared';
 import {
   canonicalizeBoundsRect,
   expandBoundsForShadow,

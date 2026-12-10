@@ -14,7 +14,7 @@ import {
   safeThrownDetail,
 } from '../../resolve';
 import type { InputPaintResolution, PaintResolution, PatternLineResolution } from '../../resolve';
-import { materializeScenePrimitives } from '../shared';
+import { materializeScenePrimitives } from '../_shared';
 import { formatResourceId, serializeResourceContent, createSceneResourceStore } from './identity';
 import { encodePathCommandSequence } from './path';
 

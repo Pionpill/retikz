@@ -1,8 +1,8 @@
 import type { Transform } from '../../contract';
 import type { IRPosition } from '../../schemas';
+import { applyScopeTransform, applyTransformChain, inverseTransformChain } from '../_shared';
+import type { ComposedScopeTransform } from '../_shared';
 import { projectLayoutWithTransform, projectPublishedCompileLayout } from '../boundary';
-import { applyScopeTransform, applyTransformChain, inverseTransformChain } from '../shared';
-import type { ComposedScopeTransform } from '../shared';
 import type { CompiledReferenceGeometry } from './types';
 
 /** 从实际位置或布局读取中心，不为坐标构造虚拟节点 */

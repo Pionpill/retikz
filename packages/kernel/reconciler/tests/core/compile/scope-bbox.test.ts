@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 
 import type { CompiledBoundaryGeometry, CompileWarning, IRScene, ScenePrimitive } from '../../../../core/src';
 import { BuiltinCompileWarningCode } from '../../../../core/src';
+import { composeScopeTransform } from '../../../../core/src/compile/_shared';
 import { projectLayoutWithTransform } from '../../../../core/src/compile/boundary';
 import type { CompiledNodeLayout } from '../../../../core/src/compile/node';
 import type { CompiledReferenceGeometry } from '../../../../core/src/compile/reference';
 import { layoutScopeEnvelope } from '../../../../core/src/compile/scope/envelope';
-import { composeScopeTransform } from '../../../../core/src/compile/shared';
 import type { TextMeasurer } from '../../../../core/src/contract';
 import { BUILTIN_SHAPES } from '../../../../core/src/providers/shape/shape';
 import { resolveScope, resolveScopeInheritance } from '../../../../core/src/resolve';

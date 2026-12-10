@@ -20,7 +20,7 @@ import {
   parseHexColor,
   RenderTracePhase,
   RenderTraceUnit,
-} from '../shared';
+} from '../_shared';
 import { applyPrimAnimations } from './animate';
 import { applySceneCamera } from './camera';
 import { buildGradientStrokeStyle, fillObjectGradient } from './gradient-paint';

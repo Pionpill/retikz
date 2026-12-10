@@ -3,7 +3,7 @@ import type { ReconcilerPreparedCommit, SceneCommit } from '@retikz/reconciler';
 import { sceneHasAnimations } from '../../animation';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import type { HydrationController } from '../../hydration';
-import { recoverHydrationSetupFailure } from '../../hydration/internal';
+import { recoverHydrationSetupFailure } from '../../hydration/_runtime';
 import type { InputRenderRuntimeConfig } from '../config';
 import type { CanvasRenderer, CanvasRendererImmutableOptions } from '../renderer';
 import { defineBuiltinRenderer } from '../renderer';

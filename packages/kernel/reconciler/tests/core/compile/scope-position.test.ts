@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { CompileWarning, IRPosition, IRScene, ScenePrimitive } from '../../../../core/src';
 import { BuiltinCompileWarningCode } from '../../../../core/src';
-import { applyTransformChain, inverseTransformChain } from '../../../../core/src/compile/shared';
+import { applyTransformChain, inverseTransformChain } from '../../../../core/src/compile/_shared';
 import { compileTestResult } from '../../helpers/compilation';
 
 const scene = (children: IRScene['children']): IRScene => ({

@@ -9,7 +9,7 @@ import {
 
 import type { CanonicalPathStep } from '../../../../resolve';
 import type { IRPosition } from '../../../../schemas';
-import { BuiltinCompileWarningCode } from '../../../shared';
+import { BuiltinCompileWarningCode } from '../../../_shared';
 import { clipTarget, isSamePoint, isAutoBoundaryTarget } from '../../target';
 import type { StrokeLoweringContext } from '../types';
 import { nodeIdFromResolvableTarget } from './helpers';

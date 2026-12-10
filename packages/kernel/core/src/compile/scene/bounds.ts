@@ -4,7 +4,7 @@ import { boundsOf, boundsToRect, expandBounds, mergeBoundsRects } from '@retikz/
 import type { Transform } from '../../contract';
 import type { CanonicalDropShadow } from '../../contract';
 import type { IRPosition } from '../../schemas';
-import { applyTransformChain } from '../shared';
+import { applyTransformChain } from '../_shared';
 
 /**
  * 将边界矩形四个字段中的 `-0` 规范化为 `0`

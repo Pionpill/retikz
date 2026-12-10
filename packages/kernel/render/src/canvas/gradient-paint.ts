@@ -1,7 +1,7 @@
 import type { IRPaint } from '@retikz/core';
 import { DEFAULT_EPSILON } from '@retikz/math';
 
-import { gradientLineFromAngle } from '../shared';
+import { gradientLineFromAngle } from '../_shared';
 
 /** Canvas objectBoundingBox gradient 使用的局部几何 bbox */
 type GradientBBox = {

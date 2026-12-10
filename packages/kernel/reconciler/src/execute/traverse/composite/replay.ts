@@ -23,7 +23,7 @@ import {
   importSceneResources,
   replaceCompileWarningOccurrence,
 } from '../../shared';
-import { applyPrimitiveParticipation } from '../shared';
+import { applyPrimitiveParticipation } from '../_shared';
 import type { SubtreeCompileRuntime, SubtreeOutputContribution } from '../subtree';
 import type { CompositeExecutionContext, PreparedReplay } from './types';
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { gradientLineFromAngle } from '../../src/shared/paint';
+import { gradientLineFromAngle } from '../../src/_shared/paint';
 
 describe('gradientLineFromAngle', () => {
   it('0deg 返回水平中心线', () => {

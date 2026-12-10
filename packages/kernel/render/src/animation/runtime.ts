@@ -1,6 +1,6 @@
 import type { IRAnimationTrack, Scene } from '@retikz/core';
 
-import { visitSceneAnimations } from '../shared';
+import { visitSceneAnimations } from '../_shared';
 import { bindWaapiDescriptorElements } from './binding';
 import { isAutoplayTrigger } from './channels';
 
