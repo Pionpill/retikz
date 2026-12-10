@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { BranchDiagramSchema, BranchLayoutIntentSchema } from '../../src/branch/schemas';
+import { BranchDiagramSchema, BranchLayoutIntentSchema } from '../../src/branch/schema';
 
 describe('分支 Source', () => {
   const source = {

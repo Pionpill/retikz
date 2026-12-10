@@ -429,7 +429,7 @@ export declare const createGraphDefinitions: (options?: GraphDefinitionOptions) 
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createGraphProviders"} path={"packages/schematic/graph/src/pipeline/definitions.ts"} startLine={44}>createGraphProviders</ApiSourceLink>
+#### <ApiSourceLink label={"createGraphProviders"} path={"packages/schematic/graph/src/pipeline/definitions.ts"} startLine={41}>createGraphProviders</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -544,7 +544,7 @@ export declare const defineEntityRole: (definition: EntityRoleDefinition) => Ent
 
 ## 持久化配置
 
-#### <ApiSourceLink label={"IRGraphEntity"} path={"packages/schematic/graph/src/schemas/entity/types.ts"} startLine={5}>IRGraphEntity</ApiSourceLink> / <ApiSourceLink label={"EntitySchema"} path={"packages/schematic/graph/src/schemas/entity/schema.ts"} startLine={24}>EntitySchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRGraphEntity"} path={"packages/schematic/graph/src/schemas/entity.ts"} startLine={44}>IRGraphEntity</ApiSourceLink> / <ApiSourceLink label={"EntitySchema"} path={"packages/schematic/graph/src/schemas/entity.ts"} startLine={25}>EntitySchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -640,7 +640,7 @@ role 拥有 shape、boundary、cornerRadius 和 layout.padding，这些字段不
 
 </DocTabs>
 
-#### <ApiSourceLink label={"EntityRoleSchema"} path={"packages/schematic/graph/src/schemas/entity/schema.ts"} startLine={10}>EntityRoleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"EntityRoleSchema"} path={"packages/schematic/graph/src/schemas/entity.ts"} startLine={11}>EntityRoleSchema</ApiSourceLink>
 
 <ZodSchema name="EntityRoleSchema" description="开放角色 key；内置值提供提示，自定义 key 仍须注册" />
 
@@ -648,7 +648,7 @@ role 拥有 shape、boundary、cornerRadius 和 layout.padding，这些字段不
 
 ## 执行与辅助契约
 
-#### <ApiSourceLink label={"BuiltinEntityRole"} path={"packages/schematic/graph/src/shared/constants.ts"} startLine={27}>BuiltinEntityRole</ApiSourceLink>
+#### <ApiSourceLink label={"BuiltinEntityRole"} path={"packages/schematic/graph/src/shared.ts"} startLine={19}>BuiltinEntityRole</ApiSourceLink>
 
 ```ts
 export const BuiltinEntityRole = {
@@ -664,7 +664,7 @@ export const BuiltinEntityRole = {
 export type BuiltinEntityRole = ValueOf<typeof BuiltinEntityRole>;
 ```
 
-#### <ApiSourceLink label={"GraphStatus"} path={"packages/schematic/graph/src/shared/constants.ts"} startLine={59}>GraphStatus</ApiSourceLink>
+#### <ApiSourceLink label={"GraphStatus"} path={"packages/schematic/graph/src/shared.ts"} startLine={51}>GraphStatus</ApiSourceLink>
 
 ```ts
 export const GraphStatus = {

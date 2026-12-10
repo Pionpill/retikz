@@ -4,7 +4,7 @@ import type { ReactInputEmbedContext } from '@retikz/react';
 import type { FC, ReactNode } from 'react';
 
 import { GraphDisplayName } from '../display-name';
-import type { GraphEmbeddableComponent } from '../shared';
+import type { GraphEmbeddableComponent } from '../embeddable-component';
 import { collectGroupInput } from './authoring';
 
 /** Group Source 的 React 编写参数 */
