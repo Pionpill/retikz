@@ -143,6 +143,23 @@ const translations: Readonly<Record<string, string>> = {
     'Direct children must be overlay layout items; omission creates an empty container',
   '作者声明的直属子项，省略时按空列表处理': 'Authored direct items; omission is treated as an empty list',
   同次编译已求解的布局产物: 'Solved layout artifact from the same compilation',
+  '三种 Layout compile artifact payload 的判别联合':
+    'Discriminated union of the three Layout compile artifact payloads',
+  'Layout 包结构化错误码': 'Structured error codes for the Layout package',
+  作者输入或嵌套结构不满足布局声明约束: 'Authored input or nesting structure violates layout declaration constraints',
+  '尺寸、间距、权重或矩形等几何数值无效': 'Invalid geometric value such as size, spacing, weight, or rectangle',
+  布局项放置越界或发生不允许的重叠冲突: 'Layout item placement is out of bounds or causes a disallowed overlap',
+  编译管线内部不变量被破坏: 'Internal compilation pipeline invariant violated',
+  布局求解器内部不变量被破坏: 'Internal layout solver invariant violated',
+  'Layout 包结构化错误码取值': 'Structured error code values for the Layout package',
+  'Layout 包错误的构造参数': 'Constructor options for Layout package errors',
+  'Layout 包在 authoring、求解和 lowering 阶段报告的结构化错误':
+    'Structured error reported by the Layout package during authoring, solving, and lowering',
+  '创建 Layout 包结构化错误': 'Create a structured Layout package error',
+  错误分类代码: 'Error classification code',
+  面向调用方的错误消息: 'Caller-facing error message',
+  与错误代码关联的结构化详情: 'Structured details associated with the error code',
+  导致当前错误的原始异常或值: 'Original exception or value that caused this error',
 };
 
 /** 复用布局宿主词典，未收录说明仍阻止生成 */

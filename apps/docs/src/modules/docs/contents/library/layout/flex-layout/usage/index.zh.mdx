@@ -1,6 +1,6 @@
 ---
-title: 基础用法
-description: 声明容器和子项，理解尺寸、间距与对齐
+title: 使用指南
+description: 声明 FlexLayout 容器与子项，控制方向、尺寸间距、空间分配、换行对齐、溢出裁切与调试辅助框
 ---
 
 `FlexLayout` 沿一个主轴排布任意子图形。它可以把剩余空间分给可伸展项、在空间不足时收缩或换行，同时让固定几何保持真实尺寸、让文本按分配宽度重新排版。
@@ -73,7 +73,7 @@ export const Example = () => <Layout ir={ir} compile={{ composites: [flexLayoutD
 <DocTab value="vanilla-api" label="Vanilla API">
 
 ```ts
-import { compileToScene, scene, renderToSvg } from '@retikz/vanilla';
+import { compileToScene, node, renderToSvg, scene } from '@retikz/vanilla';
 import { flexLayout } from '@retikz/layout-vanilla';
 
 const input = scene({
@@ -81,8 +81,8 @@ const input = scene({
     flexLayout({
       gap: 12,
       children: [
-        { kind: 'flex', child: { type: 'node', text: 'A' } },
-        { kind: 'flex', child: { type: 'node', text: 'B' } },
+        { kind: 'flex', child: node({ text: 'A' }) },
+        { kind: 'flex', child: node({ text: 'B' }) },
       ],
     }),
   ],
@@ -122,18 +122,19 @@ console.log(renderToSvg(compileToScene(ir, { compile: { composites: [flexLayoutD
 </DocTab>
 </DocTabs>
 
-## 设置方向、尺寸与间距
+## 方向、尺寸与间距
 
-方向决定子项横着排还是竖着排，尺寸决定容器有多少空间，内边距和间距负责留白。以下都是容器属性。
+方向决定子项横向排还是纵向排，尺寸策略决定容器拥有多少可用空间，内边距、外边距和间距共同控制留白。
 
-| 属性              | 可用值                                                                | 解释                                                       |
-| ----------------- | --------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `direction`       | `row`, `row-reverse`, `column`, `column-reverse`                      | 横向或纵向主轴；反向模式只改变放置方向，不改变绘制顺序     |
-| `size.x / size.y` | `{ kind: "content" }`, `{ kind: "fixed", value }`, `{ kind: "fill" }` | 容器的物理宽、高：按内容求尺寸、固定尺寸或接收父级有限空间 |
-| `padding`         | 非负数，或按 `x` / `y` / 四边配置的对象                               | 从容器四边留出内边距，剩余部分为内容区                     |
-| `gap`             | 非负数，或 `{ column, row }` 非负间距对象                             | 相邻子项的固定间隔，在分配剩余空间前扣除                   |
+| 属性        | 所属 | 可用值                                                               | 解释                                                                 |
+| ----------- | ---- | -------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `direction` | 容器 | `row`, `row-reverse`, `column`, `column-reverse`                     | 横向或纵向主轴；反向模式只改变放置方向，不改变绘制顺序               |
+| `size`      | 容器 | `{ x?, y? }`，单轴为 `content`、`{ kind: 'fixed', value }` 或 `fill` | 容器的物理宽（`x`）和高（`y`）：按内容求尺寸、固定尺寸或接收父级空间 |
+| `padding`   | 容器 | 非负数，或按 `default` / `x` / `y` / 四边配置的对象                  | 从容器四边向内留白，剩余部分为内容区                                 |
+| `gap`       | 容器 | 非负数，或 `{ column, row }` 非负间距对象                            | 相邻子项或相邻行之间的固定间隔，在分配剩余空间前扣除                 |
+| `margin`    | 子项 | 非负数，或按 `default` / `x` / `y` / 四边配置的对象                  | 单个子项槽位之外的外边距，与 `gap` 共同计入占用的固定空间            |
 
-在 demo 中切换方向和尺寸策略，再调整内边距与间距。`size.x` / `size.y` 始终是物理宽、高：改为纵向排列后，应调整 y 轴的可用空间。初次使用可让两轴按内容求尺寸；需要指定行宽时只固定 x 轴。`fill` 需要父级提供有限空间。
+在 demo 中切换方向和尺寸策略，再调整内边距与间距。`size.x` / `size.y` 始终表示物理宽、高：切换为纵向排列后，需要调整 `y` 轴的可用空间。初次使用可让两轴按内容求尺寸，需要限定行宽时只固定 `x` 轴；使用 `{ kind: 'fill' }` 时，父级必须提供有限空间。
 
 <ComponentPreview
   files="flex-geometry"
@@ -142,9 +143,13 @@ console.log(renderToSvg(compileToScene(ir, { compile: { composites: [flexLayoutD
   caption="切换主轴和尺寸策略，再调整内边距与间隔。固定尺寸时才显示该轴的尺寸控件。"
 />
 
-## 分配子项空间
+## 主轴空间分配与尺寸边界
 
-子项先取得基础尺寸，再根据容器剩余空间伸展或收缩。以下属性设置在子项上。
+每条布局行内，子项先确定基础尺寸，再按权重伸展或收缩；当子项设置了最小或最大边界并触及上下限时，它会被冻结在边界上，剩余差额继续交给其他可伸缩子项承担。
+
+### 基础尺寸与伸展收缩
+
+以下属性设置在子项上（容器宽度由 `size.x` 决定）：
 
 | 属性     | 可用值                     | 解释                                                       |
 | -------- | -------------------------- | ---------------------------------------------------------- |
@@ -153,17 +158,37 @@ console.log(renderToSvg(compileToScene(ir, { compile: { composites: [flexLayoutD
 | `shrink` | 非负数                     | 子项收缩权重；`0` 不收缩，实际权重还要乘以未约束基础尺寸   |
 | `size.x` | `{ kind: "fixed", value }` | 容器的固定宽度，`value` 为非负数                           |
 
-demo 中三个子项使用相同基础尺寸，并保留最小分配 32。减小基础尺寸，调整第一项的 `grow`，观察它如何分走余量；再增大基础尺寸或缩小容器，调整第二项的 `shrink`，观察收缩。第三项保持 `grow=1`、`shrink=1` 作为对照，固定几何不会自动缩放到槽位大小。
+demo 中三个子项使用相同基础尺寸，并保留最小分配 32。先减小基础尺寸并调整第一项的 `grow`，观察盈余空间如何按权重分配；再增大基础尺寸或缩小容器，调整第二项的 `shrink`，观察空间不足时的收缩差异。第三项保持 `grow=1`、`shrink=1` 作为对照，固定几何不会自动缩放到槽位大小。
 
 <ComponentPreview
   files="flex-allocation"
   size="md"
-  caption="先减小基础尺寸观察伸展，再增大基础尺寸或减小容器宽度观察收缩；虚线框表示槽位。"
+  caption="先减小基础尺寸观察伸展，再增大基础尺寸或减小容器宽度观察收缩。"
 />
 
-## 对齐容器与子项
+### 最小与最大边界
 
-对齐决定剩余空间放在哪里，以及子项在另一条轴上靠哪一边。容器默认值可以被单个子项覆盖。
+在基础尺寸与伸缩权重之上，可以为子项的主轴槽位指定硬下限和硬上限：
+
+| 属性  | 可用值         | 解释                                                             |
+| ----- | -------------- | ---------------------------------------------------------------- |
+| `min` | 可省略的非负数 | 子项主轴槽位的硬下限；省略时取内容最小测量值，不强迫固定图形缩小 |
+| `max` | 可省略的非负数 | 子项主轴槽位的硬上限；与 `min` 同时设置时必须满足 `min ≤ max`    |
+
+demo 只调整第一项的伸缩和边界，第二项保持可伸缩。增大第一项的 `grow` 后降低 `max`，观察它触及上限后如何停止增长并把余量留给第二项；再缩小容器并提高 `min`，观察下限如何阻止继续收缩。达到下限后，若总需求仍超出容器宽度，内容仍可能溢出。
+
+<ComponentPreview
+  files="flex-limits"
+  size="md"
+  controlPanelDefaultSize={50}
+  caption="最小分配范围为 30–70，最大分配范围为 80–160，始终满足 min ≤ max。先改变一个参数，再比较两个子项的位置与间距。"
+/>
+
+## 换行与对齐
+
+单行内的对齐决定剩余空间落在哪里以及子项如何靠边；当开启换行后，容器会先将子项分到多条布局行，再分别控制每行内部与多行整体的空间分布；横向主轴还支持按文字基线对齐。
+
+### 主轴分布与交叉轴对齐
 
 | 属性             | 可用值                                                                         | 解释                                             |
 | ---------------- | ------------------------------------------------------------------------------ | ------------------------------------------------ |
@@ -171,7 +196,7 @@ demo 中三个子项使用相同基础尺寸，并保留最小分配 32。减小
 | `alignItems`     | `start`, `center`, `end`, `stretch`, `first-baseline`, `last-baseline`         | 容器属性：默认交叉轴对齐；基线模式仅用于横向主轴 |
 | `alignSelf`      | `start`, `center`, `end`, `stretch`, `first-baseline`, `last-baseline`；可省略 | 子项属性：覆盖 `alignItems`；省略时继承容器      |
 
-demo 保持横向排列，子项不伸展。先改变主轴分布，再把默认交叉轴对齐从居中改为起点，最后调整第二项的单独覆盖。`gap` 始终保留固定间隔；若伸展已经耗尽余量，改变主轴分布可能没有效果。`stretch` 提供尺寸约束，不保证固定图形变形。
+demo 保持横向排列且子项不伸展。先改变主轴分布，再把默认交叉轴对齐从居中改为起点，最后调整第二项的单独覆盖。`gap` 始终保留固定间隔；若伸展已经耗尽余量，改变主轴分布不会产生额外位移。`stretch` 向子图形传递尺寸约束，不保证固定图形变形。
 
 <ComponentPreview
   files="flex-alignment"
@@ -179,46 +204,211 @@ demo 保持横向排列，子项不伸展。先改变主轴分布，再把默认
   caption="先调整主轴分布，再比较容器默认对齐与 B 的单独覆盖；子项不伸展，保留可观察的自由空间。"
 />
 
+### 换行与多行分布
+
+| 属性             | 可用值                                                                               | 解释                                             |
+| ---------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------ |
+| `wrap`           | `nowrap`, `wrap`, `wrap-reverse`                                                     | 不换行、换行或反向排列布局行；不改写子项声明顺序 |
+| `alignContent`   | `start`, `center`, `end`, `stretch`, `space-between`, `space-around`, `space-evenly` | 分布多行整体的交叉轴空间；需要多行且交叉轴有余量 |
+| `justifyContent` | `start`, `center`, `end`, `space-between`, `space-around`, `space-evenly`            | 分别分配每一行主轴上的剩余空间                   |
+| `size.x`         | `{ kind: "fixed", value }`                                                           | 控制横向可用空间，影响一行能容纳多少子项         |
+
+demo 固定横向主轴。切换换行方式并调整基础尺寸或容器宽度，先形成至少两行；再分别改变 `alignContent` 和 `justifyContent`，比较行与行之间、每行子项之间的变化。`wrap-reverse` 反转布局行在交叉轴上的放置方向，主轴反向则由 `direction` 控制。
+
+<ComponentPreview
+  files="flex-wrapping"
+  size="lg"
+  caption="比较不换行、换行和反向换行；至少形成两行时，再观察多行分布。"
+/>
+
+### 基线对齐
+
+字号或行数不同时，边框居中不一定能让文字排齐。基线对齐让子项按首行或末行文字的基线参考线对齐。
+
+| 属性                   | 可用值                                               | 解释                                                     |
+| ---------------------- | ---------------------------------------------------- | -------------------------------------------------------- |
+| `alignItems`           | 本节比较 `center`, `first-baseline`, `last-baseline` | 容器默认对齐；首基线或末基线模式仅用于横向主轴           |
+| `alignSelf`            | 省略，或同类对齐值                                   | 覆盖单个子项的对齐；省略时跟随容器                       |
+| `Node.style.font.size` | `number`                                             | 节点字号，本例分别控制两项，用于比较不同文字高度下的基线 |
+
+demo 的第一项显式分成两行，第二项随宽度排版。调整两项字号，比较居中、首基线与末基线；第二项选择跟随容器时才继承默认对齐。没有提供对应基线信息的子图形会回退到边缘对齐；纵向主轴必须使用普通边缘对齐。
+
+<ComponentPreview
+  files="flex-baseline"
+  size="md"
+  caption="调整两个子项的字号，比较首、末基线；第二项的对齐覆盖设为跟随容器时才使用默认值。"
+/>
+
+## 溢出裁切与调试辅助线
+
+当子图形超出槽位或容器边界时，可以用 `overflow` 控制是否裁切可见区域；调试复杂空间分配时，可以用 `guides` 直接把布局行、槽位和间距叠加显示出来。
+
+### 溢出与裁切
+
+内容放不下时，可以保留超出的部分，也可以将它隐藏。裁切只影响可见结果，不改变空间分配。
+
+| 属性                            | 可用值                     | 解释                                                     |
+| ------------------------------- | -------------------------- | -------------------------------------------------------- |
+| `overflow`                      | `visible`, `clip`          | 保留超出容器的内容，或在容器分配区域裁切；不重新求解布局 |
+| `size.x`                        | `{ kind: "fixed", value }` | 容器固定宽度，决定裁切区域的宽度                         |
+| `basis`                         | 非负数                     | 子项分配尺寸；本例同步赋值给 `min` / `max` 以锁定槽位宽  |
+| `Node.layout.minimumSize.width` | 非负数                     | 节点自身的最小宽度，可大于槽位                           |
+
+在 demo 中缩小容器或增大节点最小宽度，让节点超出边界；再切换 `visible` 与 `clip`，比较可见部分。调整基础尺寸时，槽位宽度会变化，但不强迫节点缩小。若希望内容真正放得下，应调整容器尺寸、换行或子项约束；只在需要隐藏外部内容时使用裁切。
+
+<ComponentPreview files="flex-clipping" size="md" />
+
+### 调试辅助框（`guides`）
+
+给 `FlexLayout` 传入 `guides`，可以把当前容器的真实求解结果叠加为辅助图元。直接传 `layoutGuides` 会绘制全部默认图层（容器边界、内边距、外边距、布局行 `lines`、子项槽位 `slots`、固定间隔 `gap` 与分配剩余空间 `distributed`）；用 `createLayoutGuides` 可以只保留关心的层并分别着色，方便一眼区分固定 `gap`（−45° 斜纹）和 `justifyContent` / `alignContent` 产生的剩余空间分布（无填充虚线框）。
+
+<DocTabs defaultValue="react">
+<DocTab value="react" label="React">
+
+```tsx
+import { createLayoutGuides } from '@retikz/layout';
+import { FlexLayout, FlexLayoutItem } from '@retikz/layout-react';
+import { Layout, Node } from '@retikz/react';
+
+const spacingGuides = createLayoutGuides({
+  base: 'none',
+  layers: {
+    lines: true,
+    gap: { color: '#0284c7' },
+    distributed: { color: '#f59e0b' },
+  },
+});
+
+export const Example = () => (
+  <Layout>
+    <FlexLayout
+      size={{ x: { kind: 'fixed', value: 320 }, y: { kind: 'content' } }}
+      gap={12}
+      justifyContent="space-between"
+      guides={spacingGuides}
+    >
+      <FlexLayoutItem>
+        <Node text="A" />
+      </FlexLayoutItem>
+      <FlexLayoutItem>
+        <Node text="B" />
+      </FlexLayoutItem>
+    </FlexLayout>
+  </Layout>
+);
+```
+
+</DocTab>
+<DocTab value="vanilla" label="Vanilla">
+
+```ts
+import { createLayoutGuides } from '@retikz/layout';
+import { flexLayout } from '@retikz/layout-vanilla';
+import { compileToScene, renderToSvg, scene } from '@retikz/vanilla';
+
+const spacingGuides = createLayoutGuides({
+  base: 'none',
+  layers: {
+    lines: true,
+    gap: { color: '#0284c7' },
+    distributed: { color: '#f59e0b' },
+  },
+});
+
+const input = scene({
+  children: [
+    flexLayout({
+      size: { x: { kind: 'fixed', value: 320 }, y: { kind: 'content' } },
+      gap: 12,
+      justifyContent: 'space-between',
+      guides: spacingGuides,
+      children: [
+        { kind: 'flex', child: { type: 'node', text: 'A' } },
+        { kind: 'flex', child: { type: 'node', text: 'B' } },
+      ],
+    }),
+  ],
+});
+
+console.log(renderToSvg(compileToScene(input).scene));
+```
+
+</DocTab>
+</DocTabs>
+
+`guides` 属于宿主运行期调试配置，不会写入可持久化的 Source IR；若需同时作用于后代嵌套布局，可传入 `{ draw: spacingGuides, scope: 'subtree' }`。图层样式、作用域覆盖与自定义投影函数见 Layout 简介中的[按容器显示辅助框](/library/layout/introduction#按容器显示辅助框)。
+
+## 错误与限制
+
+`FlexLayout` 在声明归一化、Schema 校验和布局求解阶段会直接拒绝非法输入；运行期错误使用 `RetikzLayoutError` 并携带 `RetikzLayoutErrorCode`。
+
+| 错误类型 / 错误码          | 触发条件                                                                                                           |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `LAYOUT_AUTHORING_INVALID` | React 中 `FlexLayout` 的直属子元素不是 `FlexLayoutItem`，或独立渲染 `FlexLayoutItem`                               |
+| `LAYOUT_AUTHORING_INVALID` | `FlexLayoutItem` 或 Vanilla 子项归一化后不是恰好 1 个可绘制子元素（例如为空、传入多个元素或同时省略子元素与 `ir`） |
+| `LAYOUT_GEOMETRY_INVALID`  | 容器某轴设为 `{ kind: 'fill' }`，但父级未提供有限尺寸提案（例如直接放在无有限宽高的根场景中）                      |
+| `LAYOUT_GEOMETRY_INVALID`  | 间距、尺寸、权重或求和计算出现非有限值（`NaN` / `Infinity`）或数值溢出                                             |
+| Schema 校验错误            | 子项或容器 `size`（`content` / `fill`）的 `min > max`                                                              |
+| Schema 校验错误            | `direction` 为 `column` 或 `column-reverse` 时，在 `alignItems` 或任意子项 `alignSelf` 中使用基线对齐              |
+| Schema 校验错误            | 同一容器内出现重复的显式 `key`（React 为 `itemKey`）或空白字符串，或非负字段传入负数、未知字段                     |
+
+除上述报错外，使用中还需注意以下行为边界：
+
+- `row-reverse`、`column-reverse` 与 `wrap-reverse` 只改变几何放置方向，子项的绘制顺序始终保持声明顺序。
+- `stretch` 只向子图形发出交叉轴拉伸提案，不强制固定尺寸图形变形；使用 `first-baseline` / `last-baseline` 时，未暴露基线信息的子图形会回退到边缘对齐。
+- `overflow: 'clip'` 只按容器分配区域裁切可见结果，不触发重新分配或换行。
+- 自定义 `guides` 函数必须返回 `IRChild` 数组，否则编译阶段会抛出契约错误。
+
 ## 相关属性
 
-以下仅回查本页接入、尺寸与间距、单行分配和普通对齐涉及的属性。伸缩边界、换行、基线、裁切选项见[扩展用法的相关属性](/library/layout/flex-layout/extended#相关属性)。完整签名见 [API 参考](/library/layout/flex-layout/reference)，持久化字段与默认值见 [API 参考](/library/layout/flex-layout/reference)。
+以下汇总本页涉及的容器与子项公开属性；完整类型签名、默认值与 Schema 定义见 [API 参考](/library/layout/flex-layout/reference)。
+
+容器属性：
 
 <ComponentProps
   items={[
+    {
+      name: 'direction',
+      kind: 'property',
+      type: "'row' | 'row-reverse' | 'column' | 'column-reverse'",
+      description: '主轴方向及正反向放置顺序；反向模式不改变绘制顺序。',
+      defaultValue: "'row'",
+    },
     {
       name: 'size',
       kind: 'property',
       type: '{ x?: InputLayoutAxisSize; y?: InputLayoutAxisSize }',
       description:
-        '本页使用 `{ kind: "content" }` 按内容求尺寸与 `{ kind: "fixed", value }` 固定尺寸，x / y 分别对应物理宽、高。嵌套时可用 `{ kind: "fill" }` 接收父级有限空间。',
-      defaultValue: 'content / content',
+        '容器的物理宽（`x`）和高（`y`）策略，支持 `{ kind: "content" }`、`{ kind: "fixed", value }` 与 `{ kind: "fill" }`；`content` 和 `fill` 均支持可选 `min` / `max`（须满足 `min ≤ max`），`fill` 需要父级有限空间。',
+      defaultValue: "{ x: { kind: 'content' }, y: { kind: 'content' } }",
     },
     {
       name: 'padding',
       kind: 'property',
       type: 'number | { default?: number; x?: number; y?: number; top?: number; right?: number; bottom?: number; left?: number }',
-      description: '从分配区域到内容区域的内边距',
+      description: '从容器分配区域到内容区域的内边距，所有边值必须非负。',
       defaultValue: '0',
-    },
-    {
-      name: 'direction',
-      kind: 'property',
-      type: "'row' | 'row-reverse' | 'column' | 'column-reverse'",
-      description: '主轴及正反向遍历',
-      defaultValue: "'row'",
     },
     {
       name: 'gap',
       kind: 'property',
-      type: 'number 或 { column: number; row: number }',
-      description: '数字同时设置两个物理轴；对象分别设置列、行间距',
-      defaultValue: '0 → { column: 0, row: 0 }',
+      type: 'number | { column: number; row: number }',
+      description:
+        '相邻子项与相邻行之间的固定物理间距；传数字时同时作用于横纵两轴，传对象时分别设置 `column` 与 `row`。',
+      defaultValue: '0',
+    },
+    {
+      name: 'wrap',
+      kind: 'property',
+      type: "'nowrap' | 'wrap' | 'wrap-reverse'",
+      description: '`nowrap` 保持单行；`wrap` 按需分行；`wrap-reverse` 反转布局行在交叉轴上的放置方向。',
+      defaultValue: "'nowrap'",
     },
     {
       name: 'justifyContent',
       kind: 'property',
       type: "'start' | 'center' | 'end' | 'space-between' | 'space-around' | 'space-evenly'",
-      description: '每条布局行的主轴剩余空间分布',
+      description: '每条布局行内主轴剩余空间的分布方式。',
       defaultValue: "'start'",
     },
     {
@@ -226,49 +416,97 @@ demo 保持横向排列，子项不伸展。先改变主轴分布，再把默认
       kind: 'property',
       type: "'start' | 'center' | 'end' | 'stretch' | 'first-baseline' | 'last-baseline'",
       description:
-        '本页使用 start / center / end / stretch：分别靠起点、居中、靠终点或传递交叉轴拉伸提案；固定几何不保证被拉伸。基线模式见扩展用法',
+        '子项默认交叉轴对齐方式；`stretch` 传递拉伸提案但不保证固定几何变形，`first-baseline` / `last-baseline` 仅用于横向主轴。',
       defaultValue: "'stretch'",
+    },
+    {
+      name: 'alignContent',
+      kind: 'property',
+      type: "'start' | 'center' | 'end' | 'stretch' | 'space-between' | 'space-around' | 'space-evenly'",
+      description: '多行整体在交叉轴上的空间分布方式；需形成多行且交叉轴存在剩余空间时生效。',
+      defaultValue: "'start'",
+    },
+    {
+      name: 'overflow',
+      kind: 'property',
+      type: "'visible' | 'clip'",
+      description: '`visible` 保留超出容器的内容，`clip` 按容器分配区域裁切；两者都不重新分配槽位。',
+      defaultValue: "'visible'",
+    },
+    {
+      name: 'guides',
+      kind: 'property',
+      type: 'LayoutGuideInput',
+      description:
+        '仅宿主侧（React / Vanilla）可用的调试辅助框投影，可传 `layoutGuides`、`createLayoutGuides(...)`、自定义函数或 `{ draw, scope }`；不写入 Source IR。',
     },
     {
       name: 'children',
       kind: 'property',
       type: 'Array<InputFlexLayoutItemConfig>',
-      description: '作者声明的子项；显式 `key` 在同一容器内必须唯一',
+      description: '作者声明的直属子项（React 中为 `FlexLayoutItem` 子元素）；同一容器内显式 `key` 必须唯一。',
       defaultValue: '[]',
     },
   ]}
 />
 
+子项属性（React 的 `FlexLayoutItem` 或 Vanilla / IR 的 `children` 条目）：
+
 <ComponentProps
   items={[
+    {
+      name: 'key',
+      kind: 'property',
+      type: 'string',
+      description:
+        '可选的容器内稳定身份标识（React 中对应 `itemKey`）；省略时内部按位置生成，显式传入时不得为空白且在容器内唯一。',
+    },
     {
       name: 'basis',
       kind: 'property',
       type: "'content' | number",
-      description: '自然主轴贡献，或作者给出的有限非负基础分配尺寸',
+      description: '子项的主轴基础尺寸；`content` 取内容自然测量值，传数字时须为有限非负数。',
       defaultValue: "'content'",
     },
     {
       name: 'grow',
       kind: 'property',
       type: 'number',
-      description: '接收正剩余空间的有限非负系数',
+      description: '分配正剩余空间的非负权重；`0` 不参与伸展，触及 `max` 后余量继续分给其他项。',
       defaultValue: '0',
     },
     {
       name: 'shrink',
       kind: 'property',
       type: 'number',
-      description: '与未约束基础尺寸相乘，用于回收负剩余空间',
+      description: '回收负剩余空间的非负系数；实际收缩权重为 `shrink × 未约束基础尺寸`，`0` 表示不收缩。',
       defaultValue: '1',
+    },
+    {
+      name: 'min',
+      kind: 'property',
+      type: 'number',
+      description: '子项主轴槽位的非负硬下限；与 `max` 同时设置时须满足 `min ≤ max`，不强迫固定几何缩小。',
+    },
+    {
+      name: 'max',
+      kind: 'property',
+      type: 'number',
+      description: '子项主轴槽位的非负硬上限；达到上限后停止增长。',
     },
     {
       name: 'alignSelf',
       kind: 'property',
       type: "'start' | 'center' | 'end' | 'stretch' | 'first-baseline' | 'last-baseline'",
-      description:
-        '用 start / center / end / stretch 覆盖当前子项的交叉轴对齐；省略时跟随 alignItems。基线模式见扩展用法',
+      description: '覆盖当前子项的交叉轴对齐方式；省略时继承容器 `alignItems`，纵向主轴不可使用基线模式。',
       defaultValue: 'alignItems',
+    },
+    {
+      name: 'margin',
+      kind: 'property',
+      type: 'number | { default?: number; x?: number; y?: number; top?: number; right?: number; bottom?: number; left?: number }',
+      description: '子项槽位之外的四边外边距，所有边值必须非负。',
+      defaultValue: '0',
     },
   ]}
 />
@@ -277,8 +515,11 @@ demo 保持横向排列，子项不伸展。先改变主轴分布，再把默认
 
 <LinkedSections
   items={[
-    { title: '扩展用法', description: '组合约束并观察求解结果', url: '/library/layout/flex-layout/extended' },
     { title: '实现原理', description: '理解测量、分配与放置的依据', url: '/library/layout/flex-layout/mechanism' },
-    { title: 'API 参考', description: '查询公开函数、类型与属性', url: '/library/layout/flex-layout/reference' },
+    {
+      title: 'API 参考',
+      description: '查询公开函数、类型、属性与 Schema',
+      url: '/library/layout/flex-layout/reference',
+    },
   ]}
 />

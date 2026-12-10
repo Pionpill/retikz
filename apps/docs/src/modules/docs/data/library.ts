@@ -130,6 +130,84 @@ export const librarySection: Array<Section> = [
     ],
   },
   {
+    id: 'layout',
+    label: 'library.layout',
+    navigationDescription: 'library.layoutNavigationDescription',
+    pages: [
+      {
+        id: 'introduction',
+        label: 'common.introduction',
+        difficulty: 'beginner',
+      },
+      {
+        id: 'get-start',
+        label: 'common.getStart',
+        difficulty: 'beginner',
+      },
+      {
+        id: 'changelog',
+        label: 'common.changelog',
+        children: [
+          {
+            id: 'v0-1',
+            label: 'library.changelogV01',
+          },
+        ],
+        meta: {
+          pageType: 'release',
+          audience: 'user',
+          capability: 'layout.release',
+          sourceOfTruth: 'changelog',
+        },
+      },
+      {
+        id: 'flex-layout',
+        label: 'library.flexLayout',
+        sidebarGroup: 'common.components',
+        meta: { pageType: 'group', audience: 'user', sourceOfTruth: 'docs' },
+        children: [
+          { id: 'usage', label: 'common.usage', difficulty: 'beginner' },
+          { id: 'mechanism', label: 'common.implementation', difficulty: 'internals' },
+          {
+            id: 'reference',
+            label: 'common.apiReference',
+            meta: { pageType: 'reference', audience: 'user', sourceOfTruth: 'runtime' },
+          },
+        ],
+      },
+      {
+        id: 'grid-layout',
+        label: 'library.gridLayout',
+        sidebarGroup: 'common.components',
+        meta: { pageType: 'group', audience: 'user', sourceOfTruth: 'docs' },
+        children: [
+          { id: 'usage', label: 'common.usage', difficulty: 'beginner' },
+          { id: 'mechanism', label: 'common.implementation', difficulty: 'internals' },
+          {
+            id: 'reference',
+            label: 'common.apiReference',
+            meta: { pageType: 'reference', audience: 'user', sourceOfTruth: 'runtime' },
+          },
+        ],
+      },
+      {
+        id: 'overlay-layout',
+        label: 'library.overlayLayout',
+        sidebarGroup: 'common.components',
+        meta: { pageType: 'group', audience: 'user', sourceOfTruth: 'docs' },
+        children: [
+          { id: 'usage', label: 'common.usage', difficulty: 'beginner' },
+          { id: 'mechanism', label: 'common.implementation', difficulty: 'internals' },
+          {
+            id: 'reference',
+            label: 'common.apiReference',
+            meta: { pageType: 'reference', audience: 'user', sourceOfTruth: 'runtime' },
+          },
+        ],
+      },
+    ],
+  },
+  {
     id: 'standard',
     label: 'library.standard',
     navigationDescription: 'library.standardNavigationDescription',
@@ -264,93 +342,6 @@ export const librarySection: Array<Section> = [
             id: 'legend',
             label: 'library.standardLegend',
             difficulty: 'beginner',
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: 'layout',
-    label: 'library.layout',
-    navigationDescription: 'library.layoutNavigationDescription',
-    pages: [
-      {
-        id: 'introduction',
-        label: 'common.introduction',
-        difficulty: 'beginner',
-      },
-      {
-        id: 'get-start',
-        label: 'common.getStart',
-        difficulty: 'beginner',
-      },
-      {
-        id: 'design',
-        label: 'common.designPhilosophy',
-        difficulty: 'beginner',
-        meta: { pageType: 'concept', audience: 'user', sourceOfTruth: 'runtime' },
-      },
-      {
-        id: 'changelog',
-        label: 'common.changelog',
-        children: [
-          {
-            id: 'v0-1',
-            label: 'library.changelogV01',
-          },
-        ],
-        meta: {
-          pageType: 'release',
-          audience: 'user',
-          capability: 'layout.release',
-          sourceOfTruth: 'changelog',
-        },
-      },
-      {
-        id: 'flex-layout',
-        label: 'library.flexLayout',
-        sidebarGroup: 'common.components',
-        meta: { pageType: 'group', audience: 'user', sourceOfTruth: 'docs' },
-        children: [
-          { id: 'usage', label: 'schematic.basicUsage', difficulty: 'beginner' },
-          { id: 'extended', label: 'schematic.extensionUsage', difficulty: 'advanced' },
-          { id: 'mechanism', label: 'common.implementation', difficulty: 'internals' },
-          {
-            id: 'reference',
-            label: 'common.apiReference',
-            meta: { pageType: 'reference', audience: 'user', sourceOfTruth: 'runtime' },
-          },
-        ],
-      },
-      {
-        id: 'grid-layout',
-        label: 'library.gridLayout',
-        sidebarGroup: 'common.components',
-        meta: { pageType: 'group', audience: 'user', sourceOfTruth: 'docs' },
-        children: [
-          { id: 'usage', label: 'schematic.basicUsage', difficulty: 'beginner' },
-          { id: 'extended', label: 'schematic.extensionUsage', difficulty: 'advanced' },
-          { id: 'mechanism', label: 'common.implementation', difficulty: 'internals' },
-          {
-            id: 'reference',
-            label: 'common.apiReference',
-            meta: { pageType: 'reference', audience: 'user', sourceOfTruth: 'runtime' },
-          },
-        ],
-      },
-      {
-        id: 'overlay-layout',
-        label: 'library.overlayLayout',
-        sidebarGroup: 'common.components',
-        meta: { pageType: 'group', audience: 'user', sourceOfTruth: 'docs' },
-        children: [
-          { id: 'usage', label: 'schematic.basicUsage', difficulty: 'beginner' },
-          { id: 'extended', label: 'schematic.extensionUsage', difficulty: 'advanced' },
-          { id: 'mechanism', label: 'common.implementation', difficulty: 'internals' },
-          {
-            id: 'reference',
-            label: 'common.apiReference',
-            meta: { pageType: 'reference', audience: 'user', sourceOfTruth: 'runtime' },
           },
         ],
       },

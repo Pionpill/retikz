@@ -1,5 +1,5 @@
 /** 配图双语标注 */
-export const figureI18n = {
+export const stackingFigureI18n = {
   zh: [
     '作者顺序：First → Second → Third',
     'zIndex：2 / 0 / 2',

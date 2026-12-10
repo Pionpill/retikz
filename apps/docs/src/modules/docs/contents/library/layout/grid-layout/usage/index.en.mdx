@@ -1,11 +1,13 @@
 ---
-title: Basic usage
-description: Declare the container and items, then control size, spacing, and alignment
+title: Usage
+description: Declare grid tracks, item placement, and spans, and configure alignment, overlap, clipping, and layout guides
 ---
 
-`GridLayout` divides its content box into physical column and row tracks. Tracks may be fixed, use minimum or natural content contributions, absorb finite free space by fractions, or combine bounds with `minmax`. Items may declare continuous spans or follow `autoFlow` into the next available area.
+`GridLayout` divides its content box into physical column and row tracks. Tracks can use fixed sizes, minimum or natural content contributions, fractional shares of finite remaining space, or `minmax` bounds. Items can declare explicit positions and continuous spans or follow `autoFlow` into the next available area.
 
 ## Using this topic
+
+For package installation and setup, see [Quick start](/library/layout/get-start). The preview below illustrates a typical layout combining a fixed column, fractional columns, and a spanning heading; the four integration tabs start from two plain `A` and `B` nodes to show the minimal wiring:
 
 <ComponentPreview files="/library/layout/grid-layout/entry" hideCode size="sm" />
 
@@ -44,7 +46,7 @@ export const Example = () => (
 );
 ```
 
-In React, write optional `key` as `itemKey` and provide `child` through one drawable child or `ir`. When `itemKey` is omitted, the generated identity exists only in internal artifacts and is not written back to Source IR.
+In React, write optional `key` as `itemKey` and provide `child` through a single drawable child or `ir`. When `itemKey` is omitted, the generated identity exists only in internal artifacts and is not written back to Source IR.
 
 </DocTab>
 <DocTab value="react-ir" label="React + IR">
@@ -138,38 +140,88 @@ console.log(renderToSvg(compileToScene(ir, { compile: { composites: [gridLayoutD
 </DocTab>
 </DocTabs>
 
-## Column widths and container space
+## Track definitions and container space
 
-Column tracks determine how much width each column receives. Fixed tracks keep their specified width; fractional tracks share the remaining container space.
+`columns` and `rows` declare how each column and row is sized, working together with container `size`, `padding`, `columnGap`, and `rowGap` to determine the content box and slot boundaries.
 
-| Property             | Available values                                                                             | Explanation                                                                                                                           |
-| -------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `columns`            | Track array; this section uses `{ kind: "fixed", value }` and `{ kind: "fraction", factor }` | At least one column; fixed values are non-negative and factors are positive. Content and bounded tracks are covered in extended usage |
-| `size.x / size.y`    | `{ kind: "content" }`, `{ kind: "fixed", value }`, `{ kind: "fill" }`                        | Physical container width and height: size to content, use a fixed value, or fill finite parent space                                  |
-| `padding`            | Non-negative number, or an object with `x` / `y` / per-side values                           | Inset the container on each side to form the content box                                                                              |
-| `columnGap / rowGap` | Non-negative number                                                                          | Set column and row gaps respectively; spanned areas include internal gaps                                                             |
+| Track `kind` | Shape                          | Sizing behavior                                                                                   |
+| ------------ | ------------------------------ | ------------------------------------------------------------------------------------------------- |
+| `fixed`      | `{ kind: 'fixed', value }`     | Keeps a fixed non-negative width or height                                                        |
+| `fraction`   | `{ kind: 'fraction', factor }` | Shares finite remaining space by a positive weight                                                |
+| `content`    | `{ kind: 'content', mode }`    | Sizes from items' `minimum` or `natural` intrinsic contributions                                  |
+| `minmax`     | `{ kind: 'minmax', min, max }` | Bounds a track between `min` (`fixed` or `content`) and `max` (`fixed`, `content`, or `fraction`) |
 
-The first demo column is fixed at 100; the other two share the remainder. Adjust the last column’s factor, then narrow the container to observe text wrapping. Padding and column gaps reduce the distributable width. Without explicit row tracks, content determines row height. Slot width and Node border width need not match.
+### Fixed and fractional tracks
+
+Fixed columns keep their specified width, while fractional columns share the finite space remaining after subtracting padding, gaps, and fixed tracks.
+
+| Property             | Available values                                                                              | Explanation                                                                                          |
+| -------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `columns`            | Track array; this section uses `{ kind: 'fixed', value }` and `{ kind: 'fraction', factor }`  | At least one column; fixed values are non-negative and factors are positive                          |
+| `size.x / size.y`    | `{ kind: 'content', min?, max? }`, `{ kind: 'fixed', value }`, `{ kind: 'fill', min?, max? }` | Physical container width and height: size to content, use a fixed value, or fill finite parent space |
+| `padding`            | Non-negative number, or an object with `x` / `y` / per-side values                            | Inset the container on each side to form the content box                                             |
+| `columnGap / rowGap` | Non-negative number                                                                           | Set column and row gaps respectively; spanned areas include internal gaps                            |
+
+The first column below is fixed at 100 and the other two share the remainder. Adjust the last column's weight to compare the two fractional widths, then narrow the container to see slots tighten and text wrap. Increasing padding or column gaps reduces the distributable width. Without explicit `rows`, content determines row height; slot width and `Node` border width do not have to match.
 
 <ComponentPreview files="grid-tracks" size="md" />
 
-## Item placement in rows and columns
+### Content and bounded tracks
 
-An item can occupy one cell or span adjacent rows and columns. Items without an explicit start are placed by row or by column, skipping occupied areas.
+Content tracks size to the space required by text or graphics, while `minmax` tracks bound how much a track can shrink or grow. Both can be combined in the same container.
+
+| Property                        | Available values                          | Explanation                                                                                                       |
+| ------------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `columns[].kind`                | `fixed`, `content`, `fraction`, `minmax`  | Select the sizing strategy; this demo uses `content` for the first column and `minmax` for the second             |
+| `columns[].mode`                | `minimum`, `natural`                      | Content track `mode`: use minimum or natural intrinsic contributions                                              |
+| `columns[].min`                 | `fixed` or `content` breadth              | Bounded track lower bound; `fraction` is not allowed                                                              |
+| `columns[].max`                 | `fixed`, `content`, or `fraction` breadth | Bounded track upper bound or fractional growth policy; a fixed upper bound must be at least the fixed lower bound |
+| `Node.layout.minimumSize.width` | Non-negative number                       | Node minimum width, independent of track bounds, used here to compare wide and narrow content                     |
+
+Switch the content measurement mode to compare the first column's minimum and natural width. The orange node in the second column defaults to a minimum width of 220, while the upper bound ranges from 110 to 250. Raise the upper bound from 110 to 220 to watch the orange node and the gray node below it shift as the second column widens. Raising it further to 250 leaves the column at the 220 required by content, because an upper bound does not force a content-driven track to fill it. The orange node keeps its own minimum width since track bounds limit the column rather than shrinking the child. To inspect the lower bound, apply the "Lower bound active" preset or reduce the node minimum width before raising the second column's minimum.
+
+<ComponentPreview files="grid-bounds" size="md" />
+
+## Item placement, spanning, and implicit tracks
+
+Items can specify explicit starting tracks and spans, or let the container place them into the next available cells. Whenever placement reaches past explicit `columns` or `rows`, the container creates implicit tracks automatically.
+
+### Explicit placement and auto-flow
+
+Items without an explicit `start` search along `autoFlow` for the next open area large enough for their span, skipping already occupied cells.
 
 | Property       | Available values                            | Explanation                                                                                                                |
 | -------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `column / row` | `{ start?, span? }`                         | Item column and row placement: `start` is a zero-based non-negative integer; `span` is a positive integer, defaulting to 1 |
-| `autoFlow`     | `row`, `column`                             | Search by rows or columns without dense backfilling                                                                        |
+| `autoFlow`     | `row`, `column`                             | Search by rows or columns without `dense` backfilling                                                                      |
 | `rows`         | Track array; this section uses fixed tracks | Declare explicit rows; the demo keeps two rows to compare auto-placement directions                                        |
 
-Switch the demo’s auto-placement direction to see how authored order maps to cells. Change the first item’s span from 1 to 2 and watch later items avoid occupied space. A span includes internal gaps without merging the tracks.
+Switch the auto-placement direction to see how authored order maps to cells. Change the first item's column span from 1 to 2 and watch later items skip the occupied area. A span includes internal gaps without merging the tracks.
 
 <ComponentPreview files="grid-placement" size="md" />
 
-## Track distribution and item alignment
+### Explicit spans and implicit tracks
 
-Track distribution positions the entire set of rows or columns. Item alignment positions a drawing inside its own grid area. They operate at different levels.
+When an item's explicit start or span extends past the explicit tracks, the container materializes the intervening and target tracks using `implicitRow` and `implicitColumn`.
+
+| Property                       | Available values                                  | Explanation                                                                                  |
+| ------------------------------ | ------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `row.start / column.start`     | Optional non-negative integer                     | Zero-based item start; implicit tracks are added when it exceeds the explicit range          |
+| `row.span / column.span`       | Positive integer, default 1                       | Number of consecutive rows or columns to span                                                |
+| `implicitRow / implicitColumn` | `fixed`, `content`, `fraction`, or `minmax` track | Sizing policy for added rows and columns; defaults to `{ kind: 'content', mode: 'natural' }` |
+| `autoFlow`                     | `row`, `column`                                   | Auto-placement direction; does not swap physical row and column meanings                     |
+
+The first item below spans two columns. Adjust its starting row to reveal newly materialized tracks in between, then change the implicit row height to compare empty and occupied rows. Switching auto-placement direction affects automatic search only: sizing still runs along physical x→y, and `rowGap` and `columnGap` never swap.
+
+<ComponentPreview files="grid-implicit" size="md" />
+
+## Track distribution, alignment, and margins
+
+Track distribution positions the entire set of columns or rows inside the container's content box, whereas item alignment and margins control how each child sits within its own assigned slot.
+
+### Track distribution and default alignment
+
+When the resolved tracks are smaller than the content box, `justifyContent` and `alignContent` distribute the column and row groups. `justifyItems` and `alignItems` set the default alignment for all items inside their slots.
 
 | Property                        | Available values                                                                     | Explanation                                                                        |
 | ------------------------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
@@ -177,13 +229,13 @@ Track distribution positions the entire set of rows or columns. Item alignment p
 | `justifyItems`                  | `start`, `center`, `end`, `stretch`                                                  | Container property: default horizontal item alignment; defaults to `stretch`       |
 | `alignItems`                    | `start`, `center`, `end`, `stretch`, `first-baseline`, `last-baseline`               | Container property: default vertical item alignment; defaults to `stretch`         |
 
-The demo uses fixed tracks with free space and starts centered for comparison. Change column or row distribution to move the tracks together, then change item alignment to move Nodes inside unchanged tracks. `stretch` provides a size constraint but does not guarantee deformation of fixed geometry.
+The demo uses fixed tracks with free space and starts centered for easy comparison. Change column or row distribution to move the tracks as a group, then change item alignment to move each `Node` inside unchanged tracks. `stretch` supplies an exact size proposal but does not force fixed geometry to deform.
 
 <ComponentPreview files="grid-alignment" size="md" />
 
-## Item margins and individual alignment
+### Item margins and self-alignment
 
-An item can reserve margins and override default alignment independently of its siblings.
+An individual item can reserve outer margins and override container alignment with `justifySelf` and `alignSelf` without affecting its siblings.
 
 | Property      | Available values                                                                 | Explanation                                                          |
 | ------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
@@ -191,11 +243,123 @@ An item can reserve margins and override default alignment independently of its 
 | `justifySelf` | `start`, `center`, `end`, `stretch`; optional                                    | Horizontal item alignment; inherits `justifyItems` when omitted      |
 | `alignSelf`   | `start`, `center`, `end`, `stretch`, `first-baseline`, `last-baseline`; optional | Vertical item alignment; inherits `alignItems` when omitted          |
 
-Only First Node changes in this demo. Increase its margin and switch horizontal and vertical alignment to compare it with the centered siblings. Margins participate in layout; a child can still exceed its slot when space is insufficient. Slot boundaries are not clipping boundaries.
+Only `First Node` changes in this demo. Increase its margin and switch its horizontal and vertical alignment to compare it against the centered siblings. Margins participate in measurement and slot reduction; when space is insufficient, a child can still extend beyond its slot because slot boundaries do not clip.
 
 <ComponentPreview files="grid-item" size="md" />
 
+## Overlap, clipping, and layout guides
+
+### Overlap policy and visual clipping
+
+Multiple items occupying the same cells is region overlap; graphics extending past the container allocation is visual overflow. `overlap` and `overflow` govern these independently.
+
+| Property       | Available values    | Explanation                                                                                                                                       |
+| -------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `overlap`      | `reject`, `allow`   | Container property: allow or reject overlap between fully explicit placements; defaults to `reject` and leaves automatic vacancy search unchanged |
+| `column / row` | `{ start?, span? }` | Item properties: define the occupied area; toggling overlap here also moves the second item onto the first item's cell                            |
+| `overflow`     | `visible`, `clip`   | Keep overflow visible or clip to the container allocation; does not rerun layout                                                                  |
+
+With overlap disabled, the second item sits in the adjacent column. Enabling overlap sets `overlap="allow"` and moves it into the first item's cell so every control state stays valid. The container is deliberately narrower than the two fixed columns; switch clipping to compare visibility on the right without changing tracks or placement.
+
+<ComponentPreview files="grid-overlap" size="sm" />
+
+### Layout guides
+
+To inspect track sizes, implicit row or column expansion, or gaps, pass `guides` directly to `GridLayout` in React or Vanilla. The built-in `layoutGuides` projection overlays `tracks` (both explicit and implicit rows and columns), `gap`, `distributed`, `padding`, `margin`, `bounds`, and `slots`. Use `createLayoutGuides()` and `{ draw, scope: 'subtree' }` when you need per-layer filtering, custom colors, or subtree inheritance.
+
+<DocTabs defaultValue="react">
+<DocTab value="react" label="React">
+
+```tsx
+import { layoutGuides } from '@retikz/layout';
+import { GridLayout, GridLayoutItem } from '@retikz/layout-react';
+import { Layout, Node } from '@retikz/react';
+
+export const GridGuidesExample = () => (
+  <Layout>
+    <GridLayout
+      columns={[
+        { kind: 'fixed', value: 100 },
+        { kind: 'fraction', factor: 1 },
+      ]}
+      size={{ x: { kind: 'fixed', value: 280 } }}
+      columnGap={12}
+      rowGap={12}
+      guides={layoutGuides}
+    >
+      <GridLayoutItem>
+        <Node text="A" />
+      </GridLayoutItem>
+      <GridLayoutItem>
+        <Node text="B" />
+      </GridLayoutItem>
+    </GridLayout>
+  </Layout>
+);
+```
+
+</DocTab>
+<DocTab value="vanilla" label="Vanilla">
+
+```ts
+import { layoutGuides } from '@retikz/layout';
+import { gridLayout } from '@retikz/layout-vanilla';
+import { compileToScene, node, renderToSvg, scene } from '@retikz/vanilla';
+
+const input = scene({
+  children: [
+    gridLayout({
+      columns: [
+        { kind: 'fixed', value: 100 },
+        { kind: 'fraction', factor: 1 },
+      ],
+      size: { x: { kind: 'fixed', value: 280 } },
+      columnGap: 12,
+      rowGap: 12,
+      guides: layoutGuides,
+      children: [
+        { kind: 'grid', child: node({ text: 'A' }) },
+        { kind: 'grid', child: node({ text: 'B' }) },
+      ],
+    }),
+  ],
+});
+
+const svg = renderToSvg(compileToScene(input).scene);
+```
+
+</DocTab>
+</DocTabs>
+
+`guides` is a host runtime option: it is not persisted into IR, does not expand the viewport, and does not intercept pointer events. See [Introduction: Inspecting layout with guides](/library/layout/introduction#inspecting-layout-with-guides) for layer toggles, coloring, and subtree scoping.
+
+## Errors and limitations
+
+Input validation is split between schema parsing and structured `RetikzLayoutError` errors classified by `RetikzLayoutErrorCode`. The table below summarizes the observable failure conditions for `GridLayout`:
+
+| Case                               | Trigger condition                                                                                                                                                                                | Result or error code                                                        |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| Empty columns or excessive tracks  | `columns` is empty, or explicit `columns` / `rows` length exceeds `GRID_LAYOUT_MAX_TRACKS_PER_AXIS` (`10_000`)                                                                                   | Schema validation error                                                     |
+| Invalid track bounds               | `minmax.min` uses `fraction`; both `minmax` bounds are `fixed` with `max.value < min.value`; `fraction.factor <= 0`; negative or non-finite fixed size, gap, or spacing                          | Schema validation error                                                     |
+| Inverted container bounds          | `size.x` or `size.y` uses `content` / `fill` with `min > max`                                                                                                                                    | Schema validation error                                                     |
+| Duplicate or blank item keys       | Sibling items share the same explicit `key` (`itemKey` in React), or `key` is blank                                                                                                              | Schema validation error                                                     |
+| Invalid React composition          | `GridLayout` receives a direct child other than `GridLayoutItem`, `GridLayoutItem` is rendered outside `GridLayout`, or `GridLayoutItem` does not wrap exactly one drawable child (without `ir`) | `RetikzLayoutError` (`LAYOUT_AUTHORING_INVALID`)                            |
+| Explicit overlap rejected          | `overlap` is the default `'reject'` and two items with both explicit `column.start` and `row.start` occupy intersecting cells                                                                    | `RetikzLayoutError` (`LAYOUT_PLACEMENT_INVALID`)                            |
+| Track guard exceeded               | Explicit `start + span` or automatic/implicit expansion pushes column or row count beyond `GRID_LAYOUT_MAX_TRACKS_PER_AXIS` (`10_000`)                                                           | Schema validation error or `RetikzLayoutError` (`LAYOUT_PLACEMENT_INVALID`) |
+| `fill` without finite parent space | `size.x` or `size.y` uses `{ kind: 'fill' }` without a finite parent allocation on that axis (for example, at the root scene)                                                                    | `RetikzLayoutError` (`LAYOUT_GEOMETRY_INVALID`)                             |
+
+The following behaviors are defined boundaries rather than thrown errors:
+
+- **Fractional tracks require finite space**: `fraction` tracks and `minmax` tracks with a `fraction` maximum distribute remaining space only when the axis has a finite available size. When the container axis uses `content` sizing with no finite parent constraint, fractional tracks fall back to intrinsic content contributions instead of expanding infinitely.
+- **No dense backfilling**: `autoFlow` scans strictly forward in `'row'` or `'column'` order and skips gaps too small for the current span; CSS Grid's `dense` mode is not supported. Partially explicit items (setting only `row.start` or only `column.start`) and fully automatic items always avoid occupied cells regardless of `overlap: 'allow'`.
+- **Single-row baseline alignment only**: `first-baseline` and `last-baseline` align items that span a single row (`row.span === 1`); items spanning multiple rows (`row.span > 1`) fall back to edge alignment.
+- **Clipping and slots do not deform child geometry**: `overflow: 'clip'` clips rendered output to the container allocation without re-solving tracks, and `stretch` passes an exact size proposal without forcing fixed-geometry primitives such as plain `Node` elements to distort.
+
 ## Related props
+
+See [API Reference](/library/layout/grid-layout/reference) for full signatures, type definitions, and schema constraints.
+
+**Container props**
 
 <ComponentProps
   items={[
@@ -204,101 +368,152 @@ Only First Node changes in this demo. Increase its margin and switch horizontal 
       kind: 'property',
       type: 'Array<InputGridTrack>',
       description:
-        'Explicit physical columns; at least one. Use `{ kind: "fixed", value }` for fixed widths and `{ kind: "fraction", factor }` for finite remaining space',
+        'Explicit physical columns (at least 1, up to 10_000). Accepts `fixed`, `fraction`, `content` (`mode: "minimum" | "natural"`), and `minmax` (lower bound cannot be `fraction`).',
       required: true,
     },
     {
       name: 'rows',
       kind: 'property',
       type: 'Array<InputGridTrack>',
-      description:
-        'Explicit physical rows; implicit rows fill missing entries. This page uses `{ kind: "fixed", value }` to expose alignment',
+      description: 'Explicit physical rows (up to 10_000); missing rows are materialized with `implicitRow`.',
       defaultValue: '[]',
+    },
+    {
+      name: 'implicitColumn',
+      kind: 'property',
+      type: 'InputGridTrack',
+      description: 'Track definition used to materialize columns beyond explicit `columns`.',
+      defaultValue: '{ kind: "content", mode: "natural" }',
+    },
+    {
+      name: 'implicitRow',
+      kind: 'property',
+      type: 'InputGridTrack',
+      description: 'Track definition used to materialize rows beyond explicit `rows`.',
+      defaultValue: '{ kind: "content", mode: "natural" }',
     },
     {
       name: 'size',
       kind: 'property',
       type: '{ x?: InputLayoutAxisSize; y?: InputLayoutAxisSize }',
       description:
-        'Container sizing and content insets Each axis accepts `{ kind: "content", min?, max? }`, `{ kind: "fixed", value }`, or `{ kind: "fill", min?, max? }`.',
+        'Container allocation size policies per axis: `{ kind: "content", min?, max? }`, `{ kind: "fixed", value }`, or `{ kind: "fill", min?, max? }` (requires finite parent space).',
       defaultValue: 'content / content',
     },
     {
       name: 'padding',
       kind: 'property',
       type: 'number | { default?: number; x?: number; y?: number; top?: number; right?: number; bottom?: number; left?: number }',
-      description: 'Inset the content box from the container allocation, uniformly or per edge',
+      description: 'Inset the content box from the container allocation, uniformly or per edge.',
       defaultValue: '0',
     },
     {
       name: 'columnGap',
       kind: 'property',
       type: 'number',
-      description: 'Gap between physical columns; spans include internal gaps',
+      description: 'Gap between physical columns; column spans include internal gaps.',
       defaultValue: '0',
     },
     {
       name: 'rowGap',
       kind: 'property',
       type: 'number',
-      description: 'Gap between physical rows, independent of auto-flow direction',
+      description: 'Gap between physical rows, independent of `autoFlow` direction.',
       defaultValue: '0',
     },
     {
       name: 'autoFlow',
       kind: 'property',
       type: "'row' | 'column'",
-      description: '`row` searches row-first; `column` searches column-first; neither performs dense backfilling',
-      defaultValue: 'row',
-    },
-    {
-      name: 'column',
-      kind: 'property',
-      type: '{ start?: number; span?: number }',
-      description: 'Zero-based position and span',
-      defaultValue: 'start: auto, span: 1',
-    },
-    {
-      name: 'row',
-      kind: 'property',
-      type: '{ start?: number; span?: number }',
-      description: 'Zero-based position and span',
-      defaultValue: 'start: auto, span: 1',
+      description: '`row` searches row-first and `column` searches column-first; neither performs dense backfilling.',
+      defaultValue: "'row'",
     },
     {
       name: 'justifyContent',
       kind: 'property',
       type: "'start' | 'center' | 'end' | 'stretch' | 'space-between' | 'space-around' | 'space-evenly'",
       description:
-        'Distribute the column group horizontally; `start` / `center` / `end` place the group, and `space-*` distribute free gaps',
-      defaultValue: 'start',
+        'Distribute the column group horizontally; `start` / `center` / `end` position the group, and `space-*` distribute remaining free space.',
+      defaultValue: "'start'",
     },
     {
       name: 'alignContent',
       kind: 'property',
       type: "'start' | 'center' | 'end' | 'stretch' | 'space-between' | 'space-around' | 'space-evenly'",
-      description: 'Distribute the row group vertically; fixed row sizes expose remaining free space',
-      defaultValue: 'start',
+      description: 'Distribute the row group vertically when free space remains along the y axis.',
+      defaultValue: "'start'",
     },
     {
       name: 'justifyItems',
       kind: 'property',
       type: "'start' | 'center' | 'end' | 'stretch'",
-      description: 'Default item alignment',
-      defaultValue: 'stretch',
+      description: 'Default horizontal alignment for items inside their slots.',
+      defaultValue: "'stretch'",
     },
     {
       name: 'alignItems',
       kind: 'property',
       type: "'start' | 'center' | 'end' | 'stretch' | 'first-baseline' | 'last-baseline'",
-      description: 'Default item alignment',
-      defaultValue: 'stretch',
+      description:
+        'Default vertical alignment for items inside their slots; baseline variants apply to single-row items only.',
+      defaultValue: "'stretch'",
+    },
+    {
+      name: 'overlap',
+      kind: 'property',
+      type: "'reject' | 'allow'",
+      description:
+        '`reject` rejects fully explicit overlap; `allow` permits it without changing automatic vacancy search.',
+      defaultValue: "'reject'",
+    },
+    {
+      name: 'overflow',
+      kind: 'property',
+      type: "'visible' | 'clip'",
+      description:
+        '`visible` keeps outside drawing; `clip` clips to the container allocation without changing solved geometry.',
+      defaultValue: "'visible'",
+    },
+    {
+      name: 'guides',
+      kind: 'property',
+      type: 'LayoutGuideInput',
+      description:
+        'Host runtime layout guides projection (such as `layoutGuides` or `{ draw, scope }`), excluded from persisted IR.',
+    },
+  ]}
+/>
+
+**Item props (`GridLayoutItem` / `children[]`)**
+
+<ComponentProps
+  items={[
+    {
+      name: 'key / itemKey',
+      kind: 'property',
+      type: 'string',
+      description:
+        'Stable container-local identity (written `itemKey` in React, independent of React `key`); explicit values must be non-empty and unique within the container.',
+    },
+    {
+      name: 'column',
+      kind: 'property',
+      type: '{ start?: number; span?: number }',
+      description: 'Zero-based column start and positive span; omitting `start` uses automatic placement.',
+      defaultValue: '{ span: 1 }',
+    },
+    {
+      name: 'row',
+      kind: 'property',
+      type: '{ start?: number; span?: number }',
+      description: 'Zero-based row start and positive span; omitting `start` uses automatic placement.',
+      defaultValue: '{ span: 1 }',
     },
     {
       name: 'margin',
       kind: 'property',
       type: 'number | { default?: number; x?: number; y?: number; top?: number; right?: number; bottom?: number; left?: number }',
-      description: 'Item margin used by measurement and placement, uniformly or per edge',
+      description: 'Item margin used by measurement and placement, uniformly or per edge.',
       defaultValue: '0',
     },
     {
@@ -306,37 +521,30 @@ Only First Node changes in this demo. Increase its margin and switch horizontal 
       kind: 'property',
       type: "'start' | 'center' | 'end' | 'stretch'",
       description:
-        'Override horizontal alignment; `start` / `center` / `end` place the item and `stretch` supplies an exact proposal',
-      defaultValue: 'Inherited',
+        'Override horizontal alignment for one item; `start` / `center` / `end` position it and `stretch` supplies an exact proposal.',
+      defaultValue: 'justifyItems',
     },
     {
       name: 'alignSelf',
       kind: 'property',
       type: "'start' | 'center' | 'end' | 'stretch' | 'first-baseline' | 'last-baseline'",
-      description: 'Override vertical alignment; omission inherits the container',
-      defaultValue: 'Inherited',
+      description: 'Override vertical alignment for one item; omitting it inherits `alignItems`.',
+      defaultValue: 'alignItems',
     },
   ]}
 />
-
-Full signatures and constraints: [API reference](/library/layout/grid-layout/reference) · [API Reference](/library/layout/grid-layout/reference).
 
 ## Further reading
 
 <LinkedSections
   items={[
     {
-      title: 'Extended usage',
-      description: 'Combine constraints and clipping',
-      url: '/library/layout/grid-layout/extended',
-    },
-    {
       title: 'Implementation',
       description: 'Understand measurement and placement',
       url: '/library/layout/grid-layout/mechanism',
     },
     {
-      title: 'API reference',
+      title: 'API Reference',
       description: 'Look up public functions, types, and props',
       url: '/library/layout/grid-layout/reference',
     },

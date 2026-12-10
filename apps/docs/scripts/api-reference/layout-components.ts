@@ -35,6 +35,11 @@ export const layoutComponentApiReferenceConfigs = (
           'LayoutDistribution',
           'LayoutOverflow',
           'LayoutItemKind',
+          'LayoutArtifact',
+          'RetikzLayoutErrorCode',
+          'RetikzLayoutErrorCode',
+          'RetikzLayoutErrorOptions',
+          'RetikzLayoutError',
         ]
       : name === 'GridLayout'
         ? [

@@ -1149,6 +1149,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       },
       members: [
         'FlexLayoutArtifact',
+        'LayoutArtifact',
         'LayoutGuides',
         'LayoutGuideInput',
         'LayoutGuideOptions',
@@ -1183,6 +1184,14 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         en: 'Extension definitions and registration',
       },
       members: ['flexLayoutDefinition', 'flexLayoutProvider'],
+      schemas: [],
+    },
+    {
+      title: {
+        zh: '错误契约',
+        en: 'Error contracts',
+      },
+      members: ['RetikzLayoutError', 'RetikzLayoutErrorCode', 'RetikzLayoutErrorOptions'],
       schemas: [],
     },
   ],

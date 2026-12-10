@@ -1,30 +1,23 @@
 ---
 title: 快速开始
-description: 安装 Layout，用 React 或 Vanilla 将两个图形排成一行。
+description: 安装 Layout，在 React 或 Vanilla 中将两个图形排成一行。
 ---
 
-选择与你的项目一致的宿主入口，完成下面的最小例子。所有发布包使用 ES modules；Node.js 环境要求 24 或更高版本。
+本例使用弹性容器将一个圆形和一个矩形排成水平一行，中间保留 12 个用户单位的间距。所有发布包采用 ES modules，Node.js 环境要求 22.12 或更高版本。
 
-## 三个发布包
+## 安装与使用
 
-| 包                       | 负责什么                           | 什么时候使用                        |
-| ------------------------ | ---------------------------------- | ----------------------------------- |
-| `@retikz/layout`         | schema、factory、Definition 与求解 | 校验或持久化 IR，直接接入 Core 编译 |
-| `@retikz/layout-react`   | 布局容器的 React DSL               | 在 React `Layout` 中创作            |
-| `@retikz/layout-vanilla` | Input helper 与 InputEmbedAdapter  | 无 React 的浏览器或脚本入口         |
-
-使用 React 创作时，在 `@retikz/react` 的 `Layout` 中组合 `FlexLayout`、`GridLayout` 或 `OverlayLayout`；使用 Vanilla 时，通过 `@retikz/layout-vanilla` 的布局工厂接入；读取持久化 JSON 时，则用 `@retikz/layout` 校验完整布局 IR，并把所需 Definition 传给 Core 编译器。
-
-## React
+<DocTabs defaultValue="react">
+<DocTab value="react" label="React">
 
 <PackageManagerInstall packages="@retikz/layout-react @retikz/react react react-dom" />
 
-在已有 React 应用中渲染下面的 `Example` 组件。`react` / `react-dom` 是宿主对等依赖，版本至少为 18。
+在已有 React 应用中渲染以下组件（`react` 与 `react-dom` 为宿主对等依赖，要求 18 或更高版本）：
 
 ```tsx
-import type { FC } from 'react';
-import { Layout, Node } from '@retikz/react';
 import { FlexLayout, FlexLayoutItem } from '@retikz/layout-react';
+import { Layout, Node } from '@retikz/react';
+import type { FC } from 'react';
 
 export const Example: FC = () => (
   <Layout>
@@ -40,23 +33,25 @@ export const Example: FC = () => (
 );
 ```
 
-结果是一个圆形和一个矩形沿水平方向排列，间隔 12 个用户单位。每个 `FlexLayoutItem` 包含一个图形；它们虽然都从局部 `[0, 0]` 开始，最终位置由 Flex 容器分配。
-
-将上面的组件保存为 `Example.tsx`，在已有 React 应用入口挂载（HTML 中准备 `<div id="root"></div>`）：
+将上面的组件保存为 `Example.tsx`，在包含 `<div id="root"></div>` 的页面入口中挂载：
 
 ```tsx
 import { createRoot } from 'react-dom/client';
+
 import { Example } from './Example';
 
 const root = document.getElementById('root');
 if (root) createRoot(root).render(<Example />);
 ```
 
-根 `Layout` 默认输出 SVG，本例无需配置 renderer。尺寸和间距使用相同的图形用户单位；默认原尺寸显示时，1 单位对应 1 CSS 像素。
+根 `<Layout>` 默认输出 SVG，无需额外配置 renderer。
 
-## Vanilla
+</DocTab>
+<DocTab value="vanilla" label="Vanilla">
 
 <PackageManagerInstall packages="@retikz/layout-vanilla @retikz/vanilla" />
+
+以下代码编译场景并输出完整的 SVG 字符串，可直接保存为 `.svg` 文件或插入页面：
 
 ```ts
 import { flexLayout } from '@retikz/layout-vanilla';
@@ -79,40 +74,53 @@ const input = scene({
     }),
   ],
 });
+
 const compileResult = compileToScene(input);
 const svg = renderToSvg(compileResult.scene);
 console.log(svg);
 ```
 
-`svg` 是可保存为 `.svg` 文件或交给页面宿主展示的完整 SVG 字符串。布局工厂将 adapter 绑定到嵌入项；场景无需再次注册。
+`flexLayout()` 返回的嵌入项已自动绑定 adapter，场景无需再手动注册布局定义。
 
-两端默认方向都是水平行（`direction: 'row'`）。`FlexLayoutItem` 选择 Flex 子项约束，每项包含一个可绘制子图形；`minimumSize: 32` 同时约束最小宽和最小高。未指定 `shape` 的 Node 默认是矩形。
+</DocTab>
+</DocTabs>
+
+## 最小结果与局部坐标
+
+两种入口都会渲染出一个圆形和一个矩形沿水平方向排列（默认 `direction: 'row'`），彼此间隔 12 个图形用户单位；默认原尺寸显示时，1 单位对应 1 CSS 像素。
+
+- 每个子项包含恰好一个可绘制子图形；`minimumSize: 32` 同时约束最小宽和最小高，省略 `shape` 的 `Node` 默认是矩形。
+- 容器内的子图形都省去了 `position`：每个子项默认从局部 `[0, 0]` 开始，由 `FlexLayout` 测量内容尺寸后统一分配最终位置，不需要手动计算或维护兄弟坐标。
 
 ## 宿主如何识别布局
 
-| 粒度     | 公开入口                                                                                                     | 用途                                              |
-| -------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- |
-| 单一定义 | `flexLayoutDefinition`、`gridLayoutDefinition`、`overlayLayoutDefinition`                                    | 只向 Core 注册一个布局复合组件                    |
-| React    | `FlexLayout`、`GridLayout`、`OverlayLayout` 及各自的 `FlexLayoutItem`、`GridLayoutItem`、`OverlayLayoutItem` | 从组件树生成规范 IR，并向外层 `<Layout>` 贡献定义 |
+React、Vanilla 与直接 IR 编译共用同一套布局 schema、Definition、求解器和产物语义，区别仅在于声明如何交给编译器：
 
-将一个或多个布局 Definition 直接放入 `CompileOptions.composites`。React 与 Vanilla 适配器生成相同的 Layout IR，并贡献所需的 Definition
-
-### React
-
-`@retikz/layout-react` 的三个容器都是可嵌入 Tier 2 组件。容器直属 children 必须分别是 `FlexLayoutItem`、`GridLayoutItem` 或 `OverlayLayoutItem`；组件身份决定所属布局，不传 `kind`；Fragment 和数组会透明展开，但普通 JSX 节点不能绕过子项语义。
-
-每个布局子项必须在 `children` 与 `ir` 中二选一，并最终生成恰好一个 `IRChild`。可选的 React `itemKey` 会写入规范 JSON 的 `key`；省略时 Source IR 不含 `key`，Layout 在 solver 前按 source index 生成容器局部有效 key。它不读取 React 保留的 `key`。嵌套 Layout 布局可以继续贡献同一布局家族，外部数据集或其它 Tier 2 运行时贡献则应由外层宿主负责。
-
-React 容器本身不启动局部编译，也不测量 DOM。它们把 IR 与 Definition 贡献给外层 `<Layout>`，由宿主统一编译和渲染；需要读取产物时使用外层的产物观察入口。
-
-### Vanilla
-
-`flexLayout()`、`gridLayout()` 与 `overlayLayout()` 返回 `InputEmbed`。每个值已绑定自己的 adapter。
-
-每个适配器调用与 React 相同的 `createXxxLayout()` 工厂生成规范 IR，并贡献该布局家族所需的 Definition。Vanilla 因而与直接 Core 编译、React 入口共享同一套 schema、Definition、求解器和产物语义
+- **React**（`@retikz/layout-react`）：三个容器组件必须直接包含对应的 `FlexLayoutItem`、`GridLayoutItem` 或 `OverlayLayoutItem`（Fragment 与数组会透明展开）。每个子项通过 `children` 或 `ir` 提供恰好一个子图形，并用可选的 `itemKey` 指定稳定身份（不读取 React 保留的 `key`）。容器本身不单独编译或测量 DOM，而是把声明与定义交给外层 `<Layout>` 统一编译和渲染。
+- **Vanilla**（`@retikz/layout-vanilla`）：`flexLayout()`、`gridLayout()` 与 `overlayLayout()` 返回已自带适配器的嵌入对象，传进 `scene()` 后无需再手动注册布局定义。
+- **直接 IR / Core**（`@retikz/layout`）：将 `flexLayoutDefinition`、`gridLayoutDefinition` 或 `overlayLayoutDefinition` 传入 `CompileOptions.composites`，即可编译持久化 JSON 布局。
 
 ## 延伸阅读
 
-修改 `gap.column` 调整间距；需要分配剩余空间时，为子项设置 `grow` 并给容器指定尺寸。继续阅读[弹性布局](/library/layout/flex-layout)。二维区域分配用[网格布局](/library/layout/grid-layout)，同区域叠放用[叠加布局](/library/layout/overlay-layout)。
+修改 `gap.column` 可直接调整列间距；需要分配剩余空间时，给容器指定尺寸并为子项设置 `grow`。
 
-版本变化见[更新日志](/library/layout/changelog)。
+<LinkedSections
+  items={[
+    {
+      title: 'FlexLayout · 弹性布局',
+      description: '沿一个方向排列子项、分配剩余空间与自动换行',
+      url: '/library/layout/flex-layout',
+    },
+    {
+      title: 'GridLayout · 网格布局',
+      description: '用行列轨道组织二维区域与跨行列单元',
+      url: '/library/layout/grid-layout',
+    },
+    {
+      title: 'OverlayLayout · 叠加布局',
+      description: '在同一区域内对齐、叠放与定位浮层内容',
+      url: '/library/layout/overlay-layout',
+    },
+    { title: '更新日志', description: '查看 Layout 各版本的变更记录', url: '/library/layout/changelog' },
+  ]}
+/>

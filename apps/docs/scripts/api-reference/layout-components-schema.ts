@@ -133,13 +133,14 @@ export const layoutComponentSchemaLocalizations = {
   },
   LayoutArtifactSchema: {
     descriptions: {
-      kind: '间距片段的语义判别字段。',
-      axis: '间距片段的物理主轴。',
-      bounds: '当前容器 allocation 坐标中的最终矩形。',
-      'bounds.x': '间距矩形的水平原点。',
-      'bounds.y': '间距矩形的垂直原点。',
-      'bounds.width': '间距矩形的非负宽度；x 主轴时必须为正。',
-      'bounds.height': '间距矩形的非负高度；y 主轴时必须为正。',
+      kind: '布局编译产物的容器判别字段（flex、grid 或 overlay）。',
+      container: '已求解的容器几何。',
+      items: '按作者声明顺序排列的子项结果。',
+      lines: '按最终物理交叉轴顺序排列的布局行。',
+      spacing: '按 canonical 物理顺序排列的固定 gap 与自由空间分布区域。',
+      columns: '按物理起点顺序排列的已求解列轨道。',
+      rows: '按物理起点顺序排列的已求解行轨道。',
+      paintOrder: '包含全部子项 key 的稳定绘制顺序。',
     },
   },
   FlexLayoutSchema: {

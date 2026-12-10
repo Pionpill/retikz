@@ -3,62 +3,63 @@ title: Implementation
 description: Understand measurement, allocation, and final placement
 ---
 
-Read [basic usage](/library/layout/overlay-layout/usage) first. This page explains the result; callers do not invoke the internal stages themselves.
+Read [Usage](/library/layout/overlay-layout/usage) first. `OverlayLayout` registers as a layout-aware composite through <ApiSourceLink label="overlayLayoutDefinition" path="packages/library/layout/src/overlay/composite.ts" startLine={10}>`overlayLayoutDefinition`</ApiSourceLink> and runs <ApiSourceLink label="compileOverlayLayout" path="packages/library/layout/src/overlay/pipeline.ts" startLine={92}>`compileOverlayLayout`</ApiSourceLink> to collect size contributions, place slots, and replay items in paint order. This page explains why the layout result holds; callers do not invoke these internal stages directly.
 
 ## Size participation and placement are separate rules
 
-All items require measurement, but only `include` items contribute to the container minimum and natural profiles. After container sizing, `exclude` items still receive final constraints, placement, and output. Fixed sizing supplies an authored allocation rather than forcing every drawing to change size.
+All items require measurement, but only `include` items contribute to the container minimum and natural profiles via <ApiSourceLink label="resolveOverlayWidth" path="packages/library/layout/src/overlay/solve.ts" startLine={72}>`resolveOverlayWidth`</ApiSourceLink> and <ApiSourceLink label="resolveOverlayHeight" path="packages/library/layout/src/overlay/solve.ts" startLine={87}>`resolveOverlayHeight`</ApiSourceLink>, before <ApiSourceLink label="resolveLayoutAxisSize" path="packages/library/layout/src/shared/geometry.ts" startLine={126}>`resolveLayoutAxisSize`</ApiSourceLink> combines those contributions with the container `size` policy and parent proposal. The flow below separates the `include` sizing path from the `exclude` bypass:
 
-<ComponentPreview files="participation-flow" hideCode type="flow" size="xs" />
+<ComponentPreview files="participation-flow" mode="simple" type="flow" />
+
+After container sizing finishes, `exclude` items rejoin placement directly so they are still laid out and painted; fixed sizing supplies an authored allocation rather than forcing every drawing to stretch.
 
 ## How a local target determines the slot
 
-`at` is relative to the content-box origin; `anchor` chooses a normalized slot point. In this 200 × 100 content box, target `(150,20)`, slot 40 × 20, and anchor `(1,0)` place the slot origin at `(150−40,20)=(110,20)`.
+Slots for positioned items are resolved by <ApiSourceLink label="positionedLayoutSlotOf" path="packages/library/layout/src/shared/geometry.ts" startLine={100}>`positionedLayoutSlotOf`</ApiSourceLink>: `at` is relative to the content-box origin, `anchor` chooses a normalized slot point, and `offset` folds directly into the slot origin. In this 200 × 100 content box, target `(150,20)`, slot 40 × 20, anchor `(1,0)`, and zero `offset` place the slot origin at `(150−40,20)=(110,20)`.
 
 The relation below uses $\odot$ for component-wise multiplication:
 
 $$
-\mathbf{o}_{slot} = \mathbf{o}_{content} + \mathbf{at} - \mathbf{anchor} \odot \mathbf{size}_{slot} + \mathbf{offset}
+\mathbf{o}_{slot} = \mathbf{o}_{content} + \mathbf{at} + \mathbf{offset} - \mathbf{anchor} \odot \mathbf{size}_{slot}
 $$
 
 Anchors do not use visual bounds, so changing strokes or labels does not redefine the coordinate system.
 
-<ComponentPreview files="allocation-figure" hideCode type="illustration" size="md" />
+<ComponentPreview files="allocation-figure" mode="simple" type="illustration" />
 
 ## From slots to allocations and visible bounds
 
-`aligned` uses the content box as its reference; `positioned` first resolves a locally anchored slot. Alignment places the actual child allocation inside that space, followed by `offset`. Fixed geometry may resist stretching, so the slot and drawing need not have equal sizes.
+Each item is positioned by <ApiSourceLink label="placeOverlayItem" path="packages/library/layout/src/overlay/solve.ts" startLine={118}>`placeOverlayItem`</ApiSourceLink>. Both placement modes support `offset`, applied at different stages without double-counting: `positioned` items already fold `offset` into the anchored slot via <ApiSourceLink label="positionedLayoutSlotOf" path="packages/library/layout/src/shared/geometry.ts" startLine={100}>`positionedLayoutSlotOf`</ApiSourceLink>, whereas `aligned` items first align inside the margin-inset content box via <ApiSourceLink label="alignAllocationInSlot" path="packages/library/layout/src/shared/geometry.ts" startLine={213}>`alignAllocationInSlot`</ApiSourceLink> and then add `offset` to the translation. Fixed geometry may resist stretching, so the slot and drawing need not have equal sizes.
 
-Container clipping applies during replay. Baseline alignment requires a common vertical reference: baseline-aligned items cannot use nonzero vertical offsets, and positioned items must use edge alignment. Input constraints prevent mixing these placement models.
+Container clipping applies during replay via <ApiSourceLink label="createLayoutScope" path="packages/library/layout/src/shared/layout-session.ts" startLine={139}>`createLayoutScope`</ApiSourceLink> according to `overflow`, without altering resolved slots or allocations. Baseline alignment requires a common vertical reference: baseline-aligned items cannot use nonzero vertical offsets, and positioned items must use edge alignment. The flow below summarizes the order from reference choice through alignment, translation, and clipping:
 
-<ComponentPreview files="placement-flow" hideCode type="flow" size="xs" />
+<ComponentPreview files="placement-flow" mode="simple" type="flow" />
+
+Clipping acts only at the final replay stage and never rewrites the resolved slot or offset.
 
 ## Why paint order does not rewrite item identity
 
-Painting sorts by ascending `zIndex`, then by `sourceIndex` for stable ties. First, Second, and Third have layers 2, 0, and 2, so Second paints first, followed by First and Third. Size participation does not affect this sort.
+Before replay, <ApiSourceLink label="sortOverlayPaintOrder" path="packages/library/layout/src/overlay/solve.ts" startLine={146}>`sortOverlayPaintOrder`</ApiSourceLink> sorts items by ascending `zIndex`, then by `sourceIndex` for stable ties. First, Second, and Third have layers 2, 0, and 2, so Second paints first, followed by First and Third. Size participation does not affect this sort.
 
-`OverlayLayoutArtifact.items` retains authored order, while `paintOrder` separately records drawing order. One traces input identity; the other explains overlap.
+Finally, <ApiSourceLink label="createOverlayLayoutArtifact" path="packages/library/layout/src/overlay/artifact.ts" startLine={14}>`createOverlayLayoutArtifact`</ApiSourceLink> projects the read-only <ApiSourceLink label="OverlayLayoutArtifact" path="packages/library/layout/src/overlay/types.ts" startLine={37}>`OverlayLayoutArtifact`</ApiSourceLink>: `items` retains authored order, while `paintOrder` separately records drawing order. One traces input identity; the other explains overlap.
 
-<ComponentPreview files="stacking-figure" hideCode type="illustration" size="lg" />
+<ComponentPreview files="stacking-figure" mode="simple" type="illustration" />
 
-[Shared candidate isolation and replay](/library/layout/flex-layout/mechanism#one-layout-transaction) are explained in the FlexLayout implementation page.
+Shared candidate isolation and replay are explained in [One layout transaction](/library/layout/flex-layout/mechanism#one-layout-transaction).
 
 ## Further reading
 
 <LinkedSections
   items={[
     {
-      title: 'Basic usage',
-      description: 'Declare containers, items, and alignment',
+      title: 'Usage',
+      description: 'Declare containers and items with alignment, positioning, layering, and clipping',
       url: '/library/layout/overlay-layout/usage',
     },
     {
-      title: 'Extended usage',
-      description: 'Combine constraints and clipping',
-      url: '/library/layout/overlay-layout/extended',
+      title: 'API Reference',
+      description: 'Look up public functions, types, and props',
+      url: '/library/layout/overlay-layout/reference',
     },
-
-    { title: 'API reference', description: 'Look up public functions, types, and props', url: '/library/layout/overlay-layout/reference' },
-
-]}
+  ]}
 />

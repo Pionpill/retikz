@@ -941,4 +941,14 @@ export const apiReferenceBranchLabels: Readonly<
       label: { zh: '示意骨架', en: 'Skeleton' },
     },
   ],
+  '@retikz/layout#LayoutArtifact': [
+    { value: 'flex', field: 'kind', type: '"flex"', label: { zh: 'FlexLayout 产物', en: 'FlexLayout artifact' } },
+    { value: 'grid', field: 'kind', type: '"grid"', label: { zh: 'GridLayout 产物', en: 'GridLayout artifact' } },
+    {
+      value: 'overlay',
+      field: 'kind',
+      type: '"overlay"',
+      label: { zh: 'OverlayLayout 产物', en: 'OverlayLayout artifact' },
+    },
+  ],
 };

@@ -1,11 +1,13 @@
 ---
-title: Basic usage
-description: Declare the container and items, then control size, spacing, and alignment
+title: Usage
+description: Declare OverlayLayout containers and items to control the shared content box, alignment, offsets, local positioning, size participation, paint order, clipping, and guides
 ---
 
-`OverlayLayout` lets several graphical children share one region. Aligned items follow container alignment, while positioned items use local `at` and `anchor` values for badges, callouts, and similar overlays. `sizeParticipation` controls container sizing, while `zIndex` controls only stable paint layers.
+`OverlayLayout` lets several graphical children share one content region. Aligned items follow container alignment and can apply post-placement offsets; positioned items place badges, callouts, and overlays with local `at` coordinates and `anchor` points. `sizeParticipation` controls intrinsic container sizing, `zIndex` controls stable paint order, and `overflow` controls whether visual overflow is clipped.
 
 ## Using this topic
+
+The preview below shows a typical overlay combining a centered card with a `"3"` badge positioned at its upper-right corner; the four integration tabs start from two plain `A` and `B` nodes to show the minimal wiring:
 
 <ComponentPreview files="/library/layout/overlay-layout/entry" hideCode size="sm" />
 
@@ -120,46 +122,214 @@ console.log(renderToSvg(compileToScene(ir, { compile: { composites: [overlayLayo
 </DocTab>
 </DocTabs>
 
-## Define the shared content box
+## Shared content box
 
-All items share one content box instead of consuming space in sequence. Container size and padding define that common reference area.
+All items share one content box instead of consuming space sequentially. Container `size` and `padding` together define this common reference area.
 
-| Property          | Available values                                                      | Explanation                                                                                          |
-| ----------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `size.x / size.y` | `{ kind: "content" }`, `{ kind: "fixed", value }`, `{ kind: "fill" }` | Physical container width and height: size to content, use a fixed value, or fill finite parent space |
-| `padding`         | Non-negative number, or an object with `x` / `y` / per-side values    | Inset the container on each side to form the content box                                             |
+| Property  | Available values                                                            | Explanation                                                                                |
+| --------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `size`    | `{ x?, y? }`, with `content` \| `fixed` \| `fill` per axis                  | Physical container width and height: size to content (default), fixed value, or fill space |
+| `padding` | Non-negative number, or object with `default` / `x` / `y` / per-edge insets | Inset each edge of the container allocation to form the content box; defaults to `0`       |
 
-The demo places items at the top-left and bottom-right. Adjust width, height, and padding to see both follow the same reference box. Omitted sizes use content sizing; `fill` requires finite parent space. The fixed demo height illustrates the shared area and does not require equal node heights.
+In the demo below, the blue node stays at the top-left of the content box and the orange node stays at the bottom-right. Adjust width, height, and padding to see both follow the same reference bounds. Omitted axes size to content by default; `fill` requires finite parent space.
 
-<ComponentPreview files="overlay-box" size="md" />
+<ComponentPreview
+  files="overlay-box"
+  size="md"
+  caption="The two nodes stay anchored to the top-left and bottom-right of the shared content box as width, height, and padding change."
+/>
 
-## Set alignment and item overrides
+## Alignment, local positioning, and offsets
 
-The container provides default alignment, while an item can choose its own. This demo compares horizontal alignment only: the blue node always inherits the container, and the orange node can switch between inheritance and an item override.
+`OverlayLayoutItem`'s `placement` chooses how an item is placed inside the shared content box: the default `{ kind: 'aligned' }` follows container or per-item alignment for centered content and edge-pinned layers, while `{ kind: 'positioned', at, anchor, width?, height? }` pins a normalized slot anchor to local coordinates for badges and floating callouts. `offset` adds a translation on top of the resolved placement.
 
-| Property       | Available values                             | Explanation                                                                 |
-| -------------- | -------------------------------------------- | --------------------------------------------------------------------------- |
-| `justifyItems` | `start`, `center`, `end`, `stretch`          | Default container horizontal alignment, affecting items without an override |
-| `justifySelf`  | Omit, or `start`, `center`, `end`, `stretch` | Item horizontal alignment; selecting Inherit omits this property            |
+### Default alignment and per-item overrides
 
-Both nodes initially inherit the container. Change Container horizontal alignment to move them together. Set Orange node alignment to End, then change the container alignment again: only the blue node follows it. Select Inherit to restore shared movement. Fixed `alignSelf` values place the items at the top and bottom so they remain distinguishable; this vertical separation is only a comparison aid. This example focuses on start, center, and end positioning.
+The container provides default alignment, and individual items can override either or both axes.
 
-<ComponentPreview files="overlay-alignment" size="md" />
+| Property       | Available values                                                                          | Explanation                                                                  |
+| -------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `justifyItems` | `start` \| `center` \| `end` \| `stretch`                                                 | Default container horizontal alignment; defaults to `center`                 |
+| `alignItems`   | `start` \| `center` \| `end` \| `stretch` \| `first-baseline` \| `last-baseline`          | Default container vertical alignment; defaults to `center`                   |
+| `justifySelf`  | Omit, or `start` \| `center` \| `end` \| `stretch`                                        | Per-item horizontal override; inherits container `justifyItems` when omitted |
+| `alignSelf`    | Omit, or `start` \| `center` \| `end` \| `stretch` \| `first-baseline` \| `last-baseline` | Per-item vertical override; inherits container `alignItems` when omitted     |
 
-## Offset an aligned result
+The demo compares horizontal alignment only: the blue node always inherits the container, while the orange node switches between inheritance and an item override. Change container horizontal alignment first to move both together; then set the orange node alignment to End so only the blue node follows subsequent container changes. Switch back to Inherit to restore shared movement. Fixed `alignSelf="start"` and `alignSelf="end"` separate the two items vertically only so they remain easy to read.
 
-An offset moves an item after alignment. It is useful for nudging badges or overlays without changing the content-box origin.
+<ComponentPreview
+  files="overlay-alignment"
+  size="md"
+  caption="The blue node always inherits container horizontal alignment; overriding justifySelf on the orange node decouples it from the container."
+/>
 
-| Property              | Available values                                                                 | Explanation                                                                                    |
-| --------------------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `offset.x / offset.y` | Finite number, default 0                                                         | Signed horizontal and vertical offsets after placement; y must be 0 for baseline-aligned items |
-| `alignSelf`           | `start`, `center`, `end`, `stretch`, `first-baseline`, `last-baseline`; optional | Vertical alignment before applying the offset; inherits the container when omitted             |
+### Offsetting aligned items
 
-The first demo item stays fixed. Switch the second item’s vertical alignment, then adjust its x / y offsets to move it from that aligned position. To place a particular corner at a specific coordinate, use `positioned` from extended usage instead of treating offsets as absolute coordinates.
+`offset` translates an item along the physical x and y axes after placement. It is useful for nudging badges or overlays away from an aligned position without changing the content-box origin or altering an aligned item's intrinsic container size contribution.
 
-<ComponentPreview files="overlay-offset" size="md" />
+| Property    | Available values                                                                 | Explanation                                                                                        |
+| ----------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `offset`    | `{ x?: number; y?: number }`, finite numbers, default `{ x: 0, y: 0 }`           | Signed horizontal and vertical translation after placement; `y` must be `0` for baseline alignment |
+| `alignSelf` | `start` \| `center` \| `end` \| `stretch` \| `first-baseline` \| `last-baseline` | Vertical alignment before applying the offset; inherits the container when omitted                 |
+
+The first item stays centered. Switch the second item's vertical override (start, center, end, stretch), then adjust its horizontal and vertical offsets to see the translation apply relative to the aligned result. To place a specific corner or center directly at a local coordinate, use `positioned` in the next section instead of treating offsets as absolute coordinates.
+
+<ComponentPreview
+  files="overlay-offset"
+  size="md"
+  caption="Switch the second item's vertical alignment and adjust x and y offsets to see how offsets stack onto the aligned position."
+/>
+
+### Positioning with local points and slot anchors
+
+Setting `placement.kind` to `'positioned'` places a chosen normalized anchor on the child's slot directly at local coordinates `at`, measured from the content-box origin.
+
+| Property           | Available values                    | Explanation                                                                                                                 |
+| ------------------ | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `placement.kind`   | `'positioned'`                      | Enable local coordinate positioning (default branch is `'aligned'`)                                                         |
+| `placement.at`     | `{ x: number; y: number }`          | Finite target coordinates relative to the content-box start                                                                 |
+| `placement.anchor` | `{ x?: number; y?: number }`        | Normalized slot anchor in `[0, 1]` per axis; defaults to `{ x: 0.5, y: 0.5 }` (e.g., `(0, 0)` top-left, `(1, 0)` top-right) |
+| `placement.width`  | Optional finite non-negative number | Exact slot width; falls back to the item's natural width when omitted                                                       |
+| `placement.height` | Optional finite non-negative number | Exact slot height; falls back to the item's natural height when omitted                                                     |
+
+Anchors refer to the item's layout slot rather than strokes or shadows. In the demo below, keep the target fixed and switch between top-left, center, and top-right anchors, then adjust slot width to see how the slot expands around the chosen anchor; finally move target x and y to relocate the whole slot. Positioned items cannot use baseline alignment; if the container sets `first-baseline` or `last-baseline`, explicitly override `alignSelf` to an edge alignment on the positioned item.
+
+<ComponentPreview
+  files="overlay-position"
+  size="md"
+  caption="The blue node stays pinned to the bottom-left as a reference while the positioned orange node re-anchors around the target point."
+/>
+
+## Size participation, paint order, and clipping
+
+In `OverlayLayout`, whether an item enlarges the container, whether it paints in front or behind siblings, and whether the container clips overflowing visuals are three independent controls.
+
+### Size contribution and paint order
+
+Positioned and offset overlays still participate in intrinsic container sizing by default. Only an explicit `sizeParticipation="exclude"` removes an item's contribution; excluded items are still measured, placed, and painted. `zIndex` independently controls sibling paint order within the container.
+
+| Property            | Available values             | Explanation                                                                                        |
+| ------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------- |
+| `sizeParticipation` | `'include'` \| `'exclude'`   | Whether the item contributes to minimum and natural container sizes; defaults to `'include'`       |
+| `zIndex`            | Safe integer, default `0`    | Paint layer; higher values paint later (on top), and ties preserve declaration order               |
+| `offset`            | `{ x?: number; y?: number }` | Post-placement translation; does not change an aligned item's content-sized container contribution |
+
+In the demo below, the blue node is the first item (default `zIndex` `0`) and the larger orange node is the second item; each node displays its `z` layer. Change the second item's layer: `-1` paints blue on top, `1` or `2` paints orange on top, and `0` keeps the later-declared orange node on top. Adjust horizontal and vertical offsets to shift the overlap, and toggle size participation to switch the content-sized container allocation between enclosing the orange node (`include`) and shrinking to only the blue node (`exclude`) without hiding the orange node. Because this demo does not enable guides, the container boundary itself is not stroked on canvas; use `guides` below when you want to inspect the container allocation visually.
+
+<ComponentPreview
+  files="overlay-participation"
+  size="md"
+  caption="Adjust zIndex to change paint order, shift offsets to change overlap, and toggle sizeParticipation to exclude container size contribution without hiding the node."
+/>
+
+### Placement versus visual clipping
+
+When an item extends outside the container allocation via offsets or positioning, `overflow` chooses whether overflowing drawing remains visible or is clipped. Clipping affects only visual output: it neither reruns layout nor removes the item.
+
+| Property            | Available values             | Explanation                                                                                           |
+| ------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `overflow`          | `'visible'` \| `'clip'`      | `'visible'` (default) keeps outside drawing; `'clip'` clips to container allocation without re-layout |
+| `offset`            | `{ x?: number; y?: number }` | Horizontal and vertical translation after placement; each axis defaults to `0`                        |
+| `sizeParticipation` | `'include'` \| `'exclude'`   | Fixed to `'exclude'` in this demo so moving the overlay does not affect container sizing              |
+
+The container below is fixed to `230 × 110` with `12` padding. Increase the orange node's horizontal offset until it extends beyond the right edge, then toggle `overflow` between `Visible` and `Clip`. Enabling `clip` cuts off the portion outside the `230 × 110` allocation rectangle, while switching back to `visible` reveals the node at the exact same resolved position; the compile artifact still retains its full `slotBounds` and `visualBounds`, with `overflow.clipped` recording whether clipping occurred.
+
+<ComponentPreview
+  files="overlay-clipping"
+  size="sm"
+  caption="Increase the overlay offset past the 230 × 110 container boundary and toggle overflow to compare visible overflow against clipping."
+/>
+
+### Layout guides
+
+Pass `guides={layoutGuides}` (or a custom projection built with `createLayoutGuides()`) to `OverlayLayout` to inspect its container allocation, content box, padding, item margins, and item slots on canvas. Specifically for `OverlayLayout`, the `position` guide layer marks target coordinates (crosshair) and slot anchors (small square) **only for explicitly `positioned` items**; `aligned` items do not render position markers.
+
+<DocTabs defaultValue="react">
+<DocTab value="react" label="React">
+
+```tsx
+import { layoutGuides } from '@retikz/layout';
+import { OverlayLayout, OverlayLayoutItem } from '@retikz/layout-react';
+import { Layout, Node } from '@retikz/react';
+
+export const OverlayGuidesExample = () => (
+  <Layout>
+    <OverlayLayout
+      size={{ x: { kind: 'fixed', value: 260 }, y: { kind: 'fixed', value: 110 } }}
+      padding={12}
+      guides={layoutGuides}
+    >
+      <OverlayLayoutItem>
+        <Node text="Card" layout={{ minimumSize: { width: 160, height: 64 } }} />
+      </OverlayLayoutItem>
+      <OverlayLayoutItem
+        placement={{ kind: 'positioned', at: { x: 210, y: 18 }, anchor: { x: 0.5, y: 0.5 } }}
+        sizeParticipation="exclude"
+      >
+        <Node text="3" shape="circle" layout={{ minimumSize: 28 }} />
+      </OverlayLayoutItem>
+    </OverlayLayout>
+  </Layout>
+);
+```
+
+</DocTab>
+<DocTab value="vanilla" label="Vanilla">
+
+```ts
+import { layoutGuides } from '@retikz/layout';
+import { overlayLayout } from '@retikz/layout-vanilla';
+import { compileToScene, node, renderToSvg, scene } from '@retikz/vanilla';
+
+const input = scene({
+  children: [
+    overlayLayout({
+      size: { x: { kind: 'fixed', value: 260 }, y: { kind: 'fixed', value: 110 } },
+      padding: 12,
+      guides: layoutGuides,
+      children: [
+        { kind: 'overlay', child: node({ text: 'Card', layout: { minimumSize: { width: 160, height: 64 } } }) },
+        {
+          kind: 'overlay',
+          placement: { kind: 'positioned', at: { x: 210, y: 18 }, anchor: { x: 0.5, y: 0.5 } },
+          sizeParticipation: 'exclude',
+          child: node({ text: '3', shape: 'circle', layout: { minimumSize: 28 } }),
+        },
+      ],
+    }),
+  ],
+});
+
+const svg = renderToSvg(compileToScene(input).scene);
+```
+
+</DocTab>
+</DocTabs>
+
+`guides` is a runtime-only function that stays outside persisted Source IR and follows container `overflow="clip"`. See [Inspecting layout with guides](/library/layout/introduction#inspecting-layout-with-guides) for per-layer toggles, custom colors, and `scope: 'subtree'` inheritance.
+
+## Errors and limitations
+
+`OverlayLayout` validates structural and cross-field rules through `OverlayLayoutSchema` at IR entry and throws `RetikzLayoutError` (using codes from `RetikzLayoutErrorCode`) for authoring and geometry failures:
+
+| Condition                                             | Stage / Error code                               | Constraint                                                                                                                                                                                                                                              |
+| ----------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Effective baseline alignment on a `positioned` item   | Schema validation failure                        | Positioned items reject `first-baseline` and `last-baseline`; override `alignSelf` to an edge alignment when the container uses baseline alignment                                                                                                      |
+| Non-zero `offset.y` on a baseline-aligned item        | Schema validation failure                        | Aligned items with effective `first-baseline` or `last-baseline` alignment require `offset.y === 0`                                                                                                                                                     |
+| Out-of-range `anchor`, `zIndex`, sizes, or `key`      | Schema validation failure                        | `anchor` axes must be within `[0, 1]`; `zIndex` must be a safe integer; `width` / `height` / `padding` / `margin` / `size` values must be finite non-negative with `min <= max`; explicit sibling `key` (`itemKey`) values must be non-blank and unique |
+| `fill` size policy without finite parent space        | `RetikzLayoutError` (`LAYOUT_GEOMETRY_INVALID`)  | `fill` requires a finite parent allocation on that axis; non-finite or negative solver geometry also throws this code                                                                                                                                   |
+| Invalid React / Vanilla item nesting or normalization | `RetikzLayoutError` (`LAYOUT_AUTHORING_INVALID`) | In React, `OverlayLayoutItem` must be a direct child of `OverlayLayout` with exactly one drawable child (or `ir`); in Vanilla, each item's `child` must normalize to exactly one Core child                                                             |
+
+In addition to those errors, keep three behavioral boundaries in mind:
+
+- **Overlap is allowed without collision avoidance**: items placed in the same region stack directly according to `zIndex` and declaration order.
+- **Excluding size contribution does not hide the item**: `sizeParticipation: 'exclude'` only removes intrinsic container size contribution while still measuring, placing, and painting the item.
+- **Clipping does not change resolved placement**: `overflow: 'clip'` only clips visual output at the container allocation box and never moves items.
 
 ## Related props
+
+See [API Reference](/library/layout/overlay-layout/reference) for complete signatures, type definitions, and schema constraints.
+
+**Container props**
 
 <ComponentProps
   items={[
@@ -168,36 +338,65 @@ The first demo item stays fixed. Switch the second item’s vertical alignment, 
       kind: 'property',
       type: '{ x?: InputLayoutAxisSize; y?: InputLayoutAxisSize }',
       description:
-        'Container allocation and content insets Each axis accepts `{ kind: "content", min?, max? }`, `{ kind: "fixed", value }`, or `{ kind: "fill", min?, max? }`.',
+        'Container allocation size policy. Each axis accepts `{ kind: "content", min?, max? }`, `{ kind: "fixed", value }`, or `{ kind: "fill", min?, max? }`.',
       defaultValue: 'content / content',
     },
     {
       name: 'padding',
       kind: 'property',
       type: 'number | { default?: number; x?: number; y?: number; top?: number; right?: number; bottom?: number; left?: number }',
-      description: 'Inset the content box from the container allocation, uniformly or per edge',
+      description: 'Inset the content box from the container allocation, uniformly or per edge.',
       defaultValue: '0',
+    },
+    {
+      name: 'overflow',
+      kind: 'property',
+      type: "'visible' | 'clip'",
+      description:
+        '`visible` keeps outside drawing; `clip` clips at the container allocation without changing solved geometry.',
+      defaultValue: "'visible'",
     },
     {
       name: 'justifyItems',
       kind: 'property',
       type: "'start' | 'center' | 'end' | 'stretch'",
-      description: 'Default item alignment',
-      defaultValue: 'center',
+      description: 'Default container horizontal alignment for items without `justifySelf`.',
+      defaultValue: "'center'",
     },
     {
       name: 'alignItems',
       kind: 'property',
       type: "'start' | 'center' | 'end' | 'stretch' | 'first-baseline' | 'last-baseline'",
-      description: 'Default item alignment',
-      defaultValue: 'center',
+      description: 'Default container vertical alignment for items without `alignSelf`.',
+      defaultValue: "'center'",
+    },
+    {
+      name: 'guides',
+      kind: 'property',
+      type: 'LayoutGuideInput',
+      description:
+        'Runtime guide projection function or scoped configuration; excluded from persisted IR. For OverlayLayout, the `position` layer marks only `positioned` items.',
+    },
+  ]}
+/>
+
+**Item props (`OverlayLayoutItem` / `children[]`)**
+
+<ComponentProps
+  items={[
+    {
+      name: 'key / itemKey',
+      kind: 'property',
+      type: 'string',
+      description:
+        'Stable container-local identity (written `itemKey` in React, independent of React `key`); explicit values must be non-empty and unique within the container.',
     },
     {
       name: 'placement',
       kind: 'property',
       type: 'InputOverlayPlacement',
       description:
-        'Use the shared content box `{ kind: "aligned" }` uses the content box; `{ kind: "positioned", at: { x, y }, anchor?: { x?, y? }, width?, height? }` pins a normalized slot anchor.',
+        'Item placement relative to the shared content box: `{ kind: "aligned" }` follows alignment rules; `{ kind: "positioned", at: { x, y }, anchor?: { x?, y? }, width?, height? }` pins a normalized slot anchor to local target coordinates.',
       defaultValue: '{ kind: "aligned" }',
     },
     {
@@ -205,52 +404,62 @@ The first demo item stays fixed. Switch the second item’s vertical alignment, 
       kind: 'property',
       type: "'start' | 'center' | 'end' | 'stretch'",
       description:
-        'Override horizontal alignment; `start` / `center` / `end` place the item and `stretch` supplies an exact proposal',
-      defaultValue: 'Inherited',
+        'Override horizontal alignment; `start` / `center` / `end` position the item and `stretch` supplies an exact width proposal.',
+      defaultValue: 'justifyItems',
     },
     {
       name: 'alignSelf',
       kind: 'property',
       type: "'start' | 'center' | 'end' | 'stretch' | 'first-baseline' | 'last-baseline'",
-      description: 'Override vertical alignment; omission inherits the container',
-      defaultValue: 'Inherited',
+      description:
+        'Override vertical alignment; omission inherits the container. `positioned` items accept edge alignments only.',
+      defaultValue: 'alignItems',
     },
     {
       name: 'margin',
       kind: 'property',
       type: 'number | { default?: number; x?: number; y?: number; top?: number; right?: number; bottom?: number; left?: number }',
-      description: 'Item margin used by measurement and placement, uniformly or per edge',
+      description: 'Item margin used by measurement and placement, uniformly or per edge.',
       defaultValue: '0',
     },
     {
       name: 'offset',
       kind: 'property',
       type: '{ x?: number; y?: number }',
-      description: 'Post-placement translation',
+      description:
+        'Physical translation (`positioned` folds it into the slot origin; `aligned` adds it after alignment); baseline-aligned items require `y` to be `0`.',
       defaultValue: '{ x: 0, y: 0 }',
+    },
+    {
+      name: 'sizeParticipation',
+      kind: 'property',
+      type: "'include' | 'exclude'",
+      description:
+        '`include` contributes to intrinsic container size; `exclude` skips size contribution while still measuring, placing, and painting the item.',
+      defaultValue: "'include'",
+    },
+    {
+      name: 'zIndex',
+      kind: 'property',
+      type: 'number',
+      description: 'Safe integer paint layer; higher values paint later, with ties preserving authored order.',
+      defaultValue: '0',
     },
   ]}
 />
-
-Full signatures and constraints: [API reference](/library/layout/overlay-layout/reference) · [API Reference](/library/layout/overlay-layout/reference).
 
 ## Further reading
 
 <LinkedSections
   items={[
     {
-      title: 'Extended usage',
-      description: 'Combine constraints and clipping',
-      url: '/library/layout/overlay-layout/extended',
-    },
-    {
       title: 'Implementation',
-      description: 'Understand measurement and placement',
+      description: 'Understand measurement, allocation, placement, and paint order',
       url: '/library/layout/overlay-layout/mechanism',
     },
     {
-      title: 'API reference',
-      description: 'Look up public functions, types, and props',
+      title: 'API Reference',
+      description: 'Look up public functions, types, props, and schemas',
       url: '/library/layout/overlay-layout/reference',
     },
   ]}
