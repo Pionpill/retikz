@@ -123,51 +123,130 @@ console.log(svg);
 </DocTab>
 </DocTabs>
 
-## 端口吸附类连接面
+## 连接面一览
 
-当希望任意斜向连线自动对齐到固定端口而非停在任意边点时，使用以下 5 种端口连接面。所有参数 Schema 均为严格对象，不接受未知字段。
+9 种扩展连接面按**端口吸附**与**包络/中心点**两类排列；下方表格列出各连接面的导出定义、参数与行为特征。
 
-<ComponentPreview files="port-boundaries" size="md" />
+<ComponentPreview files="boundary-gallery" size="lg" />
 
-| 名称              | 导出 Definition                     | 参数                                                                                                                                                       | 行为说明                                               |
-| ----------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| `cardinal`        | `cardinalBoundaryDefinition`        | `gap?: number`（默认 `0`）                                                                                                                                 | 吸附到上下左右 4 个中点，`\|dx\| >= \|dy\|` 时取水平向 |
-| `horizontalPorts` | `horizontalPortsBoundaryDefinition` | `gap?: number`（默认 `0`）；`bias?: number`（`[-1, 1]`，默认 `0`）                                                                                         | 仅吸附左/右端口，`bias` 控制纵向偏移                   |
-| `verticalPorts`   | `verticalPortsBoundaryDefinition`   | `gap?: number`（默认 `0`）；`bias?: number`（`[-1, 1]`，默认 `0`）                                                                                         | 仅吸附上/下端口，`bias` 控制横向偏移                   |
-| `compass`         | `compassBoundaryDefinition`         | `gap?: number`（默认 `0`）                                                                                                                                 | 按 45° 扇区吸附到 8 个标准罗盘方位（含四角）           |
-| `sidePorts`       | `sidePortsBoundaryDefinition`       | `count?: number`（`1..16`，默认 `3`）；`sides?: ReadonlyArray<'top' \| 'right' \| 'bottom' \| 'left'>`（非空不重复，默认四边）；`gap?: number`（默认 `0`） | 在允许边上等距布置槽位，吸附与射线夹角最小的端口       |
+| 名称              | 导出 Definition                     | 参数                                                                                                                                                       | 行为说明                                                   |
+| ----------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `cardinal`        | `cardinalBoundaryDefinition`        | `gap?: number`（默认 `0`）                                                                                                                                 | 吸附到上下左右 4 个中点，`\|dx\| >= \|dy\|` 时取水平向     |
+| `horizontalPorts` | `horizontalPortsBoundaryDefinition` | `gap?: number`（默认 `0`）；`bias?: number`（`[-1, 1]`，默认 `0`）                                                                                         | 仅吸附左/右端口，`bias` 控制纵向偏移                       |
+| `verticalPorts`   | `verticalPortsBoundaryDefinition`   | `gap?: number`（默认 `0`）；`bias?: number`（`[-1, 1]`，默认 `0`）                                                                                         | 仅吸附上/下端口，`bias` 控制横向偏移                       |
+| `compass`         | `compassBoundaryDefinition`         | `gap?: number`（默认 `0`）                                                                                                                                 | 按 45° 扇区吸附到 8 个标准罗盘方位（含四角）               |
+| `sidePorts`       | `sidePortsBoundaryDefinition`       | `count?: number`（`1..16`，默认 `3`）；`sides?: ReadonlyArray<'top' \| 'right' \| 'bottom' \| 'left'>`（非空不重复，默认四边）；`gap?: number`（默认 `0`） | 在允许边上等距布置槽位，吸附与射线夹角最小的端口           |
+| `capsule`         | `capsuleBoundaryDefinition`         | `fit?: 'tight' \| 'bounds'`（默认 `'tight'`）；`gap?: number`（默认 `0`）                                                                                  | 沿短轴半圆封口的跑道形连接面；8 方位锚点落在真实胶囊轮廓上 |
+| `roundedRect`     | `roundedRectBoundaryDefinition`     | `radius?: number`（默认 `8`）；`gap?: number`（默认 `0`）                                                                                                  | 圆角矩形连接面，半径按短边半轴自动夹紧                     |
+| `paddedRect`      | `paddedRectBoundaryDefinition`      | `top?` / `right?` / `bottom?` / `left?: number`（均默认 `0`）                                                                                              | 四边独立施加有符号边距的非对称矩形连接框                   |
+| `center`          | `centerBoundaryDefinition`          | `offsetX?: number`、`offsetY?: number`（均默认 `0`）                                                                                                       | 任意方向连线与标准方位锚点恒指向偏移后的中心点             |
 
-## 包络与中心点连接面
+## 参数调整
 
-需要在视觉轮廓外叠加平滑留白、独立四向边距，或让连线直指中心时，使用以下 4 种连接面。
+9 种连接面的参数结构各不相同，以下按参数家族分为四组演示。
 
-<ComponentPreview files="envelope-boundaries" size="md" />
+### 端口吸附：cardinal / horizontalPorts / verticalPorts / compass
 
-| 名称          | 导出 Definition                 | 参数                                                                      | 行为说明                                                   |
-| ------------- | ------------------------------- | ------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `capsule`     | `capsuleBoundaryDefinition`     | `fit?: 'tight' \| 'bounds'`（默认 `'tight'`）；`gap?: number`（默认 `0`） | 沿短轴半圆封口的跑道形连接面；8 方位锚点落在真实胶囊轮廓上 |
-| `roundedRect` | `roundedRectBoundaryDefinition` | `radius?: number`（默认 `8`）；`gap?: number`（默认 `0`）                 | 圆角矩形连接面，半径按短边半轴自动夹紧                     |
-| `paddedRect`  | `paddedRectBoundaryDefinition`  | `top?` / `right?` / `bottom?` / `left?: number`（均默认 `0`）             | 四边独立施加有符号边距的非对称矩形连接框                   |
-| `center`      | `centerBoundaryDefinition`      | `offsetX?: number`、`offsetY?: number`（均默认 `0`）                      | 任意方向连线与标准方位锚点恒指向偏移后的中心点             |
+四向中点、单轴端口与八向罗盘均支持 `gap` 外扩；选择 `horizontalPorts` 或 `verticalPorts` 时可额外调整 `bias` 控制端口沿边缘的偏移位置。
 
-当负 `gap` 或负边距使有效连接矩形宽度或高度小于等于 `0` 时，编译阶段会抛出 `RetikzExtensionError`（`EXTENSION_GEOMETRY_INVALID`），不会静默钳制。
+<ComponentPreview
+  files="port-snap-playground"
+  size="sm"
+  caption="切换连接面类型并调节 gap 与 bias（bias 仅在 horizontalPorts / verticalPorts 下显示）。"
+/>
 
-## 导出集合
+### 多槽位端口：sidePorts
 
-- 名称常量：`BuiltinExtensionBoundaryName`
-- 整组定义：`extensionBoundaryDefinitions`
-- 整组 Provider：`extensionBoundaryProviders`
-- 参数 Schema：`CardinalBoundaryParamsSchema`、`HorizontalPortsBoundaryParamsSchema`、`VerticalPortsBoundaryParamsSchema`、`CompassBoundaryParamsSchema`、`CapsuleBoundaryParamsSchema`、`RoundedRectBoundaryParamsSchema`、`SidePortsBoundaryParamsSchema`、`PaddedRectBoundaryParamsSchema`、`CenterBoundaryParamsSchema`
+通过 `count` 指定每边等距分布的槽位数，通过 `sides` 限制可接入的边集合，配合 `gap` 控制外扩留白。
+
+<ComponentPreview
+  files="side-ports-playground"
+  size="sm"
+  caption="调节每边槽位数 count、允许边集合 sides 与外扩间隙 gap，观察多条入射射线如何吸附到最近槽位。"
+/>
+
+### 曲线包络：capsule / roundedRect
+
+`capsule` 支持 `'tight'`（内接短轴半圆）与 `'bounds'`（外接包住四角）两种贴合模式；`roundedRect` 通过 `radius` 控制圆角半径并按短边半轴自动夹紧。
+
+<ComponentPreview
+  files="envelope-playground"
+  size="sm"
+  caption="切换 capsule 与 roundedRect，对比 fit 模式、圆角半径 radius 与外扩间隙 gap 对斜向连线截断位置的影响。"
+/>
+
+### 独立边距与中心汇聚：paddedRect / center
+
+`paddedRect` 允许四边分别设置正负边距形成非对称连接框；`center` 将全部连线汇聚到中心或偏移点 `(offsetX, offsetY)`。
+
+<ComponentPreview
+  files="padded-center-playground"
+  size="sm"
+  caption="切换 paddedRect 与 center，调整四向独立边距或中心点偏移量。"
+/>
+
+## 补充说明
+
+- **严格参数校验**：所有连接面参数 Schema 均为严格对象，不接受未知字段；非法参数会在编译期抛出 `RetikzExtensionError`（`EXTENSION_AUTHORING_INVALID`）。
+- **有效几何退化检查**：当负 `gap` 或负边距使有效连接矩形宽度或高度小于等于 `0` 时，编译阶段会抛出 `RetikzExtensionError`（`EXTENSION_GEOMETRY_INVALID`），不会静默钳制。
+
+## 相关属性
+
+以下成员统一从 `@retikz/extension` 根入口导入；节点 `boundary` 属性与自定义连接面机制见[自定义节点能力](/kernel/components/node/custom)。
+
+<ComponentProps
+  items={[
+    {
+      name: 'BuiltinExtensionBoundaryName',
+      kind: 'constant',
+      type: 'Readonly<Record<string, BuiltinExtensionBoundaryName>>',
+      description:
+        '9 种扩展连接面的稳定名称常量：`Cardinal`、`HorizontalPorts`、`VerticalPorts`、`Compass`、`SidePorts`、`Capsule`、`RoundedRect`、`PaddedRect`、`Center`。',
+    },
+    {
+      name: 'extensionBoundaryDefinitions',
+      kind: 'constant',
+      type: 'ReadonlyArray<BoundaryDefinition>',
+      description:
+        '包含本页全部 9 个连接面定义的数组，可直接传入 `Layout.compile.boundaries` 或 `compile.boundaries`。',
+    },
+    {
+      name: 'extensionBoundaryProviders',
+      kind: 'constant',
+      type: 'ReadonlyArray<CoreDependencyProvider>',
+      description:
+        '与 `extensionBoundaryDefinitions` 一一对应的静态 Core provider 列表，供 provider dependency graph 汇总装配。',
+    },
+    {
+      name: '<name>BoundaryDefinition / <name>BoundaryProvider',
+      kind: 'constant',
+      type: 'BoundaryDefinition | CoreDependencyProvider',
+      description:
+        '按需导入的单项定义与静态 provider（例如 `cardinalBoundaryDefinition`、`sidePortsBoundaryProvider`），与上方「连接面一览」表一一对应。',
+    },
+    {
+      name: '<Name>BoundaryParamsSchema',
+      kind: 'constant',
+      type: 'ZodObject',
+      description:
+        '各连接面对应的严格 Zod 参数 Schema（如 `HorizontalPortsBoundaryParamsSchema`、`SidePortsBoundaryParamsSchema`、`PaddedRectBoundaryParamsSchema` 等）。',
+    },
+  ]}
+/>
 
 ## 延伸阅读
 
 <LinkedSections
   items={[
     {
-      title: '自定义连接面',
-      description: '使用 defineBoundary 编写并注册自己的连接面',
+      title: '自定义连接面（内核）',
+      description: '使用 defineBoundary 编写并注册自定义节点连接面',
       url: '/kernel/components/node/custom',
     },
-    { title: 'shape · 形状', description: '为 Node 装配更多视觉轮廓形状', url: '/library/extension/shape' },
+    {
+      title: 'Node · 节点（内核）',
+      description: '了解 Node 布局尺寸、锚点与 boundary 的组合使用方式',
+      url: '/kernel/components/node/usage',
+    },
   ]}
 />

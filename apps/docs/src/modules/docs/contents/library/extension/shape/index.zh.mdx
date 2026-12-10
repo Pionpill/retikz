@@ -3,18 +3,11 @@ title: shape · 形状
 description: 从 @retikz/extension 按需引入可选节点形状，并分别在 React 与 Vanilla 的编译入口传入 Definition。
 ---
 
-节点形状定义提供十字形、扇形、星形、自定义轮廓、梯形、平行四边形、六边形、圆柱与半椭圆胶囊。选择轮廓后，仍可设置节点的尺寸、填充和描边。
+节点形状定义提供十字形、梯形、平行四边形、长六边形、圆柱形、半椭圆端胶囊形、扇形、星形与任意轮廓 9 种可选节点轮廓。选择轮廓后，仍可正常设置节点的尺寸、填充、描边与连线连接面。
 
 ## 接入方式
 
-本页支持两种导入方式：
-
-- 按需导入特定 Definition，例如 `crossShapeDefinition`，只把当前图需要的官方扩展传入 `Layout` 或 `compile`
-- 整体使用官方扩展，例如 `extensionShapeDefinitions`，一次包含本页全部 Definition；需要通过 Core 依赖解析器（provider graph，见[复合组件实现原理](/kernel/packages/core/composite)）汇总装配时，对应使用 `extensionShapeProviders`
-
-两种方式都只是当前图的显式装配，不会因为 import 自动全局注册形状。
-
-下面四种写法都绘制同一个十字形。React 将 Definition 传入 `Layout.compile.shapes`；Vanilla 将它传入 `compile.shapes`。`shape` 名称和 JSON 参数属于节点数据，Definition 属于本次绘制的能力装配。
+从 `@retikz/extension` 按需导入单个 Definition（例如 `crossShapeDefinition`），或使用包含本页全部 9 种形状的 `extensionShapeDefinitions`；需要通过 Core 依赖解析器（provider graph，见[复合组件实现原理](/kernel/packages/core/composite)）汇总装配时，对应使用 `extensionShapeProviders`。React 传入 `Layout.compile.shapes`，Vanilla 传入 `compile.shapes`。
 
 <ComponentPreview files="entry" size="xs" hideCode />
 
@@ -108,11 +101,31 @@ console.log(svg);
 </DocTab>
 </DocTabs>
 
-没有装入所选形状的 Definition 时，编译会明确报错，不会以相近形状代替。
+## 形状一览
 
-## 十字形
+全部 9 种扩展节点形状同屏预览；下方表格列出各形状的导出定义、核心参数与特性说明。
 
-`cross` 支持独立控制水平臂、垂直臂的宽度，以及从中心向上、右、下、左四个方向的延伸长度。省略 `width` 或 `height` 时，臂宽默认取节点外接尺寸对应轴的 `2/3`，四向延伸默认取对应半轴长度；根据内部文字自动包络外接尺寸时，默认按内容半轴的 3 倍推导。它适合删除、禁用、交叉点与不对称十字图标。
+<ComponentPreview files="shape-gallery" size="lg" />
+
+| 名称              | 导出 Definition                  | 核心参数                                                                | 说明与扩展锚点                                                      |
+| ----------------- | -------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `cross`           | `crossShapeDefinition`           | `width?`、`height?`                                                     | 独立控制水平/垂直臂宽与四向延伸长度                                 |
+| `trapezoid`       | `trapezoidShapeDefinition`       | `shortSide?`、`shortSideRatio?`、`cornerRadius?`                        | 指定短边方向与收窄比例，比例 `1` 时退化为矩形                       |
+| `parallelogram`   | `parallelogramShapeDefinition`   | `slantDirection?`、`slantAngle?`、`cornerRadius?`                       | 按错位方向与斜边夹角构建平行四边形                                  |
+| `hexagon`         | `hexagonShapeDefinition`         | `shoulderDepth?`、`cornerRadius?`                                       | 固定单侧肩深的长六边形，适合带文本流程节点                          |
+| `cylinder`        | `cylinderShapeDefinition`        | `axis?`、`capDepth?`                                                    | 闭合外轮廓 + 描边端盖分隔弧，适合数据库/存储节点                    |
+| `ellipticCapsule` | `ellipticCapsuleShapeDefinition` | `axis?`、`capDepth?`                                                    | 两端半椭圆与直线拼接的胶囊轮廓                                      |
+| `sector`          | `sectorShapeDefinition`          | `innerRadius`、`outerRadius`、`startAngle`、`endAngle`、`cornerRadius?` | 实心扇片、环楔或开放弧；额外提供 `apex`、`centroid` 等 6 个语义锚点 |
+| `star`            | `starShapeDefinition`            | `points`、`innerRadius`、`outerRadius`、`rotate?`、`cornerRadius?`      | 多角星；额外提供 `tip-0..` 与 `notch-0..` 语义锚点                  |
+| `contour`         | `contourShapeDefinition`         | `points`、`cornerRadius?`                                               | 任意闭合顶点环，按包围盒中心对齐 Node 位置                          |
+
+## 参数调整
+
+9 种形状各有独立参数结构，以下逐一提供交互示例与完整 Schema。
+
+### 十字形（cross）
+
+`cross` 支持独立控制水平臂、垂直臂的宽度，以及从中心向上、右、下、左四个方向的延伸长度。省略 `width` 或 `height` 时，臂宽默认取节点外接尺寸对应轴的 `2/3`，四向延伸默认取对应半轴长度；根据内部文字自动包络外接尺寸时，默认按内容半轴的 3 倍推导。
 
 <ComponentPreview
   files={['cross-example', 'cross-example.preview.tsx']}
@@ -120,13 +133,10 @@ console.log(svg);
   defaultSourceFile="cross-example.preview.tsx"
 />
 
-#### <ApiSourceLink label={"CrossShapeParams"} path={"packages/library/extension/src/node-shape/definitions/cross.ts"} startLine={44}>CrossShapeParams</ApiSourceLink> / <ApiSourceLink label={"CrossShapeParamsSchema"} path={"packages/library/extension/src/node-shape/definitions/cross.ts"} startLine={34}>CrossShapeParamsSchema</ApiSourceLink>
-
 <DocTabs defaultValue="members">
-
 <DocTab value="members" label="属性">
 
-使用 `shape={{ type: 'cross', params }}` 并注入 `crossShapeDefinition`。`width` 或 `height` 可以直接使用数字，也可以使用对象；对象字段按“方向 > 轴向 > default”解析，即 `top/right/bottom/left` 优先于 `horizontal/vertical`，再回退到 `default`。
+使用 `shape={{ type: 'cross', params }}` 并注入 `crossShapeDefinition`。`width` 或 `height` 可以直接使用数字，也可以使用对象；对象字段按「方向 > 轴向 > default」解析。
 
 | 字段      | 类型                                                                                                                                  | 说明                                                                   |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
@@ -134,7 +144,6 @@ console.log(svg);
 | `height?` | `number \| { default: number; horizontal?: number; vertical?: number; top?: number; right?: number; bottom?: number; left?: number }` | 四个方向的延伸长度，支持轴向和 `default` 回退；省略时取对应半轴长度    |
 
 </DocTab>
-
 <DocTab value="definition" label="类型定义">
 
 ```ts
@@ -142,7 +151,6 @@ export type CrossShapeParams = ZodInfer<typeof CrossShapeParamsSchema>;
 ```
 
 </DocTab>
-
 <DocTab value="schema" label="Schema">
 
 <ZodSchema
@@ -165,12 +173,11 @@ export type CrossShapeParams = ZodInfer<typeof CrossShapeParamsSchema>;
 />
 
 </DocTab>
-
 </DocTabs>
 
-## 梯形
+### 梯形（trapezoid）
 
-`trapezoid` 用 `shortSide` 选择短边，并用短边与相对长边的比例控制收窄程度。内容外接会为斜边和圆角留出空间；比例为 `1` 时退化为矩形。
+`trapezoid` 用 `shortSide` 选择短边，并用短边与相对长边的比例控制收窄程度；比例为 `1` 时退化为矩形。
 
 <ComponentPreview
   files={['trapezoid-example', 'trapezoid-example.preview.tsx']}
@@ -178,13 +185,10 @@ export type CrossShapeParams = ZodInfer<typeof CrossShapeParamsSchema>;
   defaultSourceFile="trapezoid-example.preview.tsx"
 />
 
-#### <ApiSourceLink label={"TrapezoidShapeParams"} path={"packages/library/extension/src/node-shape/definitions/trapezoid.ts"} startLine={24}>TrapezoidShapeParams</ApiSourceLink> / <ApiSourceLink label={"TrapezoidShapeParamsSchema"} path={"packages/library/extension/src/node-shape/definitions/trapezoid.ts"} startLine={17}>TrapezoidShapeParamsSchema</ApiSourceLink>
-
 <DocTabs defaultValue="members">
-
 <DocTab value="members" label="属性">
 
-节点注入 `trapezoidShapeDefinition`，全用默认参数时直接写 `shape="trapezoid"`，需要调参时写 `shape={{ type: 'trapezoid', params }}`（参数类型为 `TrapezoidShapeParams`）：
+注入 `trapezoidShapeDefinition`，全用默认参数时直接写 `shape="trapezoid"`，调参时写 `shape={{ type: 'trapezoid', params }}`：
 
 | 字段              | 类型                                     | 说明                                           |
 | ----------------- | ---------------------------------------- | ---------------------------------------------- |
@@ -193,7 +197,6 @@ export type CrossShapeParams = ZodInfer<typeof CrossShapeParamsSchema>;
 | `cornerRadius?`   | `number`                                 | 非负圆角半径；默认为 `0`                       |
 
 </DocTab>
-
 <DocTab value="definition" label="类型定义">
 
 ```ts
@@ -201,7 +204,6 @@ export type TrapezoidShapeParams = ZodInfer<typeof TrapezoidShapeParamsSchema>;
 ```
 
 </DocTab>
-
 <DocTab value="schema" label="Schema">
 
 <ZodSchema
@@ -214,12 +216,11 @@ export type TrapezoidShapeParams = ZodInfer<typeof TrapezoidShapeParamsSchema>;
 />
 
 </DocTab>
-
 </DocTabs>
 
-## 平行四边形
+### 平行四边形（parallelogram）
 
-`parallelogram` 通过斜边方向和角度控制水平错位。角度是斜边与水平边的夹角；`90` 度时轮廓退化为矩形，纵向形态可继续使用 Node 旋转。
+`parallelogram` 通过斜边方向和角度控制水平错位；`90` 度时轮廓退化为矩形，纵向形态可配合 Node 旋转实现。
 
 <ComponentPreview
   files={['parallelogram-example', 'parallelogram-example.preview.tsx']}
@@ -227,13 +228,10 @@ export type TrapezoidShapeParams = ZodInfer<typeof TrapezoidShapeParamsSchema>;
   defaultSourceFile="parallelogram-example.preview.tsx"
 />
 
-#### <ApiSourceLink label={"ParallelogramShapeParams"} path={"packages/library/extension/src/node-shape/definitions/parallelogram.ts"} startLine={25}>ParallelogramShapeParams</ApiSourceLink> / <ApiSourceLink label={"ParallelogramShapeParamsSchema"} path={"packages/library/extension/src/node-shape/definitions/parallelogram.ts"} startLine={18}>ParallelogramShapeParamsSchema</ApiSourceLink>
-
 <DocTabs defaultValue="members">
-
 <DocTab value="members" label="属性">
 
-节点注入 `parallelogramShapeDefinition`，全用默认参数时直接写 `shape="parallelogram"`，需要调参时写 `shape={{ type: 'parallelogram', params }}`（参数类型为 `ParallelogramShapeParams`）：
+注入 `parallelogramShapeDefinition`，全用默认参数时直接写 `shape="parallelogram"`，调参时写 `shape={{ type: 'parallelogram', params }}`：
 
 | 字段              | 类型                | 说明                                  |
 | ----------------- | ------------------- | ------------------------------------- |
@@ -242,7 +240,6 @@ export type TrapezoidShapeParams = ZodInfer<typeof TrapezoidShapeParamsSchema>;
 | `cornerRadius?`   | `number`            | 非负圆角半径；默认为 `0`              |
 
 </DocTab>
-
 <DocTab value="definition" label="类型定义">
 
 ```ts
@@ -250,7 +247,6 @@ export type ParallelogramShapeParams = ZodInfer<typeof ParallelogramShapeParamsS
 ```
 
 </DocTab>
-
 <DocTab value="schema" label="Schema">
 
 <ZodSchema
@@ -263,12 +259,11 @@ export type ParallelogramShapeParams = ZodInfer<typeof ParallelogramShapeParamsS
 />
 
 </DocTab>
-
 </DocTabs>
 
-## 长六边形
+### 长六边形（hexagon）
 
-`hexagon` 是宽高可独立伸展的长六边形：上下边保持水平，左右各带一个侧向顶点。`shoulderDepth` 使用固定用户坐标长度，内容变长时只拉长中间水平边而保持两侧尖角尺寸稳定，适合带文字的流程判断或标签节点。
+`hexagon` 上下边保持水平，左右各带一个固定肩深的侧向顶点；内容变长时只拉长中间水平边而保持两侧尖角比例稳定。
 
 <ComponentPreview
   files={['hexagon-example', 'hexagon-example.preview.tsx']}
@@ -276,13 +271,10 @@ export type ParallelogramShapeParams = ZodInfer<typeof ParallelogramShapeParamsS
   defaultSourceFile="hexagon-example.preview.tsx"
 />
 
-#### <ApiSourceLink label={"HexagonShapeParams"} path={"packages/library/extension/src/node-shape/definitions/hexagon.ts"} startLine={23}>HexagonShapeParams</ApiSourceLink> / <ApiSourceLink label={"HexagonShapeParamsSchema"} path={"packages/library/extension/src/node-shape/definitions/hexagon.ts"} startLine={17}>HexagonShapeParamsSchema</ApiSourceLink>
-
 <DocTabs defaultValue="members">
-
 <DocTab value="members" label="属性">
 
-节点注入 `hexagonShapeDefinition`，全用默认参数时直接写 `shape="hexagon"`，需要调参时写 `shape={{ type: 'hexagon', params }}`（参数类型为 `HexagonShapeParams`）：
+注入 `hexagonShapeDefinition`，全用默认参数时直接写 `shape="hexagon"`，调参时写 `shape={{ type: 'hexagon', params }}`：
 
 | 字段             | 类型     | 说明                                        |
 | ---------------- | -------- | ------------------------------------------- |
@@ -290,7 +282,6 @@ export type ParallelogramShapeParams = ZodInfer<typeof ParallelogramShapeParamsS
 | `cornerRadius?`  | `number` | 非负圆角半径；默认为 `0`                    |
 
 </DocTab>
-
 <DocTab value="definition" label="类型定义">
 
 ```ts
@@ -298,7 +289,6 @@ export type HexagonShapeParams = ZodInfer<typeof HexagonShapeParamsSchema>;
 ```
 
 </DocTab>
-
 <DocTab value="schema" label="Schema">
 
 <ZodSchema
@@ -310,12 +300,11 @@ export type HexagonShapeParams = ZodInfer<typeof HexagonShapeParamsSchema>;
 />
 
 </DocTab>
-
 </DocTabs>
 
-## 圆柱形
+### 圆柱形（cylinder）
 
-`cylinder` 由一条闭合外轮廓和一条仅参与描边的端盖分隔弧组成，适合表示存储或数据库节点。`capDepth` 在内容区两端为半椭圆端盖预留空间，整个形状仍作为单个节点参与填充与连线边界计算。
+`cylinder` 由一条闭合外轮廓和一条仅参与描边的端盖分隔弧组成，适合表示存储或数据库节点。
 
 <ComponentPreview
   files={['cylinder-example', 'cylinder-example.preview.tsx']}
@@ -323,13 +312,10 @@ export type HexagonShapeParams = ZodInfer<typeof HexagonShapeParamsSchema>;
   defaultSourceFile="cylinder-example.preview.tsx"
 />
 
-#### <ApiSourceLink label={"CylinderShapeParams"} path={"packages/library/extension/src/node-shape/definitions/cylinder.ts"} startLine={23}>CylinderShapeParams</ApiSourceLink> / <ApiSourceLink label={"EllipticCapShapeParams"} path={"packages/library/extension/src/node-shape/definitions/elliptic-cap.ts"} startLine={15}>EllipticCapShapeParams</ApiSourceLink> / <ApiSourceLink label={"EllipticCapShapeParamsSchema"} path={"packages/library/extension/src/node-shape/definitions/elliptic-cap.ts"} startLine={9}>EllipticCapShapeParamsSchema</ApiSourceLink>
-
 <DocTabs defaultValue="members">
-
 <DocTab value="members" label="属性">
 
-节点注入 `cylinderShapeDefinition`，全用默认参数时直接写 `shape="cylinder"`，需要调参时写 `shape={{ type: 'cylinder', params }}`（参数类型为 `CylinderShapeParams`）：
+注入 `cylinderShapeDefinition`，全用默认参数时直接写 `shape="cylinder"`，调参时写 `shape={{ type: 'cylinder', params }}`：
 
 | 字段        | 类型                         | 说明                        |
 | ----------- | ---------------------------- | --------------------------- |
@@ -337,7 +323,6 @@ export type HexagonShapeParams = ZodInfer<typeof HexagonShapeParamsSchema>;
 | `capDepth?` | `number`                     | 非负端盖深度；默认为 `8`    |
 
 </DocTab>
-
 <DocTab value="definition" label="类型定义">
 
 ```ts
@@ -347,7 +332,6 @@ export type CylinderShapeParams = EllipticCapShapeParams;
 ```
 
 </DocTab>
-
 <DocTab value="schema" label="Schema">
 
 <ZodSchema
@@ -359,12 +343,11 @@ export type CylinderShapeParams = EllipticCapShapeParams;
 />
 
 </DocTab>
-
 </DocTabs>
 
-## 半椭圆端胶囊形
+### 半椭圆端胶囊形（ellipticCapsule）
 
-`ellipticCapsule` 由两端半椭圆与两侧直线拼成闭合外轮廓，与 `cylinder` 共享端部几何但只保留外轮廓。相比圆角矩形形成的胶囊，`capDepth` 可独立控制端部深度，且半椭圆始终覆盖完整横截面。
+`ellipticCapsule` 由两端半椭圆与两侧直线拼成闭合外轮廓，与 `cylinder` 共享端部几何但只保留外轮廓。
 
 <ComponentPreview
   files={['elliptic-capsule-example', 'elliptic-capsule-example.preview.tsx']}
@@ -372,13 +355,10 @@ export type CylinderShapeParams = EllipticCapShapeParams;
   defaultSourceFile="elliptic-capsule-example.preview.tsx"
 />
 
-#### <ApiSourceLink label={"EllipticCapsuleShapeParams"} path={"packages/library/extension/src/node-shape/definitions/elliptic-capsule.ts"} startLine={23}>EllipticCapsuleShapeParams</ApiSourceLink> / <ApiSourceLink label={"EllipticCapShapeParams"} path={"packages/library/extension/src/node-shape/definitions/elliptic-cap.ts"} startLine={15}>EllipticCapShapeParams</ApiSourceLink> / <ApiSourceLink label={"EllipticCapShapeParamsSchema"} path={"packages/library/extension/src/node-shape/definitions/elliptic-cap.ts"} startLine={9}>EllipticCapShapeParamsSchema</ApiSourceLink>
-
 <DocTabs defaultValue="members">
-
 <DocTab value="members" label="属性">
 
-节点注入 `ellipticCapsuleShapeDefinition`，全用默认参数时直接写 `shape="ellipticCapsule"`，需要调参时写 `shape={{ type: 'ellipticCapsule', params }}`（参数类型为 `EllipticCapsuleShapeParams`）：
+注入 `ellipticCapsuleShapeDefinition`，全用默认参数时直接写 `shape="ellipticCapsule"`，调参时写 `shape={{ type: 'ellipticCapsule', params }}`：
 
 | 字段        | 类型                         | 说明                        |
 | ----------- | ---------------------------- | --------------------------- |
@@ -386,7 +366,6 @@ export type CylinderShapeParams = EllipticCapShapeParams;
 | `capDepth?` | `number`                     | 非负端部深度；默认为 `8`    |
 
 </DocTab>
-
 <DocTab value="definition" label="类型定义">
 
 ```ts
@@ -396,7 +375,6 @@ export type EllipticCapsuleShapeParams = EllipticCapShapeParams;
 ```
 
 </DocTab>
-
 <DocTab value="schema" label="Schema">
 
 <ZodSchema
@@ -408,12 +386,11 @@ export type EllipticCapsuleShapeParams = EllipticCapShapeParams;
 />
 
 </DocTab>
-
 </DocTabs>
 
-## 扇形
+### 扇形（sector）
 
-`sector` 用内外半径和角度范围构成实心扇片、环楔或开放弧，`cornerRadius` 可为非开放弧扇形（`outerRadius > innerRadius`）的径向转角添加圆角。将 `innerRadius` 与 `outerRadius` 设为相同的正数即可得到可连接的开放弧。`sector` 额外提供 6 个语义锚点：`apex`（与 `center` 同指圆心）、`centroid`（几何重心）、`outer-arc-mid`（外弧中点）、`inner-arc-mid`（内弧中点）、`start-edge-mid`（起始径向边中点）与 `end-edge-mid`（结束径向边中点）。
+`sector` 用内外半径和角度范围构成实心扇片、环楔或开放弧（`innerRadius === outerRadius`）；额外提供 `apex`、`centroid`、`outer-arc-mid`、`inner-arc-mid`、`start-edge-mid` 与 `end-edge-mid` 6 个语义锚点。
 
 <ComponentPreview
   files={['sector-example', 'sector-example.preview.tsx']}
@@ -421,13 +398,10 @@ export type EllipticCapsuleShapeParams = EllipticCapShapeParams;
   defaultSourceFile="sector-example.preview.tsx"
 />
 
-#### <ApiSourceLink label={"SectorShapeParams"} path={"packages/library/extension/src/node-shape/definitions/sector.ts"} startLine={52}>SectorShapeParams</ApiSourceLink> / <ApiSourceLink label={"SectorShapeParamsSchema"} path={"packages/library/extension/src/node-shape/definitions/sector.ts"} startLine={33}>SectorShapeParamsSchema</ApiSourceLink>
-
 <DocTabs defaultValue="members">
-
 <DocTab value="members" label="属性">
 
-节点使用 `shape={{ type: 'sector', params }}`，并注入 `sectorShapeDefinition`。`params` 类型为 `SectorShapeParams`：
+使用 `shape={{ type: 'sector', params }}` 并注入 `sectorShapeDefinition`：
 
 | 字段            | 类型     | 说明                                                                |
 | --------------- | -------- | ------------------------------------------------------------------- |
@@ -438,7 +412,6 @@ export type EllipticCapsuleShapeParams = EllipticCapShapeParams;
 | `cornerRadius?` | `number` | 非开放弧扇形（`outerRadius > innerRadius`）的转角圆角半径；默认尖角 |
 
 </DocTab>
-
 <DocTab value="definition" label="类型定义">
 
 ```ts
@@ -446,7 +419,6 @@ export type SectorShapeParams = ZodInfer<typeof SectorShapeParamsSchema>;
 ```
 
 </DocTab>
-
 <DocTab value="schema" label="Schema">
 
 <ZodSchema
@@ -461,12 +433,11 @@ export type SectorShapeParams = ZodInfer<typeof SectorShapeParamsSchema>;
 />
 
 </DocTab>
-
 </DocTabs>
 
-## 星形
+### 星形（star）
 
-`star` 通过尖角数量、内外半径、旋转和圆角生成星形，并提供从 `0` 开始按屏幕顺时针编号的 `tip-0` … `tip-(points-1)` 与 `notch-0` … `notch-(points-1)` 语义锚点（`rotate` 默认为 `0`，此时 `tip-0` 垂直向上，`notch-0` 位于 `tip-0` 与 `tip-1` 之间）。它适合强调、评分或需要语义锚点的图节点。
+`star` 通过尖角数量、内外半径、旋转和圆角生成星形，并提供按屏幕顺时针编号的 `tip-0` … `tip-(points-1)` 与 `notch-0` … `notch-(points-1)` 语义锚点。
 
 <ComponentPreview
   files={['star-example', 'star-example.preview.tsx']}
@@ -474,13 +445,10 @@ export type SectorShapeParams = ZodInfer<typeof SectorShapeParamsSchema>;
   defaultSourceFile="star-example.preview.tsx"
 />
 
-#### <ApiSourceLink label={"StarShapeParams"} path={"packages/library/extension/src/node-shape/definitions/star.ts"} startLine={41}>StarShapeParams</ApiSourceLink> / <ApiSourceLink label={"StarShapeParamsSchema"} path={"packages/library/extension/src/node-shape/definitions/star.ts"} startLine={20}>StarShapeParamsSchema</ApiSourceLink>
-
 <DocTabs defaultValue="members">
-
 <DocTab value="members" label="属性">
 
-节点使用 `shape={{ type: 'star', params }}`，并注入 `starShapeDefinition`。`params` 类型为 `StarShapeParams`：
+使用 `shape={{ type: 'star', params }}` 并注入 `starShapeDefinition`：
 
 | 字段            | 类型     | 说明                                                                          |
 | --------------- | -------- | ----------------------------------------------------------------------------- |
@@ -491,7 +459,6 @@ export type SectorShapeParams = ZodInfer<typeof SectorShapeParamsSchema>;
 | `cornerRadius?` | `number` | 每个顶点的圆角半径                                                            |
 
 </DocTab>
-
 <DocTab value="definition" label="类型定义">
 
 ```ts
@@ -499,7 +466,6 @@ export type StarShapeParams = ZodInfer<typeof StarShapeParamsSchema>;
 ```
 
 </DocTab>
-
 <DocTab value="schema" label="Schema">
 
 <ZodSchema
@@ -514,12 +480,11 @@ export type StarShapeParams = ZodInfer<typeof StarShapeParamsSchema>;
 />
 
 </DocTab>
-
 </DocTabs>
 
-## 任意轮廓
+### 任意轮廓（contour）
 
-`contour` 接受一组闭合顶点环，并会以包围盒中心对齐 Node 位置；`cornerRadius` 对每个转角应用可行的圆角。下方示例提供多组预设点集，展示标签、盾牌和缺口等非标准轮廓。
+`contour` 接受一组闭合顶点环并以包围盒中心对齐 Node 位置；`cornerRadius` 对每个转角应用可行的圆角。
 
 <ComponentPreview
   files={['contour-example', 'contour-example.preview.tsx']}
@@ -527,13 +492,10 @@ export type StarShapeParams = ZodInfer<typeof StarShapeParamsSchema>;
   defaultSourceFile="contour-example.preview.tsx"
 />
 
-#### <ApiSourceLink label={"ContourShapeParams"} path={"packages/library/extension/src/node-shape/definitions/contour.ts"} startLine={29}>ContourShapeParams</ApiSourceLink> / <ApiSourceLink label={"ContourShapeParamsSchema"} path={"packages/library/extension/src/node-shape/definitions/contour.ts"} startLine={19}>ContourShapeParamsSchema</ApiSourceLink>
-
 <DocTabs defaultValue="members">
-
 <DocTab value="members" label="属性">
 
-节点使用 `shape={{ type: 'contour', params }}`，并注入 `contourShapeDefinition`。`params` 类型为 `ContourShapeParams`：
+使用 `shape={{ type: 'contour', params }}` 并注入 `contourShapeDefinition`：
 
 | 字段            | 类型                      | 说明                                                                     |
 | --------------- | ------------------------- | ------------------------------------------------------------------------ |
@@ -541,7 +503,6 @@ export type StarShapeParams = ZodInfer<typeof StarShapeParamsSchema>;
 | `cornerRadius?` | `number`                  | 每个转角的圆角半径；省略或为 `0` 时保持尖角                              |
 
 </DocTab>
-
 <DocTab value="definition" label="类型定义">
 
 ```ts
@@ -549,7 +510,6 @@ export type ContourShapeParams = ZodInfer<typeof ContourShapeParamsSchema>;
 ```
 
 </DocTab>
-
 <DocTab value="schema" label="Schema">
 
 <ZodSchema
@@ -561,21 +521,68 @@ export type ContourShapeParams = ZodInfer<typeof ContourShapeParamsSchema>;
 />
 
 </DocTab>
-
 </DocTabs>
+
+## 补充说明
+
+- **显式装配无回退**：扩展形状不会因 import 自动全局注册；未在 `compile.shapes` 中传入对应 Definition 时编译会直接报错，不会静默回退到相近形状。
+- **语义锚点**：除标准方位锚点外，`sector` 与 `star` 额外提供 `apex` / `centroid` / `tip-*` / `notch-*` 语义锚点，可直接被 `Path` 或 `Draw` 引用。
+
+## 相关属性
+
+以下成员统一从 `@retikz/extension` 根入口导入；基础形状与自定义形状机制见[节点形状与边界](/kernel/components/node/shape)。
+
+<ComponentProps
+  items={[
+    {
+      name: 'BuiltinExtensionShapeName',
+      kind: 'constant',
+      type: 'Readonly<Record<string, BuiltinExtensionShapeName>>',
+      description:
+        '9 种扩展形状的稳定名称常量：`Cross`、`Trapezoid`、`Parallelogram`、`Hexagon`、`Cylinder`、`EllipticCapsule`、`Sector`、`Star`、`Contour`。',
+    },
+    {
+      name: 'extensionShapeDefinitions',
+      kind: 'constant',
+      type: 'ReadonlyArray<ShapeDefinition>',
+      description: '包含本页全部 9 个形状定义的数组，可直接传入 `Layout.compile.shapes` 或 `compile.shapes`。',
+    },
+    {
+      name: 'extensionShapeProviders',
+      kind: 'constant',
+      type: 'ReadonlyArray<CoreDependencyProvider>',
+      description:
+        '与 `extensionShapeDefinitions` 一一对应的静态 Core provider 列表，供 provider dependency graph 汇总装配。',
+    },
+    {
+      name: '<name>ShapeDefinition / <name>ShapeProvider',
+      kind: 'constant',
+      type: 'ShapeDefinition | CoreDependencyProvider',
+      description:
+        '按需导入的单项定义与静态 provider（例如 `crossShapeDefinition`、`starShapeProvider`），与上方「形状一览」表一一对应。',
+    },
+    {
+      name: '<Name>ShapeParams / <Name>ShapeParamsSchema',
+      kind: 'type',
+      type: 'ZodObject | ZodInfer',
+      description:
+        '各形状对应的参数类型与严格 Zod Schema（`cylinder` 与 `ellipticCapsule` 共享 `EllipticCapShapeParamsSchema`）。',
+    },
+  ]}
+/>
 
 ## 延伸阅读
 
 <LinkedSections
   items={[
     {
-      title: 'Node 基础形状与边界（Kernel）',
+      title: 'Node 基础形状与边界（内核）',
       description: '了解节点形状与连接边界的共同规则',
       url: '/kernel/components/node/shape',
     },
     {
-      title: '自定义形状',
-      description: '编写并注册自己的节点形状 Definition',
+      title: '自定义形状（内核）',
+      description: '使用 defineShape 编写并注册自己的节点形状 Definition',
       url: '/kernel/components/node/custom-shape',
     },
   ]}

@@ -126,14 +126,59 @@ console.log(svg);
 | `honeycomb`     | `honeycombPatternDefinition`     | `12`        | `size`              | `stroke ?? color`、`strokeWidth`；正方形 tile 无缝蜂窝六边形网格                          |
 | `waves`         | `wavesPatternDefinition`         | `12`        | `size`              | `stroke ?? color`、`strokeWidth`、`dashPattern`；首尾切线连续的正弦波浪纹                 |
 | `chevron`       | `chevronPatternDefinition`       | `10`        | `size`              | `stroke ?? color`、`strokeWidth`；水平与垂直无缝衔接的锯齿折线纹                          |
-| `triangles`     | `trianglesPatternDefinition`     | `10`        | `size`              | `stroke ?? color`、`strokeWidth`；无缝三角网格                                            |
+| `triangles`     | `trianglesPatternDefinition`     | `10`        | `size`              | `stroke ?? color`、`strokeWidth`；六线共点的无缝三角网格                                  |
 | `crosses`       | `crossesPatternDefinition`       | `10`        | `size`              | `stroke ?? color`、`strokeWidth`、`radius`（半臂长）；配合 `rotation: 45` 可表达 `×` 平铺 |
 
-## 导出集合
+## 参数调整
 
-- 名称常量：`BuiltinExtensionPatternName`
-- 整组定义：`extensionPatternDefinitions`
-- 整组 Provider：`extensionPatternProviders`
+全部 9 种图案共享 Core 的 `IRPatternPaint` 通道。切换图案类型并调整基准尺寸、旋转角度、描边宽度、半径与配色（仅当前图案支持的通道会显示对应控件）。
+
+<ComponentPreview
+  files="pattern-playground"
+  size="sm"
+  caption="在右侧面板切换图案类型并调整尺寸、旋转与颜色；描边宽度仅在线框类图案下显示，半径/臂长仅在错位点阵、五角星与十字下显示。"
+/>
+
+## 补充说明
+
+- **正方形重复周期**：Core 图案资源使用单一 `tileSize`，其中 `checkerboard` 与 `bricks` 将最终周期设为 `round(size) * 2` 以保持单个方格或单层砖高与 `size` 一致；其余图案周期等于 `size`。
+- **正交设计**：水平/垂直/斜线以及斜交网格可直接由 Core 内置 `lines` / `grid` 配合 `rotation` 表达，不在 Extension 重复提供；`crosses` 配合 `rotation: 45` 即可得到 `×` 平铺效果。
+
+## 相关属性
+
+以下成员统一从 `@retikz/extension` 根入口导入；图案绘制通道完整规格见[内核图案专题](/kernel/visual/style/pattern)。
+
+<ComponentProps
+  items={[
+    {
+      name: 'BuiltinExtensionPatternName',
+      kind: 'constant',
+      type: 'Readonly<Record<string, BuiltinExtensionPatternName>>',
+      description:
+        "9 种扩展图案的稳定名称常量：`Checkerboard`（`'checkerboard'`）、`Bricks`（`'bricks'`）、`StaggeredDots`（`'staggeredDots'`）、`Stars`（`'stars'`）、`Honeycomb`（`'honeycomb'`）、`Waves`（`'waves'`）、`Chevron`（`'chevron'`）、`Triangles`（`'triangles'`）、`Crosses`（`'crosses'`）。",
+    },
+    {
+      name: 'extensionPatternDefinitions',
+      kind: 'constant',
+      type: 'ReadonlyArray<PatternDefinition>',
+      description: '包含本页全部 9 个图案定义的数组，可直接传入 `Layout.compile.patterns` 或 `compile.patterns`。',
+    },
+    {
+      name: 'extensionPatternProviders',
+      kind: 'constant',
+      type: 'ReadonlyArray<CoreDependencyProvider>',
+      description:
+        '与 `extensionPatternDefinitions` 一一对应的静态 Core provider 列表，供 provider dependency graph 汇总装配。',
+    },
+    {
+      name: '<name>PatternDefinition / <name>PatternProvider',
+      kind: 'constant',
+      type: 'PatternDefinition | CoreDependencyProvider',
+      description:
+        '按需导入的单项定义与静态 provider（例如 `checkerboardPatternDefinition`、`honeycombPatternProvider`），与上方「图案一览」表一一对应。',
+    },
+  ]}
+/>
 
 ## 延伸阅读
 

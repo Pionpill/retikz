@@ -1,15 +1,15 @@
 ---
-title: Animation
-description: Generate ready-to-play animation tracks with growth, pulse, spin, flash, and wiggle factories, with options and default easings for each preset.
+title: animation · Animations
+description: Generate ready-to-play JSON animation tracks for growth, pulse, spin, flash, blink, and wiggle presets.
 ---
 
-Animation presets are pure factory functions: pass options and receive a serializable JSON `IRAnimationTrack`. Place the returned track in the `animations` array of a `Node`, `Path`, or `Scope`—no registration in `compile` is needed.
+Animation presets are pure factory functions: pass options and get back a serializable JSON `IRAnimationTrack`. Attach returned tracks to `animations` on `Node`, `Path`, or `Scope` without any registration in `compile`.
 
 ## Using this topic
 
-Import preset factories such as `pulse` from `@retikz/extension`. React, Vanilla, and direct IR share the exact same track data.
+Import preset factories (such as `pulse`) from `@retikz/extension`; React, Vanilla, and raw IR consume the exact same track objects.
 
-<ComponentPreview files="entry" size="sm" hideCode />
+<ComponentPreview files="entry" size="xs" hideCode />
 
 <DocTabs defaultValue="react-jsx">
 <DocTab value="react-jsx" label="React + JSX">
@@ -94,116 +94,167 @@ console.log(svg);
 </DocTab>
 </DocTabs>
 
-In addition to preset-specific options, every factory accepts Core's shared `AnimationPresetOptions`: `delay?` (ms), `easing?` (e.g. `'linear'`, `'ease-out'`, `'ease-in-out'`), and `trigger?`; `origin?` accepts `IRAnimationOrigin` values such as `'center'`, `'top'`, `'bottom'`, `'left'`, or `'right'`. See [Animation basic usage](/kernel/visual/animation/usage) and the [Animation API reference](/kernel/visual/animation/reference) for details.
+## Animation overview
 
-## Growth entrance
+All 7 presets side by side (use the preview replay control to inspect finite entrance and alert tracks again); the table below summarizes each preset's animated property, default timing, and dedicated options.
 
-`grow` scales uniformly from 0 to full size; `growUp` scales vertically from 0 to 1 around the bottom midpoint by default, ideal for bars rising from a baseline.
+<ComponentPreview files="animation-gallery" size="md" controls={{ animation: true }} />
+
+| Factory  | Property  | Default duration | Default easing  | Default iterations | Key options & purpose                                                              |
+| -------- | --------- | ---------------- | --------------- | ------------------ | ---------------------------------------------------------------------------------- |
+| `grow`   | `scale`   | `400ms`          | `'ease-out'`    | `1`                | `origin?`; uniform scale from `0` to `1`                                           |
+| `growUp` | `scaleY`  | `500ms`          | `'ease-out'`    | `1`                | `origin?` (default `'bottom'`); vertical growth from baseline for bar charts       |
+| `pulse`  | `scale`   | `1000ms`         | `'ease-in-out'` | `'infinite'`       | `peak?` (default `1.1`), `origin?`; continuous breathing emphasis                  |
+| `spin`   | `rotate`  | `1000ms`         | `'linear'`      | `'infinite'`       | `origin?`; steady full-turn rotation                                               |
+| `flash`  | `opacity` | `300ms`          | `'ease-in-out'` | `2`                | `dim?` (default `0`), `iterations?`; brief attention flash                         |
+| `blink`  | `opacity` | `800ms`          | `'ease-in-out'` | `'infinite'`       | `dim?` (default `0`), `iterations?`; continuous blinking alert                     |
+| `wiggle` | `rotate`  | `400ms`          | `'ease-in-out'` | `3`                | `angle?` (default `5`), `origin?`, `iterations?`; oscillating nudge or error shake |
+
+## Adjusting parameters
+
+In addition to preset-specific options, every factory accepts Core's `AnimationPresetOptions` (`delay?`, `easing?`, `trigger?`); see [Animation Usage](/kernel/visual/animation/usage) and [Animation API Reference](/kernel/visual/animation/reference) for complete values. Interactive previews are grouped by effect family below.
+
+### Growth entrance (`grow` / `growUp`)
+
+`grow` scales uniformly from `0` to `1`; `growUp` animates `scaleY` from `0` to `1` anchored at `'bottom'` by default.
 
 <ComponentPreview
   files="growth"
   size="sm"
   controls={{ animation: true }}
-  caption="Both effects start at 500ms with a bottom origin for side-by-side comparison; switch effect, duration, and origin."
+  caption="Starts both presets at 500ms with a bottom origin for direct comparison; switch effect, duration, and origin."
 />
 
-#### <ApiSourceLink label="grow" path="packages/library/extension/src/animation/presets.ts" startLine={16}>grow</ApiSourceLink> / <ApiSourceLink label="growUp" path="packages/library/extension/src/animation/presets.ts" startLine={25}>growUp</ApiSourceLink> / <ApiSourceLink label="GrowUpOptions" path="packages/library/extension/src/animation/presets.ts" startLine={19}>GrowUpOptions</ApiSourceLink>
+| Field       | Type                | Description                                                             |
+| ----------- | ------------------- | ----------------------------------------------------------------------- |
+| `duration?` | `number`            | Duration per run (ms); defaults to `400` for `grow`, `500` for `growUp` |
+| `easing?`   | `AnimationEasing`   | Easing curve; both default to `'ease-out'`                              |
+| `origin?`   | `IRAnimationOrigin` | Transform origin; geometric center for `grow`, `'bottom'` for `growUp`  |
 
-- `grow(opts?: Omit<ScaleInOptions, 'from'>): IRAnimationTrack` (accepts `duration?`, `easing?`, `delay?`, `trigger?`, and `origin?`; see `ScaleInOptions` in the [Animation API reference](/kernel/visual/animation/reference))
-- `growUp(opts?: GrowUpOptions): IRAnimationTrack`
+### Continuous emphasis (`pulse` / `spin`)
 
-| Field       | Type                | Description                                                                       |
-| ----------- | ------------------- | --------------------------------------------------------------------------------- |
-| `duration?` | `number`            | Cycle duration in ms; `grow` defaults to `400`, `growUp` defaults to `500`        |
-| `easing?`   | `AnimationEasing`   | Easing curve; both default to `'ease-out'`                                        |
-| `origin?`   | `IRAnimationOrigin` | Scale pivot; `grow` defaults to geometric center, `growUp` defaults to `'bottom'` |
-
-## Continuous emphasis
-
-`pulse` scales back and forth between original size and a peak factor; `spin` rotates continuously through 360°. Both loop infinitely by default.
+`pulse` oscillates between `1` and `peak`; `spin` rotates linearly through 360°. Both loop infinitely by default.
 
 <ComponentPreview
   files="continuous"
   size="sm"
   controls={{ animation: true }}
-  caption="Pulse starts with peak 1.3; switch between pulse and spin and vary duration—the peak control appears only for pulse."
+  caption="Starts pulse at peak 1.3; switch between pulse and spin and tune cycle duration (peak appears only in pulse mode)."
 />
 
-#### <ApiSourceLink label="pulse" path="packages/library/extension/src/animation/presets.ts" startLine={44}>pulse</ApiSourceLink> / <ApiSourceLink label="PulseOptions" path="packages/library/extension/src/animation/presets.ts" startLine={36}>PulseOptions</ApiSourceLink> / <ApiSourceLink label="spin" path="packages/library/extension/src/animation/presets.ts" startLine={63}>spin</ApiSourceLink> / <ApiSourceLink label="SpinOptions" path="packages/library/extension/src/animation/presets.ts" startLine={57}>SpinOptions</ApiSourceLink>
+| Field       | Type                | Description                                                      |
+| ----------- | ------------------- | ---------------------------------------------------------------- |
+| `duration?` | `number`            | Cycle duration (ms); both default to `1000`                      |
+| `easing?`   | `AnimationEasing`   | Easing curve; `'ease-in-out'` for `pulse`, `'linear'` for `spin` |
+| `peak?`     | `number`            | `pulse` only; peak scale factor, default `1.1`                   |
+| `origin?`   | `IRAnimationOrigin` | Transform origin; defaults to geometric center                   |
 
-- `pulse(opts?: PulseOptions): IRAnimationTrack`
-- `spin(opts?: SpinOptions): IRAnimationTrack`
+### Opacity flashing (`flash` / `blink`)
 
-| Field       | Type                | Description                                                                      |
-| ----------- | ------------------- | -------------------------------------------------------------------------------- |
-| `duration?` | `number`            | Cycle duration in ms; both default to `1000`                                     |
-| `easing?`   | `AnimationEasing`   | Easing curve; `pulse` defaults to `'ease-in-out'`, `spin` defaults to `'linear'` |
-| `peak?`     | `number`            | `pulse` only; peak scale factor, defaults to `1.1`                               |
-| `origin?`   | `IRAnimationOrigin` | Transform pivot; both default to geometric center                                |
-
-## Opacity blink
-
-`flash` and `blink` alternate between full opacity and a dim floor. `flash` defaults to 2 cycles for a brief cue, whereas `blink` loops infinitely for persistent alerts.
+Both `flash` and `blink` alternate between opacity `1` and `dim`. `flash` runs 2 times for transient feedback, while `blink` repeats infinitely for ongoing alerts.
 
 <ComponentPreview
   files="opacity"
   size="sm"
   controls={{ animation: true }}
-  caption="Both effects start at 500ms; vary dim opacity and use the preview replay button to re-trigger finite flashes."
+  caption="Starts both modes at 500ms; adjust minimum opacity and use the replay control to re-trigger finite flashes."
 />
 
-#### <ApiSourceLink label="flash" path="packages/library/extension/src/animation/presets.ts" startLine={83}>flash</ApiSourceLink> / <ApiSourceLink label="FlashOptions" path="packages/library/extension/src/animation/presets.ts" startLine={75}>FlashOptions</ApiSourceLink> / <ApiSourceLink label="blink" path="packages/library/extension/src/animation/presets.ts" startLine={103}>blink</ApiSourceLink> / <ApiSourceLink label="BlinkOptions" path="packages/library/extension/src/animation/presets.ts" startLine={95}>BlinkOptions</ApiSourceLink>
+| Field         | Type                   | Description                                               |
+| ------------- | ---------------------- | --------------------------------------------------------- |
+| `duration?`   | `number`               | Cycle duration (ms); `300` for `flash`, `800` for `blink` |
+| `easing?`     | `AnimationEasing`      | Easing curve; both default to `'ease-in-out'`             |
+| `dim?`        | `number`               | Minimum opacity, default `0`                              |
+| `iterations?` | `number \| 'infinite'` | Repeat count; `2` for `flash`, `'infinite'` for `blink`   |
 
-- `flash(opts?: FlashOptions): IRAnimationTrack`
-- `blink(opts?: BlinkOptions): IRAnimationTrack`
+### Wiggle emphasis (`wiggle`)
 
-| Field         | Type                   | Description                                                                |
-| ------------- | ---------------------- | -------------------------------------------------------------------------- |
-| `duration?`   | `number`               | Cycle duration in ms; `flash` defaults to `300`, `blink` defaults to `800` |
-| `easing?`     | `AnimationEasing`      | Easing curve; both default to `'ease-in-out'`                              |
-| `dim?`        | `number`               | Minimum opacity floor; defaults to `0`                                     |
-| `iterations?` | `number \| 'infinite'` | Repeat count; `flash` defaults to `2`, `blink` defaults to `'infinite'`    |
-
-## Wiggle emphasis
-
-`wiggle` rotates symmetrically between positive and negative angles and returns to the initial heading on the final frame. It defaults to 3 cycles, suited for brief attention or error feedback.
+`wiggle` oscillates between `+angle` and `-angle` and returns cleanly to `0°` on the final frame (3 cycles by default).
 
 <ComponentPreview
   files="wiggle"
   size="sm"
   controls={{ animation: true }}
-  caption="Starts at 12° and 500ms so the motion is clear (API defaults are 5° and 400ms); adjust angle and duration."
+  caption="Starts at 12° and 500ms for clear visibility (API defaults are 5° and 400ms); adjust angle and duration."
 />
 
-#### <ApiSourceLink label="wiggle" path="packages/library/extension/src/animation/presets.ts" startLine={125}>wiggle</ApiSourceLink> / <ApiSourceLink label="WiggleOptions" path="packages/library/extension/src/animation/presets.ts" startLine={115}>WiggleOptions</ApiSourceLink>
-
-- `wiggle(opts?: WiggleOptions): IRAnimationTrack`
-
-| Field         | Type                   | Description                                        |
-| ------------- | ---------------------- | -------------------------------------------------- |
-| `angle?`      | `number`               | Maximum angle per side in degrees; defaults to `5` |
-| `duration?`   | `number`               | Cycle duration in ms; defaults to `400`            |
-| `easing?`     | `AnimationEasing`      | Easing curve; defaults to `'ease-in-out'`          |
-| `iterations?` | `number \| 'infinite'` | Repeat count; defaults to `3`                      |
-| `origin?`     | `IRAnimationOrigin`    | Rotation pivot; defaults to geometric center       |
+| Field         | Type                   | Description                                             |
+| ------------- | ---------------------- | ------------------------------------------------------- |
+| `angle?`      | `number`               | Max rotation amplitude per side in degrees, default `5` |
+| `duration?`   | `number`               | Cycle duration (ms), default `400`                      |
+| `easing?`     | `AnimationEasing`      | Easing curve, default `'ease-in-out'`                   |
+| `iterations?` | `number \| 'infinite'` | Repeat count, default `3`                               |
+| `origin?`     | `IRAnimationOrigin`    | Rotation origin, default geometric center               |
 
 ## Additional notes
 
-Preset factories expand immediately into standard JSON `IRAnimationTrack` objects. Serialized IR stores only keyframes and timing data, so playback consumers can render saved IR without importing `@retikz/extension`. Tracks affect visual rendering only and leave node sizing and connection anchor layout unchanged.
+- **Pure JSON track expansion**: Presets expand directly into standard `IRAnimationTrack` JSON objects at call time; consumers playing serialized IR do not need `@retikz/extension`.
+- **Visual-only**: Tracks apply only during rendering and never affect node sizing or edge-anchor layout.
+
+## Related props
+
+All exports below load from the `@retikz/extension` root; see [Animation API Reference (Kernel)](/kernel/visual/animation/reference) for shared track types and built-in presets.
+
+<ComponentProps
+  items={[
+    {
+      name: 'grow',
+      kind: 'function',
+      type: "(opts?: Omit<ScaleInOptions, 'from'>) => IRAnimationTrack",
+      description: 'Uniform entrance scaling from `0` to `1` (`scaleIn` with `from: 0`).',
+    },
+    {
+      name: 'growUp',
+      kind: 'function',
+      type: '(opts?: GrowUpOptions) => IRAnimationTrack',
+      description: 'Vertical `scaleY` entrance from `0` to `1`, anchored at `bottom` by default.',
+    },
+    {
+      name: 'pulse',
+      kind: 'function',
+      type: '(opts?: PulseOptions) => IRAnimationTrack',
+      description: 'Infinite `1 -> peak -> 1` scale emphasis preset.',
+    },
+    {
+      name: 'spin',
+      kind: 'function',
+      type: '(opts?: SpinOptions) => IRAnimationTrack',
+      description: 'Infinite linear `0 -> 360°` rotation preset.',
+    },
+    {
+      name: 'flash / blink',
+      kind: 'function',
+      type: '(opts?: FlashOptions | BlinkOptions) => IRAnimationTrack',
+      description: 'Opacity pulsing presets; `flash` defaults to 2 iterations and `blink` loops infinitely.',
+    },
+    {
+      name: 'wiggle',
+      kind: 'function',
+      type: '(opts?: WiggleOptions) => IRAnimationTrack',
+      description: 'Oscillating rotation emphasis preset that returns to `0°` on the final frame.',
+    },
+    {
+      name: 'GrowUpOptions | PulseOptions | SpinOptions | FlashOptions | BlinkOptions | WiggleOptions',
+      kind: 'type',
+      type: 'AnimationPresetOptions & ...',
+      description: 'Option types for each animation preset factory, extending Core `AnimationPresetOptions`.',
+    },
+  ]}
+/>
 
 ## Further reading
 
 <LinkedSections
   items={[
     {
-      title: 'Basic usage',
-      description: 'Learn track playback, built-in base presets, and component integration',
+      title: 'Animation Usage (Kernel)',
+      description: 'Learn track playback, built-in presets, and component integration',
       url: '/kernel/visual/animation/usage',
     },
     {
-      title: 'Extended usage',
-      description: 'Triggers, frame capture, and reduced-motion handling',
-      url: '/kernel/visual/animation/extended-usage',
+      title: 'Animation API Reference (Kernel)',
+      description: 'Inspect IRAnimationTrack, AnimationPresetOptions, and ScaleInOptions',
+      url: '/kernel/visual/animation/reference',
     },
   ]}
 />

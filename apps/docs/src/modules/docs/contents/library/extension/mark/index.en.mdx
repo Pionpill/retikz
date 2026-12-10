@@ -1,13 +1,13 @@
 ---
-title: Marks
-description: Assemble scientific symbols, centered polygons, and geometric/engineering along-path marks with zero naming conflicts against arrows.
+title: mark · Marks
+description: Opt-in scientific symbols, centered polygons, and geometric/engineering along-path marks that coexist without name collisions with extension arrows.
 ---
 
-This page provides 14 official opt-in path marks (`MarkDefinition`), covering TikZ `plotmarks`-style symbols (`oplus`, `otimes`, `asterisk`, `dash`, `openStar`, `triangle`, `openTriangle`, `pentagon`, `openPentagon`, `halfCircle`, `bullseye`) and geometric/engineering along-path marks (`ticks`, `chevrons`, `breakMark`). Every name is disjoint from built-in marks and all built-in/extension arrows, so `extensionMarkDefinitions` and `extensionArrowDefinitions` compose safely in the same drawing.
+This page provides 14 official optional path marks (`MarkDefinition`), covering classic TikZ `plotmarks` symbols (`oplus`, `otimes`, `asterisk`, `dash`, `openStar`, `triangle`, `openTriangle`, `pentagon`, `openPentagon`, `halfCircle`, `bullseye`) and geometric/engineering along-path marks (`ticks`, `chevrons`, `breakMark`). Every name is strictly disjoint from Core built-in marks and all built-in/extension arrows, so `extensionMarkDefinitions` and `extensionArrowDefinitions` can be mounted together safely.
 
 ## Using this topic
 
-Import individual Definitions from `@retikz/extension` (such as `oplusMarkDefinition`) or load the complete family via `extensionMarkDefinitions`. When assembling through Core's provider graph, use `extensionMarkProviders`. Pass them via `Layout.compile.marks` in React or `compile.marks` in Vanilla.
+Import individual definitions (such as `oplusMarkDefinition`) or the full `extensionMarkDefinitions` array from `@retikz/extension`; use `extensionMarkProviders` when assembling through Core's provider dependency graph. Pass definitions to `Layout.compile.marks` in React or `compile.marks` in Vanilla.
 
 <ComponentPreview files="entry" size="xs" hideCode />
 
@@ -121,44 +121,97 @@ console.log(svg);
 </DocTab>
 </DocTabs>
 
-## Symbol and geometric marks
+## Mark overview
 
-All marks anchor at their geometric center `[5, 5]` (`baseSize = 10`) and inherit `scale`, `length`, `width`, `color`, `fill`, `stroke`, `strokeWidth`, and `rotate` from `Path.marks`.
+All 14 optional marks are center-anchored at `[5, 5]` (`baseSize = 10`) and inherit scaling, color, and tangent rotation rules from `Path.marks`.
 
-<ComponentPreview files="symbol-marks" size="md" />
+<ComponentPreview files="mark-gallery" size="lg" />
 
-| Name                        | Definition                                              | Parameters                                                         | Description                                                                              |
-| --------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
-| `oplus`                     | `oplusMarkDefinition`                                   | `filled?: boolean` (default `false`)                               | Circle with interior plus (⊕); `filled: true` fills the circular backdrop                |
-| `otimes`                    | `otimesMarkDefinition`                                  | `filled?: boolean` (default `false`)                               | Circle with interior cross (⊗); `filled: true` fills the circular backdrop               |
-| `asterisk`                  | `asteriskMarkDefinition`                                | `rays?: 6 \| 8` (default `6`)                                      | Radiating 6-ray or 8-ray asterisk (`*`)                                                  |
-| `dash`                      | `dashMarkDefinition`                                    | None                                                               | Tangent-aligned horizontal dash (`-`), complementing vertical `bar`                      |
-| `openStar`                  | `openStarMarkDefinition`                                | None                                                               | Hollow five-pointed star matching Core's filled `star`                                   |
-| `triangle` / `openTriangle` | `triangleMarkDefinition` / `openTriangleMarkDefinition` | None                                                               | Centered solid/hollow equilateral triangle (center-anchored, unlike tip-anchored arrows) |
-| `pentagon` / `openPentagon` | `pentagonMarkDefinition` / `openPentagonMarkDefinition` | None                                                               | Centered solid/hollow regular pentagon                                                   |
-| `halfCircle`                | `halfCircleMarkDefinition`                              | `side?: 'left' \| 'right' \| 'top' \| 'bottom'` (default `'left'`) | Half-filled circle                                                                       |
-| `bullseye`                  | `bullseyeMarkDefinition`                                | None                                                               | Outer hollow ring with an inner filled dot                                               |
+| Name                        | Definition                                              | Parameters                                                                                                           | Description                                                                  |
+| --------------------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `oplus`                     | `oplusMarkDefinition`                                   | `filled?: boolean` (default `false`)                                                                                 | Circled plus (⊕); fills backdrop circle when `filled: true`                  |
+| `otimes`                    | `otimesMarkDefinition`                                  | `filled?: boolean` (default `false`)                                                                                 | Circled cross (⊗); fills backdrop circle when `filled: true`                 |
+| `asterisk`                  | `asteriskMarkDefinition`                                | `rays?: 6 \| 8` (default `6`)                                                                                        | Centered radial asterisk (`*`)                                               |
+| `dash`                      | `dashMarkDefinition`                                    | None                                                                                                                 | Tangent-aligned horizontal dash (`-`), complementing vertical `bar`          |
+| `openStar`                  | `openStarMarkDefinition`                                | None                                                                                                                 | Outlined five-pointed star complementing Core's solid `star`                 |
+| `triangle` / `openTriangle` | `triangleMarkDefinition` / `openTriangleMarkDefinition` | None                                                                                                                 | Center-anchored solid/open equilateral triangle (unlike tip-anchored arrows) |
+| `pentagon` / `openPentagon` | `pentagonMarkDefinition` / `openPentagonMarkDefinition` | None                                                                                                                 | Center-anchored solid/open regular pentagon                                  |
+| `halfCircle`                | `halfCircleMarkDefinition`                              | `side?: 'left' \| 'right' \| 'top' \| 'bottom'` (default `'left'`)                                                   | Half-filled circle                                                           |
+| `bullseye`                  | `bullseyeMarkDefinition`                                | None                                                                                                                 | Outer ring with solid center dot                                             |
+| `ticks`                     | `ticksMarkDefinition`                                   | `count?: 1 \| 2 \| 3` (default `1`); `angle?: number` (`[-60, 60]`, default `0`); `spacing?: number` (default `2.5`) | 1–3 symmetric congruence ticks or bus-width slashes                          |
+| `chevrons`                  | `chevronsMarkDefinition`                                | `count?: 1 \| 2 \| 3` (default `2`); `spacing?: number` (default `2.8`)                                              | 1–3 forward-pointing open chevrons (`>` / `>>` / `>>>`)                      |
+| `breakMark`                 | `breakMarkDefinition`                                   | `style?: 'wave' \| 'zigzag'` (default `'wave'`)                                                                      | Paired double-wave or double-zigzag path break motif                         |
 
-## Ticks, chevrons, and break marks
+## Adjusting parameters
 
-Designed for geometric congruence ticks, bus-width slashes, parallel-line chevrons, and axis/path breaks.
+The 14 marks fall into two parameter families: **symbol & geometric marks** and **along-path engineering marks**.
 
-<ComponentPreview files="path-marks" size="sm" />
+### Symbol & geometric marks
 
-| Name        | Definition               | Parameters                                                                                                           | Description                                                |
-| ----------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `ticks`     | `ticksMarkDefinition`    | `count?: 1 \| 2 \| 3` (default `1`); `angle?: number` (`[-60, 60]`, default `0`); `spacing?: number` (default `2.5`) | 1 to 3 symmetric ticks or angled slashes along the path    |
-| `chevrons`  | `chevronsMarkDefinition` | `count?: 1 \| 2 \| 3` (default `2`); `spacing?: number` (default `2.8`)                                              | 1 to 3 forward-pointing open chevrons (`>` / `>>` / `>>>`) |
-| `breakMark` | `breakMarkDefinition`    | `style?: 'wave' \| 'zigzag'` (default `'wave'`)                                                                      | Paired double-wave or double-zigzag path break marker      |
+All 11 symbol and polygon marks share `scale` and `color`; `oplus` / `otimes` expose `filled`, `asterisk` selects 6 or 8 rays, and `halfCircle` selects the filled side.
 
-Non-parametric marks strictly reject unknown `params` keys; invalid params throw `RetikzExtensionError` (`EXTENSION_AUTHORING_INVALID`).
+<ComponentPreview
+  files="symbol-mark-playground"
+  size="sm"
+  caption="Switch symbol shapes and adjust scale and color; filled, rays, and side appear when supported by the active mark."
+/>
 
-## Exported collections
+### Ticks, chevrons & path break marks
 
-- Name constants: `BuiltinExtensionMarkName`
-- Definitions: `extensionMarkDefinitions`
-- Providers: `extensionMarkProviders`
-- Parameter schemas: `OplusMarkParamsSchema`, `OtimesMarkParamsSchema`, `AsteriskMarkParamsSchema`, `TicksMarkParamsSchema`, `ChevronsMarkParamsSchema`, `HalfCircleMarkParamsSchema`, `BreakMarkParamsSchema`
+Designed for geometric congruence marks, bus-width slashes, parallel chevrons, and path breaks. Switch between `ticks`, `chevrons`, and `breakMark` to adjust count, slant angle, spacing, or break style.
+
+<ComponentPreview
+  files="path-mark-playground"
+  size="sm"
+  caption="Switch between ticks, chevrons, and breakMark to adjust count, slant angle, spacing, or break style."
+/>
+
+## Additional notes
+
+- **Strict parameter validation**: All marks (including parameterless ones) reject unknown keys in `params` at compile time with `RetikzExtensionError` (`EXTENSION_AUTHORING_INVALID`).
+- **Collision-free naming**: Every extension mark name is disjoint from Core built-in marks and all built-in/extension arrow names, allowing safe simultaneous registration with `extensionArrowDefinitions`.
+
+## Related props
+
+All exports below load from the `@retikz/extension` root; see [Marks (Kernel)](/kernel/components/path/mark) for positioning, rotation, and style inheritance.
+
+<ComponentProps
+  items={[
+    {
+      name: 'BuiltinExtensionMarkName',
+      kind: 'constant',
+      type: 'Readonly<Record<string, BuiltinExtensionMarkName>>',
+      description:
+        'Stable name constants for all 14 extension marks: `Oplus`, `Otimes`, `Asterisk`, `Dash`, `OpenStar`, `Triangle`, `OpenTriangle`, `Pentagon`, `OpenPentagon`, `HalfCircle`, `Bullseye`, `Ticks`, `Chevrons`, and `BreakMark`.',
+    },
+    {
+      name: 'extensionMarkDefinitions',
+      kind: 'constant',
+      type: 'ReadonlyArray<MarkDefinition>',
+      description: 'Array of all 14 mark definitions for `Layout.compile.marks` or `compile.marks`.',
+    },
+    {
+      name: 'extensionMarkProviders',
+      kind: 'constant',
+      type: 'ReadonlyArray<CoreDependencyProvider>',
+      description: 'Static Core providers matching `extensionMarkDefinitions` for provider dependency graphs.',
+    },
+    {
+      name: '<name>MarkDefinition / <name>MarkProvider',
+      kind: 'constant',
+      type: 'MarkDefinition | CoreDependencyProvider',
+      description:
+        'Individual definitions and static providers (such as `oplusMarkDefinition` and `ticksMarkProvider`) matching the overview table above.',
+    },
+    {
+      name: '<Name>MarkParamsSchema',
+      kind: 'constant',
+      type: 'ZodObject',
+      description:
+        'Strict Zod parameter schemas for parameterized marks: `OplusMarkParamsSchema`, `OtimesMarkParamsSchema`, `AsteriskMarkParamsSchema`, `HalfCircleMarkParamsSchema`, `TicksMarkParamsSchema`, `ChevronsMarkParamsSchema`, and `BreakMarkParamsSchema`.',
+    },
+  ]}
+/>
 
 ## Further reading
 
@@ -166,13 +219,13 @@ Non-parametric marks strictly reject unknown `params` keys; invalid params throw
   items={[
     {
       title: 'Marks (Kernel)',
-      description: 'Learn position modes, rotation, and color inheritance on Path.marks',
+      description: 'Learn Path.marks positioning modes, tangent rotation, and color inheritance',
       url: '/kernel/components/path/mark',
     },
     {
-      title: 'Arrows',
-      description: 'Browse endpoint arrow definitions that compose alongside extension marks',
-      url: '/library/extension/arrow',
+      title: 'Custom Marks (Kernel)',
+      description: 'Author and register custom path marks with defineMark',
+      url: '/kernel/components/path/custom-mark',
     },
   ]}
 />
