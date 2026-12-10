@@ -21,14 +21,16 @@ const ArcSectorLoweringFlow: FC<ArcSectorLoweringFlowProps> = props => {
 
   return (
     <PreviewFlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
-      <FlowLayout id="arc-sector-flow" kind="linear" direction="right" align="center" gap={32}>
-        <FlowEntities
-          items={[
-            { id: 'props', role: 'activity', text: lines(t.props) },
-            { id: 'select', role: 'activity', text: lines(t.select), kind: LogicFigureEntityKind.Important },
-          ]}
-        />
-        <FlowLayout id="branches" kind="linear" direction="down" itemWidth="match-largest">
+      <FlowLayout id="arc-sector-flow" kind="linear" direction="right" align="center" gap={96}>
+        <FlowLayout id="entry-chain" kind="linear" direction="right" align="center" gap={24}>
+          <FlowEntities
+            items={[
+              { id: 'props', role: 'activity', text: lines(t.props) },
+              { id: 'select', role: 'activity', text: lines(t.select), kind: LogicFigureEntityKind.Important },
+            ]}
+          />
+        </FlowLayout>
+        <FlowLayout id="branches" kind="linear" direction="down" gap={14} itemWidth="match-largest">
           <FlowEntities
             items={[
               { id: 'open', role: 'activity', text: lines(t.open) },
@@ -42,7 +44,7 @@ const ArcSectorLoweringFlow: FC<ArcSectorLoweringFlowProps> = props => {
         items={[
           { source: 'props', target: 'select' },
           {
-            source: { id: 'select', side: 'right' },
+            source: { id: 'select', side: 'top' },
             target: { id: 'open', side: 'left' },
             routing: { kind: '|-' },
             label: { text: t.edgeOpen, position: 0.72 },
@@ -53,7 +55,7 @@ const ArcSectorLoweringFlow: FC<ArcSectorLoweringFlowProps> = props => {
             label: { text: t.edgeClosed, position: 0.5 },
           },
           {
-            source: { id: 'select', side: 'right' },
+            source: { id: 'select', side: 'bottom' },
             target: { id: 'hollow', side: 'left' },
             routing: { kind: '|-' },
             label: { text: t.edgeHollow, position: 0.72 },

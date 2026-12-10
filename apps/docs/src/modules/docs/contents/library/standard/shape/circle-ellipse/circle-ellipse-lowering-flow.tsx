@@ -31,20 +31,20 @@ const CircleEllipseLoweringFlow: FC<CircleEllipseLoweringFlowProps> = props => {
       relationKinds={logicFigureRelationKinds}
       style={{ maxWidth: '100%', height: 'auto' }}
     >
-      <FlowLayout id="circle-ellipse-flow" kind="linear" direction="right" align="center" gap={28}>
-        <FlowLayout id="input-tracks" kind="linear" direction="down" gap={16}>
-          <FlowLayout id="target-track" kind="linear" direction="right" align="center" gap={20}>
+      <FlowLayout id="circle-ellipse-flow" kind="linear" direction="right" align="center" gap={32}>
+        <FlowLayout id="input-tracks" kind="linear" direction="right" align="center" gap={20}>
+          <FlowLayout id="input-forms" kind="linear" direction="down" gap={16} itemWidth="match-largest">
             <FlowEntities
               items={[
                 { id: 'target-input', role: 'activity', text: lines(t.targetInput) },
-                { id: 'pass-target', role: 'activity', text: lines(t.passTarget) },
+                { id: 'literal-input', role: 'activity', text: lines(t.literalInput) },
               ]}
             />
           </FlowLayout>
-          <FlowLayout id="literal-track" kind="linear" direction="right" align="center" gap={20}>
+          <FlowLayout id="normalize-steps" kind="linear" direction="down" gap={16} itemWidth="match-largest">
             <FlowEntities
               items={[
-                { id: 'literal-input', role: 'activity', text: lines(t.literalInput) },
+                { id: 'pass-target', role: 'activity', text: lines(t.passTarget) },
                 { id: 'compute-geometry', role: 'activity', text: lines(t.computeGeometry) },
               ]}
             />
@@ -75,13 +75,13 @@ const CircleEllipseLoweringFlow: FC<CircleEllipseLoweringFlowProps> = props => {
           { source: 'literal-input', target: 'compute-geometry' },
           {
             source: { id: 'pass-target', side: 'right' },
-            target: { id: 'path-step', side: 'left' },
-            routing: { kind: '-|' },
+            target: { id: 'path-step', side: 'left', overlap: 'separate' },
+            routing: { kind: 'orthogonal' },
           },
           {
             source: { id: 'compute-geometry', side: 'right' },
-            target: { id: 'path-step', side: 'left' },
-            routing: { kind: '-|' },
+            target: { id: 'path-step', side: 'left', overlap: 'separate' },
+            routing: { kind: 'orthogonal' },
           },
           {
             source: { id: 'angles', side: 'top' },

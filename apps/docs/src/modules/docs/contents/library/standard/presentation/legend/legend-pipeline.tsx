@@ -21,16 +21,18 @@ const LegendPipeline: FC<LegendPipelineProps> = props => {
 
   return (
     <PreviewFlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
-      <FlowLayout id="pipeline" kind="linear" direction="right" align="center">
-        <FlowEntities
-          items={[
-            { id: 'ir', role: 'activity', text: lines(labels[0]) },
-            { id: 'definition', role: 'activity', text: lines(labels[1]) },
-            { id: 'resolve', role: 'activity', text: lines(labels[2]) },
-            { id: 'replay', role: 'activity', text: lines(labels[3]), kind: LogicFigureEntityKind.Important },
-          ]}
-        />
-        <FlowLayout id="outputs" kind="linear" direction="down" gap={12} itemWidth="match-largest">
+      <FlowLayout id="pipeline" kind="linear" direction="right" align="center" gap={32}>
+        <FlowLayout id="main-stages" kind="linear" direction="right" align="center" gap={24}>
+          <FlowEntities
+            items={[
+              { id: 'ir', role: 'activity', text: lines(labels[0]) },
+              { id: 'definition', role: 'activity', text: lines(labels[1]) },
+              { id: 'resolve', role: 'activity', text: lines(labels[2]) },
+              { id: 'replay', role: 'activity', text: lines(labels[3]), kind: LogicFigureEntityKind.Important },
+            ]}
+          />
+        </FlowLayout>
+        <FlowLayout id="outputs" kind="linear" direction="down" gap={14} itemWidth="match-largest">
           <FlowEntities
             items={[
               { id: 'core-ir', role: 'activity', text: lines(labels[4]) },
@@ -44,11 +46,15 @@ const LegendPipeline: FC<LegendPipelineProps> = props => {
           { source: 'ir', target: 'definition' },
           { source: 'definition', target: 'resolve' },
           { source: 'resolve', target: 'replay' },
-          { source: { id: 'replay', side: 'right' }, target: { id: 'core-ir', side: 'left' }, routing: { kind: '|-' } },
           {
-            source: { id: 'replay', side: 'right' },
+            source: { id: 'replay', side: 'right', overlap: 'separate' },
+            target: { id: 'core-ir', side: 'left' },
+            routing: { kind: 'orthogonal' },
+          },
+          {
+            source: { id: 'replay', side: 'right', overlap: 'separate' },
             target: { id: 'artifact', side: 'left' },
-            routing: { kind: '|-' },
+            routing: { kind: 'orthogonal' },
           },
         ]}
       />

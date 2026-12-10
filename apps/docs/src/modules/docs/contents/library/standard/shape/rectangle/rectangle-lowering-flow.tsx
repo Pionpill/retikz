@@ -21,8 +21,8 @@ const RectangleLoweringFlow: FC<RectangleLoweringFlowProps> = props => {
 
   return (
     <PreviewFlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
-      <FlowLayout id="rectangle-flow" kind="linear" direction="right" align="center" gap={28}>
-        <FlowLayout id="input-branches" kind="linear" direction="down" gap={14}>
+      <FlowLayout id="rectangle-flow" kind="linear" direction="right" align="center" gap={32}>
+        <FlowLayout id="input-branches" kind="linear" direction="down" align="end" gap={16}>
           <FlowEntities items={[{ id: 'direct-form', role: 'activity', text: lines(t.directForm) }]} />
           <FlowLayout id="computed-branch" kind="linear" direction="right" align="center" gap={20}>
             <FlowEntities
@@ -45,14 +45,14 @@ const RectangleLoweringFlow: FC<RectangleLoweringFlowProps> = props => {
         items={[
           {
             source: { id: 'direct-form', side: 'right' },
-            target: { id: 'rectangle-step', side: 'left' },
-            routing: { kind: '-|' },
+            target: { id: 'rectangle-step', side: 'left', overlap: 'separate' },
+            routing: { kind: 'orthogonal' },
           },
           { source: 'computed-form', target: 'corner-calculation' },
           {
             source: { id: 'corner-calculation', side: 'right' },
-            target: { id: 'rectangle-step', side: 'left' },
-            routing: { kind: '-|' },
+            target: { id: 'rectangle-step', side: 'left', overlap: 'separate' },
+            routing: { kind: 'orthogonal' },
           },
           { source: 'rectangle-step', target: 'closed-path' },
         ]}

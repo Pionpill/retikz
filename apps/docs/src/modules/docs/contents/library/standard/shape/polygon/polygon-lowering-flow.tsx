@@ -31,8 +31,8 @@ const PolygonLoweringFlow: FC<PolygonLoweringFlowProps> = props => {
       relationKinds={logicFigureRelationKinds}
       style={{ maxWidth: '100%', height: 'auto' }}
     >
-      <FlowLayout id="polygon-flow" kind="linear" direction="right" align="center" gap={28}>
-        <FlowLayout id="size-inputs" kind="linear" direction="down" gap={12} itemWidth="match-largest">
+      <FlowLayout id="polygon-flow" kind="linear" direction="right" align="center" gap={32}>
+        <FlowLayout id="size-inputs" kind="linear" direction="down" gap={14} itemWidth="match-largest">
           <FlowEntities
             items={[
               { id: 'radius-input', role: 'activity', text: lines(t.radiusInput) },
@@ -63,13 +63,13 @@ const PolygonLoweringFlow: FC<PolygonLoweringFlowProps> = props => {
         items={[
           {
             source: { id: 'radius-input', side: 'right' },
-            target: { id: 'vertices', side: 'left' },
-            routing: { kind: '-|' },
+            target: { id: 'vertices', side: 'left', overlap: 'separate' },
+            routing: { kind: 'orthogonal' },
           },
           {
             source: { id: 'side-input', side: 'right' },
-            target: { id: 'vertices', side: 'left' },
-            routing: { kind: '-|' },
+            target: { id: 'vertices', side: 'left', overlap: 'separate' },
+            routing: { kind: 'orthogonal' },
           },
           {
             source: { id: 'angle-input', side: 'top' },
