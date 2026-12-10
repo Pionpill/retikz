@@ -28,7 +28,7 @@ import {
 } from './placement';
 import type { CanonicalLegend, CanonicalLegendItemsContent } from './resolve';
 import { resolveLegend } from './resolve';
-import type { IRLegend, IRLegendItem, LegendArtifact, LegendRampArtifact } from './types';
+import type { IRLegend, IRLegendItem, LegendArtifact, LegendRampArtifact } from './schema';
 
 /** 把已度量 item 与最终 probe 所需 handle 组合 */
 type CompileMeasuredItem = MeasuredLegendItem &

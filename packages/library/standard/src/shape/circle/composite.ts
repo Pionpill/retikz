@@ -4,7 +4,7 @@ import type { CoreDependencyProvider } from '@retikz/core';
 import type { ShapeProperties } from '../shared';
 import { lowerCircle } from './pipeline';
 import { CircleSchema } from './schema';
-import type { IRCircle } from './types';
+import type { IRCircle } from './schema';
 
 /** Circle 的 Core composite 注册项 */
 export const circleDefinition = defineComposite({

@@ -1,7 +1,7 @@
 import type { IRPath } from '@retikz/core';
 
 import { shapePathProperties, shapeAngles, ShapeArcCloseSchema } from '../shared';
-import type { IRArc } from './types';
+import type { IRArc } from './schema';
 
 /** 将 Arc 意图下沉为单一 Core Path */
 export const lowerArc = (source: IRArc): IRPath => {

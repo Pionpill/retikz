@@ -1,9 +1,8 @@
 import { CompositeBaseSchema, FoldStepSchema, NodeSchema, PathSchema, ScopePropsSchema } from '@retikz/core';
+import type { IRScopeProps } from '@retikz/core';
 import { NonNegativeNumberSchema } from '@retikz/foundation';
 import { array, literal, never, strictObject, string, union, enum as zodEnum } from 'zod';
-import type { ZodType } from 'zod';
-
-import type { IRTreeItem } from './types';
+import type { ZodType, input } from 'zod';
 
 /** 树节点复用 Core 的形状、外观与文字布局 */
 export const TreeNodeSchema = strictObject({
@@ -122,3 +121,16 @@ export const TreeSchema = CompositeBaseSchema.extend({
   };
   visit(source.root, ['root']);
 });
+
+/** 文字叶节点或带子节点和局部配置的递归节点 */
+export type IRTreeItem =
+  | string
+  | (input<typeof TreeItemFieldsSchema> & {
+      /** 有序子节点；null 保留空子槽 */
+      children?: Array<IRTreeItem | null>;
+    });
+export type IRTreeNode = input<typeof TreeNodeSchema>;
+export type IRTreeConnection = input<typeof TreeConnectionSchema>;
+export type IRTreeLayout = input<typeof TreeLayoutSchema>;
+/** 以 root 描述结构并保留完整 Scope 的静态树 Source */
+export type IRTree = Omit<input<typeof TreeSchema>, keyof IRScopeProps> & IRScopeProps;

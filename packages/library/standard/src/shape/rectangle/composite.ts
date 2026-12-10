@@ -4,7 +4,7 @@ import type { CoreDependencyProvider } from '@retikz/core';
 import type { ShapeProperties } from '../shared';
 import { lowerRectangle } from './pipeline';
 import { RectangleSchema } from './schema';
-import type { IRRectangle } from './types';
+import type { IRRectangle } from './schema';
 
 /** Rectangle 的 Core composite 注册项 */
 export const rectangleDefinition = defineComposite({

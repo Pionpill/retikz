@@ -1,5 +1,6 @@
 import { TargetSchema, PathLabelSchema } from '@retikz/core';
 import { literal, strictObject } from 'zod';
+import type { input as ZodInput } from 'zod';
 
 import {
   ShapePathSchema,
@@ -8,6 +9,7 @@ import {
   ShapeRadiusSchema,
   ShapeArcCloseSchema,
 } from '../shared';
+import type { RequiredShapeAngles, ShapeSource } from '../shared';
 
 /** Arc 的持久化几何契约 */
 export const ArcSchema = strictObject({
@@ -20,3 +22,6 @@ export const ArcSchema = strictObject({
   close: ShapeArcCloseSchema,
   label: PathLabelSchema.optional(),
 }).refine(hasRequiredShapeAngles, { path: ['startAngle'], message: 'Supply exactly two angle fields.' });
+
+/** 持久化的 Arc 形状 */
+export type IRArc = ShapeSource<ZodInput<typeof ArcSchema>> & RequiredShapeAngles;

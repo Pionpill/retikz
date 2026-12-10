@@ -1,7 +1,9 @@
 import { ChildSchema, CompositeBaseSchema, CssColorSchema, NodeSchema, TextBlockSchema } from '@retikz/core';
-import type { IRChild } from '@retikz/core';
+import type { IRChild, IRNode } from '@retikz/core';
 import { PositiveNumberSchema, NonNegativeNumberSchema } from '@retikz/foundation';
+import type { WithRequiredProperties } from '@retikz/foundation';
 import { FlexLayoutSchema } from '@retikz/layout';
+import type { IRFlexLayout } from '@retikz/layout';
 import {
   array,
   boolean,
@@ -14,10 +16,13 @@ import {
   tuple,
   union,
 } from 'zod';
-import type { ZodType } from 'zod';
+import type { infer as ZodInfer, input as ZodInput, ZodType } from 'zod';
 
 import { SurfaceSchema } from '../presentation';
-import type { IRBlock } from './builders';
+import type { IRSurface } from '../presentation';
+
+/** 普通 Core Node 的文字角色配置，必须提供交给 Core 测量与编译的 text。 */
+export type BlockTextOptions = WithRequiredProperties<Omit<IRNode, 'type'>, 'text'>;
 
 const identity = { ...CompositeBaseSchema.shape, namespace: literal('standard') };
 const drawing: ZodType<IRChild> = lazy(() =>
@@ -131,3 +136,35 @@ const blockTypes = new Set<string>(BlockPartSchema.options.map(schema => schema.
 export function isBlockPart(child: IRChild): child is IRBlock {
   return 'namespace' in child && child.namespace === 'standard' && blockTypes.has(child.type);
 }
+
+type SurfaceOptions = Omit<IRSurface, 'type' | 'namespace' | 'child'>;
+type FlexOptions = Omit<IRFlexLayout, 'type' | 'namespace' | 'children'>;
+
+export type BlockFieldDirection = NonNullable<ZodInfer<typeof fieldDirection>>;
+export type BlockRegionOptions<TChild = IRChild> = SurfaceOptions &
+  Pick<FlexOptions, 'size' | 'gap' | 'justifyContent' | 'alignItems'> & { children?: Array<TChild> };
+export type BlockOptions<TChild = IRChild> = BlockRegionOptions<TChild> &
+  Pick<ZodInput<typeof BlockSchema>, 'color' | 'note'>;
+export type BlockHeaderOptions<TChild = IRChild> = BlockRegionOptions<TChild> &
+  Pick<ZodInput<typeof BlockHeaderSchema>, 'contentGap'> & {
+    prefix?: TChild;
+    suffix?: TChild;
+  };
+export type BlockSectionOptions<TChild = IRChild> = BlockRegionOptions<TChild> &
+  Pick<ZodInput<typeof BlockSectionSchema>, 'columnRatio' | 'fieldDirection' | 'title' | 'footnote' | 'hideTitle'> & {
+    summary?: string | TChild;
+  };
+export type BlockFieldOptions = Omit<BlockRegionOptions, 'children'> &
+  Pick<ZodInput<typeof BlockFieldSchema>, 'columnRatio' | 'direction' | 'anchorOutset'> & {
+    label?: string | BlockTextOptions;
+    value: string | BlockTextOptions;
+  };
+
+export type BlockPart<TChild> =
+  | ({ type: 'block' } & BlockOptions<TChild>)
+  | ({ type: 'blockHeader' } & BlockHeaderOptions<TChild>)
+  | ({ type: 'blockContent' | 'blockFooter' } & BlockRegionOptions<TChild>)
+  | ({ type: 'blockSection' } & BlockSectionOptions<TChild>)
+  | ({ type: 'blockField' } & BlockFieldOptions)
+  | ({ type: 'blockTitle' | 'blockDescription' } & BlockTextOptions);
+export type IRBlock = { namespace: 'standard' } & BlockPart<IRChild>;

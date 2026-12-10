@@ -5,8 +5,8 @@ import type { IRStandardPathStrokeStyle } from '../shared/path-style';
 import { AxesArrowMode, AxesLabelEnd, AxesTickSide } from './constants';
 import type { CanonicalAxes } from './resolve';
 import { resolveAxes } from './resolve';
+import type { IRAxes } from './schema';
 import { enumerateAxesTickValues } from './ticks';
-import type { IRAxes } from './types';
 
 type AxesChild = IRPath | IRNode;
 

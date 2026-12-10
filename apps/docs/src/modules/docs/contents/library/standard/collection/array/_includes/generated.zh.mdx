@@ -4,7 +4,7 @@
 
 **组件声明**
 
-#### <ApiSourceLink label={"Array"} path={"packages/library/standard-react/src/collection/array/Array.tsx"} startLine={73}>Array</ApiSourceLink> / <ApiSourceLink label={"ArrayProps"} path={"packages/library/standard-react/src/collection/array/Array.tsx"} startLine={17}>ArrayProps</ApiSourceLink>
+#### <ApiSourceLink label={"Array"} path={"packages/library/standard-react/src/collection/array/Array.tsx"} startLine={44}>Array</ApiSourceLink> / <ApiSourceLink label={"ArrayProps"} path={"packages/library/standard-react/src/collection/array/Array.tsx"} startLine={17}>ArrayProps</ApiSourceLink>
 
 data、items、skeleton 与 ArrayItem children 内容入口互斥；全部省略时生成空数组。dataExpand 仅用于 data 入口
 
@@ -205,7 +205,7 @@ export type ArrayItemProps = CellMarkerProps<IRArrayCell['layout']>;
 
 **直接调用**
 
-#### <ApiSourceLink label={"array"} path={"packages/library/standard-vanilla/src/collection/array.ts"} startLine={77}>array</ApiSourceLink> / <ApiSourceLink label={"InputArray"} path={"packages/library/standard-vanilla/src/collection/array.ts"} startLine={14}>InputArray</ApiSourceLink>
+#### <ApiSourceLink label={"array"} path={"packages/library/standard-vanilla/src/collection/array.ts"} startLine={59}>array</ApiSourceLink> / <ApiSourceLink label={"InputArray"} path={"packages/library/standard-vanilla/src/collection/array.ts"} startLine={14}>InputArray</ApiSourceLink>
 
 items、data 与 skeleton 三选一；dataExpand 仅用于 data 入口。其余字段沿用 IRArray，namespace 与 type 由 adapter 补齐
 
@@ -325,7 +325,7 @@ export declare const arrayInputEmbedAdapter: InputEmbedAdapter<InputArray>;
 
 **持久化配置**
 
-#### <ApiSourceLink label={"IRArray"} path={"packages/library/standard/src/collection/array/schema/types.ts"} startLine={20}>IRArray</ApiSourceLink>
+#### <ApiSourceLink label={"IRArray"} path={"packages/library/standard/src/collection/array/schema.ts"} startLine={181}>IRArray</ApiSourceLink>
 
 **公共属性**
 
@@ -438,7 +438,7 @@ export type IRArray = Omit<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRArrayCell"} path={"packages/library/standard/src/collection/array/schema/types.ts"} startLine={14}>IRArrayCell</ApiSourceLink>
+#### <ApiSourceLink label={"IRArrayCell"} path={"packages/library/standard/src/collection/array/schema.ts"} startLine={175}>IRArrayCell</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -469,7 +469,7 @@ export type IRArrayCell = Omit<input<typeof ArrayCellSchema>, 'content'> & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRArrayIndexOptions"} path={"packages/library/standard/src/collection/array/schema/types.ts"} startLine={8}>IRArrayIndexOptions</ApiSourceLink>
+#### <ApiSourceLink label={"IRArrayIndexOptions"} path={"packages/library/standard/src/collection/array/schema.ts"} startLine={169}>IRArrayIndexOptions</ApiSourceLink>
 
 **公共属性**
 
@@ -522,7 +522,7 @@ export type IRArrayIndexOptions = input<typeof ArrayIndexOptionsSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRArrayIndexStyle"} path={"packages/library/standard/src/collection/array/schema/types.ts"} startLine={11}>IRArrayIndexStyle</ApiSourceLink>
+#### <ApiSourceLink label={"IRArrayIndexStyle"} path={"packages/library/standard/src/collection/array/schema.ts"} startLine={172}>IRArrayIndexStyle</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -551,7 +551,7 @@ export type IRArrayIndexStyle = input<typeof ArrayIndexStyleSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ArraySchema"} path={"packages/library/standard/src/collection/array/schema/schema.ts"} startLine={73}>ArraySchema</ApiSourceLink>
+#### <ApiSourceLink label={"ArraySchema"} path={"packages/library/standard/src/collection/array/schema.ts"} startLine={151}>ArraySchema</ApiSourceLink>
 
 <ZodSchema name="ArraySchema" description="一维内容的单元格展示，支持显式单元格、JSON 数组或示意骨架" expandNested />
 

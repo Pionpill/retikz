@@ -5,13 +5,23 @@ import {
   RectangleStepSchema,
   ScopePropsSchema,
 } from '@retikz/core';
+import type { IRNode, IRScopeProps } from '@retikz/core';
 import { NonBlankStringSchema, NonNegativeNumberSchema } from '@retikz/foundation';
-import type { infer as ZodInfer, RefinementCtx } from 'zod';
+import type { ValueOf } from '@retikz/foundation';
 import { array, enum as zodEnum, literal, strictObject } from 'zod';
+import type { infer as ZodInfer, RefinementCtx, input as ZodInput } from 'zod';
 
 import { STANDARD_NAMESPACE } from '../../shared';
 import { StandardPathBorderStyleSchema } from '../shared/path-style';
-import { FrameHeaderDirection } from './constants';
+
+/** Frame 标题区的排列方向 */
+export const FrameHeaderDirection = {
+  Horizontal: 'horizontal',
+  Vertical: 'vertical',
+} as const;
+
+/** Frame 标题区排列方向取值 */
+export type FrameHeaderDirection = ValueOf<typeof FrameHeaderDirection>;
 
 const frameHeaderShape = {
   ...strictObject(NodeSchema.shape).omit({ type: true, position: true, text: true, aliasIds: true }).shape,
@@ -94,3 +104,17 @@ const refineReservedIds = (frame: InputFrameRefinement, ctx: RefinementCtx): voi
 
 /** 校验带标题和说明的内容框，并检查内部保留标识与作者输入的冲突 */
 export const FrameSchema = FrameBaseSchema.superRefine(refineReservedIds);
+
+/** Frame 主标题的持久化 Node-like 输入 */
+export type IRFrameTitle = ZodInfer<typeof FrameTitleSchema>;
+
+/** Frame 辅助说明的持久化 Node-like 输入 */
+export type IRFrameDescription = ZodInfer<typeof FrameDescriptionSchema>;
+
+/** 持久化的 Standard Frame composite */
+export type IRFrame = Omit<ZodInput<typeof FrameSchema>, keyof IRScopeProps | 'children' | 'title' | 'description'> &
+  IRScopeProps &
+  Pick<ZodInfer<typeof FrameSchema>, 'title' | 'description'> & {
+    /** Frame 正文使用 Core Node Source，保留可省略的位置 */
+    children: Array<IRNode>;
+  };

@@ -4,7 +4,7 @@ import type { CoreDependencyProvider } from '@retikz/core';
 import type { ShapeProperties } from '../shared';
 import { lowerEllipse } from './pipeline';
 import { EllipseSchema } from './schema';
-import type { IREllipse } from './types';
+import type { IREllipse } from './schema';
 
 /** Ellipse 的 Core composite 注册项 */
 export const ellipseDefinition = defineComposite({

@@ -9,13 +9,13 @@ import { pathClipProvider } from '@retikz/extension';
 import { mergeDefinedProperties } from '@retikz/foundation';
 import { flexLayoutProvider, gridLayoutProvider } from '@retikz/layout';
 
-import { surfaceProvider } from '../../../presentation';
-import { RetikzStandardError, RetikzStandardErrorCode } from '../../../shared/errors';
-import { blockProviders } from '../../composite';
-import { block } from '../../factories';
-import type { CodeBlockDefinition } from '../contract';
-import { resolveCodeBlockSurface } from '../resolve';
-import type { IRCodeBlock } from '../schemas';
+import { surfaceProvider } from '../../presentation';
+import { RetikzStandardError, RetikzStandardErrorCode } from '../../shared/errors';
+import { blockProviders } from '../composite';
+import { block } from '../factories';
+import type { CodeBlockDefinition } from './contract';
+import { resolveCodeBlockSurface } from './resolve';
+import type { IRCodeBlock } from './schema';
 
 /**
  * 为实体建立主题边界；领域内容留待边界内展开

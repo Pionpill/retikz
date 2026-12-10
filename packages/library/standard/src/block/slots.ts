@@ -1,6 +1,6 @@
 import type { PropertyPath } from '@retikz/foundation';
 
-import type { BlockPart } from './builders';
+import type { BlockPart } from './schema';
 
 /** 仅映射绘图槽；普通字符串和布局属性不参与宿主遍历。 */
 export function mapBlockChildren<TChild, TResult>(

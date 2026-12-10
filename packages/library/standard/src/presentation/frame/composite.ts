@@ -4,7 +4,10 @@ import { defineComposite } from '@retikz/core';
 import { STANDARD_NAMESPACE } from '../../shared';
 import { compileFrame } from './pipeline';
 import { FrameSchema } from './schema';
-import type { IRFrame, InputFrameConfig } from './types';
+import type { IRFrame } from './schema';
+
+/** 创建 Frame 时允许省略固定 discriminator 与 schema 默认字段的输入 */
+export type InputFrameConfig = Omit<IRFrame, 'namespace' | 'type'>;
 
 /** Standard Frame 的官方 Core composite definition */
 export const frameDefinition: CompositeDefinition<IRFrame, typeof STANDARD_NAMESPACE, 'frame'> = defineComposite<

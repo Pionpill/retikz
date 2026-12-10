@@ -85,8 +85,8 @@ You define a grid with `bounds` and `line`; spacing, alignment, styles, and majo
 - `start` and `end` are sorted independently on x and y during lowering, so reversed and equal coordinates are valid; corner positions must be Cartesian `Position` values
 - centered `position` is the geometric center and accepts `Position` or `IRPolarPosition`; Core resolves IRPolarPosition, while the grid itself remains Cartesian
 - `line` may be omitted or set to `true` to enable both directions with default spacing `10`; `false` disables all grid lines while leaving `border` independent
-- a shared `line` object applies one `InputGridLine` to both directions; `{ vertical, horizontal }` configures each direction independently
-- each `InputGridLine` accepts positive `spacing`, an optional scalar `origin`, `includeBoundary`, ordinary-line `style`, and periodic `major` settings
+- a shared `line` object applies one `IRGridLine` to both directions; `{ vertical, horizontal }` configures each direction independently
+- each `IRGridLine` accepts positive `spacing`, an optional scalar `origin`, `includeBoundary`, ordinary-line `style`, and periodic `major` settings
 - `origin` uses scene coordinates for corner bounds and center-local coordinates for centered bounds
 - `border` can be configured independently and remains available when `line` is `false`
 

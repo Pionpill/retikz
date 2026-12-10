@@ -4,7 +4,10 @@ import { defineComposite } from '@retikz/core';
 import { STANDARD_NAMESPACE } from '../../shared';
 import { compileLegend } from './pipeline';
 import { LegendArtifactSchema, LegendSchema } from './schema';
-import type { IRLegend, LegendArtifact, InputLegendConfig } from './types';
+import type { IRLegend, LegendArtifact } from './schema';
+
+/** 创建 Legend 时允许省略固定 discriminator 与 schema 默认字段的输入 */
+export type InputLegendConfig = Omit<IRLegend, 'namespace' | 'type'>;
 
 /** Standard Legend 的官方 Core layout-aware composite definition */
 export const legendDefinition: CompositeDefinition<IRLegend, typeof STANDARD_NAMESPACE, 'legend', LegendArtifact> =

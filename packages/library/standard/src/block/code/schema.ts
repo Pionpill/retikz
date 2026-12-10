@@ -1,7 +1,8 @@
 import { ChildSchema } from '@retikz/core';
+import type { infer as ZodInfer, input as ZodInput } from 'zod';
 import { array, boolean, discriminatedUnion, literal, strictObject, string } from 'zod';
 
-import { BlockSchema } from '../../schema';
+import { BlockSchema } from '../schema';
 
 const blockFields = strictObject(BlockSchema.shape).omit({ namespace: true, type: true, children: true }).shape;
 
@@ -67,3 +68,24 @@ export const CodeMethodSchema = strictObject({
   signature: CodeSignatureSchema.describe('Required callable signature.'),
   logic: CodeLogicSchema.optional().describe('Optional behavior description.'),
 }).describe('Callable member contract.');
+
+export type IRCodeBlockProps = Omit<ZodInfer<typeof CodeBlockPropsSchema>, 'position'> &
+  Pick<ZodInput<typeof CodeBlockPropsSchema>, 'position'>;
+
+export type IRCodeParameter = ZodInfer<typeof CodeParameterSchema>;
+
+export type IRCodeSignature = ZodInfer<typeof CodeSignatureSchema>;
+
+export type IRCodeProperty = ZodInfer<typeof CodePropertySchema>;
+
+export type IRCodeLogic = ZodInfer<typeof CodeLogicSchema>;
+
+export type IRCodeMethod = ZodInfer<typeof CodeMethodSchema>;
+
+/** 代码实体共享事实与开放 composite 标识；具体实体由独立 schema 派生 */
+export type IRCodeBlock = IRCodeBlockProps & {
+  /** 代码块组件定义的注册命名空间 */
+  namespace: string;
+  /** 代码块组件定义的注册类型 */
+  type: string;
+};

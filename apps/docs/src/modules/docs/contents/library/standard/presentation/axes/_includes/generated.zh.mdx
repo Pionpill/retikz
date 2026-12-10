@@ -82,7 +82,7 @@ export declare const axes: (input: InputAxes) => InputEmbed<InputAxes>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputAxes"} path={"packages/library/standard/src/presentation/axes/types.ts"} startLine={10}>InputAxes</ApiSourceLink>
+#### <ApiSourceLink label={"InputAxes"} path={"packages/library/standard/src/presentation/axes/composite.ts"} startLine={10}>InputAxes</ApiSourceLink>
 
 ```ts
 export type InputAxes = Omit<IRAxes, 'namespace' | 'type'>;
@@ -117,7 +117,7 @@ export declare const createAxes: (input: InputAxes) => IRAxes;
 
 **持久化配置**
 
-#### <ApiSourceLink label={"IRAxes"} path={"packages/library/standard/src/presentation/axes/types.ts"} startLine={7}>IRAxes</ApiSourceLink>
+#### <ApiSourceLink label={"IRAxes"} path={"packages/library/standard/src/presentation/axes/schema.ts"} startLine={263}>IRAxes</ApiSourceLink>
 
 ```ts
 export type IRAxes = Omit<ZodInput<typeof AxesSchema>, keyof IRScopeProps> & IRScopeProps;

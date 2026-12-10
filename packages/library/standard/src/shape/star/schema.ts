@@ -1,8 +1,10 @@
 import { PositionSchema } from '@retikz/core';
 import { NonNegativeNumberSchema } from '@retikz/foundation';
 import { literal, strictObject, union, number } from 'zod';
+import type { input as ZodInput } from 'zod';
 
 import { ShapePathSchema, ShapeVertexAngleSchema, ShapeInnerRatioSchema } from '../shared';
+import type { ShapeSource } from '../shared';
 
 const properties = {
   ...ShapePathSchema.shape,
@@ -25,3 +27,6 @@ export const StarSchema = union([
   }),
   strictObject({ ...properties, innerRatio: ShapeInnerRatioSchema }),
 ]);
+
+/** 持久化的 Star 形状 */
+export type IRStar = ShapeSource<ZodInput<typeof StarSchema>>;

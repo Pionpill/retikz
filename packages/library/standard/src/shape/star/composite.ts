@@ -4,7 +4,7 @@ import type { CoreDependencyProvider } from '@retikz/core';
 import type { ShapeProperties } from '../shared';
 import { lowerStar } from './pipeline';
 import { StarSchema } from './schema';
-import type { IRStar } from './types';
+import type { IRStar } from './schema';
 
 /** Star 的 Core composite 注册项 */
 export const starDefinition = defineComposite({

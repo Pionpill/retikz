@@ -21,13 +21,14 @@ import { boolean, literal, number, strictObject, string } from 'zod';
 
 import type { LegendCompileArtifact } from '../../src/presentation/legend/composite';
 import { createLegend, legendDefinition } from '../../src/presentation/legend/composite';
+import type { InputLegendConfig } from '../../src/presentation/legend/composite';
 import {
   LegendContentKind,
   LegendDirection,
   LegendSampleAlignment,
   LegendWrap,
 } from '../../src/presentation/legend/constants';
-import type { InputLegendConfig, LegendItemsArtifact } from '../../src/presentation/legend/types';
+import type { LegendItemsArtifact } from '../../src/presentation/legend/schema';
 import { fullScopeProps } from '../composites/presentation/scope-props';
 import { compileTestResult } from '../helpers/compilation';
 

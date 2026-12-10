@@ -1,8 +1,10 @@
 import { PositionSchema, TargetSchema, PathLabelSchema } from '@retikz/core';
 import { NonNegativeNumberSchema } from '@retikz/foundation';
 import { literal, strictObject, union } from 'zod';
+import type { input as ZodInput } from 'zod';
 
 import { ShapePathSchema, ShapeAnglesSchema, hasRequiredShapeAngles, ShapeRadiusAxesSchema } from '../shared';
+import type { RequiredShapeAngles, ShapeSource } from '../shared';
 
 const properties = {
   ...ShapePathSchema.shape,
@@ -55,3 +57,6 @@ export const SectorSchema = union([
       ctx.addIssue({ code: 'custom', path: ['innerRadius'], message: 'Inner radii cannot exceed outer radii.' });
   }),
 ]).refine(hasRequiredShapeAngles, { path: ['startAngle'], message: 'Supply exactly two angle fields.' });
+
+/** 持久化的 Sector 形状 */
+export type IRSector = ShapeSource<ZodInput<typeof SectorSchema>> & RequiredShapeAngles;

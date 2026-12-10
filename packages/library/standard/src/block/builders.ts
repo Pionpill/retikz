@@ -1,45 +1,12 @@
-import type { IRChild } from '@retikz/core';
-import type { IRFlexLayout } from '@retikz/layout';
-
-import type { InputSurfaceConfig } from '../presentation';
-import type { BlockTextOptions } from './structure';
-
-type SurfaceOptions = Omit<InputSurfaceConfig, 'type' | 'namespace' | 'child'>;
-type FlexOptions = Omit<IRFlexLayout, 'type' | 'namespace' | 'children'>;
-
-export type BlockFieldDirection = 'row' | 'column';
-export type BlockRegionOptions<TChild = IRChild> = SurfaceOptions &
-  Pick<FlexOptions, 'size' | 'gap' | 'justifyContent' | 'alignItems'> & { children?: Array<TChild> };
-export type BlockOptions<TChild = IRChild> = BlockRegionOptions<TChild> & { color?: string; note?: string };
-export type BlockHeaderOptions<TChild = IRChild> = BlockRegionOptions<TChild> & {
-  prefix?: TChild;
-  suffix?: TChild;
-  contentGap?: FlexOptions['gap'];
-};
-export type BlockSectionOptions<TChild = IRChild> = BlockRegionOptions<TChild> & {
-  columnRatio?: [number, number];
-  fieldDirection?: BlockFieldDirection;
-  title?: string;
-  summary?: string | TChild;
-  footnote?: string;
-  hideTitle?: boolean;
-};
-export type BlockFieldOptions = Omit<BlockRegionOptions, 'children'> & {
-  columnRatio?: BlockSectionOptions['columnRatio'];
-  direction?: BlockFieldDirection;
-  anchorOutset?: { left: number; right: number };
-  label?: string | BlockTextOptions;
-  value: string | BlockTextOptions;
-};
-
-export type BlockPart<TChild> =
-  | ({ type: 'block' } & BlockOptions<TChild>)
-  | ({ type: 'blockHeader' } & BlockHeaderOptions<TChild>)
-  | ({ type: 'blockContent' | 'blockFooter' } & BlockRegionOptions<TChild>)
-  | ({ type: 'blockSection' } & BlockSectionOptions<TChild>)
-  | ({ type: 'blockField' } & BlockFieldOptions)
-  | ({ type: 'blockTitle' | 'blockDescription' } & BlockTextOptions);
-export type IRBlock = { namespace: 'standard' } & BlockPart<IRChild>;
+import type {
+  BlockFieldOptions,
+  BlockHeaderOptions,
+  BlockOptions,
+  BlockPart,
+  BlockRegionOptions,
+  BlockSectionOptions,
+  BlockTextOptions,
+} from './schema';
 
 export function createBlockBuilders<TChild, TResult>(build: (part: BlockPart<TChild>) => TResult) {
   const section = (options: BlockSectionOptions<TChild> = {}) => build({ ...options, type: 'blockSection' });

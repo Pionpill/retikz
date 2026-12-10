@@ -15,7 +15,7 @@ import type { InputChild, InputEmbedAdapter } from '@retikz/vanilla';
 import type { ReactElement } from 'react';
 import { isValidElement } from 'react';
 
-import type { StandardEmbeddableComponent } from '../shared';
+import type { StandardEmbeddableComponent } from '../embeddable-component';
 
 function component<P>(displayName: string, adapter: InputEmbedAdapter<P>): StandardEmbeddableComponent<P> {
   return Object.assign(() => null, { displayName, isTier2Embeddable: true as const, inputEmbedAdapter: adapter });

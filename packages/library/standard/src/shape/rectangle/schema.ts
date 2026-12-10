@@ -1,8 +1,10 @@
 import { PositionSchema, TargetSchema } from '@retikz/core';
 import { NonNegativeNumberSchema } from '@retikz/foundation';
 import { literal, strictObject, union } from 'zod';
+import type { input as ZodInput } from 'zod';
 
 import { ShapePathSchema } from '../shared';
+import type { ShapeSource } from '../shared';
 
 const properties = {
   ...ShapePathSchema.shape,
@@ -38,3 +40,6 @@ export const RectangleSchema = union([
     height: NonNegativeNumberSchema.describe('Rectangle height in user units.'),
   }),
 ]);
+
+/** 持久化的 Rectangle 形状 */
+export type IRRectangle = ShapeSource<ZodInput<typeof RectangleSchema>>;

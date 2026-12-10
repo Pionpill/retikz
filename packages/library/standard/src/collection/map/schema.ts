@@ -1,10 +1,13 @@
 import { CompositeBaseSchema, NodeSchema, ScopePropsSchema } from '@retikz/core';
+import type { IRScopeProps } from '@retikz/core';
 import { JsonObjectSchema } from '@retikz/foundation';
 import { LayoutRowColumnGapSchema } from '@retikz/layout';
 import { array, literal, never, strictObject, string, union } from 'zod';
+import type { input } from 'zod';
 
-import { DataExpandSchema } from '../../_cell/data';
-import { CellSchema, CellDefaultSchema } from '../../_cell/schema';
+import { DataExpandSchema } from '../_cell/data';
+import { CellSchema, CellDefaultSchema } from '../_cell/schema';
+import type { IRCell } from '../_cell/schema';
 
 /** Map 共享单格配置与键值角色覆盖 */
 export const MapCellDefaultSchema = CellDefaultSchema.extend({
@@ -83,3 +86,36 @@ export const MapSchema = union([
     dataExpand: never().optional().describe('Not accepted in this input branch.'),
   }),
 ]).describe('Two-column ordered key/value presentation from entries, JSON data, or a schematic skeleton.');
+
+/** 稀疏 Map Source，展示键允许重复 */
+export type IRMap = Omit<input<typeof MapSchema>, keyof IRScopeProps | 'entries' | 'data' | 'dataExpand' | 'skeleton'> &
+  IRScopeProps &
+  (
+    | {
+        /** 显式键值单元格 */ entries: Array<{
+          /** 当前条目的键侧文本或单元格声明 */
+          key: string | IRCell;
+          /** 当前条目的值侧文本或单元格声明 */
+          value: string | IRCell;
+        }>;
+        data?: never;
+        skeleton?: never;
+        dataExpand?: never;
+      }
+    | {
+        /** 递归展示 JSON 对象，不推导单元格 id */ data: NonNullable<input<typeof MapSchema>['data']>;
+        entries?: never;
+        skeleton?: never;
+        /** 嵌套对象与数组的展开选择；true 全部展开，false 全部显示为文本，数组选择 map / array
+         * @default true
+         */
+        dataExpand?: input<typeof MapSchema>['dataExpand'];
+      }
+    | {
+        /** 无真实数据的示意骨架，与 data 及显式结构互斥 */
+        skeleton: NonNullable<input<typeof MapSchema>['skeleton']>;
+        entries?: never;
+        data?: never;
+        dataExpand?: never;
+      }
+  );

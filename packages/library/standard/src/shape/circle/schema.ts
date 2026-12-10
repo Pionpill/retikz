@@ -1,6 +1,7 @@
 import { PositionSchema, TargetSchema } from '@retikz/core';
 import { NonNegativeNumberSchema } from '@retikz/foundation';
 import { literal, strictObject, union } from 'zod';
+import type { input as ZodInput } from 'zod';
 
 import { STANDARD_NAMESPACE } from '../../shared';
 import {
@@ -13,6 +14,7 @@ import {
   refineShapeAngles,
   refineShapeBox,
 } from '../shared';
+import type { ShapeSource } from '../shared';
 
 const properties = {
   ...ShapePathSchema.shape,
@@ -51,3 +53,6 @@ export const CircleSchema = union([
 ])
   .superRefine((input, ctx) => refineShapeAngles(input, ctx))
   .describe('Semantic circle with one geometry description; lowered to a Core Stroke Path.');
+
+/** 持久化的 Circle 形状 */
+export type IRCircle = ShapeSource<ZodInput<typeof CircleSchema>>;

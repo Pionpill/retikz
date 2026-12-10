@@ -1,8 +1,10 @@
 import { PositionSchema } from '@retikz/core';
 import { NonNegativeNumberSchema } from '@retikz/foundation';
 import { literal, strictObject, union, number } from 'zod';
+import type { input as ZodInput } from 'zod';
 
 import { ShapePathSchema, ShapeVertexAngleSchema } from '../shared';
+import type { ShapeSource } from '../shared';
 
 const properties = {
   ...ShapePathSchema.shape,
@@ -21,3 +23,6 @@ export const PolygonSchema = union([
   }),
   strictObject({ ...properties, sideLength: NonNegativeNumberSchema.describe('Regular polygon side length.') }),
 ]);
+
+/** 持久化的 Polygon 形状 */
+export type IRPolygon = ShapeSource<ZodInput<typeof PolygonSchema>>;

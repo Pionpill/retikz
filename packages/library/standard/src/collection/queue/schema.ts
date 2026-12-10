@@ -1,17 +1,19 @@
 import { CompositeBaseSchema, NodeSchema, ScopePropsSchema } from '@retikz/core';
+import type { IRScopeProps } from '@retikz/core';
 import { JsonValueSchema, NonNegativeNumberSchema } from '@retikz/foundation';
-import type { ZodUnion } from 'zod';
 import { array, boolean, enum as zodEnum, literal, never, strictObject, string, union } from 'zod';
+import type { ZodUnion, input } from 'zod';
 
-import { SurfaceSchema } from '../../../presentation/surface';
-import { DataExpandSchema } from '../../_cell/data';
+import { SurfaceSchema } from '../../presentation/surface';
+import { DataExpandSchema } from '../_cell/data';
 import {
   LinearCellSkeletonSchema,
   CellSchema,
   CellDefaultSchema,
   OpenBorderSchema,
   CollectionArrowSchema,
-} from '../../_cell/schema';
+} from '../_cell/schema';
+import type { IRCell } from '../_cell/schema';
 
 /** 队首到队尾的排列方向与间距 */
 export const QueueLayoutSchema = strictObject({
@@ -80,3 +82,29 @@ export const QueueSchema: ZodUnion<
     });
   })
   .describe('Static queue presentation ordered from front to back.');
+
+export type IRQueueLayout = input<typeof QueueLayoutSchema>;
+export type IRQueueBorder = input<typeof QueueBorderSchema>;
+export type IRQueueSkeleton = input<typeof QueueSkeletonSchema>;
+
+/** 队首到队尾的稀疏 Source，三种输入互斥 */
+export type IRQueue = Omit<
+  input<typeof QueueSchema>,
+  keyof IRScopeProps | 'items' | 'data' | 'skeleton' | 'dataExpand'
+> &
+  IRScopeProps &
+  (
+    | {
+        /** 显式单格，最后一项为队尾 */ items: Array<string | IRCell>;
+        data?: never;
+        skeleton?: never;
+        dataExpand?: never;
+      }
+    | {
+        /** JSON 数据，按队首到队尾排列 */ data: NonNullable<input<typeof QueueSchema>['data']>;
+        items?: never;
+        skeleton?: never;
+        /** 嵌套数据展开选择 */ dataExpand?: input<typeof QueueSchema>['dataExpand'];
+      }
+    | { /** 无真实数据的单格骨架 */ skeleton: IRQueueSkeleton; items?: never; data?: never; dataExpand?: never }
+  );

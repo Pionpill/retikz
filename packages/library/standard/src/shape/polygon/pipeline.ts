@@ -2,7 +2,7 @@ import type { IRPath } from '@retikz/core';
 import { pointAtEllipseArcAngle } from '@retikz/math';
 
 import { ShapeVertexAngleSchema, shapeVertexPath } from '../shared';
-import type { IRPolygon } from './types';
+import type { IRPolygon } from './schema';
 
 /** 将 Polygon 意图下沉为单一 Core Path */
 export const lowerPolygon = (source: IRPolygon): IRPath => {

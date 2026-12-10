@@ -3,10 +3,10 @@ import { defineComposite } from '@retikz/core';
 import { pathClipProvider } from '@retikz/extension';
 
 import { STANDARD_NAMESPACE } from '../../shared';
-import { SURFACE_TYPE } from './constants';
 import { evaluateSurface } from './pipeline';
+import { SURFACE_TYPE } from './schema';
 import { SurfaceSchema } from './schema';
-import type { IRSurface, InputSurfaceConfig } from './types';
+import type { IRSurface } from './schema';
 
 /** Standard Surface 的官方 Core layout-aware composite definition */
 export const surfaceDefinition: CompositeDefinition<IRSurface, typeof STANDARD_NAMESPACE, typeof SURFACE_TYPE> =
@@ -18,7 +18,7 @@ export const surfaceDefinition: CompositeDefinition<IRSurface, typeof STANDARD_N
   });
 
 /** 创建稀疏 Standard Surface composite */
-export const createSurface = (input: InputSurfaceConfig): IRSurface => ({ ...input });
+export const createSurface = (input: IRSurface): IRSurface => ({ ...input });
 
 /** Surface 的 Core Composite dependency provider */
 export const surfaceProvider: CoreDependencyProvider = Object.freeze({

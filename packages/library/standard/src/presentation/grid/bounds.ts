@@ -1,4 +1,4 @@
-import type { IRGrid } from '../types';
+import type { IRGrid } from './schema';
 
 /** Grid 在局部坐标中的数值边界 */
 export type GridNumericBounds = {

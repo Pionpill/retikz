@@ -27,7 +27,7 @@ import {
 
 import type { MeasuredLegendChild } from './layout';
 import type { CanonicalLegend } from './resolve';
-import type { LegendArtifactGeometry, LegendPlacedChildArtifact } from './types';
+import type { LegendArtifactGeometry, LegendPlacedChildArtifact } from './schema';
 
 /** 保存 child 最终放置与 Legend 专属 artifact 所需状态 */
 type FinalPlacedChild = PlacedLayoutChild &

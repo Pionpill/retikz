@@ -278,7 +278,7 @@ export declare const legend: (input: InputLegend) => InputEmbed<InputLegend>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LegendArtifact"} path={"packages/library/standard/src/presentation/legend/types.ts"} startLine={57}>LegendArtifact</ApiSourceLink>
+#### <ApiSourceLink label={"LegendArtifact"} path={"packages/library/standard/src/presentation/legend/schema.ts"} startLine={261}>LegendArtifact</ApiSourceLink>
 
 **Common members**
 
@@ -363,7 +363,7 @@ export type LegendCompileArtifact = CompositeArtifactOf<typeof legendDefinition>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputLegendConfig"} path={"packages/library/standard/src/presentation/legend/types.ts"} startLine={42}>InputLegendConfig</ApiSourceLink>
+#### <ApiSourceLink label={"InputLegendConfig"} path={"packages/library/standard/src/presentation/legend/composite.ts"} startLine={10}>InputLegendConfig</ApiSourceLink>
 
 ```ts
 export type InputLegendConfig = Omit<IRLegend, 'namespace' | 'type'>;
@@ -398,7 +398,7 @@ export declare const createLegend: (input: InputLegendConfig) => IRLegend;
 
 **Persistent configuration**
 
-#### <ApiSourceLink label={"IRLegend"} path={"packages/library/standard/src/presentation/legend/types.ts"} startLine={34}>IRLegend</ApiSourceLink>
+#### <ApiSourceLink label={"IRLegend"} path={"packages/library/standard/src/presentation/legend/schema.ts"} startLine={241}>IRLegend</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -430,7 +430,7 @@ export type IRLegend = Omit<ZodInput<typeof LegendSchema>, keyof IRScopeProps | 
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRLegendItem"} path={"packages/library/standard/src/presentation/legend/types.ts"} startLine={18}>IRLegendItem</ApiSourceLink>
+#### <ApiSourceLink label={"IRLegendItem"} path={"packages/library/standard/src/presentation/legend/schema.ts"} startLine={225}>IRLegendItem</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -458,7 +458,7 @@ export type IRLegendItem = ZodInfer<typeof LegendItemSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRLegendItemsContent"} path={"packages/library/standard/src/presentation/legend/types.ts"} startLine={21}>IRLegendItemsContent</ApiSourceLink>
+#### <ApiSourceLink label={"IRLegendItemsContent"} path={"packages/library/standard/src/presentation/legend/schema.ts"} startLine={228}>IRLegendItemsContent</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -492,7 +492,7 @@ export type IRLegendItemsContent = Omit<ZodInput<typeof LegendItemsContentSchema
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRLegendRampContent"} path={"packages/library/standard/src/presentation/legend/types.ts"} startLine={30}>IRLegendRampContent</ApiSourceLink>
+#### <ApiSourceLink label={"IRLegendRampContent"} path={"packages/library/standard/src/presentation/legend/schema.ts"} startLine={237}>IRLegendRampContent</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -523,7 +523,7 @@ export type IRLegendRampContent = Omit<ZodInput<typeof LegendRampContentSchema>,
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRLegendTick"} path={"packages/library/standard/src/presentation/legend/types.ts"} startLine={27}>IRLegendTick</ApiSourceLink>
+#### <ApiSourceLink label={"IRLegendTick"} path={"packages/library/standard/src/presentation/legend/schema.ts"} startLine={234}>IRLegendTick</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

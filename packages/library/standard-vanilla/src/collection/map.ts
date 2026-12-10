@@ -4,7 +4,7 @@ import { createMap, mapProvider } from '@retikz/standard/collection';
 import { embed } from '@retikz/vanilla';
 import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 
-import { standardMapEmbedKind } from '../shared/constants';
+import { standardMapEmbedKind } from '../constants';
 import type { InputCell } from './cell';
 import { dataCellDependencies, createCellCollector } from './cell';
 

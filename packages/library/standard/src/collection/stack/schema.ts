@@ -1,17 +1,19 @@
 import { CompositeBaseSchema, NodeSchema, ScopePropsSchema } from '@retikz/core';
+import type { IRScopeProps } from '@retikz/core';
 import { JsonValueSchema, NonNegativeNumberSchema } from '@retikz/foundation';
-import type { ZodUnion } from 'zod';
 import { array, boolean, enum as zodEnum, literal, never, strictObject, string, union } from 'zod';
+import type { ZodUnion, input } from 'zod';
 
-import { SurfaceSchema } from '../../../presentation/surface';
-import { DataExpandSchema } from '../../_cell/data';
+import { SurfaceSchema } from '../../presentation/surface';
+import { DataExpandSchema } from '../_cell/data';
 import {
   LinearCellSkeletonSchema,
   CellSchema,
   CellDefaultSchema,
   OpenBorderSchema,
   CollectionArrowSchema,
-} from '../../_cell/schema';
+} from '../_cell/schema';
+import type { IRCell } from '../_cell/schema';
 
 /** 栈底到栈顶的堆叠方向与间距 */
 export const StackLayoutSchema = strictObject({
@@ -81,3 +83,29 @@ export const StackSchema: ZodUnion<
     });
   })
   .describe('Static stack presentation with the last input cell at the open end.');
+
+export type IRStackLayout = input<typeof StackLayoutSchema>;
+export type IRStackBorder = input<typeof StackBorderSchema>;
+export type IRStackSkeleton = input<typeof StackSkeletonSchema>;
+
+/** 栈底到栈顶的稀疏 Source，三种输入互斥 */
+export type IRStack = Omit<
+  input<typeof StackSchema>,
+  keyof IRScopeProps | 'items' | 'data' | 'skeleton' | 'dataExpand'
+> &
+  IRScopeProps &
+  (
+    | {
+        /** 显式单格，最后一项为栈顶 */ items: Array<string | IRCell>;
+        data?: never;
+        skeleton?: never;
+        dataExpand?: never;
+      }
+    | {
+        /** JSON 数据，按输入顺序堆叠 */ data: NonNullable<input<typeof StackSchema>['data']>;
+        items?: never;
+        skeleton?: never;
+        /** 嵌套数据展开选择 */ dataExpand?: input<typeof StackSchema>['dataExpand'];
+      }
+    | { /** 无真实数据的单格骨架 */ skeleton: IRStackSkeleton; items?: never; data?: never; dataExpand?: never }
+  );

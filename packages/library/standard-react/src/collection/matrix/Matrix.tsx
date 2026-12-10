@@ -5,7 +5,7 @@ import type { IRMatrix } from '@retikz/standard/collection';
 import type { FC, ReactNode } from 'react';
 
 import { StandardDisplayName } from '../../display-name';
-import type { StandardEmbeddableComponent } from '../../shared';
+import type { StandardEmbeddableComponent } from '../../embeddable-component';
 import type { CellProps } from '../cell';
 import { collectCellMarkers, createCellsInput, markerCell } from '../cell';
 import { MatrixCell } from './MatrixCell';

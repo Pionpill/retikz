@@ -1,12 +1,28 @@
 import { CompositeBaseSchema, NodeSchema, ScopePropsSchema } from '@retikz/core';
+import type { IRChild, IRScopeProps } from '@retikz/core';
 import { JsonValueSchema, NonBlankStringSchema, NonNegativeNumberSchema } from '@retikz/foundation';
-import type { ZodType, input, output } from 'zod';
+import type { ValueOf } from '@retikz/foundation';
 import { array, boolean, enum as zodEnum, literal, never, strictObject, string, union } from 'zod';
+import type { ZodType, input, output } from 'zod';
 
-import { DataExpandSchema } from '../../_cell/data';
-import { CellSchema, CellStyleSchema, CellLayoutSchema, LinearCellSkeletonSchema } from '../../_cell/schema';
-import { CollectionIndexOptionsSchema, CollectionIndexStyleSchema } from '../../_index';
-import { ArrayCellIdMode, ArrayDirection } from '../constants';
+import { DataExpandSchema } from '../_cell/data';
+import { CellSchema, CellStyleSchema, CellLayoutSchema, LinearCellSkeletonSchema } from '../_cell/schema';
+import { CollectionIndexOptionsSchema, CollectionIndexStyleSchema } from '../_index';
+
+/** Array 单元格的排列方向 */
+export const ArrayDirection = { Row: 'row', Column: 'column' } as const;
+
+/** 索引条相对单元格排列轴的位置 */
+export const ArrayIndexPosition = { Before: 'before', After: 'after' } as const;
+
+/** 直属单元格身份来源 */
+export const ArrayCellIdMode = { Explicit: 'explicit', String: 'string', Index: 'index' } as const;
+
+export type ArrayCellIdMode = ValueOf<typeof ArrayCellIdMode>;
+
+export type ArrayDirection = ValueOf<typeof ArrayDirection>;
+
+export type ArrayIndexPosition = ValueOf<typeof ArrayIndexPosition>;
 
 /** 复用集合格外索引的文本样式约束 */
 export const ArrayIndexStyleSchema = CollectionIndexStyleSchema;
@@ -148,3 +164,51 @@ export const ArraySchema: typeof arraySources &
       });
   })
   .describe('One-dimensional presentation from items, JSON data, or a schematic skeleton.');
+
+/** 启用索引带时的位置、自动起点或显式标号与文本外观 */
+export type IRArrayIndexOptions = input<typeof ArrayIndexOptionsSchema>;
+
+/** 索引文本的稀疏外观覆盖，不受单格样式影响 */
+export type IRArrayIndexStyle = input<typeof ArrayIndexStyleSchema>;
+
+/** Array 专属单格 Source，允许内容宽度模式 */
+export type IRArrayCell = Omit<input<typeof ArrayCellSchema>, 'content'> & {
+  /** 文字或唯一可绘制 child，支持已注册的第三方复合组件 */
+  content?: string | IRChild;
+};
+
+/** 稀疏 Array Source，保留尚未合并的样式 */
+export type IRArray = Omit<
+  input<typeof ArraySchema>,
+  keyof IRScopeProps | 'items' | 'data' | 'cellIdMode' | 'dataExpand' | 'skeleton'
+> &
+  IRScopeProps &
+  (
+    | { cellIdMode?: 'explicit' }
+    | { cellIdMode: 'index'; id: string }
+    | { cellIdMode: 'string'; items: Array<string | IRArrayCell> }
+  ) &
+  (
+    | {
+        /** 字符串默认只提供 content；cellIdMode 为 string 时也提供 id */ items: Array<string | IRArrayCell>;
+        data?: never;
+        skeleton?: never;
+        dataExpand?: never;
+      }
+    | {
+        /** 递归展示 JSON 数组；index 模式为直属格生成 id */ data: NonNullable<input<typeof ArraySchema>['data']>;
+        items?: never;
+        skeleton?: never;
+        /** 嵌套对象与数组的展开选择；true 全部展开，false 全部显示为文本，数组选择 map / array
+         * @default true
+         */
+        dataExpand?: input<typeof ArraySchema>['dataExpand'];
+      }
+    | {
+        /** 无真实数据的示意骨架，与 data 及显式结构互斥 */
+        skeleton: NonNullable<input<typeof ArraySchema>['skeleton']>;
+        items?: never;
+        data?: never;
+        dataExpand?: never;
+      }
+  );

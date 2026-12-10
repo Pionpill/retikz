@@ -1,13 +1,26 @@
 import { CompositeBaseSchema, PolarPositionSchema, PositionSchema, ScopePropsSchema } from '@retikz/core';
+import type { IRScopeProps } from '@retikz/core';
 import { NonNegativeNumberSchema, PositiveIntegerSchema, PositiveNumberSchema } from '@retikz/foundation';
-import type { infer as ZodInfer, RefinementCtx } from 'zod';
+import type { ValueOf } from '@retikz/foundation';
 import { boolean, enum as zodEnum, literal, number, strictObject, union } from 'zod';
+import type { infer as ZodInfer, RefinementCtx, input as ZodInput } from 'zod';
 
 import { STANDARD_NAMESPACE } from '../../shared';
 import { getLatticeRangeError } from '../shared/lattice';
 import { StandardPathBorderStyleSchema, StandardPathStrokeStyleSchema } from '../shared/path-style';
-import { DEFAULT_GRID_LINE_SPACING, GridBorderOrder } from './constants';
-import { computeGridBounds } from './geometry';
+import { computeGridBounds } from './bounds';
+
+/** Grid 边框的 sibling 绘制顺序 */
+export const GridBorderOrder = {
+  Behind: 'behind',
+  Front: 'front',
+} as const;
+
+/** Grid 线条未显式指定间距时使用的默认格距 */
+export const DEFAULT_GRID_LINE_SPACING = 10;
+
+/** Grid 边框 sibling 绘制顺序取值 */
+export type GridBorderOrder = ValueOf<typeof GridBorderOrder>;
 
 const GridCartesianBoundsSchema = strictObject({
   start: PositionSchema.describe('First inclusive Cartesian corner of the grid bounds.'),
@@ -137,3 +150,11 @@ const refineGrid = (grid: InputGridRefinement, ctx: RefinementCtx): void => {
 
 /** 校验网格范围、线条与边框配置，并检查格点范围是否合法 */
 export const GridSchema = GridBaseSchema.superRefine(refineGrid);
+
+/** 持久化的单个 Grid 方向线条配置 */
+export type IRGridLine = ZodInput<typeof GridLineInputSchema>;
+
+/** 持久化的 Standard Grid composite */
+export type IRGrid = Omit<ZodInput<typeof GridSchema>, keyof IRScopeProps | 'bounds'> &
+  IRScopeProps &
+  Pick<ZodInfer<typeof GridSchema>, 'bounds'>;

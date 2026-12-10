@@ -1,7 +1,7 @@
 import type { IRPath, IRTarget } from '@retikz/core';
 
 import { shapePathProperties } from '../shared';
-import type { IRRectangle } from './types';
+import type { IRRectangle } from './schema';
 
 /** 将 Rectangle 意图下沉为单一 Core Path */
 export const lowerRectangle = (source: IRRectangle): IRPath => {

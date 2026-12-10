@@ -4,7 +4,7 @@ import type { CoreDependencyProvider } from '@retikz/core';
 import type { ShapeProperties } from '../shared';
 import { lowerPolygon } from './pipeline';
 import { PolygonSchema } from './schema';
-import type { IRPolygon } from './types';
+import type { IRPolygon } from './schema';
 
 /** Polygon 的 Core composite 注册项 */
 export const polygonDefinition = defineComposite({

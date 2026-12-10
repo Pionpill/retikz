@@ -4,7 +4,7 @@ import type { CoreDependencyProvider } from '@retikz/core';
 import type { ShapeProperties } from '../shared';
 import { lowerArc } from './pipeline';
 import { ArcSchema } from './schema';
-import type { IRArc } from './types';
+import type { IRArc } from './schema';
 
 /** Arc 的 Core composite 注册项 */
 export const arcDefinition = defineComposite({

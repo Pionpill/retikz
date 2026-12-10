@@ -1,7 +1,7 @@
 import { pickDefined } from '@retikz/foundation';
 
-import { BlockSchema } from '../../schema';
-import type { IRCodeBlock } from '../schemas';
+import { BlockSchema } from '../schema';
+import type { IRCodeBlock } from './schema';
 
 const shellKeys = BlockSchema.omit({ namespace: true, type: true, children: true }).keyof().options;
 

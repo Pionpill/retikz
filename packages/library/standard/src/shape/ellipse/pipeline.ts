@@ -1,7 +1,7 @@
 import type { IRPath, IRTarget } from '@retikz/core';
 
 import { shapePathProperties, shapeAngles, shapeBoxGeometry, ShapeClosedSchema } from '../shared';
-import type { IREllipse } from './types';
+import type { IREllipse } from './schema';
 
 /** 将 Ellipse 意图下沉为单一 Core Path */
 export const lowerEllipse = (source: IREllipse): IRPath => {

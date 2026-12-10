@@ -3,7 +3,6 @@ export * from './composite';
 export * from './schema';
 export { blockFieldShape } from './field-shape';
 export * from './slots';
-export type { BlockTextOptions } from './structure';
 export * from './factories';
 export * from './entities/schema';
 export * from './entities/composite';

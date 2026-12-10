@@ -2,7 +2,7 @@ import type { IRPath } from '@retikz/core';
 import { pointAtEllipseArcAngle } from '@retikz/math';
 
 import { shapePathProperties, shapeAngles } from '../shared';
-import type { IRSector } from './types';
+import type { IRSector } from './schema';
 
 /** 将 Sector 意图下沉为单一 Core Path */
 export const lowerSector = (source: IRSector): IRPath => {

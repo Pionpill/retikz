@@ -1,7 +1,7 @@
 import type { IRPath } from '@retikz/core';
 
 import { ShapePathSchema } from './schema';
-import type { RequiredShapeAngles, ShapeAngles, ShapeBox, ShapePathProperties } from './types';
+import type { RequiredShapeAngles, ShapeAngles, ShapeBox, ShapePathProperties } from './schema';
 
 /** 从 Core schema 的字段集合选取 Path 属性，不维护平行白名单 */
 export const shapePathProperties = (source: ShapePathProperties): ShapePathProperties =>

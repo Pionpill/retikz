@@ -15,7 +15,7 @@ import { RetikzStandardError, RetikzStandardErrorCode } from '@retikz/standard/p
 import type { FC, ReactNode } from 'react';
 import { Children, Fragment, isValidElement } from 'react';
 
-import type { StandardEmbeddableComponent } from '../shared';
+import type { StandardEmbeddableComponent } from '../embeddable-component';
 
 type PartProps = { part: BlockPart<ReactNode> };
 const PartComponent: FC<PartProps> = () => null;

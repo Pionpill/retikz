@@ -5,11 +5,10 @@ import { mergeDefinedProperties } from '@retikz/foundation';
 import { flexLayoutProvider, gridLayoutProvider } from '@retikz/layout';
 
 import { surfaceProvider } from '../presentation';
-import type { IRBlock, BlockPart } from './builders';
 import { blockFieldShapeProvider } from './field-shape';
 import { compileBlock } from './pipeline';
+import type { BlockPart, BlockTextOptions, IRBlock } from './schema';
 import { BlockPartSchema } from './schema';
-import type { BlockTextOptions } from './structure';
 
 function sparseText<T extends BlockTextOptions>(input: T): T {
   const text = mergeDefinedProperties([input]) as T;

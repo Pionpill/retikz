@@ -15,19 +15,20 @@ import { createGridLayout, compileGridLayout, requiredLayoutProbe } from '@retik
 import type { IRFlexLayout, IRFlexLayoutItem } from '@retikz/layout';
 
 import { createSurface } from '../presentation';
-import type { InputSurfaceConfig, IRSurface } from '../presentation';
+import type { IRSurface } from '../presentation';
 import { compileSurfaceContent } from '../presentation/surface/pipeline';
-import type {
-  BlockPart,
-  IRBlock,
-  BlockRegionOptions,
-  BlockFieldOptions,
-  BlockHeaderOptions,
-  BlockSectionOptions,
-} from './builders';
 import { evaluateBlockChild } from './evaluate';
 import { fieldReference } from './field-shape';
 import { BlockPartSchema, isBlockPart } from './schema';
+import type {
+  BlockFieldOptions,
+  BlockHeaderOptions,
+  BlockPart,
+  BlockRegionOptions,
+  BlockSectionOptions,
+  BlockTextOptions,
+  IRBlock,
+} from './schema';
 import { mapBlockChildren } from './slots';
 import {
   BLOCK_ELLIPSIS_TEXT_LAYOUT,
@@ -38,10 +39,9 @@ import {
   composeBlockTitle,
   composeBlockDescription,
 } from './structure';
-import type { BlockTextOptions } from './structure';
 import { blockAffixAppearance, DEFAULT_BLOCK_COLOR } from './theme';
 
-type SurfaceOptions = Omit<InputSurfaceConfig, 'type' | 'namespace' | 'child'>;
+type SurfaceOptions = Omit<IRSurface, 'type' | 'namespace' | 'child'>;
 type FlexOptions = Omit<IRFlexLayout, 'type' | 'namespace' | 'children'>;
 type FlexItem<TChild> = Omit<IRFlexLayoutItem, 'child'> & { child: TChild };
 /** 生成的布局树及作者子项在其中的位置，用于重放第三方组件的运行时输入。 */

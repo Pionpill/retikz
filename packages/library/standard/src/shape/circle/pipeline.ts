@@ -1,7 +1,7 @@
 import type { IRPath, IRTarget } from '@retikz/core';
 
 import { ShapeClosedSchema, ShapeFitSchema, shapeAngles, shapeBoxGeometry, shapePathProperties } from '../shared';
-import type { IRCircle } from './types';
+import type { IRCircle } from './schema';
 
 /** 将圆形意图下沉为单一 Core Path */
 export const lowerCircle = (source: IRCircle): IRPath => {

@@ -1,11 +1,14 @@
 import { CompositeBaseSchema, NodeSchema, ScopePropsSchema } from '@retikz/core';
+import type { IRScopeProps } from '@retikz/core';
 import { JsonValueSchema, NonNegativeIntegerSchema } from '@retikz/foundation';
 import { LayoutRowColumnGapSchema } from '@retikz/layout';
 import { array, boolean, enum as zodEnum, literal, never, strictObject, string, union } from 'zod';
+import type { input } from 'zod';
 
-import { DataExpandSchema } from '../../_cell/data';
-import { CellSchema, CellDefaultSchema } from '../../_cell/schema';
-import { CollectionIndexOptionsSchema } from '../../_index';
+import { DataExpandSchema } from '../_cell/data';
+import { CellSchema, CellDefaultSchema } from '../_cell/schema';
+import type { IRCell } from '../_cell/schema';
+import { CollectionIndexOptionsSchema } from '../_index';
 
 /** Matrix 单轴的自动或自定义索引 */
 export const MatrixAxisIndexSchema = CollectionIndexOptionsSchema;
@@ -135,3 +138,35 @@ export const MatrixSchema = union([
     );
   })
   .describe('Rectangular cells from explicit items, JSON data, or a schematic skeleton.');
+
+export type IRMatrixAxisIndex = input<typeof MatrixAxisIndexSchema>;
+
+/** 三种入口互斥的 Matrix Source；单元格内容沿用共享绘图契约 */
+export type IRMatrix = Omit<
+  input<typeof MatrixSchema>,
+  keyof IRScopeProps | 'items' | 'data' | 'skeleton' | 'dataExpand'
+> &
+  IRScopeProps &
+  (
+    | {
+        /** 显式二维单元格 */
+        items: Array<Array<string | IRCell>>;
+        data?: never;
+        skeleton?: never;
+        dataExpand?: never;
+      }
+    | {
+        /** 二维 JSON 数据，格内结构按 dataExpand 展示 */
+        data: NonNullable<input<typeof MatrixSchema>['data']>;
+        items?: never;
+        skeleton?: never;
+        /** 选择格内对象与数组的展开形式 */
+        dataExpand?: input<typeof MatrixSchema>['dataExpand'];
+      }
+    | {
+        /** 无真实数据的矩形或格内符号 */ skeleton: NonNullable<input<typeof MatrixSchema>['skeleton']>;
+        items?: never;
+        data?: never;
+        dataExpand?: never;
+      }
+  );

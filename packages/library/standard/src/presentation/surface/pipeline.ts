@@ -14,7 +14,7 @@ import { RetikzStandardError, RetikzStandardErrorCode } from '../../shared/error
 import { roundedRectClip, roundedRectPath } from '../../shared/geometry';
 import type { CanonicalSurface } from './resolve';
 import { resolveSurface } from './resolve';
-import type { IRSurface } from './types';
+import type { IRSurface } from './schema';
 
 type SurfaceAxis = 'x' | 'y';
 

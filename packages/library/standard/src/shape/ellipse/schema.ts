@@ -1,6 +1,7 @@
 import { PositionSchema, TargetSchema } from '@retikz/core';
 import { NonNegativeNumberSchema } from '@retikz/foundation';
 import { literal, strictObject, union } from 'zod';
+import type { input as ZodInput } from 'zod';
 
 import {
   ShapePathSchema,
@@ -12,6 +13,7 @@ import {
   refineShapeAngles,
   ShapeRadiusAxesSchema,
 } from '../shared';
+import type { ShapeSource } from '../shared';
 
 const properties = {
   ...ShapePathSchema.shape,
@@ -42,3 +44,6 @@ export const EllipseSchema = union([
   }).superRefine(refineShapeBox),
   strictObject({ ...properties, ...ShapeBoxAdjustmentSchema.shape, box: ShapeBoxSchema }).superRefine(refineShapeBox),
 ]).superRefine((input, ctx) => refineShapeAngles(input, ctx));
+
+/** 持久化的 Ellipse 形状 */
+export type IREllipse = ShapeSource<ZodInput<typeof EllipseSchema>>;
