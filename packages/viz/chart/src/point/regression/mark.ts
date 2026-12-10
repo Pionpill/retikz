@@ -120,9 +120,7 @@ export const resolveRegressionMarkGroup = (
       },
     };
 
-    const resolved = path;
-
-    return series === undefined ? { ...resolved, defaultColorGroup: 'trend' } : resolved;
+    return series === undefined ? { ...path, defaultColorGroup: 'trend' } : path;
   };
 
   const point = showPoints ? resolvePointMark(pointEncodings, pointProperties) : undefined;

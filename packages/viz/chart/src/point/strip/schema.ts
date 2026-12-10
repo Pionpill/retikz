@@ -51,14 +51,20 @@ export const StripChartSchema = createChartSourceSchema(ChartFamily.Point, Strip
   'Strip Chart Source IR',
 );
 
+/** 条带图完整 Source IR 类型 */
 export type IRStripChart = ZodInfer<typeof StripChartSchema>;
 
+/** 条带图 recipe 契约类型 */
 export type IRStripChartRecipe = ZodInfer<typeof StripChartRecipeSchema>;
 
+/** 条带图字段编码映射类型 */
 export type IRStripChartEncodings = ZodInfer<typeof StripChartEncodingsSchema>;
 
+/** 条带图视觉属性配置类型 */
 export type IRStripChartProperties = ZodInfer<typeof StripChartPropertiesSchema>;
 
+/** 条带图抖动配置类型 */
 export type IRStripChartJitter = ZodInfer<typeof StripChartJitterSchema>;
 
+/** 条带图内部 mark 属性类型 */
 export type IRStripChartMarkProperties = ZodInfer<typeof StripChartMarkPropertiesSchema>;

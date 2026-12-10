@@ -41,10 +41,14 @@ export const BubbleChartSchema = createChartSourceSchema(ChartFamily.Point, Bubb
   'Bubble Chart Source IR',
 );
 
+/** 气泡图完整 Source IR 类型 */
 export type IRBubbleChart = ZodInfer<typeof BubbleChartSchema>;
 
+/** 气泡图 recipe 契约类型 */
 export type IRBubbleChartRecipe = ZodInfer<typeof BubbleChartRecipeSchema>;
 
+/** 气泡图字段编码映射类型 */
 export type IRBubbleChartEncodings = ZodInfer<typeof BubbleChartEncodingsSchema>;
 
+/** 气泡图视觉属性配置类型 */
 export type IRBubbleChartProperties = ZodInfer<typeof BubbleChartPropertiesSchema>;

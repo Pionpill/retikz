@@ -56,18 +56,26 @@ export const StripChartEncodingsSchema = strictObject({
   shape: StripShapeEncodingSchema.optional(),
 }).describe('Strip Chart exact direct field mapping plan');
 
+/** 条带图位置轴比例尺绑定 */
 export type IRStripPositionScaleBinding = ZodInfer<typeof StripPositionScaleBindingSchema>;
 
+/** 条带图颜色比例尺绑定 */
 export type IRStripColorScaleBinding = ZodInfer<typeof StripColorScaleBindingSchema>;
 
+/** 条带图水平位置字段编码 */
 export type IRStripXEncoding = ZodInfer<typeof StripXEncodingSchema>;
 
+/** 条带图垂直位置字段编码 */
 export type IRStripYEncoding = ZodInfer<typeof StripYEncodingSchema>;
 
+/** 条带图颜色字段编码 */
 export type IRStripColorEncoding = ZodInfer<typeof StripColorEncodingSchema>;
 
+/** 条带图尺寸字段编码 */
 export type IRStripSizeEncoding = ZodInfer<typeof StripSizeEncodingSchema>;
 
+/** 条带图透明度字段编码 */
 export type IRStripOpacityEncoding = ZodInfer<typeof StripOpacityEncodingSchema>;
 
+/** 条带图形状字段编码 */
 export type IRStripShapeEncoding = ZodInfer<typeof StripShapeEncodingSchema>;

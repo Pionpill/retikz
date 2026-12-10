@@ -396,8 +396,7 @@ const refineBorderDefaultsProvenance = (
   });
 };
 
-/** 复用各 manifest 字段的 schema 类型，保留发布声明中的精确 JSON 契约 */
-export const TableLayoutManifestSchema: ReturnType<
+const TableLayoutManifestBaseSchema: ReturnType<
   typeof strictObject<{
     tableId: ZodOptional<typeof NonBlankStringSchema>;
     allocationBounds: typeof TableManifestBoundsSchema;
@@ -439,149 +438,160 @@ export const TableLayoutManifestSchema: ReturnType<
   legendDescriptors: array(TableLegendDescriptorSchema).describe(
     'Ordered Table-domain Legend descriptors from the same visual scale resolutions.',
   ),
-})
-  .superRefine((manifest, context) => {
-    const encodingsById = new Map<string, (typeof manifest.encodings)[number]>();
-    const encodingOrder = new Map<string, number>();
-    manifest.encodings.forEach((encoding, index) => {
-      if (encodingsById.has(encoding.id)) {
+});
+
+const refineTableLayoutManifest = (
+  manifest: ZodInfer<typeof TableLayoutManifestBaseSchema>,
+  context: RefinementCtx,
+): void => {
+  const encodingsById = new Map<string, (typeof manifest.encodings)[number]>();
+  const encodingOrder = new Map<string, number>();
+
+  manifest.encodings.forEach((encoding, index) => {
+    if (encodingsById.has(encoding.id)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['encodings', index, 'id'],
+        message: 'Manifest encoding ids must be unique',
+      });
+      return;
+    }
+
+    encodingsById.set(encoding.id, encoding);
+    encodingOrder.set(encoding.id, index);
+  });
+
+  manifest.cells.forEach((cell, cellIndex) => {
+    cell.appearanceTrace.forEach((trace, traceIndex) => {
+      refineAppearanceDefaultsProvenance(cell, trace, manifest.style, context, [
+        'cells',
+        cellIndex,
+        'appearanceTrace',
+        traceIndex,
+      ]);
+    });
+
+    let previousOrder = -1;
+    cell.encodingIds.forEach((encodingId, encodingIndex) => {
+      const order = encodingOrder.get(encodingId);
+      if (order === undefined) {
         context.addIssue({
           code: 'custom',
-          path: ['encodings', index, 'id'],
-          message: 'Manifest encoding ids must be unique',
+          path: ['cells', cellIndex, 'encodingIds', encodingIndex],
+          message: 'Cell encoding id must reference a manifest encoding',
         });
         return;
       }
 
-      encodingsById.set(encoding.id, encoding);
-      encodingOrder.set(encoding.id, index);
-    });
+      if (order <= previousOrder) {
+        context.addIssue({
+          code: 'custom',
+          path: ['cells', cellIndex, 'encodingIds', encodingIndex],
+          message: 'Cell encoding ids must be unique and follow manifest encoding order',
+        });
+      }
 
-    manifest.cells.forEach((cell, cellIndex) => {
-      cell.appearanceTrace.forEach((trace, traceIndex) => {
-        refineAppearanceDefaultsProvenance(cell, trace, manifest.style, context, [
-          'cells',
-          cellIndex,
-          'appearanceTrace',
-          traceIndex,
-        ]);
+      previousOrder = order;
+    });
+  });
+
+  manifest.encodings.forEach((encoding, encodingIndex) => {
+    const expectedCellIndices = manifest.cells.flatMap((cell, cellIndex) =>
+      cell.encodingIds.includes(encoding.id) ? [cellIndex] : [],
+    );
+    if (
+      encoding.cellIndices.length !== expectedCellIndices.length ||
+      encoding.cellIndices.some((cellIndex, index) => cellIndex !== expectedCellIndices[index])
+    ) {
+      context.addIssue({
+        code: 'custom',
+        path: ['encodings', encodingIndex, 'cellIndices'],
+        message: 'Manifest encoding Cell indices must match canonical Cell encoding lineage',
       });
-      let previousOrder = -1;
-      cell.encodingIds.forEach((encodingId, encodingIndex) => {
-        const order = encodingOrder.get(encodingId);
-        if (order === undefined) {
-          context.addIssue({
-            code: 'custom',
-            path: ['cells', cellIndex, 'encodingIds', encodingIndex],
-            message: 'Cell encoding id must reference a manifest encoding',
-          });
-          return;
-        }
+    }
+  });
 
-        if (order <= previousOrder) {
-          context.addIssue({
-            code: 'custom',
-            path: ['cells', cellIndex, 'encodingIds', encodingIndex],
-            message: 'Cell encoding ids must be unique and follow manifest encoding order',
-          });
-        }
-
-        previousOrder = order;
+  const descriptorEncodingIds = new Set<string>();
+  manifest.legendDescriptors.forEach((descriptor, descriptorIndex) => {
+    const encoding = encodingsById.get(descriptor.encodingId);
+    if (encoding === undefined) {
+      context.addIssue({
+        code: 'custom',
+        path: ['legendDescriptors', descriptorIndex, 'encodingId'],
+        message: 'Legend descriptor encoding id must reference a manifest encoding',
       });
-    });
-
-    manifest.encodings.forEach((encoding, encodingIndex) => {
-      const expectedCellIndices = manifest.cells.flatMap((cell, cellIndex) =>
-        cell.encodingIds.includes(encoding.id) ? [cellIndex] : [],
-      );
-      if (
-        encoding.cellIndices.length !== expectedCellIndices.length ||
-        encoding.cellIndices.some((cellIndex, index) => cellIndex !== expectedCellIndices[index])
-      ) {
+    } else {
+      if (descriptor.channel !== encoding.channel) {
         context.addIssue({
           code: 'custom',
-          path: ['encodings', encodingIndex, 'cellIndices'],
-          message: 'Manifest encoding Cell indices must match canonical Cell encoding lineage',
-        });
-      }
-    });
-
-    const descriptorEncodingIds = new Set<string>();
-    manifest.legendDescriptors.forEach((descriptor, descriptorIndex) => {
-      const encoding = encodingsById.get(descriptor.encodingId);
-      if (encoding === undefined) {
-        context.addIssue({
-          code: 'custom',
-          path: ['legendDescriptors', descriptorIndex, 'encodingId'],
-          message: 'Legend descriptor encoding id must reference a manifest encoding',
-        });
-      } else {
-        if (descriptor.channel !== encoding.channel) {
-          context.addIssue({
-            code: 'custom',
-            path: ['legendDescriptors', descriptorIndex, 'channel'],
-            message: 'Legend descriptor channel must match its manifest encoding',
-          });
-        }
-
-        if (descriptor.scaleName !== encoding.scaleName) {
-          context.addIssue({
-            code: 'custom',
-            path: ['legendDescriptors', descriptorIndex, 'scaleName'],
-            message: 'Legend descriptor scale name must match its manifest encoding',
-          });
-        }
-      }
-
-      if (descriptorEncodingIds.has(descriptor.encodingId)) {
-        context.addIssue({
-          code: 'custom',
-          path: ['legendDescriptors', descriptorIndex, 'encodingId'],
-          message: 'Each manifest encoding may produce at most one Legend descriptor',
+          path: ['legendDescriptors', descriptorIndex, 'channel'],
+          message: 'Legend descriptor channel must match its manifest encoding',
         });
       }
 
-      descriptorEncodingIds.add(descriptor.encodingId);
-    });
+      if (descriptor.scaleName !== encoding.scaleName) {
+        context.addIssue({
+          code: 'custom',
+          path: ['legendDescriptors', descriptorIndex, 'scaleName'],
+          message: 'Legend descriptor scale name must match its manifest encoding',
+        });
+      }
+    }
 
-    manifest.borders.forEach((border, borderIndex) => {
-      border.atoms.forEach((atom, atomIndex) => {
-        const contributionKeys = new Set(atom.contributors.map(contribution => contribution.key));
-        if (contributionKeys.size !== atom.contributors.length) {
-          context.addIssue({
-            code: 'custom',
-            path: ['borders', borderIndex, 'atoms', atomIndex, 'contributors'],
-            message: 'Border atom contribution keys must be unique',
-          });
-        }
+    if (descriptorEncodingIds.has(descriptor.encodingId)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['legendDescriptors', descriptorIndex, 'encodingId'],
+        message: 'Each manifest encoding may produce at most one Legend descriptor',
+      });
+    }
 
-        const matchingWinner = atom.contributors.find(contribution => contribution.key === atom.winner.key);
-        if (matchingWinner === undefined || JSON.stringify(matchingWinner) !== JSON.stringify(atom.winner)) {
-          context.addIssue({
-            code: 'custom',
-            path: ['borders', borderIndex, 'atoms', atomIndex, 'winner'],
-            message: 'Border atom winner must exactly match one contributor',
-          });
-        }
+    descriptorEncodingIds.add(descriptor.encodingId);
+  });
 
-        refineBorderDefaultsProvenance(atom.winner, manifest.cells, manifest.style, context, [
+  manifest.borders.forEach((border, borderIndex) => {
+    border.atoms.forEach((atom, atomIndex) => {
+      const contributionKeys = new Set(atom.contributors.map(contribution => contribution.key));
+      if (contributionKeys.size !== atom.contributors.length) {
+        context.addIssue({
+          code: 'custom',
+          path: ['borders', borderIndex, 'atoms', atomIndex, 'contributors'],
+          message: 'Border atom contribution keys must be unique',
+        });
+      }
+
+      const matchingWinner = atom.contributors.find(contribution => contribution.key === atom.winner.key);
+      if (matchingWinner === undefined || JSON.stringify(matchingWinner) !== JSON.stringify(atom.winner)) {
+        context.addIssue({
+          code: 'custom',
+          path: ['borders', borderIndex, 'atoms', atomIndex, 'winner'],
+          message: 'Border atom winner must exactly match one contributor',
+        });
+      }
+
+      refineBorderDefaultsProvenance(atom.winner, manifest.cells, manifest.style, context, [
+        'borders',
+        borderIndex,
+        'atoms',
+        atomIndex,
+        'winner',
+      ]);
+      atom.contributors.forEach((contribution, contributionIndex) => {
+        refineBorderDefaultsProvenance(contribution, manifest.cells, manifest.style, context, [
           'borders',
           borderIndex,
           'atoms',
           atomIndex,
-          'winner',
+          'contributors',
+          contributionIndex,
         ]);
-        atom.contributors.forEach((contribution, contributionIndex) => {
-          refineBorderDefaultsProvenance(contribution, manifest.cells, manifest.style, context, [
-            'borders',
-            borderIndex,
-            'atoms',
-            atomIndex,
-            'contributors',
-            contributionIndex,
-          ]);
-        });
       });
     });
-  })
-  .describe('Detached immutable Table layout manifest emitted as a composite artifact.');
+  });
+};
+
+/** 复用各 manifest 字段的 schema 类型，保留发布声明中的精确 JSON 契约 */
+export const TableLayoutManifestSchema: typeof TableLayoutManifestBaseSchema =
+  TableLayoutManifestBaseSchema.superRefine(refineTableLayoutManifest).describe(
+    'Detached immutable Table layout manifest emitted as a composite artifact.',
+  );

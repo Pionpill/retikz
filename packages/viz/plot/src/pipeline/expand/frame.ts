@@ -33,7 +33,7 @@ import { resolveCoordinateDefinition, resolveCoordinateFrame } from '../../resol
 import type { CoordinateFrameResolution, CoordinateResolveContext, MarkDataView } from '../../resolve/coordinate';
 import { AxisGridApplyTo, CoordinateViewPlacementKind, ScaffoldFrameMode } from '../../schemas';
 import type { IRPlot, IRPlotAxisGuide, IRPlotCoordinateOperation, IRPlotGuide } from '../../schemas';
-import { withEnabledAxisGrid, withScopeContext, withoutAxisGrid } from './composition';
+import { intersectContainmentRanges, withEnabledAxisGrid, withoutAxisGrid, withScopeContext } from './composition';
 import type { PlotLayoutOptions } from './types';
 
 /** scoped/scaffold frame 解析所需的显式上下文 */
@@ -220,23 +220,6 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
     return [adjustedStart, adjustedEnd];
   };
 
-  const intersectRoleRanges = (
-    currentRange: readonly [number, number],
-    placementRange: readonly [number, number],
-    role: DimensionRole,
-    scopeId: string,
-  ): readonly [number, number] => {
-    const low = Math.max(Math.min(...currentRange), Math.min(...placementRange));
-    const high = Math.min(Math.max(...currentRange), Math.max(...placementRange));
-    if (low >= high) {
-      throw new RetikzPlotError(
-        `plot: position adjustment containment leaves no drawable range for role "${role}" in coordinate view "${scopeId}"`,
-      );
-    }
-
-    return currentRange[0] <= currentRange[1] ? [low, high] : [high, low];
-  };
-
   const trackScopesByScaffold = new Map<string, Array<CoordinateScopeRegistryEntry>>();
 
   for (const scope of coordinateScopes.scopes) {
@@ -393,7 +376,9 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
 
       const currentRange = roleRangeOverrides[role];
       roleRangeOverrides[role] =
-        currentRange === undefined ? placementRange : intersectRoleRanges(currentRange, placementRange, role, scope.id);
+        currentRange === undefined
+          ? placementRange
+          : intersectContainmentRanges(currentRange, placementRange, role, scope.id);
     }
 
     const scopedMarkDataViews = markDataViews.filter(
@@ -471,8 +456,8 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
     const resolved = {
       scopeId: scope.id,
       ...rawResolution,
-      gridLayers: (gridResolution?.gridLayers ?? []).map(layer => withScopeContext(layer, scopeContext) as IRScope),
-      axisLayers: rawResolution.axisLayers.map(layer => withScopeContext(layer, scopeContext) as IRScope),
+      gridLayers: (gridResolution?.gridLayers ?? []).map(layer => withScopeContext(layer, scopeContext)),
+      axisLayers: rawResolution.axisLayers.map(layer => withScopeContext(layer, scopeContext)),
     };
 
     resolvingFrames.delete(scope.id);

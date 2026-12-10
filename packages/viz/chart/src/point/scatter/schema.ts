@@ -39,10 +39,14 @@ export const ScatterChartSchema = createChartSourceSchema(ChartFamily.Point, Sca
   'Scatter Chart Source IR',
 );
 
+/** 散点图完整 Source IR 类型 */
 export type IRScatterChart = ZodInfer<typeof ScatterChartSchema>;
 
+/** 散点图 recipe 契约类型 */
 export type IRScatterChartRecipe = ZodInfer<typeof ScatterChartRecipeSchema>;
 
+/** 散点图字段编码映射类型 */
 export type IRScatterChartEncodings = ZodInfer<typeof ScatterChartEncodingsSchema>;
 
+/** 散点图视觉属性配置类型 */
 export type IRScatterChartProperties = ZodInfer<typeof ScatterChartPropertiesSchema>;

@@ -18,8 +18,6 @@ import { boolean, discriminatedUnion, literal, number, strictObject, union, enum
 
 export { PointAutoPaddingSchema } from '@retikz/plot';
 
-export type IRPointAutoPadding = ZodInfer<typeof PointAutoPaddingSchema>;
-
 const pointPositionDomainPaddingFields = Object.keys(BoxSpacingSchema.shape);
 
 const PointPositionDomainPaddingRangeSchema = strictObject({
@@ -136,6 +134,11 @@ export const createPointChartMarkSchema = <
     properties: propertiesSchema.optional(),
   });
 
+/** 点图自动留白配置类型 */
+export type IRPointAutoPadding = ZodInfer<typeof PointAutoPaddingSchema>;
+
+/** 点图常量视觉属性类型 */
 export type IRPointProperties = ZodInfer<typeof PointPropertiesSchema>;
 
+/** 点图位置轴连续定义域留白配置类型 */
 export type IRPointPositionDomainPadding = ZodInfer<typeof PointPositionDomainPaddingSchema>;

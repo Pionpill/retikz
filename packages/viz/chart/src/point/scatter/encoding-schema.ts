@@ -57,18 +57,26 @@ export const ScatterChartEncodingsSchema = strictObject({
   .superRefine((encodings, context) => refineChartFacetEncodings(encodings, context, 'Scatter'))
   .describe('Scatter Chart exact field mapping plan');
 
+/** 散点图位置轴比例尺绑定 */
 export type IRScatterPositionScaleBinding = ZodInfer<typeof ScatterPositionScaleBindingSchema>;
 
+/** 散点图颜色比例尺绑定 */
 export type IRScatterColorScaleBinding = ZodInfer<typeof ScatterColorScaleBindingSchema>;
 
+/** 散点图水平位置字段编码 */
 export type IRScatterXEncoding = ZodInfer<typeof ScatterXEncodingSchema>;
 
+/** 散点图垂直位置字段编码 */
 export type IRScatterYEncoding = ZodInfer<typeof ScatterYEncodingSchema>;
 
+/** 散点图颜色字段编码 */
 export type IRScatterColorEncoding = ZodInfer<typeof ScatterColorEncodingSchema>;
 
+/** 散点图尺寸字段编码 */
 export type IRScatterSizeEncoding = ZodInfer<typeof ScatterSizeEncodingSchema>;
 
+/** 散点图透明度字段编码 */
 export type IRScatterOpacityEncoding = ZodInfer<typeof ScatterOpacityEncodingSchema>;
 
+/** 散点图形状字段编码 */
 export type IRScatterShapeEncoding = ZodInfer<typeof ScatterShapeEncodingSchema>;

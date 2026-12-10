@@ -8,8 +8,7 @@ import type { IRDataReducerOperation } from '../operators/reducer';
 import { BuiltinReducerOperationKind, resolveReducerComputation } from '../operators/reducer';
 import type { IRDataSelectorOperation, RowSelection } from '../operators/selector';
 import { resolveSelectorComputation } from '../operators/selector';
-import type { DataRecord } from '../shared';
-import type { DataComputation } from '../shared';
+import type { DataComputation, DataRecord } from '../shared';
 import { computeDataValue, runDataComputation } from '../shared';
 import type { TransformContext, TransformSemanticContext } from './contract';
 import { groupRowsByFields } from './shared';
@@ -33,6 +32,17 @@ export type GroupComputation = Readonly<{
     operation: IRDataSelectorOperation,
   ) => Array<RowSelection> | Promise<Array<RowSelection>>;
 }>;
+
+/** bin 默认输出字段名 */
+const DEFAULT_BIN_START_FIELD = 'binStart';
+
+const DEFAULT_BIN_END_FIELD = 'binEnd';
+
+/** 未声明指标时使用的内置计数操作；同阶段的消费方共享操作身份 */
+const DEFAULT_BIN_COUNT_METRIC = { kind: BuiltinReducerOperationKind.Count, as: 'binCount' } as const;
+
+/** bin 默认目标箱数 */
+const DEFAULT_BIN_COUNT = 10;
 
 /** 本次分组计算内复用每个 operation 的精确解析结果 */
 const synchronousGroupComputation = (context: TransformContext): GroupComputation => {
@@ -242,17 +252,6 @@ export const applyAnnotate = (
   context: TransformContext,
 ): Array<DataRecord> =>
   runDataComputation(computeAnnotate(rows, operation, context, synchronousGroupComputation(context)));
-
-/** bin 默认输出字段名 */
-const DEFAULT_BIN_START_FIELD = 'binStart';
-
-const DEFAULT_BIN_END_FIELD = 'binEnd';
-
-/** 未声明指标时使用的内置计数操作；同阶段的消费方共享操作身份 */
-const DEFAULT_BIN_COUNT_METRIC = { kind: BuiltinReducerOperationKind.Count, as: 'binCount' } as const;
-
-/** bin 默认目标箱数 */
-const DEFAULT_BIN_COUNT = 10;
 
 /** bin 的边界输出字段名，validate 剔除派生字段时复用 */
 export const binOutputFields = (operation: IRDataBinTransform): { startField: string; endField: string } => ({

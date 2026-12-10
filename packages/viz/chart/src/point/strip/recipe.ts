@@ -1,6 +1,5 @@
-import { resolvePositionScalePolicy } from '@retikz/plot';
+import { PlotGuide, PositionScaleContinuity, readCoordinateScaleNames, resolvePositionScalePolicy } from '@retikz/plot';
 import type { IRPlotGuide, IRPlotScaleOperation } from '@retikz/plot';
-import { PlotGuide, PositionScaleContinuity, readCoordinateScaleNames } from '@retikz/plot';
 
 import { defineChartRecipe } from '../../_chart/contract';
 import type {

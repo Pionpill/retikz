@@ -57,18 +57,26 @@ export const BubbleChartEncodingsSchema = strictObject({
   .superRefine((encodings, context) => refineChartFacetEncodings(encodings, context, 'Bubble'))
   .describe('Bubble Chart exact field mapping plan');
 
+/** 气泡图位置轴比例尺绑定 */
 export type IRBubblePositionScaleBinding = ZodInfer<typeof BubblePositionScaleBindingSchema>;
 
+/** 气泡图颜色比例尺绑定 */
 export type IRBubbleColorScaleBinding = ZodInfer<typeof BubbleColorScaleBindingSchema>;
 
+/** 气泡图水平位置字段编码 */
 export type IRBubbleXEncoding = ZodInfer<typeof BubbleXEncodingSchema>;
 
+/** 气泡图垂直位置字段编码 */
 export type IRBubbleYEncoding = ZodInfer<typeof BubbleYEncodingSchema>;
 
+/** 气泡图颜色字段编码 */
 export type IRBubbleColorEncoding = ZodInfer<typeof BubbleColorEncodingSchema>;
 
+/** 气泡图尺寸字段编码 */
 export type IRBubbleSizeEncoding = ZodInfer<typeof BubbleSizeEncodingSchema>;
 
+/** 气泡图透明度字段编码 */
 export type IRBubbleOpacityEncoding = ZodInfer<typeof BubbleOpacityEncodingSchema>;
 
+/** 气泡图形状字段编码 */
 export type IRBubbleShapeEncoding = ZodInfer<typeof BubbleShapeEncodingSchema>;
