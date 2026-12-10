@@ -4,6 +4,7 @@ import { CURRENT_IR_VERSION } from '@retikz/core';
 import { normalizeChild } from './children';
 import type { SceneNormalizeContext } from './context';
 import { childSourcePath } from './context';
+import { pruneUndefinedPlainProperties } from './prune';
 import type { InputAuthoringSite, InputScene, SceneNormalizationResult } from './types';
 
 /** 通过版本字段区分已类型化的作者输入与 Core IR */
@@ -36,15 +37,17 @@ export const normalizeScene = (scene: InputScene): SceneNormalizationResult => {
 
   const { type, theme, viewBox, animations } = scene;
 
+  const ir: IRScene = {
+    type,
+    version: CURRENT_IR_VERSION,
+    children,
+    ...(theme === undefined ? {} : { theme }),
+    ...(viewBox === undefined ? {} : { viewBox }),
+    ...(animations === undefined ? {} : { animations }),
+  };
+
   return {
-    ir: {
-      type,
-      version: CURRENT_IR_VERSION,
-      children,
-      ...(theme === undefined ? {} : { theme }),
-      ...(viewBox === undefined ? {} : { viewBox }),
-      ...(animations === undefined ? {} : { animations }),
-    },
+    ir: pruneUndefinedPlainProperties(ir),
     contributions,
     ...(runtimeInputs.length === 0 ? {} : { runtimeInputs }),
     authoringSites,

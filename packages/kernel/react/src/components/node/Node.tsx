@@ -1,5 +1,5 @@
 import type { IRLine, IRNodeLabel, IRTextBlock } from '@retikz/core';
-import { pickDefined } from '@retikz/foundation';
+import { mergeDefinedProperties, pickDefined } from '@retikz/foundation';
 import type { InputNode, NodeOptions } from '@retikz/vanilla';
 import type { FC, ReactElement, ReactNode } from 'react';
 import { Fragment, isValidElement } from 'react';
@@ -110,7 +110,7 @@ const collectNodeContent = (children: ReactNode) => {
 
     if (getDisplayName(node) === KernelDisplayName.NodeLabel) {
       const { children: text, ...options } = node.props as NodeLabelProps;
-      labels.push({ ...options, text });
+      labels.push({ ...mergeDefinedProperties([options]), text });
       return;
     }
     if (getDisplayName(node) === KernelDisplayName.Text) {
