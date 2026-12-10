@@ -10,8 +10,9 @@ import type {
   ScenePrimitive,
   Transform,
 } from '../../contract';
+import type { CanonicalDropShadow } from '../../contract';
 import type { CanonicalNodeBoundary, MergedScopeDefaults, PathResolution } from '../../resolve';
-import type { IRPathBase, IRPosition, IRTarget, CanonicalDropShadow } from '../../schemas';
+import type { IRPathBase, IRPosition, IRTarget } from '../../schemas';
 import type { CanonicalTheme } from '../../shared';
 import type { BoundaryStore, CompiledBoundaryGeometry } from '../boundary';
 import type { ClipRegistry, RegisterPaint } from '../resource';

@@ -245,7 +245,6 @@ export {
 } from './schemas';
 export type {
   ArrowShape,
-  CanonicalDropShadow,
   IRAbsoluteTarget,
   IRAnchorPosition,
   IRAnchorRef,

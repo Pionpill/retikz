@@ -10,8 +10,8 @@ import type {
   LayoutAlignmentGuide,
   ScenePrimitive,
 } from '../../contract';
+import type { CanonicalDropShadow } from '../../contract';
 import type { CanonicalNodeBoundary, CanonicalNodeShape } from '../../resolve';
-import type { CanonicalDropShadow } from '../../schemas';
 import type { BoundaryState } from '../boundary';
 import type { PositionTargetEvaluateContext } from '../reference';
 import type { ClipRegistry, RegisterPaint } from '../resource';

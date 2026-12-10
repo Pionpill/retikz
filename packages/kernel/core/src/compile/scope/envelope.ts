@@ -1,12 +1,12 @@
-import type { AxisAlignedBounds, CenteredBox } from '@retikz/math';
 import { circle } from '@retikz/math';
+import type { AxisAlignedBounds, CenteredBox } from '@retikz/math';
 
-import type { CanonicalScope } from '../../../resolve';
-import type { IRPosition } from '../../../schemas';
-import { ScopeBoundingShape } from '../../../schemas';
-import { calculateOuterBoundaryRect } from '../../boundary';
-import type { CompiledReferenceGeometry } from '../../reference';
-import type { CompiledScopeGeometry } from '../types';
+import type { CanonicalScope } from '../../resolve';
+import { ScopeBoundingShape } from '../../schemas';
+import type { IRPosition } from '../../schemas';
+import { calculateOuterBoundaryRect } from '../boundary';
+import type { CompiledReferenceGeometry } from '../reference';
+import type { CompiledScopeGeometry } from './types';
 
 /** 按原有顺序访问子布局边界点，旋转系数在每个节点内共用 */
 const visitScopeCornerPoints = (

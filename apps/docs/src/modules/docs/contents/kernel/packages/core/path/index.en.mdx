@@ -7,7 +7,7 @@ description: 'Trace Path end-to-end across Core resolution and compilation: defi
 
 ## Data layers and conversion pipeline
 
-A path moves through three data structures inside Core: authored <ApiSourceLink label="PathSchema" path="packages/kernel/core/src/schemas/path/path.ts" startLine={113}>`IRPath`</ApiSourceLink>, definition-bound <ApiSourceLink label="PathResolution" path="packages/kernel/core/src/resolve/path/types.ts" startLine={324}>`PathResolution`</ApiSourceLink> (holding <ApiSourceLink label="CanonicalPath" path="packages/kernel/core/src/resolve/path/types.ts" startLine={164}>`CanonicalPath`</ApiSourceLink>), and final <ApiSourceLink label="CompiledPath" path="packages/kernel/core/src/compile/path/types.ts" startLine={152}>`CompiledPath`</ApiSourceLink> containing target bindings, primitives, and optional stroke slices:
+A path moves through three data structures inside Core: authored <ApiSourceLink label="PathSchema" path="packages/kernel/core/src/schemas/path/path.ts" startLine={113}>`IRPath`</ApiSourceLink>, definition-bound <ApiSourceLink label="PathResolution" path="packages/kernel/core/src/resolve/path/types.ts" startLine={329}>`PathResolution`</ApiSourceLink> (holding <ApiSourceLink label="CanonicalPath" path="packages/kernel/core/src/resolve/path/types.ts" startLine={169}>`CanonicalPath`</ApiSourceLink>), and final <ApiSourceLink label="CompiledPath" path="packages/kernel/core/src/compile/path/types.ts" startLine={152}>`CompiledPath`</ApiSourceLink> containing target bindings, primitives, and optional stroke slices:
 
 <DocColumns cols={3}>
 <DocColumn title="IRPath" description="Authored path steps, decorations & style shorthands">
@@ -88,7 +88,7 @@ Beyond shared style inheritance and theme color mixing covered in [Contract / De
 
 <ComponentPreview files="path-resolve-flow" mode="simple" type="flow" />
 
-The concrete inputs, <ApiSourceLink label="PathResolveContext" path="packages/kernel/core/src/resolve/path/types.ts" startLine={268}>`PathResolveContext`</ApiSourceLink> registries, and <ApiSourceLink label="resolvePathDefinition" path="packages/kernel/core/src/resolve/path/provider.ts" startLine={26}>`resolvePathDefinition`</ApiSourceLink> lookup path map onto the contract below:
+The concrete inputs, <ApiSourceLink label="PathResolveContext" path="packages/kernel/core/src/resolve/path/types.ts" startLine={273}>`PathResolveContext`</ApiSourceLink> registries, and <ApiSourceLink label="resolvePathDefinition" path="packages/kernel/core/src/resolve/path/provider.ts" startLine={26}>`resolvePathDefinition`</ApiSourceLink> lookup path map onto the contract below:
 
 <ComponentPreview files="path-resolve" mode="simple" type="code" />
 

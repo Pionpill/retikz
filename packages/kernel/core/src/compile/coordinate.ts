@@ -1,9 +1,9 @@
 import type { Position } from '@retikz/math';
 
-import type { CanonicalCoordinate } from '../../resolve';
-import { createLayoutProbeRecoverableError } from '../../resolve';
-import { evaluatePosition } from '../reference';
-import type { PositionEvaluateContext } from '../reference';
+import { createLayoutProbeRecoverableError } from '../resolve';
+import type { CanonicalCoordinate } from '../resolve';
+import { evaluatePosition } from './reference';
+import type { PositionEvaluateContext } from './reference';
 
 /** 所属坐标系中的最终坐标，不承载节点形状或绘制属性 */
 export type CompiledCoordinate = {

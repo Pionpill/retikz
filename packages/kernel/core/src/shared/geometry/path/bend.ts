@@ -2,7 +2,18 @@ import { DEG_TO_RAD, isFinitePoint, vector2 } from '@retikz/math';
 import type { Position } from '@retikz/math';
 
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../../error';
-import { DEFAULT_BEND_LOOSENESS } from './constants';
+
+/** 左右弯曲路径的默认角度，单位为度 */
+export const DEFAULT_BEND_ANGLE = 30;
+
+/** 曲线起点的默认出射角，单位为度 */
+export const DEFAULT_BEND_OUT_ANGLE = 0;
+
+/** 曲线终点的默认入射角，单位为度 */
+export const DEFAULT_BEND_IN_ANGLE = 180;
+
+/** 曲线默认松紧倍率 */
+export const DEFAULT_BEND_LOOSENESS = 1;
 
 /** 控制点坐标无效时报告错误 */
 const assertFiniteBendControls = (control1: Position, control2: Position): void => {

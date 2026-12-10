@@ -3,6 +3,7 @@ import type { AxisAlignedBounds, BoundsRect } from '@retikz/math';
 import { createRound } from '../src/compile/scene';
 import type { MarkerPlacementContext } from '../src/compile/scene';
 import type {
+  CanonicalDropShadow,
   PathArrowPlacement,
   CompiledArrowEnd,
   GroupPrimitive,
@@ -11,7 +12,7 @@ import type {
   ScenePrimitive,
   SceneResources,
 } from '../src/contract';
-import type { CanonicalDropShadow, IRPosition } from '../src/schemas';
+import type { IRPosition } from '../src/schemas';
 
 /** 可见边界基准的六类代表负载 */
 export type SceneBoundsMode = 'polyline' | 'bezier' | 'ellipse' | 'arrows' | 'hidden-arrows' | 'clipped-group';

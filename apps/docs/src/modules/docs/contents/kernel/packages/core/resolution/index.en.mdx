@@ -96,7 +96,7 @@ When `fill` or `stroke` is a number in `[0, 1]`, <ApiSourceLink label="resolveCo
 
 ### Shorthand expansion
 
-Presets and partial override objects expand into canonical records during resolution. Taking shadows (<ApiSourceLink label="resolveDropShadow" path="packages/kernel/core/src/resolve/style/drawable.ts" startLine={14}>`resolveDropShadow`</ApiSourceLink> → <ApiSourceLink label="CanonicalDropShadow" path="packages/kernel/core/src/schemas/style/effects.ts" startLine={70}>`CanonicalDropShadow`</ApiSourceLink>) as an example, the output drops `preset`:
+Presets and partial override objects expand into canonical records during resolution. Taking shadows (<ApiSourceLink label="resolveDropShadow" path="packages/kernel/core/src/resolve/style/drawable.ts" startLine={27}>`resolveDropShadow`</ApiSourceLink> → <ApiSourceLink label="CanonicalDropShadow" path="packages/kernel/core/src/contract/scene/base.ts" startLine={14}>`CanonicalDropShadow`</ApiSourceLink>) as an example, the output drops `preset`:
 
 ```ts
 // Preset name expansion

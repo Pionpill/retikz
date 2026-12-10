@@ -21,7 +21,9 @@ import type { CompositeReplayTransaction, CompileRuntime } from '../../runtime';
 import type { PendingPathEmission } from '../leaf';
 import type { ScopeExecutionSteps } from '../scope';
 import type { SubtreeCompileContext, SubtreeCompileRuntime } from '../subtree';
-import type { PATH_PLACEHOLDER } from './constants';
+
+/** 延迟路径的图元占位标识 */
+export const PATH_PLACEHOLDER = 'path-placeholder';
 
 /** 编译期图元数组的元素：Scene primitive 或路径占位项 */
 export type InternalScenePrimitive = ScenePrimitive | { type: typeof PATH_PLACEHOLDER };

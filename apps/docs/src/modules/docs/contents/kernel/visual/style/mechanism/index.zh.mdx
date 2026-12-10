@@ -7,7 +7,7 @@ description: 了解图案、阴影与混合如何从样式配置进入 Scene，�
 
 ## pattern · 图案
 
-图案规格包含名称、间距和线型。Core 从当前 registry 找到由 <ApiSourceLink label="definePattern" path="packages/kernel/core/src/contract/style/pattern.ts" startLine={107}>`definePattern`</ApiSourceLink> 注册的 `PatternDefinition`，以显式 `size`、定义 `defaultSize` 或 `8` 决定基础尺寸；定义的 `emit` 生成可序列化重复单元。相同规格在一次编译中复用同一 Scene paint resource，图元只持有资源引用。
+图案规格包含名称、间距和线型。Core 从当前 registry 找到由 <ApiSourceLink label="definePattern" path="packages/kernel/core/src/contract/pattern.ts" startLine={107}>`definePattern`</ApiSourceLink> 注册的 `PatternDefinition`，以显式 `size`、定义 `defaultSize` 或 `8` 决定基础尺寸；定义的 `emit` 生成可序列化重复单元。相同规格在一次编译中复用同一 Scene paint resource，图元只持有资源引用。
 
 <ComponentPreview files="pattern-flow" mode="simple" type="flow" />
 
@@ -17,7 +17,7 @@ description: 了解图案、阴影与混合如何从样式配置进入 Scene，�
 
 ## shadow · 阴影
 
-在 <ApiSourceLink label="resolveDropShadow" path="packages/kernel/core/src/resolve/style/drawable.ts" startLine={14}>`resolveDropShadow`</ApiSourceLink> 中，字符串预设先展开为投影字段，对象配置再在预设上覆盖显式字段。解析后的 shadow 跟随主几何进入 Scene，一路用于绘制，另一路扩大自动 viewBox 的可见范围。这个范围估算不改变原形状、Path 点位或连接面。
+在 <ApiSourceLink label="resolveDropShadow" path="packages/kernel/core/src/resolve/style/drawable.ts" startLine={27}>`resolveDropShadow`</ApiSourceLink> 中，字符串预设先展开为投影字段，对象配置再在预设上覆盖显式字段。解析后的 shadow 跟随主几何进入 Scene，一路用于绘制，另一路扩大自动 viewBox 的可见范围。这个范围估算不改变原形状、Path 点位或连接面。
 
 <ComponentPreview files="shadow-flow" mode="simple" type="flow" />
 

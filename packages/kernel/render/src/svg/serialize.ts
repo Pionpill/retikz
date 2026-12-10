@@ -1,9 +1,9 @@
 import type { Scene } from '@retikz/core';
 
-import { computeDisplaySize } from '../../shared';
-import type { SvgDocumentOptions } from '../builders';
-import { buildSvgDocument } from '../builders';
-import type { SvgNode, SvgStyle } from '../types';
+import { computeDisplaySize } from '../shared';
+import { buildSvgDocument } from './builders';
+import type { SvgDocumentOptions } from './builders';
+import type { SvgNode, SvgStyle } from './types';
 
 /** 转义 attribute 值里的 XML 特殊字符（`&` 必须先转，避免二次转义） */
 const escapeAttr = (value: string): string =>

@@ -1,6 +1,6 @@
-import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
-import type { PathLineCap, PathLineJoin, StrokeDashPattern } from '../../schemas';
-import type { PathPrimitive, ScenePrimitive } from '../scene';
+import { RetikzCoreError, RetikzCoreErrorCode } from '../error';
+import type { PathLineCap, PathLineJoin, StrokeDashPattern } from '../schemas';
+import type { PathPrimitive, ScenePrimitive } from './scene';
 
 /** Pattern definition 消费的已解析线条样式 */
 export type CanonicalPatternLineStyle = Pick<
