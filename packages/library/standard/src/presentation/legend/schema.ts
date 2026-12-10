@@ -158,22 +158,18 @@ const refineLegendAuthoredArtifactEntries = (
   });
 };
 
-/** 校验图例子项聚合后的分配边界、视觉边界与可见边界 */
+/** 校验图例子项聚合后的分配边界与视觉边界 */
 export const LegendArtifactGeometrySchema = strictObject({
   allocationBounds: LayoutArtifactRectSchema.describe('Union of translated real child allocation bounds.'),
   visualBounds: LayoutArtifactRectSchema.describe('Union of translated conservative child visual bounds.'),
-  visibleBounds: LayoutArtifactRectSchema.nullable().describe(
-    'Visible visual union under the Legend overflow policy, or null when no positive area remains.',
-  ),
 }).describe('Observable geometry shared by one Legend presentation region.');
 
-/** 校验单个图例子项的槽位、实际放置、边界与溢出观测结果 */
+/** 校验单个图例子项的槽位、实际放置与边界观测结果 */
 export const LegendPlacedChildArtifactSchema = LayoutArtifactItemBaseSchema.omit({
   key: true,
   sourceIndex: true,
   marginBounds: true,
-  alignmentGuide: true,
-}).describe('Observable slot, placement, bounds, and overflow for one Legend child.');
+}).describe('Observable slot, placement, and bounds for one Legend child.');
 
 const LegendItemArtifactSchema = strictObject({
   key: NonBlankStringSchema.describe('Stable authored item identity.'),

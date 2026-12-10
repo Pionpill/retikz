@@ -128,29 +128,13 @@ const compileLegendRamp = (
     y: contentBounds.y + titleHeight + effectiveTitleGap,
   });
 
-  const sample = placeFinalChild(
-    context,
-    sampleHandle,
-    structure.sampleSlot,
-    'ramp-sample',
-    0,
-    allocation,
-    node.overflow,
-  );
+  const sample = placeFinalChild(context, sampleHandle, structure.sampleSlot, 'ramp-sample', 0);
   const finalTicks = structure.ticks.map(tick => {
     const measured = measuredTicks[tick.sourceIndex];
     const label =
       tick.labelSlot === null || measured.labelHandle === undefined
         ? null
-        : placeFinalChild(
-            context,
-            measured.labelHandle,
-            tick.labelSlot,
-            `tick-label:${tick.key}`,
-            tick.sourceIndex,
-            allocation,
-            node.overflow,
-          );
+        : placeFinalChild(context, measured.labelHandle, tick.labelSlot, `tick-label:${tick.key}`, tick.sourceIndex);
 
     return { tick, label };
   });
@@ -293,8 +277,6 @@ export const compileLegend = (
       slots.primary,
       `sample:${measuredItem.authored.key}`,
       measuredItem.sourceIndex,
-      allocation,
-      node.overflow,
     );
     const label =
       slots.secondary === null || measuredItem.labelHandle === undefined
@@ -305,8 +287,6 @@ export const compileLegend = (
             slots.secondary,
             `label:${measuredItem.authored.key}`,
             measuredItem.sourceIndex,
-            allocation,
-            node.overflow,
           );
     const children = label === null ? [sample] : [sample, label];
 

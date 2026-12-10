@@ -229,13 +229,13 @@ export type InputFlexLayoutConfig = Omit<IRFlexLayout, 'namespace' | 'type'>;
 
 <ApiTable>
 
-| Member      | Type                                                                                                                                                   | Default | Description                                              |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | -------------------------------------------------------- |
-| `container` | `ZodInfer<typeof FlexLayoutArtifactSchema.shape["container"]>`                                                                                         | —       | Resolved container geometry.                             |
-| `items`     | `ZodInfer<typeof FlexLayoutArtifactSchema.shape["items"]>`                                                                                             | —       | Items in authored source order.                          |
-| `kind`      | `"flex"`                                                                                                                                               | —       | Discriminator for a FlexLayout artifact payload.         |
-| `lines`     | `Array<{ index: number; itemKeys: Array<string>; mainAxis: "x" \| "y"; mainStart: number; mainSize: number; crossStart: number; crossSize: number; }>` | —       | Lines in final physical cross-axis order.                |
-| `spacing`   | `Array<{ kind: "gap" \| "distributed"; axis: "x" \| "y"; bounds: { x: number; y: number; width: number; height: number; }; }>`                         | —       | Resolved fixed gaps and distributed free-space segments. |
+| Member      | Type                                                                                                                                                       | Default | Description                                              |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | -------------------------------------------------------- |
+| `container` | `{ allocationBounds: { x: number; y: number; width: number; height: number; }; contentBounds: { x: number; y: number; width: number; height: number; }; }` | —       | Resolved container geometry.                             |
+| `items`     | `ZodInfer<typeof FlexLayoutArtifactSchema.shape["items"]>`                                                                                                 | —       | Items in authored source order.                          |
+| `kind`      | `"flex"`                                                                                                                                                   | —       | Discriminator for a FlexLayout artifact payload.         |
+| `lines`     | `Array<{ index: number; itemKeys: Array<string>; mainAxis: "x" \| "y"; mainStart: number; mainSize: number; crossStart: number; crossSize: number; }>`     | —       | Lines in final physical cross-axis order.                |
+| `spacing`   | `Array<{ kind: "gap" \| "distributed"; axis: "x" \| "y"; bounds: { x: number; y: number; width: number; height: number; }; }>`                             | —       | Resolved fixed gaps and distributed free-space segments. |
 
 </ApiTable>
 
@@ -257,10 +257,10 @@ export type FlexLayoutArtifact = ZodInfer<typeof FlexLayoutArtifactSchema>;
 
 <ApiTable>
 
-| Member      | Type                                                       | Default | Description                     |
-| ----------- | ---------------------------------------------------------- | ------- | ------------------------------- |
-| `container` | `ZodInfer<typeof LayoutArtifactSchema.shape["container"]>` | —       | Resolved container geometry.    |
-| `items`     | `ZodInfer<typeof LayoutArtifactSchema.shape["items"]>`     | —       | Items in authored source order. |
+| Member      | Type                                                                                                                                                       | Default | Description                     |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ------------------------------- |
+| `container` | `{ allocationBounds: { x: number; y: number; width: number; height: number; }; contentBounds: { x: number; y: number; width: number; height: number; }; }` | —       | Resolved container geometry.    |
+| `items`     | `ZodInfer<typeof LayoutArtifactSchema.shape["items"]>`                                                                                                     | —       | Items in authored source order. |
 
 </ApiTable>
 
@@ -272,12 +272,12 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member    | Type                                                                                                                                                                 | Default | Description                                              |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | -------------------------------------------------------- |
-| `columns` | `Array<{ index: number; start: number; size: number; sourceKind: "fixed" \| "fraction" \| "minmax" \| "content-minimum" \| "content-natural"; implicit: boolean; }>` | —       | Resolved columns in physical start order.                |
-| `kind`    | `"grid"`                                                                                                                                                             | —       | Discriminator for a GridLayout artifact payload.         |
-| `rows`    | `Array<{ index: number; start: number; size: number; sourceKind: "fixed" \| "fraction" \| "minmax" \| "content-minimum" \| "content-natural"; implicit: boolean; }>` | —       | Resolved rows in physical start order.                   |
-| `spacing` | `Array<{ kind: "gap" \| "distributed"; axis: "x" \| "y"; bounds: { x: number; y: number; width: number; height: number; }; }>`                                       | —       | Resolved fixed gaps and distributed free-space segments. |
+| Member    | Type                                                                                                                           | Default | Description                                              |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------ | ------- | -------------------------------------------------------- |
+| `columns` | `Array<{ start: number; size: number; }>`                                                                                      | —       | Resolved columns in physical start order.                |
+| `kind`    | `"grid"`                                                                                                                       | —       | Discriminator for a GridLayout artifact payload.         |
+| `rows`    | `Array<{ start: number; size: number; }>`                                                                                      | —       | Resolved rows in physical start order.                   |
+| `spacing` | `Array<{ kind: "gap" \| "distributed"; axis: "x" \| "y"; bounds: { x: number; y: number; width: number; height: number; }; }>` | —       | Resolved fixed gaps and distributed free-space segments. |
 
 </ApiTable>
 
@@ -287,10 +287,9 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member       | Type            | Default | Description                                          |
-| ------------ | --------------- | ------- | ---------------------------------------------------- |
-| `kind`       | `"overlay"`     | —       | Discriminator for an OverlayLayout artifact payload. |
-| `paintOrder` | `Array<string>` | —       | All item keys in stable resolved paint order.        |
+| Member | Type        | Default | Description                                          |
+| ------ | ----------- | ------- | ---------------------------------------------------- |
+| `kind` | `"overlay"` | —       | Discriminator for an OverlayLayout artifact payload. |
 
 </ApiTable>
 
@@ -521,7 +520,7 @@ export type FlexMainDistribution = Exclude<LayoutDistribution, typeof LayoutDist
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputLayoutAxisSize"} path={"packages/library/layout/src/shared/types.ts"} startLine={21}>InputLayoutAxisSize</ApiSourceLink>
+#### <ApiSourceLink label={"InputLayoutAxisSize"} path={"packages/library/layout/src/shared/types.ts"} startLine={19}>InputLayoutAxisSize</ApiSourceLink>
 
 <DocTabs defaultValue="content">
 
@@ -576,7 +575,7 @@ export type InputLayoutAxisSize = ZodInput<typeof LayoutAxisSizeSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputLayoutSize"} path={"packages/library/layout/src/shared/types.ts"} startLine={27}>InputLayoutSize</ApiSourceLink>
+#### <ApiSourceLink label={"InputLayoutSize"} path={"packages/library/layout/src/shared/types.ts"} startLine={25}>InputLayoutSize</ApiSourceLink>
 
 <DocTabs defaultValue="expanded">
 
@@ -770,7 +769,7 @@ export type IRFlexLayoutItem = Omit<ZodInput<typeof FlexLayoutItemSchema>, 'chil
 
 </DocTabs>
 
-#### <ApiSourceLink label={"FlexLayoutSchema"} path={"packages/library/layout/src/flex/schema.ts"} startLine={110}>FlexLayoutSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FlexLayoutSchema"} path={"packages/library/layout/src/flex/schema.ts"} startLine={109}>FlexLayoutSchema</ApiSourceLink>
 
 <ZodSchema
   name="FlexLayoutSchema"

@@ -1,20 +1,12 @@
-import type { BuiltinLayoutAlignmentGuideName, LayoutChildResult } from '@retikz/core';
+import type { LayoutChildResult } from '@retikz/core';
 import { LayoutAlignmentGuideDimension } from '@retikz/core';
 import { mergeBoundsRects } from '@retikz/math';
 
 import type { LayoutAlignment } from './constants';
-import { LayoutOverflow, LayoutSpacingKind } from './constants';
-import { layoutEpsilon } from './distribution';
+import { LayoutSpacingKind } from './constants';
 import type { LayoutAxisSpan, LayoutInsets, LayoutRect } from './geometry';
-import { alignedSlotStart, outsetLayoutRect, rectAxis } from './geometry';
-import { findAlignmentGuidePosition } from './measurement';
-import type {
-  LayoutArtifactAlignmentGuide,
-  LayoutArtifactContainer,
-  LayoutArtifactItemBase,
-  LayoutArtifactRect,
-  LayoutSpacingArtifact,
-} from './types';
+import { alignedSlotStart, outsetLayoutRect } from './geometry';
+import type { LayoutArtifactItemBase, LayoutArtifactRect, LayoutSpacingArtifact } from './types';
 
 /** Layout item artifact 基础字段的构造输入 */
 type InputLayoutArtifactItem = Readonly<{
@@ -35,12 +27,6 @@ type InputLayoutArtifactItem = Readonly<{
     /** 映射到容器局部坐标的垂直平移量 */
     y: number;
   }>;
-  /** 用于计算可见范围的容器分配边界 */
-  containerAllocation: LayoutRect;
-  /** 超出容器时的可见或裁剪策略 */
-  overflow: LayoutOverflow;
-  /** 当前子项参与的可选对齐线说明 */
-  alignmentGuide?: LayoutArtifactAlignmentGuide;
 }>;
 
 /** 在 resolved spacing 数组中追加一个正主轴长度 segment */
@@ -190,20 +176,6 @@ export const unionLayoutArtifactRects = (rects: ReadonlyArray<LayoutArtifactRect
   return rects.reduce(mergeBoundsRects);
 };
 
-/** 求两个 rect 的正面积交集，无正面积时返回 null */
-const intersectLayoutArtifactRects = (
-  first: LayoutArtifactRect,
-  second: LayoutArtifactRect,
-): LayoutArtifactRect | null => {
-  const x = Math.max(first.x, second.x);
-  const y = Math.max(first.y, second.y);
-  const maxX = Math.min(first.x + first.width, second.x + second.width);
-  const maxY = Math.min(first.y + first.height, second.y + second.height);
-  if (maxX <= x || maxY <= y) return null;
-
-  return { x, y, width: maxX - x, height: maxY - y };
-};
-
 /** 在一个 available rect 内按 alignment 放置 proposal 解析后的真实 slot */
 export const alignResolvedLayoutSlot = (
   available: LayoutRect,
@@ -217,95 +189,13 @@ export const alignResolvedLayoutSlot = (
   height: result.slotSize.height,
 });
 
-/** 读取实际采用的纵轴 baseline guide 或 allocation edge fallback */
-export const createLayoutArtifactAlignmentGuide = (
-  result: LayoutChildResult,
-  translation: { x: number; y: number },
-  name: BuiltinLayoutAlignmentGuideName,
-  dimension: LayoutAlignmentGuideDimension = LayoutAlignmentGuideDimension.Y,
-): LayoutArtifactAlignmentGuide => {
-  const found = findAlignmentGuidePosition(result, dimension, name);
-
-  return {
-    name,
-    position: found.position + (dimension === 'x' ? translation.x : translation.y),
-    fallback: !found.real,
-  };
-};
-
-/** 从 final slot、真实 bounds 与 overflow policy 构造共享 item artifact */
-export const createLayoutArtifactItem = (input: InputLayoutArtifactItem): LayoutArtifactItemBase => {
-  const allocationBounds = translateLayoutRect(input.result.allocationBounds, input.translation);
-  const visualBounds = translateLayoutRect(input.result.visualBounds, input.translation);
-
-  const outsideAxis = (rect: LayoutArtifactRect, slot: LayoutRect, axis: LayoutAlignmentGuideDimension): boolean => {
-    const rectSpan = rectAxis(rect, axis);
-    const slotSpan = rectAxis(slot, axis);
-    const epsilon = Math.max(
-      layoutEpsilon(rectSpan.start, slotSpan.start),
-      layoutEpsilon(rectSpan.size, slotSpan.size),
-    );
-
-    return (
-      rectSpan.start < slotSpan.start - epsilon ||
-      rectSpan.start + rectSpan.size > slotSpan.start + slotSpan.size + epsilon
-    );
-  };
-
-  const outsideAxisExactly = (
-    rect: LayoutArtifactRect,
-    slot: LayoutRect,
-    axis: LayoutAlignmentGuideDimension,
-  ): boolean => {
-    const rectSpan = rectAxis(rect, axis);
-    const slotSpan = rectAxis(slot, axis);
-
-    return rectSpan.start < slotSpan.start || rectSpan.start + rectSpan.size > slotSpan.start + slotSpan.size;
-  };
-
-  const allocationOverflow = {
-    x: outsideAxis(allocationBounds, input.slotBounds, 'x'),
-    y: outsideAxis(allocationBounds, input.slotBounds, 'y'),
-  };
-  const visualOverflow = {
-    x: outsideAxis(visualBounds, input.slotBounds, 'x'),
-    y: outsideAxis(visualBounds, input.slotBounds, 'y'),
-  };
-  const hasPositiveVisualArea = visualBounds.width > 0 && visualBounds.height > 0;
-  const visibleBounds = !hasPositiveVisualArea
-    ? null
-    : input.overflow === LayoutOverflow.Visible
-      ? visualBounds
-      : intersectLayoutArtifactRects(visualBounds, input.containerAllocation);
-  const clipped =
-    input.overflow === LayoutOverflow.Clip &&
-    hasPositiveVisualArea &&
-    (outsideAxisExactly(visualBounds, input.containerAllocation, 'x') ||
-      outsideAxisExactly(visualBounds, input.containerAllocation, 'y'));
-
-  return {
-    key: input.key,
-    sourceIndex: input.sourceIndex,
-    marginBounds: outsetLayoutRect(input.slotBounds, input.margin),
-    slotBounds: input.slotBounds,
-    allocationBounds,
-    visualBounds,
-    visibleBounds,
-    translation: input.translation,
-    overflow: { allocation: allocationOverflow, visual: visualOverflow, clipped },
-    ...(input.alignmentGuide === undefined ? {} : { alignmentGuide: input.alignmentGuide }),
-  };
-};
-
-/** 从 item artifacts 汇总 container geometry 与可见区域 */
-export const createLayoutArtifactContainer = (
-  allocationBounds: LayoutRect,
-  contentBounds: LayoutRect,
-  items: ReadonlyArray<LayoutArtifactItemBase>,
-): LayoutArtifactContainer => {
-  const visualBounds = unionLayoutArtifactRects(items.map(item => item.visualBounds));
-  const visibleItemBounds = items.flatMap(item => (item.visibleBounds === null ? [] : [item.visibleBounds]));
-  const visibleBounds = visibleItemBounds.length === 0 ? null : unionLayoutArtifactRects(visibleItemBounds);
-
-  return { allocationBounds, contentBounds, visualBounds, visibleBounds };
-};
+/** 从 final slot 与真实 bounds 构造共享 item artifact */
+export const createLayoutArtifactItem = (input: InputLayoutArtifactItem): LayoutArtifactItemBase => ({
+  key: input.key,
+  sourceIndex: input.sourceIndex,
+  marginBounds: outsetLayoutRect(input.slotBounds, input.margin),
+  slotBounds: input.slotBounds,
+  allocationBounds: translateLayoutRect(input.result.allocationBounds, input.translation),
+  visualBounds: translateLayoutRect(input.result.visualBounds, input.translation),
+  translation: input.translation,
+});

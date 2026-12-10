@@ -219,14 +219,14 @@ export type InputGridLayoutConfig = Omit<IRGridLayout, 'namespace' | 'type'>;
 
 <ApiTable>
 
-| Member      | Type                                                                                                                                                                 | Default | Description                                              |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | -------------------------------------------------------- |
-| `columns`   | `Array<{ index: number; start: number; size: number; sourceKind: "fixed" \| "fraction" \| "minmax" \| "content-minimum" \| "content-natural"; implicit: boolean; }>` | —       | Resolved columns in physical start order.                |
-| `container` | `ZodInfer<typeof GridLayoutArtifactSchema.shape["container"]>`                                                                                                       | —       | Resolved container geometry.                             |
-| `items`     | `ZodInfer<typeof GridLayoutArtifactSchema.shape["items"]>`                                                                                                           | —       | Items in authored source order.                          |
-| `kind`      | `"grid"`                                                                                                                                                             | —       | Discriminator for a GridLayout artifact payload.         |
-| `rows`      | `Array<{ index: number; start: number; size: number; sourceKind: "fixed" \| "fraction" \| "minmax" \| "content-minimum" \| "content-natural"; implicit: boolean; }>` | —       | Resolved rows in physical start order.                   |
-| `spacing`   | `Array<{ kind: "gap" \| "distributed"; axis: "x" \| "y"; bounds: { x: number; y: number; width: number; height: number; }; }>`                                       | —       | Resolved fixed gaps and distributed free-space segments. |
+| Member      | Type                                                                                                                                                       | Default | Description                                              |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | -------------------------------------------------------- |
+| `columns`   | `Array<{ start: number; size: number; }>`                                                                                                                  | —       | Resolved columns in physical start order.                |
+| `container` | `{ allocationBounds: { x: number; y: number; width: number; height: number; }; contentBounds: { x: number; y: number; width: number; height: number; }; }` | —       | Resolved container geometry.                             |
+| `items`     | `ZodInfer<typeof GridLayoutArtifactSchema.shape["items"]>`                                                                                                 | —       | Items in authored source order.                          |
+| `kind`      | `"grid"`                                                                                                                                                   | —       | Discriminator for a GridLayout artifact payload.         |
+| `rows`      | `Array<{ start: number; size: number; }>`                                                                                                                  | —       | Resolved rows in physical start order.                   |
+| `spacing`   | `Array<{ kind: "gap" \| "distributed"; axis: "x" \| "y"; bounds: { x: number; y: number; width: number; height: number; }; }>`                             | —       | Resolved fixed gaps and distributed free-space segments. |
 
 </ApiTable>
 
@@ -430,13 +430,10 @@ export type InputGridTrack = ZodInput<typeof GridTrackSchema>;
 
 <ApiTable>
 
-| Member       | Type                                                                          | Default | Description                                                                 |
-| ------------ | ----------------------------------------------------------------------------- | ------- | --------------------------------------------------------------------------- |
-| `implicit`   | `boolean`                                                                     | —       | Whether the track was materialized beyond the authored explicit track list. |
-| `index`      | `number`                                                                      | —       | Contiguous zero-based resolved track index.                                 |
-| `size`       | `number`                                                                      | —       | Finite non-negative resolved track size.                                    |
-| `sourceKind` | `"fixed" \| "fraction" \| "minmax" \| "content-minimum" \| "content-natural"` | —       | Authored or implicit outer sizing source for the track.                     |
-| `start`      | `number`                                                                      | —       | Finite physical track start in container allocation coordinates.            |
+| Member  | Type     | Default | Description                                                      |
+| ------- | -------- | ------- | ---------------------------------------------------------------- |
+| `size`  | `number` | —       | Finite non-negative resolved track size.                         |
+| `start` | `number` | —       | Finite physical track start in container allocation coordinates. |
 
 </ApiTable>
 
@@ -452,7 +449,7 @@ export type LayoutTrackArtifact = ZodInfer<typeof LayoutTrackArtifactSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"GRID_LAYOUT_MAX_TRACKS_PER_AXIS"} path={"packages/library/layout/src/grid/constants.ts"} startLine={30}>GRID_LAYOUT_MAX_TRACKS_PER_AXIS</ApiSourceLink>
+#### <ApiSourceLink label={"GRID_LAYOUT_MAX_TRACKS_PER_AXIS"} path={"packages/library/layout/src/grid/constants.ts"} startLine={16}>GRID_LAYOUT_MAX_TRACKS_PER_AXIS</ApiSourceLink>
 
 ```ts
 export const GRID_LAYOUT_MAX_TRACKS_PER_AXIS = 10000;
@@ -478,20 +475,6 @@ export const GridOverlap = {
 } as const;
 
 export type GridOverlap = ValueOf<typeof GridOverlap>;
-```
-
-#### <ApiSourceLink label={"LayoutTrackSourceKind"} path={"packages/library/layout/src/grid/constants.ts"} startLine={16}>LayoutTrackSourceKind</ApiSourceLink>
-
-```ts
-export const LayoutTrackSourceKind = {
-  Fixed: 'fixed',
-  ContentMinimum: 'content-minimum',
-  ContentNatural: 'content-natural',
-  Fraction: 'fraction',
-  Minmax: 'minmax',
-} as const;
-
-export type LayoutTrackSourceKind = ValueOf<typeof LayoutTrackSourceKind>;
 ```
 
 ## Persistent configuration
@@ -560,7 +543,7 @@ export type IRGridLayoutItem = Omit<ZodInput<typeof GridLayoutItemSchema>, 'chil
 
 </DocTabs>
 
-#### <ApiSourceLink label={"GridLayoutSchema"} path={"packages/library/layout/src/grid/schema.ts"} startLine={147}>GridLayoutSchema</ApiSourceLink>
+#### <ApiSourceLink label={"GridLayoutSchema"} path={"packages/library/layout/src/grid/schema.ts"} startLine={146}>GridLayoutSchema</ApiSourceLink>
 
 <ZodSchema
   name="GridLayoutSchema"

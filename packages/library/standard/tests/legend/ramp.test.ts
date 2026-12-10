@@ -371,7 +371,6 @@ describe('Legend 斜坡编译契约', () => {
     expect(artifact.ticks[0]?.anchor.x).toBe(50);
     expect(artifact.sample.slotBounds.width).toBe(100);
     expect(artifact.sample.allocationBounds.width).toBe(200);
-    expect(artifact.sample.overflow.allocation.x).toBe(true);
     expect(artifact.bodyBounds.width).toBe(200);
   });
 });

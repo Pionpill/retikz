@@ -153,6 +153,8 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   '创建 Frame 主标题时接受的输入': 'Input for creating a Frame title',
   '创建 Frame 辅助说明时接受的输入': 'Input for creating a Frame description',
   '创建稀疏持久化的 Standard Frame composite': 'Create a sparse persistent Standard Frame composite',
+  产生该产物的最终编译位置定位符: 'Final compilation occurrence locator that produced this artifact',
+  组件产出的领域数据: 'Domain payload emitted by the composite',
 };
 
 /** Node 与 Path 的继承字段复用各自的人工译文 */

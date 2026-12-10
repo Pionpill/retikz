@@ -384,7 +384,7 @@ export function compileOverlayLayout(
     ];
   }
 
-  const artifact = createOverlayLayoutArtifact({ placedBySource, allocation, content, node, paintOrder });
+  const artifact = createOverlayLayoutArtifact({ placedBySource, allocation, content });
   const scope = createLayoutScope(context, outputChildren, allocation, node.overflow, artifact);
   return {
     children: [scope],

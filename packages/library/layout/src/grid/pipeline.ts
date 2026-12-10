@@ -405,8 +405,6 @@ export function compileGridLayout(
     content,
     node,
     measured,
-    columns,
-    rows,
     positionedRows,
     positionedColumns,
   });

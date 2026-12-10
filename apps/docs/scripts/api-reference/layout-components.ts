@@ -51,8 +51,6 @@ export const layoutComponentApiReferenceConfigs = (
             'InputGridTrackBreadth',
             'InputGridPlacement',
             'LayoutTrackArtifact',
-            'LayoutTrackSourceKind',
-            'LayoutTrackSourceKind',
             'GRID_LAYOUT_MAX_TRACKS_PER_AXIS',
           ]
         : [

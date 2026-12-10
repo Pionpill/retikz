@@ -47,7 +47,7 @@ export type PlacedLayoutChild = Readonly<{
     /** 垂直平移量 */
     y: number;
   }>;
-  /** 包含身份、边界及可见范围的基础布局产物 */
+  /** 包含身份、槽位、边界与平移的基础布局产物 */
   baseArtifact: LayoutArtifactItemBase;
 }>;
 
@@ -94,8 +94,6 @@ export const placeLayoutChild = (
     slotBounds: LayoutRect;
     key: string;
     sourceIndex: number;
-    containerAllocation: LayoutRect;
-    overflow: LayoutOverflow;
     existingResult?: LayoutChildResult;
   }>,
 ): PlacedLayoutChild => {
@@ -112,8 +110,6 @@ export const placeLayoutChild = (
     slotBounds: input.slotBounds,
     result,
     translation,
-    containerAllocation: input.containerAllocation,
-    overflow: input.overflow,
   });
 
   return {

@@ -557,7 +557,6 @@ describe('Legend 项目编译契约', () => {
 
     expect(observed.allocationBounds.width).toBe(10);
     expect(artifact.items[0]?.sample.allocationBounds).toEqual({ x: 0, y: 0, width: 30, height: 10 });
-    expect(artifact.items[0]?.sample.overflow.allocation.x).toBe(true);
     expect(artifact.bodyBounds).toEqual({ x: 0, y: 0, width: 30, height: 10 });
   });
 
@@ -819,7 +818,7 @@ describe('Legend 项目编译契约', () => {
     });
   });
 
-  it('裁剪可见边界而不擦除实际分配和视觉边界', () => {
+  it('裁剪内容而不擦除实际分配和视觉边界', () => {
     const { output } = compileLegend(
       createLegend({
         contentAlign: LayoutAlignment.Center,
@@ -846,7 +845,5 @@ describe('Legend 项目编译契约', () => {
     expect(sample.allocationBounds.width).toBe(30);
     expect(sample.slotBounds.x).toBe(-10);
     expect(sample.visualBounds.width).toBeGreaterThanOrEqual(sample.allocationBounds.width);
-    expect(sample.visibleBounds?.width).toBeLessThanOrEqual(10);
-    expect(sample.overflow.clipped).toBe(true);
   });
 });

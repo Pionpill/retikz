@@ -16,7 +16,6 @@ import {
   LayoutItemKind,
   LayoutRowColumnGapSchema,
   LayoutSpacingArtifactSchema,
-  refineLayoutArtifactItemIdentities,
   refineUniqueLayoutItemKeys,
 } from '../shared';
 import { FlexLayoutDirection, FlexLayoutWrap } from './constants';
@@ -125,57 +124,11 @@ const FlexLayoutLineArtifactSchema = strictObject({
   crossSize: NonNegativeNumberSchema.describe('Finite non-negative resolved line cross size.'),
 }).describe('Resolved FlexLayout line artifact.');
 
-const FlexLayoutArtifactBaseSchema = strictObject({
+/** 校验 Flex 编译产物中的容器、子项、行与间距观测结果 */
+export const FlexLayoutArtifactSchema = strictObject({
   kind: literal(LayoutItemKind.Flex).describe('Discriminator for a FlexLayout artifact payload.'),
   container: LayoutArtifactContainerSchema.describe('Resolved container geometry.'),
   items: array(FlexLayoutArtifactItemSchema).describe('Items in authored source order.'),
   lines: array(FlexLayoutLineArtifactSchema).describe('Lines in final physical cross-axis order.'),
   spacing: array(LayoutSpacingArtifactSchema).describe('Resolved fixed gaps and distributed free-space segments.'),
-});
-
-/** 校验 Flex artifact 的 authored identity 与 line 双向 partition */
-const refineFlexLayoutArtifact = (artifact: ZodInfer<typeof FlexLayoutArtifactBaseSchema>, context: RefinementCtx) => {
-  const keys = refineLayoutArtifactItemIdentities(artifact.items, context);
-
-  const partition = new Map<string, number>();
-  artifact.lines.forEach((line, index) => {
-    if (line.index !== index) {
-      context.addIssue({ code: 'custom', path: ['lines', index, 'index'], message: 'Line index must be contiguous.' });
-    }
-
-    line.itemKeys.forEach((key, keyIndex) => {
-      if (!keys.has(key)) {
-        context.addIssue({
-          code: 'custom',
-          path: ['lines', index, 'itemKeys', keyIndex],
-          message: `Unknown item key '${key}'.`,
-        });
-      }
-
-      if (partition.has(key)) {
-        context.addIssue({
-          code: 'custom',
-          path: ['lines', index, 'itemKeys', keyIndex],
-          message: `Duplicate line item key '${key}'.`,
-        });
-      }
-
-      partition.set(key, index);
-    });
-  });
-
-  artifact.items.forEach((item, index) => {
-    if (item.line >= artifact.lines.length || partition.get(item.key) !== item.line) {
-      context.addIssue({
-        code: 'custom',
-        path: ['items', index, 'line'],
-        message: 'Item line must match the line partition.',
-      });
-    }
-  });
-};
-
-/** 校验 Flex 编译产物中子项顺序、行归属与布局观测结果的一致性 */
-export const FlexLayoutArtifactSchema = FlexLayoutArtifactBaseSchema.superRefine(refineFlexLayoutArtifact).describe(
-  'Canonical JSON-safe FlexLayout compile artifact payload.',
-);
+}).describe('Canonical JSON-safe FlexLayout compile artifact payload.');

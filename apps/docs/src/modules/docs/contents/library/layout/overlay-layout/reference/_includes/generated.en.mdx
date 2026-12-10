@@ -373,7 +373,7 @@ export type IROverlayLayoutItem = DistributiveItemIR<ZodInput<typeof OverlayLayo
 
 </DocTabs>
 
-#### <ApiSourceLink label={"OverlayLayoutSchema"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={127}>OverlayLayoutSchema</ApiSourceLink>
+#### <ApiSourceLink label={"OverlayLayoutSchema"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={125}>OverlayLayoutSchema</ApiSourceLink>
 
 <ZodSchema
   name="OverlayLayoutSchema"
@@ -392,12 +392,11 @@ Items share `kind`, `key`, `child`, and `margin`. See [LayoutItemSchema](/librar
 
 <ApiTable>
 
-| Member       | Type                                                              | Default | Description                                          |
-| ------------ | ----------------------------------------------------------------- | ------- | ---------------------------------------------------- |
-| `container`  | `ZodInfer<typeof OverlayLayoutArtifactSchema.shape["container"]>` | —       | Resolved container geometry.                         |
-| `items`      | `ZodInfer<typeof OverlayLayoutArtifactSchema.shape["items"]>`     | —       | Items in authored source order.                      |
-| `kind`       | `"overlay"`                                                       | —       | Discriminator for an OverlayLayout artifact payload. |
-| `paintOrder` | `Array<string>`                                                   | —       | All item keys in stable resolved paint order.        |
+| Member      | Type                                                                                                                                                       | Default | Description                                          |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------- |
+| `container` | `{ allocationBounds: { x: number; y: number; width: number; height: number; }; contentBounds: { x: number; y: number; width: number; height: number; }; }` | —       | Resolved container geometry.                         |
+| `items`     | `ZodInfer<typeof OverlayLayoutArtifactSchema.shape["items"]>`                                                                                              | —       | Items in authored source order.                      |
+| `kind`      | `"overlay"`                                                                                                                                                | —       | Discriminator for an OverlayLayout artifact payload. |
 
 </ApiTable>
 

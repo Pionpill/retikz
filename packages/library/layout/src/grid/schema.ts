@@ -6,7 +6,7 @@ import {
   PositiveNumberSchema,
 } from '@retikz/foundation';
 import type { infer as ZodInfer, RefinementCtx } from 'zod';
-import { array, boolean, discriminatedUnion, enum as zodEnum, literal, number, strictObject, union } from 'zod';
+import { array, discriminatedUnion, enum as zodEnum, literal, number, strictObject, union } from 'zod';
 
 import {
   LAYOUT_NAMESPACE,
@@ -22,10 +22,9 @@ import {
   LayoutItemBaseSchema,
   LayoutItemKind,
   LayoutSpacingArtifactSchema,
-  refineLayoutArtifactItemIdentities,
   refineUniqueLayoutItemKeys,
 } from '../shared';
-import { GRID_LAYOUT_MAX_TRACKS_PER_AXIS, GridAutoFlow, GridOverlap, LayoutTrackSourceKind } from './constants';
+import { GRID_LAYOUT_MAX_TRACKS_PER_AXIS, GridAutoFlow, GridOverlap } from './constants';
 
 const GridFixedTrackBreadthSchema = strictObject({
   kind: literal('fixed').describe('Discriminator for a fixed grid track breadth.'),
@@ -148,14 +147,11 @@ export const GridLayoutSchema = GridLayoutBaseSchema.superRefine(refineGridLayou
   'Sparse JSON-safe Layout GridLayout composite.',
 );
 
-/** 校验已求解轨道的连续索引、容器局部起点与尺寸 */
+/** 校验已求解轨道的容器局部起点与尺寸 */
 export const LayoutTrackArtifactSchema = strictObject({
-  index: NonNegativeIntegerSchema.describe('Contiguous zero-based resolved track index.'),
   start: number().describe('Finite physical track start in container allocation coordinates.'),
   size: NonNegativeNumberSchema.describe('Finite non-negative resolved track size.'),
-  sourceKind: zodEnum(LayoutTrackSourceKind).describe('Authored or implicit outer sizing source for the track.'),
-  implicit: boolean().describe('Whether the track was materialized beyond the authored explicit track list.'),
-}).describe('Resolved GridLayout track geometry and source classification.');
+}).describe('Resolved GridLayout track geometry.');
 
 const GridLayoutArtifactItemSchema = LayoutArtifactItemBaseSchema.extend({
   column: NonNegativeIntegerSchema.describe('Resolved zero-based column start.'),
@@ -164,57 +160,12 @@ const GridLayoutArtifactItemSchema = LayoutArtifactItemBaseSchema.extend({
   rowSpan: PositiveIntegerSchema.describe('Positive resolved row span.'),
 }).describe('GridLayout item placement artifact.');
 
-const GridLayoutArtifactBaseSchema = strictObject({
+/** 校验 Grid 编译产物中的轨道、子项与布局观测结果 */
+export const GridLayoutArtifactSchema = strictObject({
   kind: literal(LayoutItemKind.Grid).describe('Discriminator for a GridLayout artifact payload.'),
   container: LayoutArtifactContainerSchema.describe('Resolved container geometry.'),
   items: array(GridLayoutArtifactItemSchema).describe('Items in authored source order.'),
   columns: array(LayoutTrackArtifactSchema).describe('Resolved columns in physical start order.'),
   rows: array(LayoutTrackArtifactSchema).describe('Resolved rows in physical start order.'),
   spacing: array(LayoutSpacingArtifactSchema).describe('Resolved fixed gaps and distributed free-space segments.'),
-});
-
-/** 校验 Grid artifact 的 authored identity、track 序列与 item spans */
-const refineGridLayoutArtifact = (artifact: ZodInfer<typeof GridLayoutArtifactBaseSchema>, context: RefinementCtx) => {
-  refineLayoutArtifactItemIdentities(artifact.items, context);
-  artifact.items.forEach((item, index) => {
-    if (item.column + item.columnSpan > artifact.columns.length) {
-      context.addIssue({
-        code: 'custom',
-        path: ['items', index, 'columnSpan'],
-        message: 'Column span exceeds resolved columns.',
-      });
-    }
-
-    if (item.row + item.rowSpan > artifact.rows.length) {
-      context.addIssue({
-        code: 'custom',
-        path: ['items', index, 'rowSpan'],
-        message: 'Row span exceeds resolved rows.',
-      });
-    }
-  });
-
-  const refineTracks = (tracks: typeof artifact.columns, path: 'columns' | 'rows') => {
-    tracks.forEach((track, index) => {
-      if (track.index !== index) {
-        context.addIssue({ code: 'custom', path: [path, index, 'index'], message: 'Track index must be contiguous.' });
-      }
-
-      if (index > 0 && track.start < tracks[index - 1].start) {
-        context.addIssue({
-          code: 'custom',
-          path: [path, index, 'start'],
-          message: 'Tracks must be in physical start order.',
-        });
-      }
-    });
-  };
-
-  refineTracks(artifact.columns, 'columns');
-  refineTracks(artifact.rows, 'rows');
-};
-
-/** 校验 Grid 编译产物中的轨道、子项与布局观测结果 */
-export const GridLayoutArtifactSchema = GridLayoutArtifactBaseSchema.superRefine(refineGridLayoutArtifact).describe(
-  'Canonical JSON-safe GridLayout compile artifact payload.',
-);
+}).describe('Canonical JSON-safe GridLayout compile artifact payload.');

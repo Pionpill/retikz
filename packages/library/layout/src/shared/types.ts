@@ -2,10 +2,8 @@ import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
 import type { LayoutAlignment } from './constants';
 import type {
-  LayoutArtifactAlignmentGuideSchema,
   LayoutArtifactContainerSchema,
   LayoutArtifactItemBaseSchema,
-  LayoutArtifactOverflowSchema,
   LayoutArtifactRectSchema,
   LayoutAxisSizeSchema,
   LayoutContainerBoxSchema,
@@ -50,12 +48,6 @@ export type LayoutArtifactRect = ZodInfer<typeof LayoutArtifactRectSchema>;
 
 /** Flex/Grid 最终物理布局中的固定或分布式间距区域 */
 export type LayoutSpacingArtifact = ZodInfer<typeof LayoutSpacingArtifactSchema>;
-
-/** Layout item 的可观察溢出状态 */
-export type LayoutArtifactOverflow = ZodInfer<typeof LayoutArtifactOverflowSchema>;
-
-/** Layout item 实际采用的 alignment guide */
-export type LayoutArtifactAlignmentGuide = ZodInfer<typeof LayoutArtifactAlignmentGuideSchema>;
 
 /** 三种布局 item 共用的 placement artifact */
 export type LayoutArtifactItemBase = ZodInfer<typeof LayoutArtifactItemBaseSchema>;

@@ -1232,7 +1232,6 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'GRID_LAYOUT_MAX_TRACKS_PER_AXIS',
         'GridAutoFlow',
         'GridOverlap',
-        'LayoutTrackSourceKind',
       ],
       schemas: [],
     },

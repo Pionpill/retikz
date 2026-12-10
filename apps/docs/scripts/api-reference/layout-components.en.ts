@@ -63,12 +63,10 @@ const translations: Readonly<Record<string, string>> = {
   'Grid track breadth 的作者输入': 'Authoring input for a grid track breadth',
   'Grid track 的作者输入': 'Authoring input for a grid track',
   'GridLayout 的 resolved track artifact': 'Resolved GridLayout track artifact',
-  'GridLayout 轨道产物来源取值': 'GridLayout track artifact source values',
   'GridLayout 单轴最多解析的显式与隐式 track 数':
     'Maximum combined number of explicit and implicit tracks along one grid axis',
   'GridLayout 自动放置的流向': 'GridLayout automatic placement direction',
   'GridLayout 显式区域重叠策略': 'GridLayout explicit-area overlap policy',
-  'GridLayout 布局产物中轨道的定义尺寸来源': 'Authored sizing source for a track in GridLayout artifacts',
   'Overlay 结构尺寸参与策略值': 'Overlay intrinsic-size participation policy values',
   'Overlay placement 的作者输入': 'Authoring input for Overlay placement',
   'Overlay placement 判别值': 'Overlay placement discriminator values',

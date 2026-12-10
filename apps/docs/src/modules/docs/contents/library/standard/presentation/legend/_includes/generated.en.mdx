@@ -2,32 +2,35 @@
 
 **Component declarations**
 
-#### <ApiSourceLink label={"Legend"} path={"packages/library/standard-react/src/presentation/legend/Legend.tsx"} startLine={97}>Legend</ApiSourceLink> / <ApiSourceLink label={"LegendProps"} path={"packages/library/standard-react/src/presentation/legend/Legend.tsx"} startLine={39}>LegendProps</ApiSourceLink>
+#### <ApiSourceLink label={"Legend"} path={"packages/library/standard-react/src/presentation/legend/Legend.tsx"} startLine={95}>Legend</ApiSourceLink> / <ApiSourceLink label={"LegendProps"} path={"packages/library/standard-react/src/presentation/legend/Legend.tsx"} startLine={39}>LegendProps</ApiSourceLink>
 
 **Common members**
 
 <ApiTable>
 
-| Member            | Type                                                                                                                                                                                                               | Default                                           | Description                                                                                                                                     |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `animations?`     | `LegendItemsFormProps['animations']`                                                                                                                                                                               | —                                                 | Declarative animation tracks for this scope as a group. They do not affect layout and are not propagated to child elements.                     |
-| `boundingShape?`  | `"rectangle" \| "circle"`                                                                                                                                                                                          | —                                                 | Synthetic bounding envelope for this scope's id: rectangle or circle.                                                                           |
-| `clip?`           | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }`                                                                      | —                                                 | Clip region for this scope in scope-local coordinates. Applies to clipped children through the emitted scope group.                             |
-| `contentAlign?`   | `"center" \| "start" \| "end"`                                                                                                                                                                                     | `"start"`                                         | Physical x-axis alignment of title and body structural blocks within the Legend content box.                                                    |
-| `defaults?`       | `LegendItemsFormProps['defaults']`                                                                                                                                                                                 | —                                                 | Named descendant defaults and their inheritance barrier.                                                                                        |
-| `direction?`      | `"horizontal" \| "vertical"`                                                                                                                                                                                       | —                                                 | —                                                                                                                                               |
-| `id?`             | `string`                                                                                                                                                                                                           | —                                                 | Optional reference id for targeting the scope as a whole. Always registers in the parent namespace.                                             |
-| `localNamespace?` | `false \| true`                                                                                                                                                                                                    | —                                                 | When true, child node, coordinate, and nested-scope ids stay local to this scope. The scope id itself still registers in the parent namespace.  |
-| `meta?`           | `Record<string, JsonValue>`                                                                                                                                                                                        | —                                                 | Opaque JSON metadata carried by this scope. Preserved into emitted Scene primitives and ignored by the compiler.                                |
-| `overflow?`       | `"clip" \| "visible"`                                                                                                                                                                                              | `"visible"`                                       | Container visual overflow policy.                                                                                                               |
-| `padding?`        | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`                                               | Insets from allocation box to content box.                                                                                                      |
-| `position?`       | `IRScopePosition`                                                                                                                                                                                                  | —                                                 | Origin position in the parent frame or final anchor alignment; defaults to the origin                                                           |
-| `sampleGap?`      | `number`                                                                                                                                                                                                           | —                                                 | —                                                                                                                                               |
-| `size?`           | `LegendItemsFormProps['size']`                                                                                                                                                                                     | `{"x":{"kind":"content"},"y":{"kind":"content"}}` | Container allocation size including padding.                                                                                                    |
-| `theme?`          | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                                                                                           | —                                                 | Sparse Theme override inherited by this Scope descendants.                                                                                      |
-| `titleGap?`       | `number`                                                                                                                                                                                                           | `8`                                               | Vertical gap used only when both the title and a non-empty body are present.                                                                    |
-| `transforms?`     | `LegendItemsFormProps['transforms']`                                                                                                                                                                               | —                                                 | Local transforms applied to all scope children. The last array item acts on local points first; translate variants are lowered at compile time. |
-| `zIndex?`         | `number`                                                                                                                                                                                                           | —                                                 | Stacking order of this scope among sibling IR children. Applies to the scope group as one unit, not to children inside it.                      |
+| Member            | Type                                                                                                                                                                                                               | Default                                           | Description                                                                                                                                    |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `animations?`     | `LegendItemsFormProps['animations']`                                                                                                                                                                               | —                                                 | Animate the group without affecting layout or propagating tracks to children.                                                                  |
+| `boundingShape?`  | `"rectangle" \| "circle"`                                                                                                                                                                                          | —                                                 | Synthetic bounding envelope for this scope's id: rectangle or circle.                                                                          |
+| `clip?`           | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }`                                                                      | —                                                 | Clip region for this scope in scope-local coordinates. Applies to clipped children through the emitted scope group.                            |
+| `contentAlign?`   | `"center" \| "start" \| "end"`                                                                                                                                                                                     | `"start"`                                         | Physical x-axis alignment of title and body structural blocks within the Legend content box.                                                   |
+| `defaults?`       | `LegendItemsFormProps['defaults']`                                                                                                                                                                                 | —                                                 | Named descendant defaults and their inheritance barrier.                                                                                       |
+| `direction?`      | `"horizontal" \| "vertical"`                                                                                                                                                                                       | —                                                 | —                                                                                                                                              |
+| `id?`             | `string`                                                                                                                                                                                                           | —                                                 | Optional reference id for targeting the scope as a whole. Always registers in the parent namespace.                                            |
+| `key?`            | `string`                                                                                                                                                                                                           | —                                                 | Sibling identity for reconciliation, defaulting to the string index.                                                                           |
+| `localNamespace?` | `false \| true`                                                                                                                                                                                                    | —                                                 | When true, child node, coordinate, and nested-scope ids stay local to this scope. The scope id itself still registers in the parent namespace. |
+| `meta?`           | `Record<string, JsonValue>`                                                                                                                                                                                        | —                                                 | Copied unchanged to Scene primitives without affecting compilation.                                                                            |
+| `overflow?`       | `"clip" \| "visible"`                                                                                                                                                                                              | `"visible"`                                       | Container visual overflow policy.                                                                                                              |
+| `padding?`        | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`                                               | Insets from allocation box to content box.                                                                                                     |
+| `paintOnly?`      | `true`                                                                                                                                                                                                             | —                                                 | Draw without publishing names or layout contributions.                                                                                         |
+| `pointerEvents?`  | `"none"`                                                                                                                                                                                                           | —                                                 | Disable pointer targeting without changing layout.                                                                                             |
+| `position?`       | `IRScopePosition`                                                                                                                                                                                                  | —                                                 | Origin position in the parent frame or final anchor alignment; defaults to the origin                                                          |
+| `sampleGap?`      | `number`                                                                                                                                                                                                           | —                                                 | —                                                                                                                                              |
+| `size?`           | `LegendItemsFormProps['size']`                                                                                                                                                                                     | `{"x":{"kind":"content"},"y":{"kind":"content"}}` | Container allocation size including padding.                                                                                                   |
+| `theme?`          | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                                                                                           | —                                                 | Sparse Theme override inherited by this Scope descendants.                                                                                     |
+| `titleGap?`       | `number`                                                                                                                                                                                                           | `8`                                               | Vertical gap used only when both the title and a non-empty body are present.                                                                   |
+| `transforms?`     | `LegendItemsFormProps['transforms']`                                                                                                                                                                               | —                                                 | Local transforms on all children; the last item acts first.                                                                                    |
+| `zIndex?`         | `number`                                                                                                                                                                                                           | —                                                 | Stacking order of this scope among sibling IR children. Applies to the scope group as one unit, not to children inside it.                     |
 
 </ApiTable>
 
@@ -45,7 +48,7 @@ Common members apply to every branch; a value must also satisfy at least one bra
 | `gap?`               | `number \| { row: number; column: number; }` | —       | —                                                    |
 | `readonly kind`      | `typeof LegendContentKind.Items`             | —       | Explicitly select the discrete-items form            |
 | `sampleAlign?`       | `"center" \| "start" \| "end"`               | —       | —                                                    |
-| `wrap?`              | `"nowrap" \| "wrap"`                         | —       | —                                                    |
+| `wrap?`              | `"wrap" \| "nowrap"`                         | —       | —                                                    |
 
 </ApiTable>
 
@@ -78,7 +81,7 @@ export type LegendProps = LegendItemsFormProps | LegendRampFormProps;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LegendTitle"} path={"packages/library/standard-react/src/presentation/legend/LegendMarkers.tsx"} startLine={37}>LegendTitle</ApiSourceLink> / <ApiSourceLink label={"LegendTitleProps"} path={"packages/library/standard-react/src/presentation/legend/LegendMarkers.tsx"} startLine={5}>LegendTitleProps</ApiSourceLink>
+#### <ApiSourceLink label={"LegendTitle"} path={"packages/library/standard-react/src/presentation/legend/LegendMarkers.tsx"} startLine={39}>LegendTitle</ApiSourceLink> / <ApiSourceLink label={"LegendTitleProps"} path={"packages/library/standard-react/src/presentation/legend/LegendMarkers.tsx"} startLine={7}>LegendTitleProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -108,7 +111,7 @@ export type LegendTitleProps = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LegendItem"} path={"packages/library/standard-react/src/presentation/legend/LegendMarkers.tsx"} startLine={48}>LegendItem</ApiSourceLink> / <ApiSourceLink label={"LegendItemProps"} path={"packages/library/standard-react/src/presentation/legend/LegendMarkers.tsx"} startLine={11}>LegendItemProps</ApiSourceLink>
+#### <ApiSourceLink label={"LegendItem"} path={"packages/library/standard-react/src/presentation/legend/LegendMarkers.tsx"} startLine={50}>LegendItem</ApiSourceLink> / <ApiSourceLink label={"LegendItemProps"} path={"packages/library/standard-react/src/presentation/legend/LegendMarkers.tsx"} startLine={13}>LegendItemProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -142,7 +145,7 @@ export type LegendItemProps = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LegendRamp"} path={"packages/library/standard-react/src/presentation/legend/LegendMarkers.tsx"} startLine={59}>LegendRamp</ApiSourceLink> / <ApiSourceLink label={"LegendRampProps"} path={"packages/library/standard-react/src/presentation/legend/LegendMarkers.tsx"} startLine={21}>LegendRampProps</ApiSourceLink>
+#### <ApiSourceLink label={"LegendRamp"} path={"packages/library/standard-react/src/presentation/legend/LegendMarkers.tsx"} startLine={61}>LegendRamp</ApiSourceLink> / <ApiSourceLink label={"LegendRampProps"} path={"packages/library/standard-react/src/presentation/legend/LegendMarkers.tsx"} startLine={23}>LegendRampProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -172,7 +175,7 @@ export type LegendRampProps = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LegendTick"} path={"packages/library/standard-react/src/presentation/legend/LegendMarkers.tsx"} startLine={70}>LegendTick</ApiSourceLink> / <ApiSourceLink label={"LegendTickProps"} path={"packages/library/standard-react/src/presentation/legend/LegendMarkers.tsx"} startLine={27}>LegendTickProps</ApiSourceLink>
+#### <ApiSourceLink label={"LegendTick"} path={"packages/library/standard-react/src/presentation/legend/LegendMarkers.tsx"} startLine={72}>LegendTick</ApiSourceLink> / <ApiSourceLink label={"LegendTickProps"} path={"packages/library/standard-react/src/presentation/legend/LegendMarkers.tsx"} startLine={29}>LegendTickProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -208,7 +211,7 @@ export type LegendTickProps = Readonly<{
 
 **Direct calls**
 
-#### <ApiSourceLink label={"InputLegend"} path={"packages/library/standard-vanilla/src/presentation/legend.ts"} startLine={39}>InputLegend</ApiSourceLink>
+#### <ApiSourceLink label={"InputLegend"} path={"packages/library/standard-vanilla/src/presentation/legend.ts"} startLine={41}>InputLegend</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -240,7 +243,7 @@ export type InputLegend = Omit<InputLegendConfig, 'title' | 'content'> & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"legendInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/presentation/legend.ts"} startLine={85}>legendInputEmbedAdapter</ApiSourceLink>
+#### <ApiSourceLink label={"legendInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/presentation/legend.ts"} startLine={91}>legendInputEmbedAdapter</ApiSourceLink>
 
 ```ts
 export declare const legendInputEmbedAdapter: InputEmbedAdapter<InputLegend>;
@@ -248,7 +251,7 @@ export declare const legendInputEmbedAdapter: InputEmbedAdapter<InputLegend>;
 
 **Execution and supporting contracts**
 
-#### <ApiSourceLink label={"legend"} path={"packages/library/standard-vanilla/src/presentation/legend.ts"} startLine={140}>legend</ApiSourceLink>
+#### <ApiSourceLink label={"legend"} path={"packages/library/standard-vanilla/src/presentation/legend.ts"} startLine={163}>legend</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -281,10 +284,10 @@ export declare const legend: (input: InputLegend) => InputEmbed<InputLegend>;
 
 <ApiTable>
 
-| Member      | Type                                                       | Default | Description                                     |
-| ----------- | ---------------------------------------------------------- | ------- | ----------------------------------------------- |
-| `container` | `ZodInfer<typeof LegendArtifactSchema.shape["container"]>` | —       | Resolved Legend container geometry.             |
-| `title`     | `ZodInfer<typeof LegendArtifactSchema.shape["title"]>`     | —       | Resolved title placement, or null when omitted. |
+| Member      | Type                                                                                                                                                                                                                                                                            | Default | Description                                     |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ----------------------------------------------- |
+| `container` | `{ allocationBounds: { x: number; y: number; width: number; height: number; }; contentBounds: { x: number; y: number; width: number; height: number; }; }`                                                                                                                      | —       | Resolved Legend container geometry.             |
+| `title`     | `{ allocationBounds: { x: number; y: number; width: number; height: number; }; slotBounds: { x: number; y: number; width: number; height: number; }; visualBounds: { x: number; y: number; width: number; height: number; }; translation: { x: number; y: number; }; } \| null` | —       | Resolved title placement, or null when omitted. |
 
 </ApiTable>
 
@@ -310,12 +313,12 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member       | Type                                                       | Default | Description                                                     |
-| ------------ | ---------------------------------------------------------- | ------- | --------------------------------------------------------------- |
-| `bodyBounds` | `{ x: number; y: number; width: number; height: number; }` | —       | Union of the final sample and non-empty tick-label allocations. |
-| `kind`       | `"ramp"`                                                   | —       | Discriminator for a continuous-ramp Legend artifact.            |
-| `sample`     | `ZodInfer<typeof LegendArtifactSchema.shape["sample"]>`    | —       | Resolved continuous sample placement.                           |
-| `ticks`      | `ZodInfer<typeof LegendArtifactSchema.shape["ticks"]>`     | —       | Tick anchors and labels in stable authored order.               |
+| Member       | Type                                                                                                                                                                                                                                                                    | Default | Description                                                     |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | --------------------------------------------------------------- |
+| `bodyBounds` | `{ x: number; y: number; width: number; height: number; }`                                                                                                                                                                                                              | —       | Union of the final sample and non-empty tick-label allocations. |
+| `kind`       | `"ramp"`                                                                                                                                                                                                                                                                | —       | Discriminator for a continuous-ramp Legend artifact.            |
+| `sample`     | `{ allocationBounds: { x: number; y: number; width: number; height: number; }; slotBounds: { x: number; y: number; width: number; height: number; }; visualBounds: { x: number; y: number; width: number; height: number; }; translation: { x: number; y: number; }; }` | —       | Resolved continuous sample placement.                           |
+| `ticks`      | `ZodInfer<typeof LegendArtifactSchema.shape["ticks"]>`                                                                                                                                                                                                                  | —       | Tick anchors and labels in stable authored order.               |
 
 </ApiTable>
 
@@ -339,13 +342,12 @@ export type LegendArtifact = ZodInfer<typeof LegendArtifactSchema>;
 
 <ApiTable>
 
-| Member                | Type                                                                                       | Default | Description                                                            |
-| --------------------- | ------------------------------------------------------------------------------------------ | ------- | ---------------------------------------------------------------------- |
-| `readonly kind`       | `'composite'`                                                                              | —       | Identifies a composite component domain artifact                       |
-| `readonly namespace`  | `"standard"`                                                                               | —       | Registered namespace of the composite component that owns the artifact |
-| `readonly occurrence` | `Readonly<{ sourcePath: string; expansionPath: ReadonlyArray<CompileExpansionSegment>; }>` | —       | Final compilation occurrence that produced this artifact               |
-| `readonly type`       | `"legend"`                                                                                 | —       | Registered type of the composite component that owns the artifact      |
-| `readonly value`      | `LegendCompileArtifact["value"]`                                                           | —       | Domain result validated by the component artifact schema               |
+| Member                | Type                                                                                             | Default | Description                                                            |
+| --------------------- | ------------------------------------------------------------------------------------------------ | ------- | ---------------------------------------------------------------------- |
+| `readonly namespace`  | `"standard"`                                                                                     | —       | Registered namespace of the composite component that owns the artifact |
+| `readonly occurrence` | `Readonly<{ sourcePath: PropertyPath; expansionPath: ReadonlyArray<CompileExpansionSegment>; }>` | —       | Final compilation occurrence locator that produced this artifact       |
+| `readonly type`       | `"legend"`                                                                                       | —       | Registered type of the composite component that owns the artifact      |
+| `readonly value`      | `LegendCompileArtifact["value"]`                                                                 | —       | Domain payload emitted by the composite                                |
 
 </ApiTable>
 
@@ -472,7 +474,7 @@ export type IRLegendItem = ZodInfer<typeof LegendItemSchema>;
 | `kind`         | `"items"`                                    | —            | Discriminator for a list of discrete sample-label items.                                  |
 | `sampleAlign?` | `"center" \| "start" \| "end"`               | `"center"`   | Physical y-axis alignment between each item sample and label.                             |
 | `sampleGap?`   | `number`                                     | `8`          | Horizontal gap between an item sample and its label.                                      |
-| `wrap?`        | `"nowrap" \| "wrap"`                         | `"nowrap"`   | Whether constrained items form additional rows or columns.                                |
+| `wrap?`        | `"wrap" \| "nowrap"`                         | `"nowrap"`   | Whether constrained items form additional rows or columns.                                |
 
 </ApiTable>
 

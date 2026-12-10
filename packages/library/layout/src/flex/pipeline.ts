@@ -372,7 +372,6 @@ export function compileFlexLayout(
     placedBySource,
     allocation,
     content,
-    node,
     measured,
     axes,
     physicalLines,

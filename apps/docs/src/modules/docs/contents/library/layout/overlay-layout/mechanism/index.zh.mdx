@@ -27,11 +27,11 @@ $$
 
 <ComponentPreview files="allocation-figure" mode="simple" type="illustration" />
 
-## 槽位、真实占用和可见区域如何衔接
+## 槽位、真实占用和回放裁切如何衔接
 
 每个子项由 <ApiSourceLink label="placeOverlayItem" path="packages/library/layout/src/overlay/solve.ts" startLine={118}>`placeOverlayItem`</ApiSourceLink> 完成定位。两种放置模式都支持 `offset`，只是生效时机不同：`positioned` 子项已在 <ApiSourceLink label="positionedLayoutSlotOf" path="packages/library/layout/src/shared/geometry.ts" startLine={100}>`positionedLayoutSlotOf`</ApiSourceLink> 中把 `offset` 折入锚定槽位，随后经 <ApiSourceLink label="alignAllocationInSlot" path="packages/library/layout/src/shared/geometry.ts" startLine={213}>`alignAllocationInSlot`</ApiSourceLink> 放入槽位时不再重复加偏移；`aligned` 子项先以扣除 `margin` 后的内容区为槽位完成对齐，再把 `offset` 叠加到最终平移上。固定几何可以拒绝拉伸，因此槽位大小不等于最终图形大小。
 
-回放时再由 <ApiSourceLink label="createLayoutScope" path="packages/library/layout/src/shared/layout-session.ts" startLine={139}>`createLayoutScope`</ApiSourceLink> 按 `overflow` 应用容器裁切，不会改写已求得的槽位或真实占用。基线对齐需要共享纵向参照，所以采用基线的对齐子项不允许非零纵向偏移；定位子项必须选择边缘对齐。下图汇总了从参照选择到槽位对齐、平移与回放裁切的顺序：
+回放时再由 <ApiSourceLink label="createLayoutScope" path="packages/library/layout/src/shared/layout-session.ts" startLine={135}>`createLayoutScope`</ApiSourceLink> 按 `overflow` 应用容器裁切，不会改写已求得的槽位或真实占用。基线对齐需要共享纵向参照，所以采用基线的对齐子项不允许非零纵向偏移；定位子项必须选择边缘对齐。下图汇总了从参照选择到槽位对齐、平移与回放裁切的顺序：
 
 <ComponentPreview files="placement-flow" mode="simple" type="flow" />
 
@@ -41,7 +41,7 @@ $$
 
 绘制前由 <ApiSourceLink label="sortOverlayPaintOrder" path="packages/library/layout/src/overlay/solve.ts" startLine={146}>`sortOverlayPaintOrder`</ApiSourceLink> 按 `zIndex` 升序排列，同层级按 `sourceIndex` 保持作者顺序。图中的 First、Second、Third 层级分别为 2、0、2，因此先绘制 Second，再绘制 First，最后绘制 Third。尺寸参与方式不参与排序。
 
-随后通过 <ApiSourceLink label="createOverlayLayoutArtifact" path="packages/library/layout/src/overlay/artifact.ts" startLine={14}>`createOverlayLayoutArtifact`</ApiSourceLink> 投影出只读的 <ApiSourceLink label="OverlayLayoutArtifact" path="packages/library/layout/src/overlay/types.ts" startLine={37}>`OverlayLayoutArtifact`</ApiSourceLink>：其中的 `items` 仍按作者顺序保存，`paintOrder` 单独给出绘制顺序。两者拥有不同用途：前者用于回查输入身份，后者用于解释重叠结果。
+随后通过 <ApiSourceLink label="createOverlayLayoutArtifact" path="packages/library/layout/src/overlay/artifact.ts" startLine={8}>`createOverlayLayoutArtifact`</ApiSourceLink> 投影出只读的 <ApiSourceLink label="OverlayLayoutArtifact" path="packages/library/layout/src/overlay/types.ts" startLine={37}>`OverlayLayoutArtifact`</ApiSourceLink>：其中的 `items` 仍按作者顺序保存，用于稳定回查输入身份，不因 `zIndex` 绘制重排而改变。
 
 <ComponentPreview files="stacking-figure" mode="simple" type="illustration" />
 
