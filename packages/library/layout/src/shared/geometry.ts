@@ -11,6 +11,14 @@ export type LayoutRect = Readonly<BoundsRect>;
 /** Layout solver 使用的四边 spacing */
 export type LayoutInsets = Readonly<BoundsInsets>;
 
+/** 物理轴上的起点与尺寸 */
+export type LayoutAxisSpan = {
+  /** 轴起点坐标 */
+  start: number;
+  /** 轴方向尺寸 */
+  size: number;
+};
+
 /** 以 content-box、target、anchor 与 offset 构造 positioned child slot */
 export type InputPositionedLayoutSlot = Readonly<{
   /** 提供局部原点的容器内容矩形 */
@@ -209,6 +217,10 @@ export const alignedSlotStart = (
   return start;
 };
 
+/** 读取 allocation rect 的物理轴起点和尺寸 */
+export const rectAxis = (rect: LayoutRect, axis: LayoutAlignmentGuideDimension): LayoutAxisSpan =>
+  axis === 'x' ? { start: rect.x, size: rect.width } : { start: rect.y, size: rect.height };
+
 /** 计算真实 child allocation bounds 放入父 slot 所需的单轴 translation */
 export const alignAllocationInSlot = (
   slot: LayoutRect,
@@ -228,15 +240,3 @@ export const layoutClipOf = (size: Pick<LayoutRect, 'width' | 'height'>): IRClip
   finiteNonNegative(size.height, 'clip height');
   return { kind: 'rect', params: { x: 0, y: 0, width: size.width, height: size.height } };
 };
-
-/** 物理轴上的起点与尺寸 */
-export type LayoutAxisSpan = {
-  /** 轴起点坐标 */
-  start: number;
-  /** 轴方向尺寸 */
-  size: number;
-};
-
-/** 读取 allocation rect 的物理轴起点和尺寸 */
-export const rectAxis = (rect: LayoutRect, axis: LayoutAlignmentGuideDimension): LayoutAxisSpan =>
-  axis === 'x' ? { start: rect.x, size: rect.width } : { start: rect.y, size: rect.height };

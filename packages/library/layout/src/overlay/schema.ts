@@ -24,14 +24,14 @@ export const OverlayPlacementKind = {
   Positioned: 'positioned',
 } as const;
 
+/** Overlay placement 判别值 */
+export type OverlayPlacementKind = ValueOf<typeof OverlayPlacementKind>;
+
 /** Overlay item 是否参与 container intrinsic size */
 export const LayoutSizeParticipation = {
   Include: 'include',
   Exclude: 'exclude',
 } as const;
-
-/** Overlay placement 判别值 */
-export type OverlayPlacementKind = ValueOf<typeof OverlayPlacementKind>;
 
 /** Overlay 结构尺寸参与策略值 */
 export type LayoutSizeParticipation = ValueOf<typeof LayoutSizeParticipation>;

@@ -8,12 +8,14 @@ import type {
   BlockTextOptions,
 } from './schema';
 
-export function createBlockBuilders<TChild, TResult>(build: (part: BlockPart<TChild>) => TResult) {
+/** 基于统一节点构造器生成全套 Block 语义构建函数 */
+export const createBlockBuilders = <TChild, TResult>(build: (part: BlockPart<TChild>) => TResult) => {
   const section = (options: BlockSectionOptions<TChild> = {}) => build({ ...options, type: 'blockSection' });
   const preset =
     (title: string, defaults?: Pick<BlockSectionOptions<never>, 'fieldDirection'>) =>
     (options: BlockSectionOptions<TChild> = {}) =>
       section({ ...defaults, ...options, title: options.title ?? title });
+
   return {
     block: (options: BlockOptions<TChild> = {}) => build({ ...options, type: 'block' }),
     blockHeader: (options: BlockHeaderOptions<TChild> = {}) => build({ ...options, type: 'blockHeader' }),
@@ -30,4 +32,4 @@ export function createBlockBuilders<TChild, TResult>(build: (part: BlockPart<TCh
     blockMethodSection: preset('Method', { fieldDirection: 'column' }),
     blockPropertySection: preset('Property'),
   };
-}
+};

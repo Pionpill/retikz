@@ -2,7 +2,7 @@ import { CompositeBaseSchema, FoldStepSchema, NodeSchema, PathSchema, ScopeProps
 import type { IRScopeProps } from '@retikz/core';
 import { NonNegativeNumberSchema } from '@retikz/foundation';
 import { array, literal, never, strictObject, string, union, enum as zodEnum } from 'zod';
-import type { ZodType, input } from 'zod';
+import type { ZodType, input as ZodInput } from 'zod';
 
 /** 树节点复用 Core 的形状、外观与文字布局 */
 export const TreeNodeSchema = strictObject({
@@ -52,6 +52,7 @@ const TreePathDefaultsSchema = TreePathSchema.extend({
   }),
   marks: PathSchema.shape.marks.unwrap().default([]),
 });
+
 /** 连接静态默认真源，不用于提前物化逐项覆盖 */
 export const TreeConnectionDefaultsSchema = union([
   TreeConnectionSchema.options[0].extend({
@@ -125,12 +126,19 @@ export const TreeSchema = CompositeBaseSchema.extend({
 /** 文字叶节点或带子节点和局部配置的递归节点 */
 export type IRTreeItem =
   | string
-  | (input<typeof TreeItemFieldsSchema> & {
+  | (ZodInput<typeof TreeItemFieldsSchema> & {
       /** 有序子节点；null 保留空子槽 */
       children?: Array<IRTreeItem | null>;
     });
-export type IRTreeNode = input<typeof TreeNodeSchema>;
-export type IRTreeConnection = input<typeof TreeConnectionSchema>;
-export type IRTreeLayout = input<typeof TreeLayoutSchema>;
+
+/** 树节点的稀疏外观与文字布局覆盖 */
+export type IRTreeNode = ZodInput<typeof TreeNodeSchema>;
+
+/** 树父子连线的稀疏路由与路径外观覆盖 */
+export type IRTreeConnection = ZodInput<typeof TreeConnectionSchema>;
+
+/** 树的生长方向与层级/兄弟间距配置 */
+export type IRTreeLayout = ZodInput<typeof TreeLayoutSchema>;
+
 /** 以 root 描述结构并保留完整 Scope 的静态树 Source */
-export type IRTree = Omit<input<typeof TreeSchema>, keyof IRScopeProps> & IRScopeProps;
+export type IRTree = Omit<ZodInput<typeof TreeSchema>, keyof IRScopeProps> & IRScopeProps;

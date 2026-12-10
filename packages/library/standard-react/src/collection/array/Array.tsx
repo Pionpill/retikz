@@ -10,10 +10,6 @@ import type { CellProps } from '../cell';
 import { createLinearCellsInput } from '../cell';
 import { ArrayItem } from './ArrayItem';
 
-/**
- * Array 的 React authoring 属性
- * @description data、items、skeleton 与 ArrayItem children 内容入口互斥；全部省略时生成空数组。dataExpand 仅用于 data 入口
- */
 type ReactArrayInput<TInput> = TInput extends { items: Array<unknown> }
   ? Omit<TInput, 'items'> &
       (
@@ -22,6 +18,10 @@ type ReactArrayInput<TInput> = TInput extends { items: Array<unknown> }
       )
   : TInput & { children?: never };
 
+/**
+ * Array 的 React authoring 属性
+ * @description data、items、skeleton 与 ArrayItem children 内容入口互斥；全部省略时生成空数组。dataExpand 仅用于 data 入口
+ */
 export type ArrayProps = ReactArrayInput<InputArray>;
 
 /** 保留单元格样式并收集每格的唯一 drawable */
