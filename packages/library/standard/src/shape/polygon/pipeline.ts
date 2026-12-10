@@ -1,13 +1,13 @@
 import type { IRPath } from '@retikz/core';
 import { pointAtEllipseArcAngle } from '@retikz/math';
 
-import { ShapeVertexAngleSchema, shapeVertexPath } from '../shared';
+import { DEFAULT_SHAPE_VERTEX_ANGLE, shapeVertexPath } from '../shared';
 import type { IRPolygon } from './schema';
 
 /** 将 Polygon 意图下沉为单一 Core Path */
 export const lowerPolygon = (source: IRPolygon): IRPath => {
   const radius = 'radius' in source ? source.radius : source.sideLength / (2 * Math.sin(Math.PI / source.sides));
-  const rotate = source.rotate ?? ShapeVertexAngleSchema.parse(undefined);
+  const rotate = source.rotate ?? DEFAULT_SHAPE_VERTEX_ANGLE;
   const vertices = Array.from({ length: source.sides }, (_, index) =>
     pointAtEllipseArcAngle({
       center: source.center,

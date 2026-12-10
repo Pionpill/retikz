@@ -87,7 +87,7 @@ console.log(svg);
 | `{ center, diameter }`       | Known diameter                                             |
 | `{ from, to }`               | Diameter endpoints                                         |
 | `{ corner1, corner2 }`       | Fit inside a box                                           |
-| `{ box }`                    | Describe the box with `x/y/origin + width + height`        |
+| `{ box }`                    | Describe the box with `x + y + width + height`             |
 | + `fit="contain" \| "cover"` | Fit the circle inside or outside the box                   |
 | + `inset` / `outset`         | Shrink or expand the box before fitting                    |
 | + angles + `closed="sector"` | Draw a partial circle whose arc ends connect to the center |
@@ -105,7 +105,7 @@ Ellipse works like Circle, but the radius is split into `radius: { x, y }`. It a
 | `{ center, radius }`               | Known center and radii                                      |
 | `{ center, diameterX, diameterY }` | Known diameters                                             |
 | `{ corner1, corner2 }`             | Fit inside a box                                            |
-| `{ box }`                          | Describe the box with `x/y/origin + width + height`         |
+| `{ box }`                          | Describe the box with `x + y + width + height`              |
 | + `inset` / `outset`               | Shrink or expand the box before fitting                     |
 | + angles + `closed="sector"`       | Draw a partial ellipse whose arc ends connect to the center |
 

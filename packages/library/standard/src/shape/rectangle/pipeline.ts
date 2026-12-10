@@ -1,11 +1,12 @@
 import type { IRPath, IRTarget } from '@retikz/core';
+import { pickDefined } from '@retikz/foundation';
 
-import { shapePathProperties } from '../shared';
+import { SHAPE_PATH_KEYS } from '../shared';
 import type { IRRectangle } from './schema';
 
 /** 将 Rectangle 意图下沉为单一 Core Path */
 export const lowerRectangle = (source: IRRectangle): IRPath => {
-  const { cornerRadius: _cornerRadius, ...pathProperties } = shapePathProperties(source);
+  const { cornerRadius: _cornerRadius, ...pathProperties } = pickDefined(source, SHAPE_PATH_KEYS);
   void _cornerRadius;
   let from: IRTarget;
   let to: IRTarget;

@@ -3,12 +3,12 @@ import { NonNegativeNumberSchema } from '@retikz/foundation';
 import { literal, strictObject, union } from 'zod';
 import type { input as ZodInput } from 'zod';
 
+import { STANDARD_NAMESPACE } from '../../shared';
 import { ShapePathSchema } from '../shared';
-import type { ShapeSource } from '../shared';
 
 const properties = {
   ...ShapePathSchema.shape,
-  namespace: literal('standard').describe('Composite namespace for Standard drawing capabilities.'),
+  namespace: literal(STANDARD_NAMESPACE).describe('Composite namespace for Standard drawing capabilities.'),
   type: literal('rectangle').describe('Composite type for the rectangle shape.'),
   cornerRadius: NonNegativeNumberSchema.default(0).describe(
     'Corner radius; clamped to half the shorter rectangle side.',
@@ -24,13 +24,13 @@ export const RectangleSchema = union([
   }),
   strictObject({
     ...properties,
-    center: PositionSchema.describe('Shape center; coordinate forms depend on the chosen geometry branch.'),
+    center: PositionSchema.describe('Rectangle center coordinates.'),
     width: NonNegativeNumberSchema.describe('Rectangle width in user units.'),
     height: NonNegativeNumberSchema.describe('Rectangle height in user units.'),
   }),
   strictObject({
     ...properties,
-    center: PositionSchema.describe('Shape center; coordinate forms depend on the chosen geometry branch.'),
+    center: PositionSchema.describe('Rectangle center coordinates.'),
     side: NonNegativeNumberSchema.describe('Square side length.'),
   }),
   strictObject({
@@ -39,7 +39,7 @@ export const RectangleSchema = union([
     width: NonNegativeNumberSchema.describe('Rectangle width in user units.'),
     height: NonNegativeNumberSchema.describe('Rectangle height in user units.'),
   }),
-]);
+]).describe('Semantic rectangle with one geometry description; lowered to a Core Stroke Path.');
 
 /** 持久化的 Rectangle 形状 */
-export type IRRectangle = ShapeSource<ZodInput<typeof RectangleSchema>>;
+export type IRRectangle = ZodInput<typeof RectangleSchema>;

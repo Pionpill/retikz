@@ -1,13 +1,14 @@
 import type { IRPath } from '@retikz/core';
+import { pickDefined } from '@retikz/foundation';
 import { pointAtEllipseArcAngle } from '@retikz/math';
 
-import { shapePathProperties, shapeAngles } from '../shared';
+import { SHAPE_PATH_KEYS, shapeAngles } from '../shared';
 import type { IRSector } from './schema';
 
 /** 将 Sector 意图下沉为单一 Core Path */
 export const lowerSector = (source: IRSector): IRPath => {
   const { startAngle, endAngle } = shapeAngles(source);
-  const { label: _hostLabel, ...properties } = shapePathProperties(source);
+  const { label: _hostLabel, ...properties } = pickDefined(source, SHAPE_PATH_KEYS);
   void _hostLabel;
 
   const { label, innerRadius: inner, radius: sourceRadius, center: sourceCenter } = source;

@@ -1,3 +1,4 @@
 export * from './composite';
 export * from './pipeline';
-export * from './schema';
+export { StarSchema } from './schema';
+export type { IRStar } from './schema';

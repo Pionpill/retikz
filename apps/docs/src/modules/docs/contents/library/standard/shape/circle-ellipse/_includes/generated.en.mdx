@@ -48,7 +48,7 @@ Common members apply to every branch; a value must also satisfy at least one bra
 | Member   | Type          | Default | Description                                                          |
 | -------- | ------------- | ------- | -------------------------------------------------------------------- |
 | `center` | `InputTarget` | —       | Shape center; coordinate forms depend on the chosen geometry branch. |
-| `radius` | `number`      | —       | Radius in user units; an object specifies the two ellipse axes.      |
+| `radius` | `number`      | —       | Circle radius in user units.                                         |
 
 </ApiTable>
 
@@ -100,12 +100,12 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member    | Type                                                                                                                       | Default     | Description                                      |
-| --------- | -------------------------------------------------------------------------------------------------------------------------- | ----------- | ------------------------------------------------ |
-| `box`     | `{ x: number; y: number; width: number; height: number; } \| { origin: [number, number]; width: number; height: number; }` | —           | Axis-aligned bounding box used to fit the shape. |
-| `fit?`    | `"contain" \| "cover"`                                                                                                     | `"contain"` | Fit inside or cover the authored bounding box.   |
-| `inset?`  | `number`                                                                                                                   | —           | Uniform inward box adjustment.                   |
-| `outset?` | `number`                                                                                                                   | —           | Uniform outward box adjustment.                  |
+| Member    | Type                                                       | Default     | Description                                      |
+| --------- | ---------------------------------------------------------- | ----------- | ------------------------------------------------ |
+| `box`     | `{ x: number; y: number; width: number; height: number; }` | —           | Axis-aligned bounding box used to fit the shape. |
+| `fit?`    | `"contain" \| "cover"`                                     | `"contain"` | Fit inside or cover the authored bounding box.   |
+| `inset?`  | `number`                                                   | —           | Uniform inward box adjustment.                   |
+| `outset?` | `number`                                                   | —           | Uniform outward box adjustment.                  |
 
 </ApiTable>
 
@@ -174,7 +174,7 @@ Common members apply to every branch; a value must also satisfy at least one bra
 | Member   | Type                        | Default | Description                                                          |
 | -------- | --------------------------- | ------- | -------------------------------------------------------------------- |
 | `center` | `InputTarget`               | —       | Shape center; coordinate forms depend on the chosen geometry branch. |
-| `radius` | `{ x: number; y: number; }` | —       | Radius in user units; an object specifies the two ellipse axes.      |
+| `radius` | `{ x: number; y: number; }` | —       | Ellipse horizontal and vertical radii in user units.                 |
 
 </ApiTable>
 
@@ -213,11 +213,11 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member    | Type                                                                                                                       | Default | Description                                      |
-| --------- | -------------------------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------ |
-| `box`     | `{ x: number; y: number; width: number; height: number; } \| { origin: [number, number]; width: number; height: number; }` | —       | Axis-aligned bounding box used to fit the shape. |
-| `inset?`  | `number`                                                                                                                   | —       | Uniform inward box adjustment.                   |
-| `outset?` | `number`                                                                                                                   | —       | Uniform outward box adjustment.                  |
+| Member    | Type                                                       | Default | Description                                      |
+| --------- | ---------------------------------------------------------- | ------- | ------------------------------------------------ |
+| `box`     | `{ x: number; y: number; width: number; height: number; }` | —       | Axis-aligned bounding box used to fit the shape. |
+| `inset?`  | `number`                                                   | —       | Uniform inward box adjustment.                   |
+| `outset?` | `number`                                                   | —       | Uniform outward box adjustment.                  |
 
 </ApiTable>
 
@@ -279,7 +279,7 @@ Common members apply to every branch; a value must also satisfy at least one bra
 | Member   | Type          | Default | Description                                                          |
 | -------- | ------------- | ------- | -------------------------------------------------------------------- |
 | `center` | `InputTarget` | —       | Shape center; coordinate forms depend on the chosen geometry branch. |
-| `radius` | `number`      | —       | Radius in user units; an object specifies the two ellipse axes.      |
+| `radius` | `number`      | —       | Circle radius in user units.                                         |
 
 </ApiTable>
 
@@ -331,12 +331,12 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member    | Type                                                                                                                       | Default     | Description                                      |
-| --------- | -------------------------------------------------------------------------------------------------------------------------- | ----------- | ------------------------------------------------ |
-| `box`     | `{ x: number; y: number; width: number; height: number; } \| { origin: [number, number]; width: number; height: number; }` | —           | Axis-aligned bounding box used to fit the shape. |
-| `fit?`    | `"contain" \| "cover"`                                                                                                     | `"contain"` | Fit inside or cover the authored bounding box.   |
-| `inset?`  | `number`                                                                                                                   | —           | Uniform inward box adjustment.                   |
-| `outset?` | `number`                                                                                                                   | —           | Uniform outward box adjustment.                  |
+| Member    | Type                                                       | Default     | Description                                      |
+| --------- | ---------------------------------------------------------- | ----------- | ------------------------------------------------ |
+| `box`     | `{ x: number; y: number; width: number; height: number; }` | —           | Axis-aligned bounding box used to fit the shape. |
+| `fit?`    | `"contain" \| "cover"`                                     | `"contain"` | Fit inside or cover the authored bounding box.   |
+| `inset?`  | `number`                                                   | —           | Uniform inward box adjustment.                   |
+| `outset?` | `number`                                                   | —           | Uniform outward box adjustment.                  |
 
 </ApiTable>
 
@@ -389,7 +389,7 @@ Common members apply to every branch; a value must also satisfy at least one bra
 | Member   | Type                        | Default | Description                                                          |
 | -------- | --------------------------- | ------- | -------------------------------------------------------------------- |
 | `center` | `InputTarget`               | —       | Shape center; coordinate forms depend on the chosen geometry branch. |
-| `radius` | `{ x: number; y: number; }` | —       | Radius in user units; an object specifies the two ellipse axes.      |
+| `radius` | `{ x: number; y: number; }` | —       | Ellipse horizontal and vertical radii in user units.                 |
 
 </ApiTable>
 
@@ -428,11 +428,11 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member    | Type                                                                                                                       | Default | Description                                      |
-| --------- | -------------------------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------ |
-| `box`     | `{ x: number; y: number; width: number; height: number; } \| { origin: [number, number]; width: number; height: number; }` | —       | Axis-aligned bounding box used to fit the shape. |
-| `inset?`  | `number`                                                                                                                   | —       | Uniform inward box adjustment.                   |
-| `outset?` | `number`                                                                                                                   | —       | Uniform outward box adjustment.                  |
+| Member    | Type                                                       | Default | Description                                      |
+| --------- | ---------------------------------------------------------- | ------- | ------------------------------------------------ |
+| `box`     | `{ x: number; y: number; width: number; height: number; }` | —       | Axis-aligned bounding box used to fit the shape. |
+| `inset?`  | `number`                                                   | —       | Uniform inward box adjustment.                   |
+| `outset?` | `number`                                                   | —       | Uniform outward box adjustment.                  |
 
 </ApiTable>
 
@@ -501,7 +501,7 @@ Common members apply to every branch; a value must also satisfy at least one bra
 | Member   | Type                 | Default | Description                                                          |
 | -------- | -------------------- | ------- | -------------------------------------------------------------------- |
 | `center` | `IRCircle["center"]` | —       | Shape center; coordinate forms depend on the chosen geometry branch. |
-| `radius` | `number`             | —       | Radius in user units; an object specifies the two ellipse axes.      |
+| `radius` | `number`             | —       | Circle radius in user units.                                         |
 
 </ApiTable>
 
@@ -553,12 +553,12 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member    | Type                                                                                                                       | Default     | Description                                      |
-| --------- | -------------------------------------------------------------------------------------------------------------------------- | ----------- | ------------------------------------------------ |
-| `box`     | `{ x: number; y: number; width: number; height: number; } \| { origin: [number, number]; width: number; height: number; }` | —           | Axis-aligned bounding box used to fit the shape. |
-| `fit?`    | `"contain" \| "cover"`                                                                                                     | `"contain"` | Fit inside or cover the authored bounding box.   |
-| `inset?`  | `number`                                                                                                                   | —           | Uniform inward box adjustment.                   |
-| `outset?` | `number`                                                                                                                   | —           | Uniform outward box adjustment.                  |
+| Member    | Type                                                       | Default     | Description                                      |
+| --------- | ---------------------------------------------------------- | ----------- | ------------------------------------------------ |
+| `box`     | `{ x: number; y: number; width: number; height: number; }` | —           | Axis-aligned bounding box used to fit the shape. |
+| `fit?`    | `"contain" \| "cover"`                                     | `"contain"` | Fit inside or cover the authored bounding box.   |
+| `inset?`  | `number`                                                   | —           | Uniform inward box adjustment.                   |
+| `outset?` | `number`                                                   | —           | Uniform outward box adjustment.                  |
 
 </ApiTable>
 
@@ -567,7 +567,7 @@ Common members apply to every branch; a value must also satisfy at least one bra
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type IRCircle = ShapeSource<ZodInput<typeof CircleSchema>>;
+export type IRCircle = ZodInput<typeof CircleSchema>;
 ```
 
 </DocTab>
@@ -613,7 +613,7 @@ Common members apply to every branch; a value must also satisfy at least one bra
 | Member   | Type                        | Default | Description                                                          |
 | -------- | --------------------------- | ------- | -------------------------------------------------------------------- |
 | `center` | `IREllipse["center"]`       | —       | Shape center; coordinate forms depend on the chosen geometry branch. |
-| `radius` | `{ x: number; y: number; }` | —       | Radius in user units; an object specifies the two ellipse axes.      |
+| `radius` | `{ x: number; y: number; }` | —       | Ellipse horizontal and vertical radii in user units.                 |
 
 </ApiTable>
 
@@ -652,11 +652,11 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member    | Type                                                                                                                       | Default | Description                                      |
-| --------- | -------------------------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------ |
-| `box`     | `{ x: number; y: number; width: number; height: number; } \| { origin: [number, number]; width: number; height: number; }` | —       | Axis-aligned bounding box used to fit the shape. |
-| `inset?`  | `number`                                                                                                                   | —       | Uniform inward box adjustment.                   |
-| `outset?` | `number`                                                                                                                   | —       | Uniform outward box adjustment.                  |
+| Member    | Type                                                       | Default | Description                                      |
+| --------- | ---------------------------------------------------------- | ------- | ------------------------------------------------ |
+| `box`     | `{ x: number; y: number; width: number; height: number; }` | —       | Axis-aligned bounding box used to fit the shape. |
+| `inset?`  | `number`                                                   | —       | Uniform inward box adjustment.                   |
+| `outset?` | `number`                                                   | —       | Uniform outward box adjustment.                  |
 
 </ApiTable>
 
@@ -665,7 +665,7 @@ Common members apply to every branch; a value must also satisfy at least one bra
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type IREllipse = ShapeSource<ZodInput<typeof EllipseSchema>>;
+export type IREllipse = ZodInput<typeof EllipseSchema>;
 ```
 
 </DocTab>

@@ -1,19 +1,12 @@
 import type { IRPath } from '@retikz/core';
+import { pickDefined } from '@retikz/foundation';
 
-import { ShapePathSchema } from './schema';
+import { SHAPE_PATH_KEYS } from './schema';
 import type { RequiredShapeAngles, ShapeAngles, ShapeBox, ShapePathProperties } from './schema';
-
-/** 从 Core schema 的字段集合选取 Path 属性，不维护平行白名单 */
-export const shapePathProperties = (source: ShapePathProperties): ShapePathProperties =>
-  Object.fromEntries(
-    Object.keys(ShapePathSchema.shape)
-      .filter(key => key in source)
-      .map(key => [key, source[key as keyof ShapePathProperties]]),
-  );
 
 /** 将已带方向的顶点串联成闭合路径，避免宿主重复旋转 */
 export const shapeVertexPath = (source: ShapePathProperties, vertices: Array<[number, number]>): IRPath => {
-  const { rotate, ...properties } = shapePathProperties(source);
+  const { rotate, ...properties } = pickDefined(source, SHAPE_PATH_KEYS);
   void rotate;
 
   return {
@@ -50,11 +43,7 @@ export const shapeBoxGeometry = (input: {
   outset?: number;
 }): { center: [number, number]; width: number; height: number } => {
   const { box, corner1 = [0, 0], corner2 = [0, 0], outset, inset } = input;
-  const origin = box
-    ? 'origin' in box
-      ? box.origin
-      : [box.x, box.y]
-    : [Math.min(corner1[0], corner2[0]), Math.min(corner1[1], corner2[1])];
+  const origin = box ? [box.x, box.y] : [Math.min(corner1[0], corner2[0]), Math.min(corner1[1], corner2[1])];
   const width = box?.width ?? Math.abs(corner2[0] - corner1[0]);
   const height = box?.height ?? Math.abs(corner2[1] - corner1[1]);
   const delta = outset ?? -(inset ?? 0);
