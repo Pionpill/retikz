@@ -1,0 +1,173 @@
+---
+title: boundary · 连接面
+description: 按需装配端口约束、胶囊/圆角包络、独立边距盒与中心点连接面，在不改变节点外观的前提下控制连线接入位置。
+---
+
+本页提供 9 种官方可选连接面（`BoundaryDefinition`），分为**端口吸附类**（`cardinal`、`horizontalPorts`、`verticalPorts`、`compass`、`sidePorts`）与**包络与中心点类**（`capsule`、`roundedRect`、`paddedRect`、`center`）。它们只改变连线截断与标准方位锚点位置，不改变节点的视觉形状。
+
+## 接入方式
+
+从 `@retikz/extension` 按需导入单个 Definition（如 `cardinalBoundaryDefinition`），或使用整组 `extensionBoundaryDefinitions`；需要通过 Core 依赖解析器（provider graph）汇总装配时，对应使用 `extensionBoundaryProviders`。React 传入 `Layout.compile.boundaries`，Vanilla 传入 `compile.boundaries`。
+
+<ComponentPreview files="entry" size="xs" hideCode />
+
+<DocTabs defaultValue="react-jsx">
+<DocTab value="react-jsx" label="React + JSX">
+
+```tsx
+import { cardinalBoundaryDefinition } from '@retikz/extension';
+import { Draw, Layout, Node } from '@retikz/react';
+
+export const Example = () => (
+  <Layout compile={{ boundaries: [cardinalBoundaryDefinition] }}>
+    <Node id="hub" position={[0, 0]} boundary="cardinal" layout={{ minimumSize: { width: 88, height: 42 } }}>
+      cardinal
+    </Node>
+    <Draw way={[[110, -40], { id: 'hub' }]} arrow={{ end: { shape: 'stealth' } }} />
+  </Layout>
+);
+```
+
+</DocTab>
+<DocTab value="react-ir" label="React + IR">
+
+```tsx
+import type { IRScene } from '@retikz/core';
+import { cardinalBoundaryDefinition } from '@retikz/extension';
+import { Layout } from '@retikz/react';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [
+    {
+      type: 'node',
+      id: 'hub',
+      position: [0, 0],
+      boundary: 'cardinal',
+      layout: { minimumSize: { width: 88, height: 42 } },
+      text: 'cardinal',
+    },
+    {
+      type: 'path',
+      arrow: { end: { shape: 'stealth' } },
+      children: [
+        { type: 'step', kind: 'move', to: [110, -40] },
+        { type: 'step', kind: 'line', to: { id: 'hub' } },
+      ],
+    },
+  ],
+};
+export const Example = () => <Layout ir={ir} compile={{ boundaries: [cardinalBoundaryDefinition] }} />;
+```
+
+</DocTab>
+<DocTab value="vanilla-api" label="Vanilla API">
+
+```ts
+import { cardinalBoundaryDefinition } from '@retikz/extension';
+import { compileToScene, node, path, renderToSvg, scene } from '@retikz/vanilla';
+
+const input = scene({
+  children: [
+    node({
+      id: 'hub',
+      position: [0, 0],
+      boundary: 'cardinal',
+      layout: { minimumSize: { width: 88, height: 42 } },
+      text: 'cardinal',
+    }),
+    path({ way: [[110, -40], { id: 'hub' }], arrow: { end: { shape: 'stealth' } } }),
+  ],
+});
+const compileResult = compileToScene(input, { compile: { boundaries: [cardinalBoundaryDefinition] } });
+const svg = renderToSvg(compileResult.scene);
+console.log(svg);
+```
+
+</DocTab>
+<DocTab value="vanilla-ir" label="Vanilla + IR">
+
+```ts
+import type { IRScene } from '@retikz/core';
+import { cardinalBoundaryDefinition } from '@retikz/extension';
+import { compileToScene, renderToSvg } from '@retikz/vanilla';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [
+    {
+      type: 'node',
+      id: 'hub',
+      position: [0, 0],
+      boundary: 'cardinal',
+      layout: { minimumSize: { width: 88, height: 42 } },
+      text: 'cardinal',
+    },
+    {
+      type: 'path',
+      arrow: { end: { shape: 'stealth' } },
+      children: [
+        { type: 'step', kind: 'move', to: [110, -40] },
+        { type: 'step', kind: 'line', to: { id: 'hub' } },
+      ],
+    },
+  ],
+};
+const compileResult = compileToScene(ir, { compile: { boundaries: [cardinalBoundaryDefinition] } });
+const svg = renderToSvg(compileResult.scene);
+console.log(svg);
+```
+
+</DocTab>
+</DocTabs>
+
+## 端口吸附类连接面
+
+当希望任意斜向连线自动对齐到固定端口而非停在任意边点时，使用以下 5 种端口连接面。所有参数 Schema 均为严格对象，不接受未知字段。
+
+<ComponentPreview files="port-boundaries" size="md" />
+
+| 名称              | 导出 Definition                     | 参数                                                                                                                                                       | 行为说明                                               |
+| ----------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `cardinal`        | `cardinalBoundaryDefinition`        | `gap?: number`（默认 `0`）                                                                                                                                 | 吸附到上下左右 4 个中点，`\|dx\| >= \|dy\|` 时取水平向 |
+| `horizontalPorts` | `horizontalPortsBoundaryDefinition` | `gap?: number`（默认 `0`）；`bias?: number`（`[-1, 1]`，默认 `0`）                                                                                         | 仅吸附左/右端口，`bias` 控制纵向偏移                   |
+| `verticalPorts`   | `verticalPortsBoundaryDefinition`   | `gap?: number`（默认 `0`）；`bias?: number`（`[-1, 1]`，默认 `0`）                                                                                         | 仅吸附上/下端口，`bias` 控制横向偏移                   |
+| `compass`         | `compassBoundaryDefinition`         | `gap?: number`（默认 `0`）                                                                                                                                 | 按 45° 扇区吸附到 8 个标准罗盘方位（含四角）           |
+| `sidePorts`       | `sidePortsBoundaryDefinition`       | `count?: number`（`1..16`，默认 `3`）；`sides?: ReadonlyArray<'top' \| 'right' \| 'bottom' \| 'left'>`（非空不重复，默认四边）；`gap?: number`（默认 `0`） | 在允许边上等距布置槽位，吸附与射线夹角最小的端口       |
+
+## 包络与中心点连接面
+
+需要在视觉轮廓外叠加平滑留白、独立四向边距，或让连线直指中心时，使用以下 4 种连接面。
+
+<ComponentPreview files="envelope-boundaries" size="md" />
+
+| 名称          | 导出 Definition                 | 参数                                                                      | 行为说明                                                   |
+| ------------- | ------------------------------- | ------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `capsule`     | `capsuleBoundaryDefinition`     | `fit?: 'tight' \| 'bounds'`（默认 `'tight'`）；`gap?: number`（默认 `0`） | 沿短轴半圆封口的跑道形连接面；8 方位锚点落在真实胶囊轮廓上 |
+| `roundedRect` | `roundedRectBoundaryDefinition` | `radius?: number`（默认 `8`）；`gap?: number`（默认 `0`）                 | 圆角矩形连接面，半径按短边半轴自动夹紧                     |
+| `paddedRect`  | `paddedRectBoundaryDefinition`  | `top?` / `right?` / `bottom?` / `left?: number`（均默认 `0`）             | 四边独立施加有符号边距的非对称矩形连接框                   |
+| `center`      | `centerBoundaryDefinition`      | `offsetX?: number`、`offsetY?: number`（均默认 `0`）                      | 任意方向连线与标准方位锚点恒指向偏移后的中心点             |
+
+当负 `gap` 或负边距使有效连接矩形宽度或高度小于等于 `0` 时，编译阶段会抛出 `RetikzExtensionError`（`EXTENSION_GEOMETRY_INVALID`），不会静默钳制。
+
+## 导出集合
+
+- 名称常量：`BuiltinExtensionBoundaryName`
+- 整组定义：`extensionBoundaryDefinitions`
+- 整组 Provider：`extensionBoundaryProviders`
+- 参数 Schema：`CardinalBoundaryParamsSchema`、`HorizontalPortsBoundaryParamsSchema`、`VerticalPortsBoundaryParamsSchema`、`CompassBoundaryParamsSchema`、`CapsuleBoundaryParamsSchema`、`RoundedRectBoundaryParamsSchema`、`SidePortsBoundaryParamsSchema`、`PaddedRectBoundaryParamsSchema`、`CenterBoundaryParamsSchema`
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    {
+      title: '自定义连接面',
+      description: '使用 defineBoundary 编写并注册自己的连接面',
+      url: '/kernel/components/node/custom',
+    },
+    { title: 'shape · 形状', description: '为 Node 装配更多视觉轮廓形状', url: '/library/extension/shape' },
+  ]}
+/>

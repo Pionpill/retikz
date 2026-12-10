@@ -3,7 +3,7 @@ title: 简介
 description: 了解 Extension 提供的可选拓展能力、按需装配方式以及与 Standard 的分工。
 ---
 
-Extension 是 Retikz 的官方可选拓展包，面向已有基础图元提供可直接使用的节点形状、路径箭头、裁剪区域、流带画法与动画效果预设。所有能力统一从 `@retikz/extension` 根入口导入，按当前图的需要单独选择。
+Extension 是 Retikz 的官方可选拓展包，面向已有基础图元提供可直接使用的形状、连接面、路径箭头、路径标记、裁剪区域、流带画法、填充图案与动画效果预设。所有能力统一从 `@retikz/extension` 根入口导入，按当前图的需要单独选择。
 
 <ComponentPreview
   files={['extension-package-overview', 'extension-package-overview.i18n.ts']}
@@ -13,22 +13,25 @@ Extension 是 Retikz 的官方可选拓展包，面向已有基础图元提供�
 
 ## 能做什么
 
-- **节点形状**：用十字形、梯形、平行四边形、长六边形、圆柱、半椭圆胶囊、扇形、星形或任意轮廓扩展 `Node`
+- **形状**：用十字形、梯形、平行四边形、长六边形、圆柱、半椭圆胶囊、扇形、星形或任意轮廓扩展 `Node`
+- **连接面**：用端口吸附、胶囊/圆角包络、独立边距盒与中心点连接面解耦 `Node` 连线行为
 - **箭头**：用菱形、风筝形、方形、直线倒钩、阻断线与三叉端点标记 `Path` 首尾
+- **标记**：用科学符号、居中多边形以及等长刻度、多重折角和断口记号标记 `Path` 沿线
 - **裁剪**：用圆形、椭圆、多边形、结构化路径或组合区域限定 `Scope` 的可见范围
 - **流带**：沿开放中心线或预计算上下边界绘制可变宽度、带端帽与标签的 `Path`
-- **动画预设**：用生长、脉冲、旋转、闪烁和摆动工厂直接生成可播放的动画轨道
+- **图案**：用棋盘格、砖墙、错位点阵、星形、蜂窝、波浪、折线、三角网与十字丰富填充纹理
+- **动画**：用生长、脉冲、旋转、闪烁和摆动工厂直接生成可播放的动画轨道
 
 ## 两种接入方式
 
 Extension 中的能力对应两种直观的使用方式：
 
-| 能力类别                   | 导出形态                 | 接入方式                                                                                  |
-| -------------------------- | ------------------------ | ----------------------------------------------------------------------------------------- |
-| 节点形状、箭头、裁剪、流带 | `Definition`（绘图定义） | 传入当前图的 `Layout.compile`（React）或 `compile`（Vanilla），与图元上的名称字段配套使用 |
-| 动画预设                   | 纯函数工厂               | 调用后返回 JSON 动画轨道，直接放入 `Node`、`Path` 或 `Scope` 的 `animations` 数组         |
+| 能力类别                                   | 导出形态                 | 接入方式                                                                                  |
+| ------------------------------------------ | ------------------------ | ----------------------------------------------------------------------------------------- |
+| 形状、连接面、箭头、标记、裁剪、流带、图案 | `Definition`（绘图定义） | 传入当前图的 `Layout.compile`（React）或 `compile`（Vanilla），与图元上的名称字段配套使用 |
+| 动画                                       | 纯函数工厂               | 调用后返回 JSON 动画轨道，直接放入 `Node`、`Path` 或 `Scope` 的 `animations` 数组         |
 
-绘图定义沿用 Core 公开的扩展协议：导入模块本身只提供定义对象，各张图通过 `compile` 显式声明要启用的定义，互不影响，也与作者自定义编写的 Definition 保持完全一致的装配方式。需要整组官方定义时，可直接导入 `extensionShapeDefinitions`、`extensionArrowDefinitions` 或 `extensionClipDefinitions`；流带使用 `ribbonPathDefinition`。
+绘图定义沿用 Core 公开的扩展协议：导入模块本身只提供定义对象，各张图通过 `compile` 显式声明要启用的定义，互不影响，也与作者自定义编写的 Definition 保持完全一致的装配方式。需要整组官方定义时，可直接导入 `extensionShapeDefinitions`、`extensionBoundaryDefinitions`、`extensionArrowDefinitions`、`extensionMarkDefinitions`、`extensionClipDefinitions` 或 `extensionPatternDefinitions`；流带使用 `ribbonPathDefinition`。
 
 ## 与 Standard 的分工
 

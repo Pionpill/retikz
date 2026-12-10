@@ -1,19 +1,22 @@
 ---
 title: Extension
-description: Add optional node shapes, arrows, clips, ribbons, and animation presets to enrich existing primitives.
+description: Add optional shapes, boundaries, arrows, marks, clips, ribbons, patterns, and animation to enrich existing primitives.
 ---
 
-Extension provides official, opt-in extensions for existing Retikz primitives, covering node shapes, path arrows, clipping regions, ribbon paths, and animation effect presets. Import only what each drawing needs and enable it explicitly; every drawing definition follows Core's public extension protocol and loads through the same entry point as custom definitions.
+Extension provides official, opt-in extensions for existing Retikz primitives, covering shapes, connection boundaries, path arrows, path marks, clipping regions, ribbon paths, fill patterns, and animation effect presets. Import only what each drawing needs and enable it explicitly; every drawing definition follows Core's public extension protocol and loads through the same entry point as custom definitions.
 
 ## Responsibilities at a glance
 
-| Capability | Responsibility                                                                | When to read                                                       |
-| ---------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| Shapes     | Add cross, trapezoid, cylinder, sector, star, and custom contour outlines     | When built-in rectangle, circle, and diamond shapes are not enough |
-| Arrows     | Add diamond, kite, square, straight-barb, bar, and crow-foot path endpoints   | When paths need additional endpoint markers                        |
-| Clips      | Add circle, ellipse, polygon, path, and compound clipping regions for `Scope` | When nested content should be masked to a geometric boundary       |
-| Ribbons    | Draw variable-width, capped, or precomputed-boundary bands with `Path`        | When building Sankey flows, chord bands, or tapered connectors     |
-| Animation  | Provide pure-function track factories for growth, pulse, spin, flash, wiggle  | When adding common entrance or emphasis motions to elements        |
+| Capability | Responsibility                                                                  | When to read                                                         |
+| ---------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Shapes     | Add cross, trapezoid, cylinder, sector, star, and custom contour outlines       | When built-in rectangle, circle, and diamond shapes are not enough   |
+| Boundaries | Add port-snapping, capsule/rounded envelopes, padded boxes, and center surfaces | When connection attachment should decouple from visual node outlines |
+| Arrows     | Add diamond, kite, square, straight-barb, bar, and crow-foot path endpoints     | When paths need additional endpoint markers                          |
+| Marks      | Add scientific symbols, centered polygons, and tick/chevron/break path marks    | When paths need mid-path congruence, parallel, or symbol markers     |
+| Clips      | Add circle, ellipse, polygon, path, and compound clipping regions for `Scope`   | When nested content should be masked to a geometric boundary         |
+| Ribbons    | Draw variable-width, capped, or precomputed-boundary bands with `Path`          | When building Sankey flows, chord bands, or tapered connectors       |
+| Patterns   | Add checkerboard, bricks, staggered dots, stars, honeycomb, waves, and more     | When fills need textures beyond built-in `lines`, `grid`, and `dots` |
+| Animation  | Provide pure-function track factories for growth, pulse, spin, flash, wiggle    | When adding common entrance or emphasis motions to elements          |
 
 ## Installation and usage
 
@@ -25,7 +28,7 @@ Import every capability by name from the `@retikz/extension` root:
 import { crossShapeDefinition, diamondArrowDefinition, pulse } from '@retikz/extension';
 ```
 
-- **Drawing definitions** (node shapes, arrows, clips, ribbons): pass them to `Layout.compile` in React or the `compile` option of `compileToScene` in Vanilla so they apply only to the current drawing.
+- **Drawing definitions** (shapes, boundaries, arrows, marks, clips, ribbons, patterns): pass them to `Layout.compile` in React or the `compile` option of `compileToScene` in Vanilla so they apply only to the current drawing.
 - **Animation presets**: pure factories that return JSON animation tracks for an element's `animations` prop directly, requiring no registration in `compile`.
 
 See [Quick start](/library/extension/get-start) for host installation, complete React and Vanilla code, and the expected output.
@@ -59,9 +62,19 @@ Extension enriches **how existing primitives are drawn**—such as giving a `Nod
       url: '/library/extension/shape',
     },
     {
+      title: 'Boundaries',
+      description: 'Assemble port-snapping, capsule, rounded-rect, padded, and center boundaries',
+      url: '/library/extension/boundary',
+    },
+    {
       title: 'Arrows',
       description: 'Assemble diamond, kite, square, straight-barb, bar, and crow-foot endpoints',
       url: '/library/extension/arrow',
+    },
+    {
+      title: 'Marks',
+      description: 'Assemble scientific symbols, centered polygons, and along-path geometric marks',
+      url: '/library/extension/mark',
     },
     {
       title: 'Clips',
@@ -72,6 +85,11 @@ Extension enriches **how existing primitives are drawn**—such as giving a `Nod
       title: 'Ribbon',
       description: 'Draw centerline ribbons, custom caps, and precomputed-boundary bands',
       url: '/library/extension/ribbon',
+    },
+    {
+      title: 'Patterns',
+      description: 'Assemble checkerboard, bricks, staggered dots, honeycomb, waves, and more',
+      url: '/library/extension/pattern',
     },
     {
       title: 'Animation',

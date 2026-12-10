@@ -29,6 +29,18 @@ export const librarySection: Array<Section> = [
         sidebarGroup: 'library.extensionBasicGroup',
       },
       {
+        id: 'boundary',
+        label: 'library.extensionBoundary',
+        difficulty: 'beginner',
+        meta: {
+          pageType: 'guide',
+          audience: 'user',
+          capability: 'extension.boundary',
+          sourceOfTruth: 'runtime',
+        },
+        sidebarGroup: 'library.extensionBasicGroup',
+      },
+      {
         id: 'arrow',
         label: 'library.extensionArrow',
         difficulty: 'beginner',
@@ -36,6 +48,18 @@ export const librarySection: Array<Section> = [
           pageType: 'guide',
           audience: 'user',
           capability: 'extension.arrow',
+          sourceOfTruth: 'runtime',
+        },
+        sidebarGroup: 'library.extensionBasicGroup',
+      },
+      {
+        id: 'mark',
+        label: 'library.extensionMark',
+        difficulty: 'beginner',
+        meta: {
+          pageType: 'guide',
+          audience: 'user',
+          capability: 'extension.mark',
           sourceOfTruth: 'runtime',
         },
         sidebarGroup: 'library.extensionBasicGroup',
@@ -83,6 +107,18 @@ export const librarySection: Array<Section> = [
             meta: { pageType: 'reference', audience: 'user', sourceOfTruth: 'runtime' },
           },
         ],
+      },
+      {
+        id: 'pattern',
+        label: 'library.extensionPattern',
+        difficulty: 'beginner',
+        sidebarGroup: 'library.extensionVisualGroup',
+        meta: {
+          pageType: 'guide',
+          audience: 'user',
+          capability: 'extension.pattern',
+          sourceOfTruth: 'runtime',
+        },
       },
       {
         id: 'animation',

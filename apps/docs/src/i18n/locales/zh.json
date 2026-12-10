@@ -231,12 +231,15 @@
     "extensionPathGroup": "路径拓展",
     "extensionVisualGroup": "视觉拓展",
     "extensionShape": "shape · 形状",
+    "extensionBoundary": "boundary · 连接面",
     "extensionArrow": "arrow · 箭头",
+    "extensionMark": "mark · 标记",
     "extensionClip": "clip · 裁剪",
     "extensionRibbon": "ribbon · 流带",
+    "extensionPattern": "pattern · 图案",
     "extensionAnimation": "animation · 动画",
     "extension": "Extension · 拓展包",
-    "extensionNavigationDescription": "按需使用形状、箭头、裁剪、流带与动画"
+    "extensionNavigationDescription": "按需使用形状、连接面、箭头、标记、裁剪、流带、图案与动画"
   },
   "schematic": {
     "label": "结构库",

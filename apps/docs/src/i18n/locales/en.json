@@ -231,12 +231,15 @@
     "extensionPathGroup": "Path extensions",
     "extensionVisualGroup": "Visual extensions",
     "extensionShape": "Shapes",
+    "extensionBoundary": "Boundaries",
     "extensionArrow": "Arrows",
+    "extensionMark": "Marks",
     "extensionClip": "Clips",
     "extensionRibbon": "Ribbon",
+    "extensionPattern": "Patterns",
     "extensionAnimation": "Animation",
     "extension": "Extension",
-    "extensionNavigationDescription": "Add optional shapes, arrows, clips, ribbons, and animation"
+    "extensionNavigationDescription": "Add optional shapes, boundaries, arrows, marks, clips, ribbons, patterns, and animation"
   },
   "schematic": {
     "label": "Schematic",

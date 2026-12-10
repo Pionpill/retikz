@@ -1,0 +1,178 @@
+---
+title: Marks
+description: Assemble scientific symbols, centered polygons, and geometric/engineering along-path marks with zero naming conflicts against arrows.
+---
+
+This page provides 14 official opt-in path marks (`MarkDefinition`), covering TikZ `plotmarks`-style symbols (`oplus`, `otimes`, `asterisk`, `dash`, `openStar`, `triangle`, `openTriangle`, `pentagon`, `openPentagon`, `halfCircle`, `bullseye`) and geometric/engineering along-path marks (`ticks`, `chevrons`, `breakMark`). Every name is disjoint from built-in marks and all built-in/extension arrows, so `extensionMarkDefinitions` and `extensionArrowDefinitions` compose safely in the same drawing.
+
+## Using this topic
+
+Import individual Definitions from `@retikz/extension` (such as `oplusMarkDefinition`) or load the complete family via `extensionMarkDefinitions`. When assembling through Core's provider graph, use `extensionMarkProviders`. Pass them via `Layout.compile.marks` in React or `compile.marks` in Vanilla.
+
+<ComponentPreview files="entry" size="xs" hideCode />
+
+<DocTabs defaultValue="react-jsx">
+<DocTab value="react-jsx" label="React + JSX">
+
+```tsx
+import { oplusMarkDefinition, ticksMarkDefinition } from '@retikz/extension';
+import { Draw, Layout } from '@retikz/react';
+
+export const Example = () => (
+  <Layout compile={{ marks: [oplusMarkDefinition, ticksMarkDefinition] }}>
+    <Draw
+      way={[
+        [0, 0],
+        [180, 0],
+      ]}
+      marks={[
+        { pos: 0.3, shape: 'oplus', scale: 1.5 },
+        { pos: 0.7, shape: 'ticks', scale: 1.5, params: { count: 2 } },
+      ]}
+    />
+  </Layout>
+);
+```
+
+</DocTab>
+<DocTab value="react-ir" label="React + IR">
+
+```tsx
+import type { IRScene } from '@retikz/core';
+import { oplusMarkDefinition, ticksMarkDefinition } from '@retikz/extension';
+import { Layout } from '@retikz/react';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [
+    {
+      type: 'path',
+      children: [
+        { type: 'step', kind: 'move', to: [0, 0] },
+        { type: 'step', kind: 'line', to: [180, 0] },
+      ],
+      marks: [
+        { pos: 0.3, shape: 'oplus', scale: 1.5 },
+        { pos: 0.7, shape: 'ticks', scale: 1.5, params: { count: 2 } },
+      ],
+    },
+  ],
+};
+export const Example = () => <Layout ir={ir} compile={{ marks: [oplusMarkDefinition, ticksMarkDefinition] }} />;
+```
+
+</DocTab>
+<DocTab value="vanilla-api" label="Vanilla API">
+
+```ts
+import { oplusMarkDefinition, ticksMarkDefinition } from '@retikz/extension';
+import { compileToScene, path, renderToSvg, scene } from '@retikz/vanilla';
+
+const input = scene({
+  children: [
+    path({
+      way: [
+        [0, 0],
+        [180, 0],
+      ],
+      marks: [
+        { pos: 0.3, shape: 'oplus', scale: 1.5 },
+        { pos: 0.7, shape: 'ticks', scale: 1.5, params: { count: 2 } },
+      ],
+    }),
+  ],
+});
+const compileResult = compileToScene(input, { compile: { marks: [oplusMarkDefinition, ticksMarkDefinition] } });
+const svg = renderToSvg(compileResult.scene);
+console.log(svg);
+```
+
+</DocTab>
+<DocTab value="vanilla-ir" label="Vanilla + IR">
+
+```ts
+import type { IRScene } from '@retikz/core';
+import { oplusMarkDefinition, ticksMarkDefinition } from '@retikz/extension';
+import { compileToScene, renderToSvg } from '@retikz/vanilla';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [
+    {
+      type: 'path',
+      children: [
+        { type: 'step', kind: 'move', to: [0, 0] },
+        { type: 'step', kind: 'line', to: [180, 0] },
+      ],
+      marks: [
+        { pos: 0.3, shape: 'oplus', scale: 1.5 },
+        { pos: 0.7, shape: 'ticks', scale: 1.5, params: { count: 2 } },
+      ],
+    },
+  ],
+};
+const compileResult = compileToScene(ir, { compile: { marks: [oplusMarkDefinition, ticksMarkDefinition] } });
+const svg = renderToSvg(compileResult.scene);
+console.log(svg);
+```
+
+</DocTab>
+</DocTabs>
+
+## Symbol and geometric marks
+
+All marks anchor at their geometric center `[5, 5]` (`baseSize = 10`) and inherit `scale`, `length`, `width`, `color`, `fill`, `stroke`, `strokeWidth`, and `rotate` from `Path.marks`.
+
+<ComponentPreview files="symbol-marks" size="md" />
+
+| Name                        | Definition                                              | Parameters                                                         | Description                                                                              |
+| --------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| `oplus`                     | `oplusMarkDefinition`                                   | `filled?: boolean` (default `false`)                               | Circle with interior plus (⊕); `filled: true` fills the circular backdrop                |
+| `otimes`                    | `otimesMarkDefinition`                                  | `filled?: boolean` (default `false`)                               | Circle with interior cross (⊗); `filled: true` fills the circular backdrop               |
+| `asterisk`                  | `asteriskMarkDefinition`                                | `rays?: 6 \| 8` (default `6`)                                      | Radiating 6-ray or 8-ray asterisk (`*`)                                                  |
+| `dash`                      | `dashMarkDefinition`                                    | None                                                               | Tangent-aligned horizontal dash (`-`), complementing vertical `bar`                      |
+| `openStar`                  | `openStarMarkDefinition`                                | None                                                               | Hollow five-pointed star matching Core's filled `star`                                   |
+| `triangle` / `openTriangle` | `triangleMarkDefinition` / `openTriangleMarkDefinition` | None                                                               | Centered solid/hollow equilateral triangle (center-anchored, unlike tip-anchored arrows) |
+| `pentagon` / `openPentagon` | `pentagonMarkDefinition` / `openPentagonMarkDefinition` | None                                                               | Centered solid/hollow regular pentagon                                                   |
+| `halfCircle`                | `halfCircleMarkDefinition`                              | `side?: 'left' \| 'right' \| 'top' \| 'bottom'` (default `'left'`) | Half-filled circle                                                                       |
+| `bullseye`                  | `bullseyeMarkDefinition`                                | None                                                               | Outer hollow ring with an inner filled dot                                               |
+
+## Ticks, chevrons, and break marks
+
+Designed for geometric congruence ticks, bus-width slashes, parallel-line chevrons, and axis/path breaks.
+
+<ComponentPreview files="path-marks" size="sm" />
+
+| Name        | Definition               | Parameters                                                                                                           | Description                                                |
+| ----------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `ticks`     | `ticksMarkDefinition`    | `count?: 1 \| 2 \| 3` (default `1`); `angle?: number` (`[-60, 60]`, default `0`); `spacing?: number` (default `2.5`) | 1 to 3 symmetric ticks or angled slashes along the path    |
+| `chevrons`  | `chevronsMarkDefinition` | `count?: 1 \| 2 \| 3` (default `2`); `spacing?: number` (default `2.8`)                                              | 1 to 3 forward-pointing open chevrons (`>` / `>>` / `>>>`) |
+| `breakMark` | `breakMarkDefinition`    | `style?: 'wave' \| 'zigzag'` (default `'wave'`)                                                                      | Paired double-wave or double-zigzag path break marker      |
+
+Non-parametric marks strictly reject unknown `params` keys; invalid params throw `RetikzExtensionError` (`EXTENSION_AUTHORING_INVALID`).
+
+## Exported collections
+
+- Name constants: `BuiltinExtensionMarkName`
+- Definitions: `extensionMarkDefinitions`
+- Providers: `extensionMarkProviders`
+- Parameter schemas: `OplusMarkParamsSchema`, `OtimesMarkParamsSchema`, `AsteriskMarkParamsSchema`, `TicksMarkParamsSchema`, `ChevronsMarkParamsSchema`, `HalfCircleMarkParamsSchema`, `BreakMarkParamsSchema`
+
+## Further reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Marks (Kernel)',
+      description: 'Learn position modes, rotation, and color inheritance on Path.marks',
+      url: '/kernel/components/path/mark',
+    },
+    {
+      title: 'Arrows',
+      description: 'Browse endpoint arrow definitions that compose alongside extension marks',
+      url: '/library/extension/arrow',
+    },
+  ]}
+/>
