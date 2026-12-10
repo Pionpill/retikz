@@ -1,5 +1,4 @@
-import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, globSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 import ts from 'typescript';
@@ -55,11 +54,8 @@ export const schemaReferenceName = (name: string): string => {
 const sourceDeclarations = (): Map<string, Array<Declaration>> => {
   if (declarations) return declarations;
   declarations = new Map();
-  const files = execFileSync('rg', ['--files', 'packages'], { cwd: root, encoding: 'utf8' })
-    .trim()
-    .split(/\r?\n/u)
+  const files = globSync('packages/**/src/**/*.{ts,tsx}', { cwd: root })
     .map(file => file.replaceAll('\\', '/'))
-    .filter(file => /\/src\/.*\.tsx?$/u.test(file))
     .sort();
   for (const filePath of files) {
     const file = ts.createSourceFile(
