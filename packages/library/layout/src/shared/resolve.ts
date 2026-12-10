@@ -2,7 +2,7 @@ import { resolveBoxSpacing } from '@retikz/core';
 
 import type { LayoutInsets } from './geometry';
 import { LayoutContainerBoxSchema } from './schema';
-import type { IRLayoutAxisSize, IRLayoutContainerBox } from './types';
+import type { IRLayoutAxisSize, IRLayoutContainerBox } from './schema';
 
 const DEFAULT_LAYOUT_BOX_SIZE = LayoutContainerBoxSchema.shape.size.parse(undefined);
 const DEFAULT_LAYOUT_OVERFLOW = LayoutContainerBoxSchema.shape.overflow.parse(undefined);

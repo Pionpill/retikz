@@ -10,7 +10,6 @@ export type {
   IRFlexLayout,
   IRFlexLayoutItem,
   InputFlexLayoutConfig,
-  InputFlexLayoutItemConfig,
 } from './flex';
 export {
   FlexLayoutArtifactSchema,
@@ -38,11 +37,7 @@ export type {
   IRLayoutContainerBox,
   IRLayoutItemBase,
   IRLayoutSize,
-  InputLayoutAxisSize,
   InputLayoutAxisSizeResolution,
-  InputLayoutContainerBox,
-  InputLayoutItemBase,
-  InputLayoutSize,
   InputPositionedLayoutSlot,
   LayoutArtifactContainer,
   LayoutArtifactItemBase,
@@ -91,4 +86,3 @@ export {
   resolveLayoutContainerBox,
   unionLayoutArtifactRects,
 } from './shared';
-export * from './types';

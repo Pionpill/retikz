@@ -9,8 +9,8 @@ import {
   positionedLayoutSlotOf,
   structuralGuideOffsetOf,
 } from '../shared';
-import { LayoutSizeParticipation, OverlayPlacementKind } from './constants';
 import type { CanonicalOverlayLayoutItem } from './resolve';
+import { LayoutSizeParticipation, OverlayPlacementKind } from './schema';
 
 /** Overlay 单个 profile 的公共结构字段 */
 type OverlayProfileBase = Pick<CanonicalOverlayLayoutItem, 'placement' | 'margin' | 'offset' | 'sizeParticipation'>;

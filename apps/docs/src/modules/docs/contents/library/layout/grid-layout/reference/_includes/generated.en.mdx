@@ -91,7 +91,7 @@ Common members apply to every branch; a value must also satisfy at least one bra
 ```ts
 export declare const GridLayoutItem: FC<GridLayoutItemProps>;
 
-export type GridLayoutItemProps = Omit<InputGridLayoutItemConfig, 'child' | 'key' | 'kind'> &
+export type GridLayoutItemProps = Omit<IRGridLayoutItem, 'child' | 'key' | 'kind'> &
   Readonly<{
     itemKey?: string;
   }> &
@@ -167,7 +167,7 @@ export type GridLayoutOptions = Omit<InputGridLayoutConfig, 'children'> & {
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type InputGridLayoutItem = InputLayoutItem<InputGridLayoutItemConfig>;
+export type InputGridLayoutItem = InputLayoutItem<IRGridLayoutItem>;
 ```
 
 </DocTab>
@@ -180,7 +180,7 @@ export type InputGridLayoutItem = InputLayoutItem<InputGridLayoutItemConfig>;
 export declare const gridLayoutInputEmbedAdapter: InputEmbedAdapter<GridLayoutOptions>;
 ```
 
-#### <ApiSourceLink label={"createGridLayout"} path={"packages/library/layout/src/grid/composite.ts"} startLine={30}>createGridLayout</ApiSourceLink> / <ApiSourceLink label={"InputGridLayoutConfig"} path={"packages/library/layout/src/grid/types.ts"} startLine={47}>InputGridLayoutConfig</ApiSourceLink>
+#### <ApiSourceLink label={"createGridLayout"} path={"packages/library/layout/src/grid/composite.ts"} startLine={33}>createGridLayout</ApiSourceLink> / <ApiSourceLink label={"InputGridLayoutConfig"} path={"packages/library/layout/src/grid/composite.ts"} startLine={10}>InputGridLayoutConfig</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -211,7 +211,7 @@ export type InputGridLayoutConfig = Omit<IRGridLayout, 'namespace' | 'type'>;
 
 ## Execution and supporting contracts
 
-#### <ApiSourceLink label={"GridLayoutArtifact"} path={"packages/library/layout/src/grid/types.ts"} startLine={50}>GridLayoutArtifact</ApiSourceLink>
+#### <ApiSourceLink label={"GridLayoutArtifact"} path={"packages/library/layout/src/grid/schema.ts"} startLine={216}>GridLayoutArtifact</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -242,40 +242,7 @@ export type GridLayoutArtifact = ZodInfer<typeof GridLayoutArtifactSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputGridLayoutItemConfig"} path={"packages/library/layout/src/grid/types.ts"} startLine={36}>InputGridLayoutItemConfig</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="Members">
-
-<ApiTable>
-
-| Member         | Type                                                                                                                                                                                                               | Default | Description                                             |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | ------------------------------------------------------- |
-| `alignSelf?`   | `"start" \| "center" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"`                                                                                                                                 | —       | Optional vertical alignment within the grid area.       |
-| `child`        | `IRChild`                                                                                                                                                                                                          | —       | JSON-safe Core child laid out by the container.         |
-| `column?`      | `{ start?: number \| undefined; span?: number \| undefined; }`                                                                                                                                                     | —       | Optional explicit column placement.                     |
-| `justifySelf?` | `"start" \| "center" \| "end" \| "stretch"`                                                                                                                                                                        | —       | Optional horizontal alignment within the grid area.     |
-| `key?`         | `string`                                                                                                                                                                                                           | —       | Optional container-local stable authored item identity. |
-| `kind`         | `"grid"`                                                                                                                                                                                                           | —       | Discriminator for an item owned by GridLayout.          |
-| `margin?`      | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`     | Item margin outside the parent allocation slot.         |
-| `row?`         | `{ start?: number \| undefined; span?: number \| undefined; }`                                                                                                                                                     | —       | Optional explicit row placement.                        |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="Type definition">
-
-```ts
-export type InputGridLayoutItemConfig = IRGridLayoutItem;
-```
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"InputGridPlacement"} path={"packages/library/layout/src/grid/types.ts"} startLine={29}>InputGridPlacement</ApiSourceLink>
+#### <ApiSourceLink label={"IRGridPlacement"} path={"packages/library/layout/src/grid/schema.ts"} startLine={201}>IRGridPlacement</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -295,14 +262,14 @@ export type InputGridLayoutItemConfig = IRGridLayoutItem;
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type InputGridPlacement = ZodInput<typeof GridPlacementSchema>;
+export type IRGridPlacement = ZodInput<typeof GridPlacementSchema>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputGridTrackBreadth"} path={"packages/library/layout/src/grid/types.ts"} startLine={17}>InputGridTrackBreadth</ApiSourceLink>
+#### <ApiSourceLink label={"IRGridTrackBreadth"} path={"packages/library/layout/src/grid/schema.ts"} startLine={195}>IRGridTrackBreadth</ApiSourceLink>
 
 <DocTabs defaultValue="fixed">
 
@@ -348,14 +315,14 @@ export type InputGridPlacement = ZodInput<typeof GridPlacementSchema>;
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type InputGridTrackBreadth = ZodInput<typeof GridTrackBreadthSchema>;
+export type IRGridTrackBreadth = ZodInput<typeof GridTrackBreadthSchema>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputGridTrack"} path={"packages/library/layout/src/grid/types.ts"} startLine={23}>InputGridTrack</ApiSourceLink>
+#### <ApiSourceLink label={"IRGridTrack"} path={"packages/library/layout/src/grid/schema.ts"} startLine={198}>IRGridTrack</ApiSourceLink>
 
 <DocTabs defaultValue="fixed">
 
@@ -415,14 +382,14 @@ export type InputGridTrackBreadth = ZodInput<typeof GridTrackBreadthSchema>;
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type InputGridTrack = ZodInput<typeof GridTrackSchema>;
+export type IRGridTrack = ZodInput<typeof GridTrackSchema>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LayoutTrackArtifact"} path={"packages/library/layout/src/grid/types.ts"} startLine={53}>LayoutTrackArtifact</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutTrackArtifact"} path={"packages/library/layout/src/grid/schema.ts"} startLine={219}>LayoutTrackArtifact</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -449,13 +416,13 @@ export type LayoutTrackArtifact = ZodInfer<typeof LayoutTrackArtifactSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"GRID_LAYOUT_MAX_TRACKS_PER_AXIS"} path={"packages/library/layout/src/grid/constants.ts"} startLine={16}>GRID_LAYOUT_MAX_TRACKS_PER_AXIS</ApiSourceLink>
+#### <ApiSourceLink label={"GRID_LAYOUT_MAX_TRACKS_PER_AXIS"} path={"packages/library/layout/src/grid/schema.ts"} startLine={42}>GRID_LAYOUT_MAX_TRACKS_PER_AXIS</ApiSourceLink>
 
 ```ts
 export const GRID_LAYOUT_MAX_TRACKS_PER_AXIS = 10000;
 ```
 
-#### <ApiSourceLink label={"GridAutoFlow"} path={"packages/library/layout/src/grid/constants.ts"} startLine={4}>GridAutoFlow</ApiSourceLink>
+#### <ApiSourceLink label={"GridAutoFlow"} path={"packages/library/layout/src/grid/schema.ts"} startLine={30}>GridAutoFlow</ApiSourceLink>
 
 ```ts
 export const GridAutoFlow = {
@@ -466,7 +433,7 @@ export const GridAutoFlow = {
 export type GridAutoFlow = ValueOf<typeof GridAutoFlow>;
 ```
 
-#### <ApiSourceLink label={"GridOverlap"} path={"packages/library/layout/src/grid/constants.ts"} startLine={10}>GridOverlap</ApiSourceLink>
+#### <ApiSourceLink label={"GridOverlap"} path={"packages/library/layout/src/grid/schema.ts"} startLine={36}>GridOverlap</ApiSourceLink>
 
 ```ts
 export const GridOverlap = {
@@ -479,7 +446,7 @@ export type GridOverlap = ValueOf<typeof GridOverlap>;
 
 ## Persistent configuration
 
-#### <ApiSourceLink label={"IRGridLayout"} path={"packages/library/layout/src/grid/types.ts"} startLine={39}>IRGridLayout</ApiSourceLink>
+#### <ApiSourceLink label={"IRGridLayout"} path={"packages/library/layout/src/grid/schema.ts"} startLine={208}>IRGridLayout</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -509,7 +476,7 @@ export type IRGridLayout = Omit<ZodInput<typeof GridLayoutSchema>, 'children'> &
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRGridLayoutItem"} path={"packages/library/layout/src/grid/types.ts"} startLine={32}>IRGridLayoutItem</ApiSourceLink>
+#### <ApiSourceLink label={"IRGridLayoutItem"} path={"packages/library/layout/src/grid/schema.ts"} startLine={204}>IRGridLayoutItem</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -543,7 +510,7 @@ export type IRGridLayoutItem = Omit<ZodInput<typeof GridLayoutItemSchema>, 'chil
 
 </DocTabs>
 
-#### <ApiSourceLink label={"GridLayoutSchema"} path={"packages/library/layout/src/grid/schema.ts"} startLine={146}>GridLayoutSchema</ApiSourceLink>
+#### <ApiSourceLink label={"GridLayoutSchema"} path={"packages/library/layout/src/grid/schema.ts"} startLine={167}>GridLayoutSchema</ApiSourceLink>
 
 <ZodSchema
   name="GridLayoutSchema"
@@ -554,7 +521,7 @@ Items share `kind`, `key`, `child`, and `margin`. See [LayoutItemSchema](/librar
 
 ## Extension definitions and registration
 
-#### <ApiSourceLink label={"gridLayoutDefinition"} path={"packages/library/layout/src/grid/composite.ts"} startLine={10}>gridLayoutDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"gridLayoutDefinition"} path={"packages/library/layout/src/grid/composite.ts"} startLine={13}>gridLayoutDefinition</ApiSourceLink>
 
 ```ts
 export const gridLayoutDefinition: CompositeDefinition<
@@ -571,7 +538,7 @@ export const gridLayoutDefinition: CompositeDefinition<
 });
 ```
 
-#### <ApiSourceLink label={"gridLayoutProvider"} path={"packages/library/layout/src/grid/composite.ts"} startLine={37}>gridLayoutProvider</ApiSourceLink>
+#### <ApiSourceLink label={"gridLayoutProvider"} path={"packages/library/layout/src/grid/composite.ts"} startLine={40}>gridLayoutProvider</ApiSourceLink>
 
 ```ts
 export const gridLayoutProvider: CoreDependencyProvider = createLayoutCompositeProvider(gridLayoutDefinition);

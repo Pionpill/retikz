@@ -40,6 +40,8 @@ const translations: Readonly<Record<string, string>> = {
     'Container and item configuration; Schema parsing applies static defaults',
   '带 layout 命名空间与容器类型的 Source IR，不修改 input':
     'Source IR with the layout namespace and container type; input is not mutated',
+  持久化的单轴容器尺寸策略: 'Persistent sizing policy for one axis',
+  持久化的双轴容器尺寸策略: 'Persistent two-axis sizing policy',
   '创建单轴尺寸策略时允许的 schema 输入': 'Schema input for an axis sizing policy',
   创建双轴尺寸策略时允许省略默认轴的输入: 'Two-axis sizing input allowing default axes to be omitted',
   物理轴上的项目对齐方式: 'Item alignment along a physical axis',
@@ -48,7 +50,7 @@ const translations: Readonly<Record<string, string>> = {
   布局项目所属的容器种类: 'Container kind owning a layout item',
   容器视觉溢出策略: 'Container visual overflow policy',
   'FlexLayout 主轴方向取值': 'FlexLayout main-axis direction values',
-  '创建 FlexLayout 时允许省略固定 discriminator 与 可选字段的输入':
+  '创建 FlexLayout 时允许省略固定 discriminator 与可选字段的输入':
     'FlexLayout input allowing fixed discriminators and optional fields to be omitted',
   '创建 FlexLayout item 时允许省略默认字段的输入': 'FlexLayout item input allowing defaulted fields to be omitted',
   'FlexLayout 换行策略取值': 'FlexLayout wrapping policy values',
@@ -59,6 +61,9 @@ const translations: Readonly<Record<string, string>> = {
   'FlexLayout 的换行策略': 'FlexLayout wrapping policy',
   'GridLayout 自动放置流向取值': 'GridLayout automatic placement direction values',
   'GridLayout fully explicit overlap 策略取值': 'GridLayout fully explicit overlap policy values',
+  'Grid 单轴 placement 的 canonical JSON IR': 'Persistent JSON input for placement along one grid axis',
+  'Grid track breadth 的 canonical JSON IR': 'Persistent JSON input for a grid track breadth',
+  'Grid track 的 canonical JSON IR': 'Persistent JSON input for a grid track',
   'Grid 单轴 placement 的作者输入': 'Authoring input for placement along one grid axis',
   'Grid track breadth 的作者输入': 'Authoring input for a grid track breadth',
   'Grid track 的作者输入': 'Authoring input for a grid track',
@@ -68,6 +73,7 @@ const translations: Readonly<Record<string, string>> = {
   'GridLayout 自动放置的流向': 'GridLayout automatic placement direction',
   'GridLayout 显式区域重叠策略': 'GridLayout explicit-area overlap policy',
   'Overlay 结构尺寸参与策略值': 'Overlay intrinsic-size participation policy values',
+  'Overlay placement 的 canonical JSON IR': 'Persistent JSON input for Overlay placement',
   'Overlay placement 的作者输入': 'Authoring input for Overlay placement',
   'Overlay placement 判别值': 'Overlay placement discriminator values',
   'Overlay item 是否参与 container intrinsic size': 'Whether an Overlay item contributes to intrinsic container size',

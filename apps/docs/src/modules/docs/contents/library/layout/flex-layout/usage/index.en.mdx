@@ -377,7 +377,7 @@ Container props:
     {
       name: 'size',
       kind: 'property',
-      type: '{ x?: InputLayoutAxisSize; y?: InputLayoutAxisSize }',
+      type: '{ x?: IRLayoutAxisSize; y?: IRLayoutAxisSize }',
       description:
         'Physical width (`x`) and height (`y`) policies supporting `{ kind: "content" }`, `{ kind: "fixed", value }`, and `{ kind: "fill" }`. Both `content` and `fill` accept optional `min` / `max` (`min ≤ max`); `fill` requires finite parent space.',
       defaultValue: "{ x: { kind: 'content' }, y: { kind: 'content' } }",
@@ -446,7 +446,7 @@ Container props:
     {
       name: 'children',
       kind: 'property',
-      type: 'Array<InputFlexLayoutItemConfig>',
+      type: 'Array<IRFlexLayoutItem>',
       description:
         'Authored direct items (`FlexLayoutItem` elements in React); explicit keys must be unique within the container.',
       defaultValue: '[]',

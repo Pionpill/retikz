@@ -4,7 +4,7 @@ import type { LayoutAxisSpan, LayoutRect, LayoutSpacingArtifact } from '../share
 import { appendAxisSpacingSegments, createLayoutArtifactItem, sortLayoutSpacing } from '../shared';
 import type { MeasuredGridItem, PlacedGridItem } from './layout-state';
 import type { CanonicalGridLayout } from './resolve';
-import type { GridLayoutArtifact } from './types';
+import type { GridLayoutArtifact } from './schema';
 
 /** 从最终放置记录投影 Grid 的只读布局产物，不再测量子项 */
 export const createGridLayoutArtifact = ({

@@ -377,7 +377,7 @@ console.log(renderToSvg(compileToScene(input).scene));
     {
       name: 'size',
       kind: 'property',
-      type: '{ x?: InputLayoutAxisSize; y?: InputLayoutAxisSize }',
+      type: '{ x?: IRLayoutAxisSize; y?: IRLayoutAxisSize }',
       description:
         '容器的物理宽（`x`）和高（`y`）策略，支持 `{ kind: "content" }`、`{ kind: "fixed", value }` 与 `{ kind: "fill" }`；`content` 和 `fill` 均支持可选 `min` / `max`（须满足 `min ≤ max`），`fill` 需要父级有限空间。',
       defaultValue: "{ x: { kind: 'content' }, y: { kind: 'content' } }",
@@ -443,7 +443,7 @@ console.log(renderToSvg(compileToScene(input).scene));
     {
       name: 'children',
       kind: 'property',
-      type: 'Array<InputFlexLayoutItemConfig>',
+      type: 'Array<IRFlexLayoutItem>',
       description: '作者声明的直属子项（React 中为 `FlexLayoutItem` 子元素）；同一容器内显式 `key` 必须唯一。',
       defaultValue: '[]',
     },

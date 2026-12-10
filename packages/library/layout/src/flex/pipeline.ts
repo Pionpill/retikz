@@ -35,7 +35,6 @@ import {
   structuralGuideOffsetOf,
 } from '../shared';
 import { createFlexLayoutArtifact } from './artifact';
-import { FlexLayoutDirection, FlexLayoutWrap } from './constants';
 import {
   formFlexLines,
   resolveFlexLineCrossMetrics,
@@ -47,7 +46,8 @@ import type { FlexAxes, FlexLineState, MeasuredFlexItem, PlacedFlexItem } from '
 import { crossMarginsOf, mainMarginsOf, physicalProposal, slotSizeOn } from './measurement';
 import { placeFlexItems } from './placement';
 import { resolveFlexLayout } from './resolve';
-import type { FlexLayoutArtifact, IRFlexLayout } from './types';
+import { FlexLayoutDirection, FlexLayoutWrap } from './schema';
+import type { FlexLayoutArtifact, IRFlexLayout } from './schema';
 
 /** 为一条已 placement 的 row line 选择稳定 outgoing baseline */
 const outgoingLineGuide = (

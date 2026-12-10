@@ -1,7 +1,8 @@
 import { CompositeBaseSchema, LayoutAlignmentGuideDimension } from '@retikz/core';
 import { NonBlankStringSchema, NonNegativeIntegerSchema, NonNegativeNumberSchema } from '@retikz/foundation';
-import type { infer as ZodInfer, RefinementCtx } from 'zod';
+import type { ValueOf } from '@retikz/foundation';
 import { array, enum as zodEnum, literal, number, strictObject, union } from 'zod';
+import type { infer as ZodInfer, RefinementCtx, input as ZodInput } from 'zod';
 
 import {
   LAYOUT_NAMESPACE,
@@ -18,7 +19,27 @@ import {
   LayoutSpacingArtifactSchema,
   refineUniqueLayoutItemKeys,
 } from '../shared';
-import { FlexLayoutDirection, FlexLayoutWrap } from './constants';
+
+/** FlexLayout 的主轴方向 */
+export const FlexLayoutDirection = {
+  Row: 'row',
+  RowReverse: 'row-reverse',
+  Column: 'column',
+  ColumnReverse: 'column-reverse',
+} as const;
+
+/** FlexLayout 的换行策略 */
+export const FlexLayoutWrap = {
+  NoWrap: 'nowrap',
+  Wrap: 'wrap',
+  WrapReverse: 'wrap-reverse',
+} as const;
+
+/** FlexLayout 主轴方向取值 */
+export type FlexLayoutDirection = ValueOf<typeof FlexLayoutDirection>;
+
+/** FlexLayout 换行策略取值 */
+export type FlexLayoutWrap = ValueOf<typeof FlexLayoutWrap>;
 
 /** 校验 Flex 主轴的剩余空间分配方式，不包含拉伸轨道模式 */
 export const FlexMainDistributionSchema = zodEnum([
@@ -132,3 +153,21 @@ export const FlexLayoutArtifactSchema = strictObject({
   lines: array(FlexLayoutLineArtifactSchema).describe('Lines in final physical cross-axis order.'),
   spacing: array(LayoutSpacingArtifactSchema).describe('Resolved fixed gaps and distributed free-space segments.'),
 }).describe('Canonical JSON-safe FlexLayout compile artifact payload.');
+
+/** FlexLayout 主轴剩余空间分布取值 */
+export type FlexMainDistribution = Exclude<LayoutDistribution, typeof LayoutDistribution.Stretch>;
+
+/** 持久化的 FlexLayout item */
+export type IRFlexLayoutItem = Omit<ZodInput<typeof FlexLayoutItemSchema>, 'child'> &
+  Pick<ZodInfer<typeof FlexLayoutItemSchema>, 'child'>;
+
+/** 持久化的 Layout FlexLayout composite */
+export type IRFlexLayout = Omit<ZodInput<typeof FlexLayoutSchema>, 'children'> & {
+  /** 作者声明的直属子项，省略时按空列表处理
+   * @default []
+   */
+  children?: Array<IRFlexLayoutItem>;
+};
+
+/** FlexLayout 的 JSON-safe compile artifact payload */
+export type FlexLayoutArtifact = ZodInfer<typeof FlexLayoutArtifactSchema>;

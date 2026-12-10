@@ -1,7 +1,9 @@
 import { CompositeBaseSchema } from '@retikz/core';
+import type { IRChild } from '@retikz/core';
 import { NonNegativeNumberSchema, NormalizedFractionSchema } from '@retikz/foundation';
-import type { infer as ZodInfer, RefinementCtx } from 'zod';
+import type { ValueOf } from '@retikz/foundation';
 import { array, discriminatedUnion, enum as zodEnum, literal, number, strictObject, union } from 'zod';
+import type { infer as ZodInfer, RefinementCtx, input as ZodInput } from 'zod';
 
 import {
   LAYOUT_NAMESPACE,
@@ -15,7 +17,24 @@ import {
   LayoutItemKind,
   refineUniqueLayoutItemKeys,
 } from '../shared';
-import { LayoutSizeParticipation, OverlayPlacementKind } from './constants';
+
+/** Overlay item 的 placement 模式 */
+export const OverlayPlacementKind = {
+  Aligned: 'aligned',
+  Positioned: 'positioned',
+} as const;
+
+/** Overlay item 是否参与 container intrinsic size */
+export const LayoutSizeParticipation = {
+  Include: 'include',
+  Exclude: 'exclude',
+} as const;
+
+/** Overlay placement 判别值 */
+export type OverlayPlacementKind = ValueOf<typeof OverlayPlacementKind>;
+
+/** Overlay 结构尺寸参与策略值 */
+export type LayoutSizeParticipation = ValueOf<typeof LayoutSizeParticipation>;
 
 const OverlayAtPointSchema = strictObject({
   x: number().describe('Finite horizontal position relative to the content-box start.'),
@@ -156,3 +175,22 @@ export const OverlayLayoutArtifactSchema = strictObject({
   container: LayoutArtifactContainerSchema.describe('Resolved container geometry.'),
   items: array(OverlayLayoutArtifactItemSchema).describe('Items in authored source order.'),
 }).describe('Canonical JSON-safe OverlayLayout compile artifact payload.');
+
+type DistributiveItemIR<TInput> = TInput extends unknown ? Omit<TInput, 'child'> & { child: IRChild } : never;
+
+/** Overlay placement 的 canonical JSON IR */
+export type IROverlayPlacement = ZodInput<typeof OverlayPlacementSchema>;
+
+/** OverlayLayout item 的 canonical JSON IR */
+export type IROverlayLayoutItem = DistributiveItemIR<ZodInput<typeof OverlayLayoutItemSchema>>;
+
+/** OverlayLayout 的 canonical JSON IR */
+export type IROverlayLayout = Omit<ZodInput<typeof OverlayLayoutSchema>, 'children'> & {
+  /** 作者声明的直属子项，省略时按空列表处理
+   * @default []
+   */
+  children?: Array<IROverlayLayoutItem>;
+};
+
+/** OverlayLayout 的 JSON-safe compile artifact payload */
+export type OverlayLayoutArtifact = ZodInfer<typeof OverlayLayoutArtifactSchema>;

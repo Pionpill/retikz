@@ -3,7 +3,7 @@ import { resolveBoxSpacing } from '@retikz/core';
 import type { CanonicalLayoutContainerBox, IRLayoutContainerBox, LayoutInsets } from '../shared';
 import { resolveLayoutContainerBox } from '../shared';
 import { FlexLayoutItemSchema, FlexLayoutSchema } from './schema';
-import type { IRFlexLayout, IRFlexLayoutItem } from './types';
+import type { IRFlexLayout, IRFlexLayoutItem } from './schema';
 
 const DEFAULT_FLEX_DIRECTION = FlexLayoutSchema.shape.direction.parse(undefined);
 const DEFAULT_FLEX_WRAP = FlexLayoutSchema.shape.wrap.parse(undefined);

@@ -3,7 +3,7 @@ import { resolveBoxSpacing } from '@retikz/core';
 import type { CanonicalLayoutContainerBox, IRLayoutContainerBox, LayoutInsets } from '../shared';
 import { resolveLayoutContainerBox } from '../shared';
 import { GridLayoutSchema, GridPlacementSchema } from './schema';
-import type { IRGridLayout, IRGridLayoutItem, IRGridPlacement } from './types';
+import type { IRGridLayout, IRGridLayoutItem, IRGridPlacement } from './schema';
 
 const DEFAULT_GRID_PLACEMENT_SPAN = GridPlacementSchema.shape.span.parse(undefined);
 const DEFAULT_GRID_IMPLICIT_COLUMN = GridLayoutSchema.shape.implicitColumn.parse(undefined);

@@ -125,7 +125,7 @@ Common members apply to every branch; a value must also satisfy at least one bra
 ```ts
 export declare const OverlayLayoutItem: FC<OverlayLayoutItemProps>;
 
-export type OverlayLayoutItemProps = OverlayLayoutItemAuthoringProps<InputOverlayLayoutItemConfig> &
+export type OverlayLayoutItemProps = OverlayLayoutItemAuthoringProps<IROverlayLayoutItem> &
   Readonly<{
     itemKey?: string;
   }> &
@@ -230,7 +230,7 @@ Common members apply to every branch; a value must also satisfy at least one bra
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type InputOverlayLayoutItem = InputLayoutItem<InputOverlayLayoutItemConfig>;
+export type InputOverlayLayoutItem = InputLayoutItem<IROverlayLayoutItem>;
 ```
 
 </DocTab>
@@ -243,7 +243,7 @@ export type InputOverlayLayoutItem = InputLayoutItem<InputOverlayLayoutItemConfi
 export declare const overlayLayoutInputEmbedAdapter: InputEmbedAdapter<OverlayLayoutOptions>;
 ```
 
-#### <ApiSourceLink label={"createOverlayLayout"} path={"packages/library/layout/src/overlay/composite.ts"} startLine={30}>createOverlayLayout</ApiSourceLink> / <ApiSourceLink label={"InputOverlayLayoutConfig"} path={"packages/library/layout/src/overlay/types.ts"} startLine={34}>InputOverlayLayoutConfig</ApiSourceLink>
+#### <ApiSourceLink label={"createOverlayLayout"} path={"packages/library/layout/src/overlay/composite.ts"} startLine={33}>createOverlayLayout</ApiSourceLink> / <ApiSourceLink label={"InputOverlayLayoutConfig"} path={"packages/library/layout/src/overlay/composite.ts"} startLine={10}>InputOverlayLayoutConfig</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -284,7 +284,7 @@ export type InputOverlayLayoutConfig = Omit<IROverlayLayout, 'namespace' | 'type
 
 ## Persistent configuration
 
-#### <ApiSourceLink label={"IROverlayLayout"} path={"packages/library/layout/src/overlay/types.ts"} startLine={26}>IROverlayLayout</ApiSourceLink>
+#### <ApiSourceLink label={"IROverlayLayout"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={188}>IROverlayLayout</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -314,7 +314,7 @@ export type IROverlayLayout = Omit<ZodInput<typeof OverlayLayoutSchema>, 'childr
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IROverlayLayoutItem"} path={"packages/library/layout/src/overlay/types.ts"} startLine={20}>IROverlayLayoutItem</ApiSourceLink>
+#### <ApiSourceLink label={"IROverlayLayoutItem"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={185}>IROverlayLayoutItem</ApiSourceLink>
 
 **Common members**
 
@@ -373,7 +373,7 @@ export type IROverlayLayoutItem = DistributiveItemIR<ZodInput<typeof OverlayLayo
 
 </DocTabs>
 
-#### <ApiSourceLink label={"OverlayLayoutSchema"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={125}>OverlayLayoutSchema</ApiSourceLink>
+#### <ApiSourceLink label={"OverlayLayoutSchema"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={144}>OverlayLayoutSchema</ApiSourceLink>
 
 <ZodSchema
   name="OverlayLayoutSchema"
@@ -384,7 +384,7 @@ Items share `kind`, `key`, `child`, and `margin`. See [LayoutItemSchema](/librar
 
 ## Execution and supporting contracts
 
-#### <ApiSourceLink label={"OverlayLayoutArtifact"} path={"packages/library/layout/src/overlay/types.ts"} startLine={37}>OverlayLayoutArtifact</ApiSourceLink>
+#### <ApiSourceLink label={"OverlayLayoutArtifact"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={196}>OverlayLayoutArtifact</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -412,73 +412,14 @@ export type OverlayLayoutArtifact = ZodInfer<typeof OverlayLayoutArtifactSchema>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputOverlayLayoutItemConfig"} path={"packages/library/layout/src/overlay/types.ts"} startLine={23}>InputOverlayLayoutItemConfig</ApiSourceLink>
-
-**Common members**
-
-<ApiTable>
-
-| Member               | Type                                                                                                                                                                                                               | Default         | Description                                               |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------- | --------------------------------------------------------- |
-| `child`              | `IRChild`                                                                                                                                                                                                          | —               | —                                                         |
-| `justifySelf?`       | `"start" \| "center" \| "end" \| "stretch"`                                                                                                                                                                        | —               | Optional horizontal alignment override.                   |
-| `key?`               | `string`                                                                                                                                                                                                           | —               | Optional container-local stable authored item identity.   |
-| `kind`               | `"overlay"`                                                                                                                                                                                                        | —               | Discriminator for an item owned by OverlayLayout.         |
-| `margin?`            | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`             | Item margin outside the parent allocation slot.           |
-| `offset?`            | `{ x?: number \| undefined; y?: number \| undefined; }`                                                                                                                                                            | `{"x":0,"y":0}` | Finite post-placement translation.                        |
-| `sizeParticipation?` | `"include" \| "exclude"`                                                                                                                                                                                           | `"include"`     | Whether the item contributes to intrinsic container size. |
-| `zIndex?`            | `number`                                                                                                                                                                                                           | `0`             | Integer paint-order layer for the item scope.             |
-
-</ApiTable>
-
-Common members apply to every branch; a value must also satisfy at least one branch.
-
-<DocTabs defaultValue="aligned">
-
-<DocTab value="aligned" label="Members · Aligned">
-
-<ApiTable>
-
-| Member       | Type                                                                               | Default              | Description                           |
-| ------------ | ---------------------------------------------------------------------------------- | -------------------- | ------------------------------------- |
-| `alignSelf?` | `"start" \| "center" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"` | —                    | Optional vertical alignment override. |
-| `placement?` | `{ kind: "aligned"; }`                                                             | `{"kind":"aligned"}` | Aligned item placement.               |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="positioned" label="Members · Positioned">
-
-<ApiTable>
-
-| Member       | Type                                                                                                                                                                                             | Default | Description                                                                              |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | ---------------------------------------------------------------------------------------- |
-| `alignSelf?` | `"start" \| "center" \| "end" \| "stretch"`                                                                                                                                                      | —       | Optional vertical edge alignment override; baseline is unavailable for positioned items. |
-| `placement`  | `{ kind: "positioned"; at: { x: number; y: number; }; anchor?: { x?: number \| undefined; y?: number \| undefined; } \| undefined; width?: number \| undefined; height?: number \| undefined; }` | —       | Positioned item placement.                                                               |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="Type definition">
-
-```ts
-export type InputOverlayLayoutItemConfig = IROverlayLayoutItem;
-```
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"InputOverlayPlacement"} path={"packages/library/layout/src/overlay/types.ts"} startLine={17}>InputOverlayPlacement</ApiSourceLink>
+#### <ApiSourceLink label={"IROverlayPlacement"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={182}>IROverlayPlacement</ApiSourceLink>
 
 <DocTabs defaultValue="expanded">
 
 <DocTab value="expanded" label="Expanded type">
 
 ```ts
-export type InputOverlayPlacement =
+export type IROverlayPlacement =
   | undefined
   | {
       kind: 'aligned';
@@ -497,14 +438,14 @@ export type InputOverlayPlacement =
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type InputOverlayPlacement = ZodInput<typeof OverlayPlacementSchema>;
+export type IROverlayPlacement = ZodInput<typeof OverlayPlacementSchema>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LayoutSizeParticipation"} path={"packages/library/layout/src/overlay/constants.ts"} startLine={10}>LayoutSizeParticipation</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutSizeParticipation"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={28}>LayoutSizeParticipation</ApiSourceLink>
 
 ```ts
 export const LayoutSizeParticipation = {
@@ -515,7 +456,7 @@ export const LayoutSizeParticipation = {
 export type LayoutSizeParticipation = ValueOf<typeof LayoutSizeParticipation>;
 ```
 
-#### <ApiSourceLink label={"OverlayPlacementKind"} path={"packages/library/layout/src/overlay/constants.ts"} startLine={4}>OverlayPlacementKind</ApiSourceLink>
+#### <ApiSourceLink label={"OverlayPlacementKind"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={22}>OverlayPlacementKind</ApiSourceLink>
 
 ```ts
 export const OverlayPlacementKind = {
@@ -528,7 +469,7 @@ export type OverlayPlacementKind = ValueOf<typeof OverlayPlacementKind>;
 
 ## Extension definitions and registration
 
-#### <ApiSourceLink label={"overlayLayoutDefinition"} path={"packages/library/layout/src/overlay/composite.ts"} startLine={10}>overlayLayoutDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"overlayLayoutDefinition"} path={"packages/library/layout/src/overlay/composite.ts"} startLine={13}>overlayLayoutDefinition</ApiSourceLink>
 
 ```ts
 export const overlayLayoutDefinition: CompositeDefinition<
@@ -545,7 +486,7 @@ export const overlayLayoutDefinition: CompositeDefinition<
 });
 ```
 
-#### <ApiSourceLink label={"overlayLayoutProvider"} path={"packages/library/layout/src/overlay/composite.ts"} startLine={37}>overlayLayoutProvider</ApiSourceLink>
+#### <ApiSourceLink label={"overlayLayoutProvider"} path={"packages/library/layout/src/overlay/composite.ts"} startLine={40}>overlayLayoutProvider</ApiSourceLink>
 
 ```ts
 export const overlayLayoutProvider: CoreDependencyProvider = createLayoutCompositeProvider(overlayLayoutDefinition);

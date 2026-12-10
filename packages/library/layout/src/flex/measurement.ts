@@ -6,7 +6,7 @@ import type {
 } from '@retikz/core';
 
 import type { LayoutInsets } from '../shared';
-import { FlexLayoutDirection } from './constants';
+import { FlexLayoutDirection } from './schema';
 
 /** 从无原点 slot 读取指定物理轴尺寸 */
 export const slotSizeOn = (result: LayoutChildResult, axis: LayoutAlignmentGuideDimension): number =>

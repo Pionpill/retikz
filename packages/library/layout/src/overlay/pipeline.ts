@@ -31,12 +31,12 @@ import {
   structuralGuideOffsetOf,
 } from '../shared';
 import { createOverlayLayoutArtifact } from './artifact';
-import { LayoutSizeParticipation, OverlayPlacementKind } from './constants';
 import type { PlacedOverlayItem } from './layout-state';
 import { resolveOverlayLayout } from './resolve';
+import { LayoutSizeParticipation, OverlayPlacementKind } from './schema';
+import type { IROverlayLayout, OverlayLayoutArtifact } from './schema';
 import type { OverlayHeightProfileItem, OverlayWidthProfileItem } from './solve';
 import { placeOverlayItem, resolveOverlayHeight, resolveOverlayWidth, sortOverlayPaintOrder } from './solve';
-import type { IROverlayLayout, OverlayLayoutArtifact } from './types';
 
 type MeasuredOverlayItem = Pick<PlacedOverlayItem, 'authored' | 'sourceIndex'>;
 

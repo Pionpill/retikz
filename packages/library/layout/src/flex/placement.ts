@@ -13,11 +13,11 @@ import {
   resolveSpaceDistribution,
   structuralGuideOffsetOf,
 } from '../shared';
-import { FlexLayoutDirection } from './constants';
 import { resolveFlexItemCrossSlotStart } from './engine';
 import type { FlexAxes, FlexLineState, MeasuredFlexItem, PlacedFlexItem } from './layout-state';
 import { crossMarginsOf, mainMarginsOf, physicalProposal, slotSizeOn } from './measurement';
 import type { CanonicalFlexLayout } from './resolve';
+import { FlexLayoutDirection } from './schema';
 
 /** 按已分配的行与槽位进行最终试算，保留原始输入顺序 */
 export const placeFlexItems = ({

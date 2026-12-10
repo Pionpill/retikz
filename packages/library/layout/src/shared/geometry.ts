@@ -3,7 +3,7 @@ import type { BoundsInsets, BoundsRect } from '@retikz/math';
 
 import { RetikzLayoutError, RetikzLayoutErrorCode } from '../errors';
 import { LayoutAlignment, LayoutAxisSizeKind } from './constants';
-import type { IRLayoutAxisSize } from './types';
+import type { IRLayoutAxisSize } from './schema';
 
 /** Layout solver 使用的有限非负矩形 */
 export type LayoutRect = Readonly<BoundsRect>;

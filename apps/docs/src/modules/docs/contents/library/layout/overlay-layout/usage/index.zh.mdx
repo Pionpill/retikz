@@ -336,7 +336,7 @@ const svg = renderToSvg(compileToScene(input).scene);
     {
       name: 'size',
       kind: 'property',
-      type: '{ x?: InputLayoutAxisSize; y?: InputLayoutAxisSize }',
+      type: '{ x?: IRLayoutAxisSize; y?: IRLayoutAxisSize }',
       description:
         '容器分配尺寸策略。每个轴支持 `{ kind: "content", min?, max? }` 按内容求尺寸、`{ kind: "fixed", value }` 固定尺寸或 `{ kind: "fill", min?, max? }` 填充父级有限空间。',
       defaultValue: 'content / content',
@@ -392,7 +392,7 @@ const svg = renderToSvg(compileToScene(input).scene);
     {
       name: 'placement',
       kind: 'property',
-      type: 'InputOverlayPlacement',
+      type: 'IROverlayPlacement',
       description:
         '子项相对共享内容区的放置策略：`{ kind: "aligned" }` 遵循对齐规则；`{ kind: "positioned", at: { x, y }, anchor?: { x?, y? }, width?, height? }` 将归一化槽位锚点贴到局部目标坐标。',
       defaultValue: '{ kind: "aligned" }',

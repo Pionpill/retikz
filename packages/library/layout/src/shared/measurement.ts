@@ -21,7 +21,7 @@ import { compensatedLayoutSum, layoutEpsilon } from './distribution';
 import type { InputLayoutAxisSizeResolution, LayoutInsets } from './geometry';
 import { resolveLayoutAxisSize } from './geometry';
 import type { PlacedLayoutChild } from './layout-session';
-import type { IRLayoutAxisSize } from './types';
+import type { IRLayoutAxisSize } from './schema';
 
 /** 创建 intrinsic 单轴 proposal */
 export const intrinsicAxisProposal = (mode: LayoutIntrinsicMode): LayoutAxisProposal => ({

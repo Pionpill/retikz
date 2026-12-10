@@ -8,4 +8,3 @@ export * from './measurement';
 export * from './provider';
 export * from './resolve';
 export * from './schema';
-export * from './types';

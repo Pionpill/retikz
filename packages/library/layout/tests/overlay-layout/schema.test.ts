@@ -2,7 +2,7 @@ import type { IRChild } from '@retikz/core';
 import { ChildSchema } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import type { InputOverlayLayoutConfig, InputOverlayLayoutItemConfig, InputOverlayPlacement } from '../../src';
+import type { InputOverlayLayoutConfig, IROverlayLayoutItem, IROverlayPlacement } from '../../src';
 import {
   createOverlayLayout,
   LayoutAlignment,
@@ -21,7 +21,7 @@ const parseOverlayLayout = (input: Record<string, unknown>) =>
 
 describe('OverlayLayout schema 和工厂', () => {
   it('根据作者输入默认值创建规范的 JSON IR', () => {
-    const item = { kind: LayoutItemKind.Overlay, key: 'plot', child } satisfies InputOverlayLayoutItemConfig;
+    const item = { kind: LayoutItemKind.Overlay, key: 'plot', child } satisfies IROverlayLayoutItem;
     const input = { children: [item] } satisfies InputOverlayLayoutConfig;
     const source = createOverlayLayout(input);
 
@@ -60,7 +60,7 @@ describe('OverlayLayout schema 和工厂', () => {
       kind: OverlayPlacementKind.Positioned,
       at: { x: 10, y: -5 },
       width: 20,
-    } satisfies InputOverlayPlacement;
+    } satisfies IROverlayPlacement;
 
     expect(
       parseOverlayLayout({

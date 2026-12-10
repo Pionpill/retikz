@@ -1,7 +1,7 @@
 import type { LayoutAxisSpan, LayoutRect, LayoutSpacingArtifact } from '../shared';
 import { appendAxisSpacingSegments, createLayoutArtifactItem, rectAxis, sortLayoutSpacing } from '../shared';
 import type { FlexAxes, FlexLineState, MeasuredFlexItem, PlacedFlexItem } from './layout-state';
-import type { FlexLayoutArtifact } from './types';
+import type { FlexLayoutArtifact } from './schema';
 
 /** 从最终放置记录投影 Flex 的只读布局产物，不再测量子项 */
 export const createFlexLayoutArtifact = ({

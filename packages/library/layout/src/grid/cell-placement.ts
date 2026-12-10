@@ -1,8 +1,8 @@
 import { RetikzLayoutError, RetikzLayoutErrorCode } from '../errors';
 import type { KeyedLayoutItem } from '../shared';
-import { GRID_LAYOUT_MAX_TRACKS_PER_AXIS, GridAutoFlow, GridOverlap } from './constants';
 import type { MeasuredGridItem } from './layout-state';
 import type { CanonicalGridLayoutItem } from './resolve';
+import { GRID_LAYOUT_MAX_TRACKS_PER_AXIS, GridAutoFlow, GridOverlap } from './schema';
 
 /** Grid placement solver 接受的 canonical item 摘要 */
 type GridPlacementItem = Pick<KeyedLayoutItem<CanonicalGridLayoutItem>, 'key' | 'column' | 'row'> &

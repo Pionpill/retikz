@@ -4,7 +4,10 @@ import { defineComposite } from '@retikz/core';
 import { LAYOUT_NAMESPACE, createLayoutCompositeProvider } from '../shared';
 import { compileGridLayout } from './pipeline';
 import { GridLayoutArtifactSchema, GridLayoutSchema } from './schema';
-import type { GridLayoutArtifact, IRGridLayout, InputGridLayoutConfig } from './types';
+import type { GridLayoutArtifact, IRGridLayout } from './schema';
+
+/** GridLayout factory 接受的作者输入 */
+export type InputGridLayoutConfig = Omit<IRGridLayout, 'namespace' | 'type'>;
 
 /** Layout GridLayout 的官方 Core layout-aware composite definition */
 export const gridLayoutDefinition: CompositeDefinition<

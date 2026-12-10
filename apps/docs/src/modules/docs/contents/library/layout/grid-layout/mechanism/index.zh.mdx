@@ -37,7 +37,7 @@ description: 理解测量、空间求解与最终放置的关系
 
 行列轨道冻结后，布局依据子项对齐策略构造精确（`stretch`）或有界（其余对齐）提案，通过 <ApiSourceLink label="requiredSourceChildProbe" path="packages/library/layout/src/shared/measurement.ts" startLine={46}>`requiredSourceChildProbe`</ApiSourceLink> 获取最终候选。前面用于估算列宽或行高的试测候选会被直接丢弃；只有选中的最终候选经过 <ApiSourceLink label="replayPlacedChildren" path="packages/library/layout/src/shared/layout-session.ts" startLine={124}>`replayPlacedChildren`</ApiSourceLink> 应用平移，并由 <ApiSourceLink label="createLayoutScope" path="packages/library/layout/src/shared/layout-session.ts" startLine={135}>`createLayoutScope`</ApiSourceLink> 按 `overflow` 包装容器裁切。
 
-随后通过 <ApiSourceLink label="createGridLayoutArtifact" path="packages/library/layout/src/grid/artifact.ts" startLine={10}>`createGridLayoutArtifact`</ApiSourceLink> 投影出只读的 <ApiSourceLink label="GridLayoutArtifact" path="packages/library/layout/src/grid/types.ts" startLine={50}>`GridLayoutArtifact`</ApiSourceLink>，保存容器、物理行列与子项最终跨度。嵌套布局的局部 key 由 occurrence 区分，不能只凭相同 key 合并结果。下图展示了从冻结轨道到筛选终测候选、丢弃前期试测结果并发布最终产物的过程：
+随后通过 <ApiSourceLink label="createGridLayoutArtifact" path="packages/library/layout/src/grid/artifact.ts" startLine={10}>`createGridLayoutArtifact`</ApiSourceLink> 投影出只读的 <ApiSourceLink label="GridLayoutArtifact" path="packages/library/layout/src/grid/schema.ts" startLine={216}>`GridLayoutArtifact`</ApiSourceLink>，保存容器、物理行列与子项最终跨度。嵌套布局的局部 key 由 occurrence 区分，不能只凭相同 key 合并结果。下图展示了从冻结轨道到筛选终测候选、丢弃前期试测结果并发布最终产物的过程：
 
 <ComponentPreview files="output-flow" mode="simple" type="flow" />
 

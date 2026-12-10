@@ -366,7 +366,7 @@ const svg = renderToSvg(compileToScene(input).scene);
     {
       name: 'columns',
       kind: 'property',
-      type: 'Array<InputGridTrack>',
+      type: 'Array<IRGridTrack>',
       description:
         '显式物理列轨道，至少一列、最多 10_000 列。支持 `fixed`、`fraction`、`content`（`mode: "minimum" | "natural"`）与 `minmax`（下界不能为 `fraction`）。',
       required: true,
@@ -374,28 +374,28 @@ const svg = renderToSvg(compileToScene(input).scene);
     {
       name: 'rows',
       kind: 'property',
-      type: 'Array<InputGridTrack>',
+      type: 'Array<IRGridTrack>',
       description: '显式物理行轨道，最多 10_000 行；不足时按 `implicitRow` 补齐。',
       defaultValue: '[]',
     },
     {
       name: 'implicitColumn',
       kind: 'property',
-      type: 'InputGridTrack',
+      type: 'IRGridTrack',
       description: '显式列不足时补齐的列轨道定义，接受与 `columns` 相同的轨道策略。',
       defaultValue: '{ kind: "content", mode: "natural" }',
     },
     {
       name: 'implicitRow',
       kind: 'property',
-      type: 'InputGridTrack',
+      type: 'IRGridTrack',
       description: '显式行不足时补齐的行轨道定义，接受与 `rows` 相同的轨道策略。',
       defaultValue: '{ kind: "content", mode: "natural" }',
     },
     {
       name: 'size',
       kind: 'property',
-      type: '{ x?: InputLayoutAxisSize; y?: InputLayoutAxisSize }',
+      type: '{ x?: IRLayoutAxisSize; y?: IRLayoutAxisSize }',
       description:
         '容器双轴分配尺寸策略；每个轴支持 `{ kind: "content", min?, max? }`、`{ kind: "fixed", value }` 或 `{ kind: "fill", min?, max? }`（需有限父级空间）。',
       defaultValue: 'content / content',

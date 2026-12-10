@@ -16,12 +16,12 @@ import {
 } from '@retikz/core';
 
 import { layoutGuideKey, localLayoutGuides } from '../guides/context';
-import type { LayoutArtifact } from '../types';
+import type { LayoutArtifact } from '../schema';
 import { createLayoutArtifactItem } from './artifact';
 import { LayoutOverflow } from './constants';
 import type { LayoutRect } from './geometry';
 import { layoutClipOf } from './geometry';
-import type { LayoutArtifactItemBase } from './types';
+import type { LayoutArtifactItemBase } from './schema';
 
 /** 待测量子项；作者槽位由 Core bound child 携带 */
 export type LayoutProbeChild = IRChild | CompositeBoundChild;

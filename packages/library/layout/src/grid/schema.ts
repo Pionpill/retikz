@@ -5,8 +5,9 @@ import {
   PositiveIntegerSchema,
   PositiveNumberSchema,
 } from '@retikz/foundation';
-import type { infer as ZodInfer, RefinementCtx } from 'zod';
+import type { ValueOf } from '@retikz/foundation';
 import { array, discriminatedUnion, enum as zodEnum, literal, number, strictObject, union } from 'zod';
+import type { infer as ZodInfer, RefinementCtx, input as ZodInput } from 'zod';
 
 import {
   LAYOUT_NAMESPACE,
@@ -24,7 +25,27 @@ import {
   LayoutSpacingArtifactSchema,
   refineUniqueLayoutItemKeys,
 } from '../shared';
-import { GRID_LAYOUT_MAX_TRACKS_PER_AXIS, GridAutoFlow, GridOverlap } from './constants';
+
+/** GridLayout 自动放置的流向 */
+export const GridAutoFlow = {
+  Row: 'row',
+  Column: 'column',
+} as const;
+
+/** GridLayout 显式区域重叠策略 */
+export const GridOverlap = {
+  Reject: 'reject',
+  Allow: 'allow',
+} as const;
+
+/** GridLayout 单轴最多解析的显式与隐式 track 数 */
+export const GRID_LAYOUT_MAX_TRACKS_PER_AXIS = 10_000;
+
+/** GridLayout 自动放置流向取值 */
+export type GridAutoFlow = ValueOf<typeof GridAutoFlow>;
+
+/** GridLayout fully explicit overlap 策略取值 */
+export type GridOverlap = ValueOf<typeof GridOverlap>;
 
 const GridFixedTrackBreadthSchema = strictObject({
   kind: literal('fixed').describe('Discriminator for a fixed grid track breadth.'),
@@ -169,3 +190,30 @@ export const GridLayoutArtifactSchema = strictObject({
   rows: array(LayoutTrackArtifactSchema).describe('Resolved rows in physical start order.'),
   spacing: array(LayoutSpacingArtifactSchema).describe('Resolved fixed gaps and distributed free-space segments.'),
 }).describe('Canonical JSON-safe GridLayout compile artifact payload.');
+
+/** Grid track breadth 的 canonical JSON IR */
+export type IRGridTrackBreadth = ZodInput<typeof GridTrackBreadthSchema>;
+
+/** Grid track 的 canonical JSON IR */
+export type IRGridTrack = ZodInput<typeof GridTrackSchema>;
+
+/** Grid 单轴 placement 的 canonical JSON IR */
+export type IRGridPlacement = ZodInput<typeof GridPlacementSchema>;
+
+/** GridLayout item 的 canonical JSON IR */
+export type IRGridLayoutItem = Omit<ZodInput<typeof GridLayoutItemSchema>, 'child'> &
+  Pick<ZodInfer<typeof GridLayoutItemSchema>, 'child'>;
+
+/** GridLayout 的 canonical JSON IR */
+export type IRGridLayout = Omit<ZodInput<typeof GridLayoutSchema>, 'children'> & {
+  /** 作者声明的直属子项，省略时按空列表处理
+   * @default []
+   */
+  children?: Array<IRGridLayoutItem>;
+};
+
+/** GridLayout 的 JSON-safe compile artifact payload */
+export type GridLayoutArtifact = ZodInfer<typeof GridLayoutArtifactSchema>;
+
+/** GridLayout 的 resolved track artifact */
+export type LayoutTrackArtifact = ZodInfer<typeof LayoutTrackArtifactSchema>;

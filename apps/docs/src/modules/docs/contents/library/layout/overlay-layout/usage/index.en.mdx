@@ -336,7 +336,7 @@ See [API Reference](/library/layout/overlay-layout/reference) for complete signa
     {
       name: 'size',
       kind: 'property',
-      type: '{ x?: InputLayoutAxisSize; y?: InputLayoutAxisSize }',
+      type: '{ x?: IRLayoutAxisSize; y?: IRLayoutAxisSize }',
       description:
         'Container allocation size policy. Each axis accepts `{ kind: "content", min?, max? }`, `{ kind: "fixed", value }`, or `{ kind: "fill", min?, max? }`.',
       defaultValue: 'content / content',
@@ -394,7 +394,7 @@ See [API Reference](/library/layout/overlay-layout/reference) for complete signa
     {
       name: 'placement',
       kind: 'property',
-      type: 'InputOverlayPlacement',
+      type: 'IROverlayPlacement',
       description:
         'Item placement relative to the shared content box: `{ kind: "aligned" }` follows alignment rules; `{ kind: "positioned", at: { x, y }, anchor?: { x?, y? }, width?, height? }` pins a normalized slot anchor to local target coordinates.',
       defaultValue: '{ kind: "aligned" }',

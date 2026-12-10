@@ -4,7 +4,10 @@ import { defineComposite } from '@retikz/core';
 import { LAYOUT_NAMESPACE, createLayoutCompositeProvider } from '../shared';
 import { compileOverlayLayout } from './pipeline';
 import { OverlayLayoutArtifactSchema, OverlayLayoutSchema } from './schema';
-import type { IROverlayLayout, InputOverlayLayoutConfig, OverlayLayoutArtifact } from './types';
+import type { IROverlayLayout, OverlayLayoutArtifact } from './schema';
+
+/** OverlayLayout factory 接受的作者输入 */
+export type InputOverlayLayoutConfig = Omit<IROverlayLayout, 'namespace' | 'type'>;
 
 /** Layout OverlayLayout 的官方 Core layout-aware composite definition */
 export const overlayLayoutDefinition: CompositeDefinition<

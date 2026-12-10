@@ -7,7 +7,7 @@ import {
   layoutEpsilon,
   resolveSpaceDistribution,
 } from '../shared';
-import type { FlexLayoutWrap } from './constants';
+import type { FlexLayoutWrap } from './schema';
 
 /** Flex 主轴求解所需的稳定有限 item 输入 */
 export type FlexMainItem = Readonly<{

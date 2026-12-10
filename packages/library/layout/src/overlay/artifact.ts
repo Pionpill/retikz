@@ -1,8 +1,8 @@
 import type { LayoutRect } from '../shared';
 import { createLayoutArtifactItem } from '../shared';
-import { OverlayPlacementKind } from './constants';
 import type { PlacedOverlayItem } from './layout-state';
-import type { OverlayLayoutArtifact } from './types';
+import { OverlayPlacementKind } from './schema';
+import type { OverlayLayoutArtifact } from './schema';
 
 /** 从最终放置记录投影 Overlay 的只读布局产物，不再测量子项 */
 export const createOverlayLayoutArtifact = ({

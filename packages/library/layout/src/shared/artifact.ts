@@ -6,28 +6,7 @@ import type { LayoutAlignment } from './constants';
 import { LayoutSpacingKind } from './constants';
 import type { LayoutAxisSpan, LayoutInsets, LayoutRect } from './geometry';
 import { alignedSlotStart, outsetLayoutRect } from './geometry';
-import type { LayoutArtifactItemBase, LayoutArtifactRect, LayoutSpacingArtifact } from './types';
-
-/** Layout item artifact 基础字段的构造输入 */
-type InputLayoutArtifactItem = Readonly<{
-  /** 布局项的稳定身份键 */
-  key: string;
-  /** 对应作者输入数组的零基索引 */
-  sourceIndex: number;
-  /** 布局项的四边外边距 */
-  margin: LayoutInsets;
-  /** 布局为子项分配的槽位边界 */
-  slotBounds: LayoutRect;
-  /** 子项已完成的布局测量结果 */
-  result: LayoutChildResult;
-  /** 子项分配坐标到容器局部坐标的平移 */
-  translation: Readonly<{
-    /** 映射到容器局部坐标的水平平移量 */
-    x: number;
-    /** 映射到容器局部坐标的垂直平移量 */
-    y: number;
-  }>;
-}>;
+import type { LayoutArtifactItemBase, LayoutArtifactRect, LayoutSpacingArtifact } from './schema';
 
 /** 在 resolved spacing 数组中追加一个正主轴长度 segment */
 const appendLayoutSpacing = (
@@ -190,7 +169,16 @@ export const alignResolvedLayoutSlot = (
 });
 
 /** 从 final slot 与真实 bounds 构造共享 item artifact */
-export const createLayoutArtifactItem = (input: InputLayoutArtifactItem): LayoutArtifactItemBase => ({
+export const createLayoutArtifactItem = (
+  input: Readonly<{
+    key: string;
+    sourceIndex: number;
+    margin: LayoutInsets;
+    slotBounds: LayoutRect;
+    result: LayoutChildResult;
+    translation: Readonly<{ x: number; y: number }>;
+  }>,
+): LayoutArtifactItemBase => ({
   key: input.key,
   sourceIndex: input.sourceIndex,
   marginBounds: outsetLayoutRect(input.slotBounds, input.margin),

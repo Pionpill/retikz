@@ -47,7 +47,7 @@ description: 理解测量、空间求解、事务回放与按需缓存如何协�
 2. **测量候选**：容器通过 `layoutChild` 或单轴测量接口请求子图形的最小、自然、范围或精确尺寸候选。完整候选携带父级分配的槽位尺寸（`slotSize`）、子图形实际占据的布局边界（`allocationBounds`）、包含描边与阴影的视觉边界（`visualBounds`）以及可用对齐参考线。
 3. **求解与选择**：纯求解器根据容器规则、可用空间和测量结果决定换行、主轴槽位、行高与最终平移，并确定每个子图形应采用的最终候选。
 4. **回放选中候选**：通过 <ApiSourceLink label="replayPlacedChildren" path="packages/library/layout/src/shared/layout-session.ts" startLine={124}>`replayPlacedChildren`</ApiSourceLink>（以及共享封装 <ApiSourceLink label="replayLayoutChildren" path="packages/library/layout/src/shared/layout-session.ts" startLine={164}>`replayLayoutChildren`</ApiSourceLink>）只回放每个子图形选中的候选；未选候选直接丢弃，不会发布图元、资源、命名空间或产物。
-5. **发布结果**：容器把求解摘要整理为 <ApiSourceLink label="FlexLayoutArtifact" path="packages/library/layout/src/flex/types.ts" startLine={28}>`FlexLayoutArtifact`</ApiSourceLink>，交由 Core 封装为带 occurrence 的复合组件产物，与最终 Scene 一起返回。
+5. **发布结果**：容器把求解摘要整理为 <ApiSourceLink label="FlexLayoutArtifact" path="packages/library/layout/src/flex/schema.ts" startLine={173}>`FlexLayoutArtifact`</ApiSourceLink>，交由 Core 封装为带 occurrence 的复合组件产物，与最终 Scene 一起返回。
 
 下图把候选选择与结果发布分开：测量候选不是已经提交的图形，只有选中分支经过回放才能进入最终结果，未选候选在求解后即丢弃，没有通向发布结果的边。
 

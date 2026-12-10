@@ -5,7 +5,7 @@ import {
   layoutEpsilon,
   resolveSpaceDistribution,
 } from '../shared';
-import type { IRGridTrack } from './types';
+import type { IRGridTrack } from './schema';
 
 /** 同一 Grid track span 的 minimum 与 natural contribution */
 export type GridTrackConstraint = {
