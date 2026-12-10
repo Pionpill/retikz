@@ -1,5 +1,4 @@
 import type { IRTextBlock } from '@retikz/core';
-import { mergeProperties } from '@retikz/foundation';
 import type { IRGraphRelationRouteStep } from '@retikz/graph';
 import type { EntityOptions, GroupOptions, RelationOptions } from '@retikz/graph-vanilla';
 import type { LayoutProps } from '@retikz/react';
@@ -208,8 +207,7 @@ export const collectEntityInput = (props: EntityProps, embedIdPrefix: string): E
   }
 
   return {
-    ...mergeProperties([input], { shouldOverride: value => value !== undefined }),
-    role: input.role,
+    ...input,
     ...(authoredText === undefined ? (text === undefined ? {} : { text }) : { text: authoredText }),
   };
 };
@@ -284,10 +282,7 @@ export const collectRelationInput = (props: RelationProps, embedIdPrefix: string
   }
 
   return {
-    ...mergeProperties([input], { shouldOverride: value => value !== undefined }),
-    role: input.role,
-    source: input.source,
-    target: input.target,
+    ...input,
     ...(authoredRoute !== undefined
       ? { route: authoredRoute }
       : route !== undefined
