@@ -35,14 +35,10 @@ describe('内联布局和绘制', () => {
     const measuredCalls = measureText.mock.calls.length;
     expect(measuredCalls).toBeGreaterThan(0);
     const snapshot = JSON.stringify(layout);
-    const first = emitTextLine(layout, { color: 'blue', opacity: 0.5, segments: [{}, {}] }, 0, 8, n => n);
-    const next = emitTextLine(
-      layout,
-      { color: 'green', opacity: 0.8, segments: [{ fill: 'purple' }, {}] },
-      0,
-      8,
-      n => n,
-    );
+    const first = emitTextLine(layout, { color: 'blue', opacity: 0.5, segments: [{}, {}] }, 0, 8, { round: n => n });
+    const next = emitTextLine(layout, { color: 'green', opacity: 0.8, segments: [{ fill: 'purple' }, {}] }, 0, 8, {
+      round: n => n,
+    });
     expect(first[0]).toMatchObject({ fill: 'blue', opacity: 0.5 });
     expect(next[0]).toMatchObject({ fill: 'purple', opacity: 0.8 });
     expect(next[1]).toMatchObject({ children: [{ fill: 'green' }, { fill: 'red' }] });
@@ -66,8 +62,8 @@ describe('内联布局和绘制', () => {
         warn: () => undefined,
       },
     );
-    expect(emitTextLine(layout, { segments: [{ fill: 'red' }, { fill: 'blue' }] }, 0, 8, n => n)).toMatchObject([
-      { fill: 'blue' },
-    ]);
+    expect(
+      emitTextLine(layout, { segments: [{ fill: 'red' }, { fill: 'blue' }] }, 0, 8, { round: n => n }),
+    ).toMatchObject([{ fill: 'blue' }]);
   });
 });

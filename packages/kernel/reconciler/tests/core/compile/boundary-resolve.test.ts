@@ -64,14 +64,14 @@ const resolveBoundary = (boundary: Parameters<typeof resolveNodeBoundary>[0], co
     geometry: { rect: context.rect, margin: { top: 0, right: 0, bottom: 0, left: 0 } },
   };
   // 求值触发 provider 几何校验与回退诊断
-  evaluateBoundaryPoint(layout, [context.rect.x + 100, context.rect.y], undefined, undefined, undefined, context);
+  evaluateBoundaryPoint(layout, [context.rect.x + 100, context.rect.y], { state: context });
   return { layout, context };
 };
 
 const pointAt = (query: ReturnType<typeof resolveBoundary>, toward: Parameters<typeof evaluateBoundaryPoint>[1]) =>
-  evaluateBoundaryPoint(query.layout, toward, undefined, undefined, undefined, query.context);
+  evaluateBoundaryPoint(query.layout, toward, { state: query.context });
 const anchorAt = (query: ReturnType<typeof resolveBoundary>, name: string) =>
-  evaluateNamedBoundaryAnchor(query.layout, name, undefined, false, undefined, query.context);
+  evaluateNamedBoundaryAnchor(query.layout, name, { state: query.context });
 
 describe('resolveBoundary', () => {
   it("'shape' 或 undefined 使用视觉定义和矩形", () => {
