@@ -7,10 +7,11 @@ import type { FlowDiagramDefinitionOptions } from '../contract';
 import { createFlowDiagramProvider, flowDiagramProviderKey } from './composite';
 
 /**
- * 创建 Flow Diagram 及全部 Graph / Foundation 依赖的完整provider contribution
- * @param options 运行时扩展与默认布局选择；省略时使用空配置和内置能力
- * @returns 可交给 Core 编译器的只读 provider 贡献，包含 Flow 根入口及其依赖
- * @description 扩展选项随 provider 保存，在编译组装时解析并校验
+ * 创建包含 Flow 流程图及其全部 Graph、布局与图例传递依赖的完整提供者贡献
+ *
+ * @description 扩展配置会随提供者携带，在编译装配阶段统一合并与校验
+ * @param options 可选的 Flow、Diagram 与 Graph 扩展配置，默认为空对象
+ * @returns 可直接传入场景编译器的只读 `CoreProviderContribution`
  */
 export const createFlowDiagramProviderContribution = (
   options: FlowDiagramDefinitionOptions = {},

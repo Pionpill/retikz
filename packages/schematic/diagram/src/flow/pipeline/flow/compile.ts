@@ -76,7 +76,7 @@ const materializationFailure = (
   });
 };
 
-/** 为完整 Graph drawing probe 失败选择最窄可证明的 authored Flow 上下文 */
+/** 为 Graph 绘图区探测失败提取最具体的输入路径与关联元素列表 */
 const drawingFailureContext = (
   diagram: CanonicalFlowDiagram,
 ): Readonly<{ path: ReadonlyArray<string | number>; relatedIds: ReadonlyArray<string> }> => {
@@ -99,7 +99,7 @@ const drawingFailureContext = (
   };
 };
 
-/** 在此轮测量结果上隔离执行端点和途经点查询，并驱动布局回调 */
+/** 在当前测量快照上执行布局回调，并提供带按快照缓存的端点与穿点查询能力 */
 const layoutMeasuredFlow = (
   source: IRFlowDiagram,
   measurement: FlowMeasurement,
@@ -172,7 +172,12 @@ const layoutMeasuredFlow = (
   });
 };
 
-/** 创建一次 Flow Source 到 Graph、Foundation、artifact 与spatial handles的原子compile */
+/**
+ * 创建 Flow 流程图的编译回调，串联解析、能力检查、测量、布局求解、诊断、Graph 物化、外框装配与产物生成
+ *
+ * @param options 已校验的 Flow、Diagram 与 Graph 扩展注册表集合
+ * @returns 供 `defineComposite` 使用的编译回调
+ */
 export const createCompileFlowDiagram =
   (options: FlowDiagramDefinitionRegistries) =>
   (source: IRFlowDiagram, context: CompositeCompileContext): CompositeCompileResult<FlowDiagramArtifact> => {

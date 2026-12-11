@@ -16,7 +16,7 @@ import { RetikzDiagramReactError, RetikzDiagramReactErrorCode } from '..';
 import type { FlowEntitiesProps, FlowEntityItem } from './FlowEntities';
 import type { FlowRelationItem, FlowRelationsProps } from './FlowRelations';
 
-/** Flow standalone 模式承接的完整 Layout 宿主属性 */
+/** `<FlowDiagram>` 独立渲染模式承接的 `<Layout>` 宿主与编译属性 */
 export type FlowDiagramLayoutHostProps = Pick<
   LayoutProps & CompileOptions,
   | 'authoring'
@@ -48,7 +48,7 @@ export type FlowDiagramLayoutHostProps = Pick<
   | 'onCompileResult'
 >;
 
-/** Flow standalone-only Layout props 的完整字段表 */
+/** 仅在 `<FlowDiagram>` 独立渲染模式允许传入的宿主属性键名清单 */
 const flowDiagramLayoutHostPropKeys = [
   'authoring',
   'handlers',
@@ -93,7 +93,12 @@ type FlowDiagramLayoutHostPropKeysCheck = AssertEqual<
 const flowDiagramLayoutHostPropKeysCheck: FlowDiagramLayoutHostPropKeysCheck = true;
 void flowDiagramLayoutHostPropKeysCheck;
 
-/** 按 own-property 语义提取 Flow standalone Layout 宿主属性 */
+/**
+ * 从组件属性中按自身属性提取 `<FlowDiagram>` 独立渲染所需的 `<Layout>` 宿主属性
+ *
+ * @param props 包含宿主属性的对象
+ * @returns 仅保留显式传入宿主属性的新对象
+ */
 export const flowDiagramLayoutHostPropsOf = (props: FlowDiagramLayoutHostProps): FlowDiagramLayoutHostProps => {
   const output: FlowDiagramLayoutHostProps = {};
 
@@ -104,15 +109,16 @@ export const flowDiagramLayoutHostPropsOf = (props: FlowDiagramLayoutHostProps):
   return output;
 };
 
-/** Flow JSX marker 的稳定语义类别 */
+/** Flow JSX 声明标记组件的种类标识 */
 type FlowMarkerKind = 'entity' | 'entities' | 'group' | 'layout' | 'relation' | 'relations';
 
 /**
- * 只参与 FlowDiagram authoring 收集的 JSX marker
- * @template TProps 流程标记组件接受的作者属性类型
+ * 专用于 `<FlowDiagram>` JSX 树静态收集的声明标记组件类型
+ *
+ * @template TProps 标记组件接收的属性类型
  */
 export type FlowMarkerComponent<TProps> = FC<TProps> & {
-  /** 供 Flow 作者输入收集器识别该声明组件的种类 */
+  /** 供收集器识别该声明标记语义类别的静态字段 */
   flowMarkerKind: FlowMarkerKind;
 };
 
@@ -149,13 +155,13 @@ const invalidChild = (label: string, child: ReactNode, reason: string): never =>
   });
 };
 
-/** 当前 owner 下同类单项与批量 marker 的完整清单约束状态 */
+/** 同一容器下单项与批量声明标记的完整清单互斥状态 */
 type FlowCollectionMarkerState = {
   hasDeclaration: boolean;
   hasCompleteDeclaration: boolean;
 };
 
-/** 登记同类 marker，并拒绝完整清单与其它声明共存 */
+/** 登记同类声明标记；标记为 `complete` 的批量清单与同容器内的其他同类声明互斥 */
 const registerFlowCollectionMarker = (
   state: FlowCollectionMarkerState,
   isComplete: boolean,
@@ -168,13 +174,13 @@ const registerFlowCollectionMarker = (
   if (isComplete) state.hasCompleteDeclaration = true;
 };
 
-/** 将批量 Entity 单项投影为现有 Vanilla Input */
+/** 将 `<FlowEntities>` 单项（字符串简写或完整对象）展开为 `InputFlowEntity` */
 const flowEntityInputOf = (entityItem: FlowEntityItem): InputFlowEntity =>
   typeof entityItem === 'string' ? { id: entityItem, text: entityItem } : entityItem;
 
-/** 将批量 Relation 单项投影为现有 Vanilla Input */
+/** 将 `<FlowRelations>` 单项（起止元组简写或完整对象）展开为 `InputFlowRelation` */
 const flowRelationInputOf = (relationItem: FlowRelationItem): InputFlowRelation => {
-  /** 判断批量 Relation 单项是否为 endpoint tuple */
+  // 判断单项是否为 `[source, target]` 简写元组
   const isFlowRelationTuple = (item: FlowRelationItem): item is readonly [string, string] => Array.isArray(item);
 
   return isFlowRelationTuple(relationItem) ? { source: relationItem[0], target: relationItem[1] } : relationItem;
@@ -278,16 +284,23 @@ const collectFlowElements = (
   return { entities, groups, layouts, relations, children: childIds };
 };
 
-/** FlowDiagram React 编写参数 */
+/** `<FlowDiagram>` 组件属性，支持独立渲染时的 `<Layout>` 宿主属性与自定义扩展定义 */
 export type FlowDiagramProps = Omit<InputFlowDiagram, 'entities' | 'groups' | 'layouts' | 'children' | 'relations'> &
   FlowDiagramDefinitionOptions &
   FlowDiagramLayoutHostProps &
   Readonly<{
-    /** 根级 Flow Entity、Group、Layout 与 Relation markers */
+    /** 流程图根级声明节点（`<FlowEntity>`、`<FlowEntities>`、`<FlowGroup>`、`<FlowLayout>`、`<FlowRelation>`、`<FlowRelations>` 及 `Fragment`） */
     children?: ReactNode;
   }>;
 
-/** 将 FlowDiagram JSX props 收集为唯一 Vanilla Input */
+/**
+ * 递归收集 `<FlowDiagram>` 的 JSX 属性与声明标记子节点，组装为 Vanilla `FlowDiagramOptions`
+ *
+ * @param props `<FlowDiagram>` 组件属性
+ * @param rejectHostProps 嵌入模式为 `true`，此时传入独立 `<Layout>` 宿主属性将抛出错误
+ * @returns 对应的 Vanilla `FlowDiagramOptions` 对象
+ * @throws {RetikzDiagramReactError} 嵌入模式传入宿主属性时抛出 `DIAGRAM_REACT_FLOW_HOST_PROPS_INVALID`；包含非法子节点、关系嵌套在容器内或 `complete` 清单冲突时抛出 `DIAGRAM_REACT_FLOW_CHILD_INVALID`
+ */
 export const collectFlowDiagramInput = (props: FlowDiagramProps, rejectHostProps: boolean): FlowDiagramOptions => {
   const unsupported = rejectHostProps ? flowDiagramLayoutHostPropKeys.filter(key => Object.hasOwn(props, key)) : [];
   if (rejectHostProps && unsupported.length > 0) {
@@ -314,7 +327,14 @@ export const collectFlowDiagramInput = (props: FlowDiagramProps, rejectHostProps
   };
 };
 
-/** 将 public FlowDiagram props 转为外层 Layout 可消费的 embed props */
+/**
+ * 将嵌入在 `<Layout>` 内的 `<FlowDiagram>` 属性转换为 Vanilla 嵌入配置
+ *
+ * @param props 收集到的组件属性对象
+ * @param _context React 嵌入收集上下文
+ * @returns 对应的 `FlowDiagramOptions`
+ * @throws {RetikzDiagramReactError} 传入独立宿主属性或非法子节点时抛出对应错误码
+ */
 export const createFlowDiagramInput = (
   props: Readonly<Record<string, unknown>>,
   _context: ReactInputEmbedContext,

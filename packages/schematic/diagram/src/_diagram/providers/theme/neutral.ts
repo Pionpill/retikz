@@ -3,7 +3,12 @@ import { ThemeMode } from '@retikz/core';
 
 import type { IRDiagramDefaults } from '../../schemas';
 
-/** 从当前 Core Theme 建立 Diagram Neutral defaults */
+/**
+ * 根据当前 Core Theme 生成内置的 Neutral Diagram 外框与标题区默认配置
+ *
+ * @param theme 当前生效的完整 Core Theme
+ * @returns 内置基线的外框间距、内边距及标题/说明文本外观
+ */
 export const getDefaultDiagramTheme = (theme: CanonicalTheme): IRDiagramDefaults => ({
   frame: {
     padding: 16,

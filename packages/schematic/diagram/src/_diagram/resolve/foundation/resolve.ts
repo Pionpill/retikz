@@ -5,7 +5,14 @@ import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../../errors';
 import { resolveDiagramTheme } from '../theme';
 import type { DiagramFoundationResolution, DiagramFoundationResolveContext, DiagramFoundationSource } from './types';
 
-/** 解析 drawing-core-agnostic 的 Diagram Foundation */
+/**
+ * 解析与具体图类型无关的 Diagram 外框与展示区配置，合并主题基线、实例默认配置与显式覆盖
+ *
+ * @param source 图示的 `presentation`、`frame` 与 `defaultDiagram` 片段
+ * @param context 当前 Core Theme 与 Diagram 主题注册表
+ * @returns 可供外框装配下沉的完整解析结果
+ * @throws {RetikzDiagramError} 未声明 `presentation.legend` 却指定了图例停靠或间距字段时抛出 `DIAGRAM_RESOLVE_INVALID`
+ */
 export const resolveDiagramFoundation = (
   source: DiagramFoundationSource,
   context: DiagramFoundationResolveContext,

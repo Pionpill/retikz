@@ -16,7 +16,12 @@ import type {
 } from '../../contract';
 import { doFlowBoundsOverlap, findFlowCurveObstacleIntervals, getFlowCurveBounds } from '../../shared/geometry';
 
-/** 用 Core 唯一 bend 几何生成瞬时参考曲线 */
+/**
+ * 复用 Core 弯曲控制点公式将 `FlowBendRoute` 转换为三次贝塞尔曲线段
+ *
+ * @param route 已确定参数的弯曲参考路线
+ * @returns 对应的三次贝塞尔 `CurveSegment`
+ */
 export const createFlowBendCurve = (route: FlowBendRoute): CurveSegment => {
   const from: Position = [...route.points[0]],
     to: Position = [...route.points[1]];
@@ -28,7 +33,12 @@ export const createFlowBendCurve = (route: FlowBendRoute): CurveSegment => {
   return { kind: 'cubicBezier', from, to, control1, control2 };
 };
 
-/** 数值贝塞尔路由转换为 Math 曲线，不复制曲线求值逻辑 */
+/**
+ * 将数值贝塞尔参考路线转换为 Math `CurveSegment` 以便复用曲线求值与相交检测
+ *
+ * @param route 二次或三次贝塞尔参考路线
+ * @returns 对应的 `CurveSegment`
+ */
 export const createFlowBezierCurve = (route: FlowBezierRoute): CurveSegment =>
   route.kind === 'curve'
     ? { kind: 'quadraticBezier', from: [...route.points[0]], to: [...route.points[1]], control: [...route.control] }
@@ -40,7 +50,14 @@ export const createFlowBezierCurve = (route: FlowBezierRoute): CurveSegment =>
         control2: [...route.control2],
       };
 
-/** 每条关系独立的障碍盒，相关祖先外壳不作为实心障碍 */
+/**
+ * 收集单条关系路由寻优时需参与避让的障碍包围盒（排除不可见布局容器及起止端点的祖先分组外框）
+ *
+ * @param input 布局计算输入（含元素树与叶节点外边距）
+ * @param elementLayouts 全部元素的根坐标系布局矩形
+ * @param relation 待评估的关系输入
+ * @returns 障碍元素标识与含外边距包围盒列表
+ */
 export const flowRelationObstacles = (
   input: InputFlowLayoutComputation,
   elementLayouts: ReadonlyArray<FlowLayoutElementOutput>,
@@ -82,7 +99,14 @@ export const flowRelationObstacles = (
   return collect(input.elements);
 };
 
-/** 检查全部样条段，跨段合并连续接触后只豁免首尾连接区间 */
+/**
+ * 检测穿点样条各曲线段与障碍物的接触情况，跨段合并连续接触区间后忽略首尾端点自身的连接区
+ *
+ * @param route 已解析点列的穿点样条参考路线
+ * @param relation 对应的关系输入
+ * @param obstacles 障碍元素列表
+ * @returns 与样条发生非端点碰撞的障碍元素 `id` 列表
+ */
 export const flowSmoothConflicts = (
   route: FlowSmoothRoute,
   relation: InputFlowLayoutRelation,
@@ -116,7 +140,7 @@ export const flowSmoothConflicts = (
     .map(obstacle => obstacle.id);
 };
 
-/** 路由转为 Core 采样输入，保留 Core 圆角语义 */
+/** 将参考路线转换为 Core 路径命令序列，供采样与标签定位复用 */
 const routeCommands = (route: FlowLayoutRoute): Array<PathCommand> => {
   const commands: Array<PathCommand> = [{ kind: 'move', to: [...route.points[0]] }];
   if (route.kind === 'smooth') {
@@ -143,7 +167,13 @@ const routeCommands = (route: FlowLayoutRoute): Array<PathCommand> => {
   return commands;
 };
 
-/** 折线路线中段的紧凑标签预留矩形 */
+/**
+ * 计算折线中点处的紧凑关系标签预留矩形
+ *
+ * @param points 折线顶点序列
+ * @param size 测量得到的标签宽高
+ * @returns Flow 根坐标系下的标签预留矩形
+ */
 export const compactRouteLabelBounds = (
   points: ReadonlyArray<Readonly<Position>>,
   size: FlowLayoutSize,
@@ -182,7 +212,13 @@ export const compactRouteLabelBounds = (
   };
 };
 
-/** 完整标签的预留矩形；使用参考路线，不能当作最终 glyph bounds */
+/**
+ * 基于参考路线与标签定位参数估算关系标签的预留矩形（倾斜标签返回旋转后的轴对齐包围盒）
+ *
+ * @param route 关系的参考路线
+ * @param relation 包含标签测量尺寸与可选定位配置的关系输入
+ * @returns Flow 根坐标系下的标签预留矩形；无标签或路线无法采样时返回 `undefined`
+ */
 export const flowRouteLabelBounds = (
   route: FlowLayoutRoute,
   relation: InputFlowLayoutRelation,
@@ -219,7 +255,14 @@ export const flowRouteLabelBounds = (
   return boundsToRect(boundsOf(corners)!);
 };
 
-/** 节点优先评分：冲突节点数和连续参数跨度 */
+/**
+ * 按碰撞障碍数量与累计接触参数跨度为一条弯曲候选路线评分
+ *
+ * @param route 候选弯曲参考路线
+ * @param relation 对应的关系输入
+ * @param obstacles 障碍元素列表
+ * @returns `[冲突障碍数, 累计接触参数跨度]` 二元组
+ */
 export const scoreFlowBendNodes = (
   route: FlowBendRoute,
   relation: InputFlowLayoutRelation,
@@ -231,7 +274,7 @@ export const scoreFlowBendNodes = (
     span = 0;
 
   for (const obstacle of obstacles) {
-    // 每条候选只计算一次包围盒；相交仅代表需要继续检测，不直接计为冲突
+    // 先用包围盒粗筛，命中后再进入曲线二分细分检测
     if (!doFlowBoundsOverlap(bounds, obstacle.bounds)) continue;
 
     const intervals = findFlowCurveObstacleIntervals(
@@ -247,7 +290,13 @@ export const scoreFlowBendNodes = (
   return [count, span];
 };
 
-/** 将参考几何计算错误定位到对应 Source 关系，原样保留 Core cause */
+/**
+ * 将弯曲参考几何计算失败包装为可定位至原始关系的 `RetikzDiagramError` 并抛出
+ *
+ * @param relationIndex 关系在输入中的索引
+ * @param relation 对应的关系输入
+ * @param cause 底层 Core 抛出的原始异常
+ */
 export const flowBendGeometryFailure = (
   relationIndex: number,
   relation: InputFlowLayoutRelation,

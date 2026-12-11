@@ -60,19 +60,25 @@ const graphOptionsOf = (options: FlowDiagramDefinitionOptions): GraphDefinitionO
   graphThemeDefinitions: options.graphThemeDefinitions,
 });
 
-/** Flow Diagram compile 共享的已解析 registries 与默认 Definition */
+/** 单次 Flow 流程图编译共享的已解析主题、布局与 Graph 扩展注册表集合 */
 export type FlowDiagramDefinitionRegistries = Readonly<{
-  /** 有效的 Diagram 外框与呈现主题定义 */
+  /** 按名称索引的 Diagram 外框与标题区主题注册表 */
   diagramThemeDefinitions: ReadonlyMap<string, DiagramThemeDefinition>;
-  /** 有效的 Flow 元素与关系主题定义 */
+  /** 按名称索引的 Flow 默认配置主题注册表 */
   flowThemeDefinitions: ReadonlyMap<string, FlowThemeDefinition>;
-  /** 可用布局定义及其默认选择 */
+  /** 已校验的 Flow 布局注册表及选定的默认布局 */
   flowLayouts: FlowLayoutRegistryResolution;
-  /** 交给 Graph 投影与编译的扩展定义 */
+  /** 合并去重后的 Graph 扩展定义配置 */
   graph: GraphDefinitionOptions;
 }>;
 
-/** 合并并解析一次 Flow Diagram provider assembly 的运行时选项 */
+/**
+ * 合并多处来源贡献的 Flow、Diagram 与 Graph 扩展配置，并构建本次编译共享的注册表集合
+ *
+ * @param optionSets 各提供者贡献的扩展配置集合
+ * @returns 合并并校验完成的注册表集合
+ * @throws {RetikzDiagramError} 存在同名冲突定义、冲突默认布局名或未注册默认布局时抛出对应错误码
+ */
 export const resolveFlowDiagramDefinitionOptions = (
   optionSets: ReadonlyArray<FlowDiagramDefinitionOptions>,
 ): FlowDiagramDefinitionRegistries => {

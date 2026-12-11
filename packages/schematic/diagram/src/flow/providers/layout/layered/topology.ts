@@ -1,22 +1,22 @@
 import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../../../errors';
 
-/** 参与层级分配的元素身份与可选显式层号 */
+/** 参与单作用域层级分配的元素标识与可选显式层号 */
 type LayeredRankElement = Readonly<{
-  /** 拓扑中的元素唯一标识 */
+  /** 元素在当前作用域中的唯一标识 */
   id: string;
-  /** 作者指定的层号，缺省时由拓扑约束推导 */
+  /** 显式指定的层级编号；省略时由拓扑约束自动推导 */
   rank?: number;
 }>;
 
-/** 用于层级分配的源到目标拓扑约束 */
+/** 用于分层排序的有向拓扑边约束 */
 export type LayeredRankEdge = Readonly<{
-  /** 约束起点的元素标识 */
+  /** 前驱元素标识 */
   source: string;
-  /** 约束终点的元素标识 */
+  /** 后继元素标识 */
   target: string;
 }>;
 
-/** 用 Tarjan 算法给强连通分量编号，供分层时将环内元素视为整体 */
+/** 使用 Tarjan 算法识别强连通分量，使环内边不触发层级推进 */
 const calculateStrongComponentIds = (
   elements: ReadonlyArray<LayeredRankElement>,
   edges: ReadonlyArray<LayeredRankEdge>,
@@ -71,7 +71,14 @@ const calculateStrongComponentIds = (
   return components;
 };
 
-/** 用稳定 SCC condensation 与硬 rank 约束解析一个 scope 的最小 rank */
+/**
+ * 基于强连通分量缩点与显式 `rank` 约束，计算作用域内每个元素的最小满足层级
+ *
+ * @param elements 当前作用域直接子项列表
+ * @param edges 作用域内的有向拓扑边列表
+ * @returns 按元素 `id` 索引的最终层级映射
+ * @throws {RetikzDiagramError} 有向边要求的目标层级超过其显式 `rank` 约束时抛出 `DIAGRAM_FLOW_CONSTRAINT_UNSATISFIABLE`
+ */
 export const resolveLayeredRanks = (
   elements: ReadonlyArray<LayeredRankElement>,
   edges: ReadonlyArray<LayeredRankEdge>,

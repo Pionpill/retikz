@@ -3,25 +3,25 @@ import type { FlowLayoutCatalogEntry, FlowLayoutDefinition } from '../../contrac
 import { BUILTIN_FLOW_LAYOUT_DEFINITIONS } from './definitions';
 import { layeredFlowLayoutDefinition } from './layered';
 
-/** Flow Layout registry 的运行时注入与默认选择 */
+/** 构建 Flow 布局注册表与目录时的扩展选项 */
 export type FlowLayoutRegistryOptions = Readonly<{
   /**
-   * 追加到内置布局目录的自定义定义；名称不能与不同定义重复
+   * 额外注册的自定义 Flow 布局定义；同名冲突时抛出错误
    * @default []
    */
   flowLayouts?: ReadonlyArray<FlowLayoutDefinition>;
   /**
-   * 当前编译使用的布局名称，必须已注册；省略时使用内置 layered 布局
+   * 默认选用的 Flow 布局名称，须已注册
    * @default layeredFlowLayoutDefinition.name
    */
   defaultFlowLayout?: string;
 }>;
 
-/** 已验证的 Flow Layout registry 与当前默认项 */
+/** 已校验的 Flow 布局注册表与当前默认布局定义 */
 export type FlowLayoutRegistryResolution = Readonly<{
-  /** 按名称索引的可用布局定义 */
+  /** 按名称索引的可用布局定义映射 */
   layouts: ReadonlyMap<string, FlowLayoutDefinition>;
-  /** 未显式选择布局名称时使用的定义 */
+  /** 当前编译采用的默认布局定义 */
   defaultLayout: FlowLayoutDefinition;
 }>;
 
@@ -34,7 +34,7 @@ const invalidDefinition = (definition: FlowLayoutDefinition, reason: string, cau
   });
 };
 
-/** 校验一个 Flow Layout Definition 的完整运行时保证 */
+/** 校验单个 Flow 布局定义的名称、能力矩阵依赖关系与默认配置合法性 */
 const resolveFlowLayoutDefinition = (definition: FlowLayoutDefinition): FlowLayoutDefinition => {
   if (!definition.name.trim() || !definition.description.trim())
     invalidDefinition(definition, 'name and description must be non-blank.');
@@ -102,7 +102,13 @@ const resolveFlowLayoutDefinition = (definition: FlowLayoutDefinition): FlowLayo
   return definition;
 };
 
-/** 组装内置优先且 identity-aware 的 Flow Layout registry */
+/**
+ * 合并内置与自定义 Flow 布局定义并校验完整性，按对象引用去重后选定默认布局
+ *
+ * @param options 自定义布局列表与默认布局名称，默认仅包含内置布局并选用 `layered`
+ * @returns 包含全部已注册布局映射与默认布局定义的解析结果
+ * @throws {RetikzDiagramError} 定义无效时抛出 `DIAGRAM_PROVIDER_DEFINITION_INVALID`；同名冲突时抛出 `DIAGRAM_PROVIDER_DEFINITION_DUPLICATE`；默认布局未注册时抛出 `DIAGRAM_PROVIDER_DEFINITION_NOT_REGISTERED`
+ */
 export const resolveFlowLayoutRegistry = (options: FlowLayoutRegistryOptions = {}): FlowLayoutRegistryResolution => {
   const layouts = new Map<string, FlowLayoutDefinition>();
 
@@ -135,10 +141,11 @@ export const resolveFlowLayoutRegistry = (options: FlowLayoutRegistryOptions = {
 };
 
 /**
- * 从同一次真实 registry 投影稳定的 JSON-safe catalog
- * @param options 自定义布局与默认布局选择；省略时列出内置布局并选择 layered
- * @returns 按内置、自定义顺序排列的布局目录，标记当前默认项并省略布局回调
- * @throws RetikzDiagramError 布局定义无效、名称冲突或默认布局未注册时抛出
+ * 从当前生效的 Flow 布局注册表生成可 JSON 序列化的布局目录，供外部工具查询可用能力与默认配置
+ *
+ * @param options 自定义布局列表与默认布局名称；省略时列出内置布局并标记 `layered` 为默认
+ * @returns 按内置优先、自定义在后的顺序排列的布局目录条目数组
+ * @throws {RetikzDiagramError} 布局定义无效、名称冲突或默认布局未注册时抛出对应错误码
  */
 export const createFlowLayoutCatalog = (
   options: FlowLayoutRegistryOptions = {},

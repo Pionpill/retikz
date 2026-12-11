@@ -14,6 +14,7 @@ import { RetikzDiagramReactError, RetikzDiagramReactErrorCode } from '..';
 import { Branch } from './Branch';
 import { BranchNode } from './BranchNode';
 
+/** `<BranchDiagram>` 独立渲染模式承接的 `<Layout>` 宿主与编译属性 */
 export type BranchDiagramLayoutHostProps = Pick<
   LayoutProps & CompileOptions,
   | 'authoring'
@@ -45,7 +46,7 @@ export type BranchDiagramLayoutHostProps = Pick<
   | 'onCompileResult'
 >;
 
-/** Branch standalone-only Layout props 的完整字段表 */
+/** 仅在 `<BranchDiagram>` 独立渲染模式允许传入的宿主属性键名清单 */
 const branchDiagramLayoutHostPropKeys = [
   'authoring',
   'handlers',
@@ -88,7 +89,12 @@ type BranchDiagramLayoutHostPropKeysCheck = AssertEqual<
 const branchDiagramLayoutHostPropKeysCheck: BranchDiagramLayoutHostPropKeysCheck = true;
 void branchDiagramLayoutHostPropKeysCheck;
 
-/** 按 own-property 语义提取 Branch standalone Layout 宿主属性 */
+/**
+ * 从组件属性中按自身属性提取 `<BranchDiagram>` 独立渲染所需的 `<Layout>` 宿主属性
+ *
+ * @param props 包含宿主属性的对象
+ * @returns 仅保留显式传入宿主属性的新对象
+ */
 export const branchDiagramLayoutHostPropsOf = (props: BranchDiagramLayoutHostProps): BranchDiagramLayoutHostProps => {
   const output: BranchDiagramLayoutHostProps = {};
 
@@ -99,15 +105,22 @@ export const branchDiagramLayoutHostPropsOf = (props: BranchDiagramLayoutHostPro
   return output;
 };
 
-/** Branch JSX 作者属性 */
+/** `<BranchDiagram>` 组件属性，支持独立渲染时的 `<Layout>` 宿主属性与自定义扩展定义 */
 export type BranchDiagramProps = Omit<InputBranchDiagram, 'nodes' | 'branches'> &
   BranchDiagramDefinitionOptions &
   BranchDiagramLayoutHostProps & {
-    /** 平级节点与有序分支声明 */
+    /** 平级排列的 `<BranchNode>` 与 `<Branch>` 声明（支持 `Fragment` 分组） */
     children?: ReactNode;
   };
 
-/** 收集平级 Branch 声明并交给同一 Vanilla 输入 */
+/**
+ * 收集 `<BranchDiagram>` 的 JSX 属性与平级 `<BranchNode>` / `<Branch>` 子节点，组装为 Vanilla `BranchDiagramOptions`
+ *
+ * @param props `<BranchDiagram>` 组件属性
+ * @param rejectHostProps 嵌入模式为 `true`，此时传入独立 `<Layout>` 宿主属性将抛出错误
+ * @returns 对应的 Vanilla `BranchDiagramOptions` 对象
+ * @throws {RetikzDiagramReactError} 嵌入模式传入宿主属性时抛出 `DIAGRAM_REACT_BRANCH_HOST_PROPS_INVALID`；包含非法子节点时抛出 `DIAGRAM_REACT_BRANCH_CHILD_INVALID`
+ */
 export const collectBranchDiagramInput = (
   props: BranchDiagramProps,
   rejectHostProps: boolean,
@@ -151,7 +164,14 @@ export const collectBranchDiagramInput = (
   return { ...input, nodes, branches };
 };
 
-/** 通过同一 Vanilla adapter 调度嵌入式声明 */
+/**
+ * 将嵌入在 `<Layout>` 内的 `<BranchDiagram>` 属性转换为 Vanilla 嵌入配置
+ *
+ * @param props 收集到的组件属性对象
+ * @param _context React 嵌入收集上下文
+ * @returns 对应的 `BranchDiagramOptions`
+ * @throws {RetikzDiagramReactError} 传入独立宿主属性或非法子节点时抛出对应错误码
+ */
 export const createBranchDiagramInput = (
   props: Readonly<Record<string, unknown>>,
   _context: ReactInputEmbedContext,

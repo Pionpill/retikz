@@ -42,7 +42,7 @@ type SizedElement = Readonly<{
 
 const ZERO_INSETS: Readonly<BoundsInsets> = Object.freeze({ top: 0, right: 0, bottom: 0, left: 0 });
 
-/** 在可见 Group 边界恢复 Layout 溢出后代的完整占位，并整体平移子树 */
+/** 将分组内固定容器溢出后代的完整占位并入分组内容边界，并将子树平移至原点对齐 */
 const encloseGroupContent = (content: ScopeLayoutResult): ScopeLayoutResult => {
   let bounds = rectToBounds({ x: 0, y: 0, width: content.width, height: content.height });
 
@@ -134,7 +134,7 @@ const rankEdgesForScope = (
         return source === target ? [] : [{ source, target }];
       });
 
-/** 将标签主轴尺寸均分到两端 child margin，同侧取最大预留并保留作者 gap 作为净空 */
+/** 将线性排列容器内关系标签的主轴尺寸均分累加到两端直接子项的外边距中，保留显式 `gap` 作为净空 */
 const withLayoutLabelMargins = (
   children: ReadonlyArray<SizedElement>,
   layout: CanonicalFlowLayoutOptions,
@@ -262,7 +262,7 @@ const sizeElement = (
   };
 };
 
-/** 把物理尺寸与margin投影到统一向右的canonical主轴 */
+/** 将任意主方向下的元素物理尺寸与外边距统一旋转投影到向右的规范主轴坐标系 */
 const projectSizedElementToCanonicalAxes = (element: SizedElement, direction: FlowDirection): SizedElement => {
   if (direction === 'right') return element;
   if (direction === 'left') {
@@ -312,7 +312,7 @@ const transformBounds = (
   };
 };
 
-/** 为跨越 rank 的关系标签在 canonical 主轴上预留完整的测量尺寸 */
+/** 计算作用域内各相邻层级间距，为跨层关系标签预留完整主轴尺寸 */
 const rankGapsForScope = (
   relations: ReadonlyArray<InputFlowLayoutRelation>,
   index: LayeredInputIndex,
@@ -468,7 +468,13 @@ const flattenElements = (
   }
 };
 
-/** 执行内置确定性 layered layout */
+/**
+ * 执行内置 `layered` 分层布局算法，计算全部元素的根坐标系边界与关系参考路线
+ *
+ * @param input 已测量的元素树、关系列表与根作用域配置
+ * @param context 提供固定容器排列与端点查询的同步执行上下文
+ * @returns 完整的元素与关系布局结果
+ */
 export const layoutLayeredFlow = (
   input: InputFlowLayoutComputation,
   context: FlowLayoutExecutionContext,
@@ -485,7 +491,14 @@ export const layoutLayeredFlow = (
   };
 };
 
-/** 测量作者布局子树的自然占位，复用正式排列与标签预留规则 */
+/**
+ * 复用分层布局的容器排版与标签预留规则，测量单个 Flow 元素子树的自然宽高
+ *
+ * @param element 待测量的元素节点（实体、分组或固定排列容器）
+ * @param input 所属的完整布局计算输入
+ * @param placeLayout 固定排列容器的执行回调
+ * @returns 测量得到的自然宽度与高度
+ */
 export const measureFlowLayoutElement = (
   element: InputFlowLayoutElement,
   input: InputFlowLayoutComputation,

@@ -4,84 +4,95 @@ import type { BoundsRect, Position } from '@retikz/math';
 import type { DiagramDefinitionOptions } from '../_diagram';
 import type { IRBranch } from './schema';
 
-/** Branch 布局所需的真实节点测量 */
+/** 传递给 Branch 布局的单个节点测量结果 */
 export type InputBranchLayoutNode = Readonly<{
-  /** 作者节点 id */
+  /** 节点的唯一标识 */
   id: string;
-  /** 原点处标记占位 */
+  /** 节点位于原点时标记本体的占位矩形 */
   markerBounds: Readonly<BoundsRect>;
-  /** 原点处含标注的可见包络 */
+  /** 节点位于原点时包含外部标签在内的完整可见包络 */
   visualBounds: Readonly<BoundsRect>;
 }>;
 
-/** 同步布局的输入；节点保持稳定拓扑序，分支保持声明序 */
+/** Branch 同步布局回调的完整输入；节点已按稳定拓扑序排列，分支保持原始声明顺序 */
 export type InputBranchLayout = Readonly<{
-  /** 已解析的布局意图 */
+  /** 已补全默认值的布局方向与间距参数 */
   layout: Readonly<{
-    /** 各分支中节点推进的主方向 */
+    /** 分支沿时间或流程推进的主方向 */
     direction: 'right' | 'left' | 'down' | 'up';
-    /** 同一分支相邻节点沿主方向的净间距 */
+    /** 同一泳道中相邻节点在主方向上的最小净间距，单位为用户单位 */
     nodeGap: number;
-    /** 相邻分支沿交叉轴的净间距 */
+    /** 不同泳道节点在交叉轴上的最小净间距，单位为用户单位 */
     laneGap: number;
   }>;
-  /** 共享节点只出现一次 */
+  /** 去重后的共享节点测量列表 */
   nodes: ReadonlyArray<InputBranchLayoutNode>;
-  /** 唯一有序连接事实源 */
+  /** 有序分支路径列表，相邻节点引用即构成一条有向连接段 */
   branches: ReadonlyArray<Pick<IRBranch, 'id' | 'nodes'>>;
-  /** 显式主分支 */
+  /** 可选的主分支标识，其全部节点须落在同一泳道 */
   mainBranch?: string;
 }>;
 
-/** 一个节点的 drawing-local 布局位置 */
+/** 单个分支节点在绘图局部坐标系中的布局结果 */
 export type BranchLayoutNodeOutput = Readonly<{
-  /** 作者节点 id */
+  /** 对应的节点标识 */
   id: string;
-  /** Core 节点的位置 */
+  /** 节点在绘图局部坐标系中的中心坐标 */
   position: Readonly<Position>;
-  /** 非负轨道编号；不是作者分支身份 */
+  /** 分配给该节点的非负泳道索引（从 `0` 开始） */
   lane: number;
 }>;
 
-/** 唯一有向相邻段的参考路由 */
+/** 单个有向相邻连接段的参考路由结果 */
 export type BranchLayoutSegmentOutput = Readonly<{
-  /** 起点节点 id */
+  /** 起点节点标识 */
   source: string;
-  /** 终点节点 id */
+  /** 终点节点标识 */
   target: string;
-  /** 包含端点中心的参考折线 */
+  /** 起止点分别对齐两端节点中心的参考折线点列（至少包含两个点） */
   points: ReadonlyArray<Readonly<Position>>;
-  /** Core 圆角请求半径 */
+  /** 转角圆角半径，单位为用户单位 */
   cornerRadius: number;
 }>;
 
-/** 原子布局结果，最终路径裁剪由 Core 执行 */
+/** Branch 同步布局回调的完整输出（节点几何边界裁剪与圆角绘制由 Core 负责） */
 export type BranchLayoutOutput = Readonly<{
-  /** 每个节点恰好一份几何 */
+  /** 所有输入节点各自唯一的布局位置与泳道结果 */
   nodes: ReadonlyArray<BranchLayoutNodeOutput>;
-  /** 每个有向相邻段恰好一份路由 */
+  /** 所有有向相邻连接段各自唯一的参考路由结果 */
   segments: ReadonlyArray<BranchLayoutSegmentOutput>;
 }>;
 
-/** 内置和自定义 Branch 布局的统一同步协议 */
+/** 内置与自定义 Branch 布局共享的同步布局定义契约 */
 export type BranchLayoutDefinition = Readonly<{
-  /** 全局唯一布局名称 */
+  /** 全局唯一的布局注册名称 */
   name: string;
-  /** 布局语义说明 */
+  /** 面向开发者与工具的布局用途说明 */
   description: string;
-  /** 完整支持有序分支、主线与测量占位的同步确定性布局 */
+  /** 根据已测量节点与有序分支同步计算节点位置、泳道和连接段路由 */
   layout: (input: InputBranchLayout) => BranchLayoutOutput;
 }>;
 
-/** Branch 与基础 Diagram / Graph 的运行时定义选项 */
+/** Branch 图编译装配所需的扩展配置（包含 Diagram 与 Graph 扩展选项） */
 export type BranchDiagramDefinitionOptions = DiagramDefinitionOptions &
   GraphDefinitionOptions &
   Readonly<{
-    /** 追加的命名布局，不能覆盖其他定义 */
+    /**
+     * 额外注册的命名 Branch 布局定义；同名冲突时抛出错误
+     * @default []
+     */
     branchLayouts?: ReadonlyArray<BranchLayoutDefinition>;
-    /** 缺省使用 lanes */
+    /**
+     * 默认采用的 Branch 布局名称
+     * @default 'lanes'
+     */
     defaultBranchLayout?: string;
   }>;
 
-/** 定义与内置项共享调用和验证链的 Branch 布局 */
+/**
+ * 声明一条可供 `BranchDiagramDefinitionOptions.branchLayouts` 注册的 Branch 布局定义
+ *
+ * @param definition Branch 布局定义
+ * @returns 原样返回传入的定义对象，用于提供类型推断与约束检查
+ */
 export const defineBranchLayout = (definition: BranchLayoutDefinition): BranchLayoutDefinition => definition;

@@ -11,21 +11,36 @@ import type {
 } from '../../contract';
 import type { FlowEndpointTarget } from '../../schemas';
 
-/** 同一关系两端的唯一分配结果 */
+/** 单条关系两端完成侧边分配与分离后的最终端点目标 */
 export type FlowRelationEndpoints = Readonly<{
-  /** 关系起点的元素、锚点或边界目标 */
+  /** 已分配的起点目标 */
   source: FlowEndpointTarget;
-  /** 关系终点的元素、锚点或边界目标 */
+  /** 已分配的终点目标 */
   target: FlowEndpointTarget;
 }>;
 
-/** 端点实际坐标比较，避免浮点查询误差产生虚假的分离 */
+/**
+ * 在浮点容差范围内判断两个端点坐标是否重合
+ *
+ * @param a 第一个端点坐标
+ * @param b 第二个端点坐标
+ * @returns 两坐标在容差内重合时返回 `true`
+ */
 export const coincidentFlowEndpoints = (a: Readonly<Position>, b: Readonly<Position>): boolean =>
   a.every(
     (value, axis) => Math.abs(value - b[axis]) <= Number.EPSILON * 64 * Math.max(1, Math.abs(value), Math.abs(b[axis])),
   );
 
-/** 无精确锚点时保留原中心参考点，有锚点时查询真实 Core 边界 */
+/**
+ * 解析单个关系端点在 Flow 根坐标系中的参考坐标；指定 `anchor` 时查询真实 Core 边界，否则返回元素中心
+ *
+ * @param target 关系端点目标
+ * @param elements 全部元素的根坐标系布局矩形
+ * @param context 布局执行上下文（当 `target.anchor` 存在时必需）
+ * @param origin 可选的来源关系索引与端点侧
+ * @returns 端点在 Flow 根坐标系中的坐标
+ * @throws {RetikzDiagramError} 缺少执行上下文或目标元素无布局矩形时抛出 `DIAGRAM_FLOW_LAYOUT_OUTPUT_INVALID`
+ */
 export const resolveFlowEndpointPosition = (
   target: FlowEndpointTarget,
   elements: ReadonlyArray<FlowLayoutElementOutput>,
@@ -63,7 +78,7 @@ type EndpointRecord = {
   output: FlowEndpointTarget;
 };
 
-/** 生成可定位的分配失败，不改变固定锚点或关系 */
+/** 抛出可定位至对应关系端点的约束不可满足错误 */
 const allocationFailure = (record: EndpointRecord, reason: string): never => {
   throw new RetikzDiagramError({
     code: RetikzDiagramErrorCode.FlowConstraintUnsatisfiable,
@@ -72,7 +87,15 @@ const allocationFailure = (record: EndpointRecord, reason: string): never => {
   });
 };
 
-/** 同节点汇总要求，按侧等分自动槽，固定锚点只作为不可移动约束 */
+/**
+ * 按元素与侧边汇总关系端点约束，保留固定 `anchor` 并在各侧为请求分离的端点分配均分槽位
+ *
+ * @param input 布局计算输入
+ * @param elements 全部元素的最终根坐标系布局矩形
+ * @param context 可选的布局执行上下文，用于核验固定锚点与同侧落点是否重合
+ * @returns 与输入关系顺序一致的起止端点分配结果列表
+ * @throws {RetikzDiagramError} 固定锚点冲突或同侧无可用分离槽位时抛出 `DIAGRAM_FLOW_CONSTRAINT_UNSATISFIABLE`
+ */
 export const allocateFlowEndpoints = (
   input: InputFlowLayoutComputation,
   elements: ReadonlyArray<FlowLayoutElementOutput>,

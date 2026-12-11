@@ -1,2 +1,2 @@
-/** Branch Diagram Source root embed 的稳定 kind */
+/** Branch 分支图嵌入节点的稳定标识 */
 export const branchDiagramEmbedKind = 'diagram.branch';

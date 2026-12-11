@@ -19,12 +19,12 @@ type FlowEmbeddableComponent<TProps> = FC<TProps> & {
 };
 
 type FlowRuntimeEmbedProps = Readonly<{
-  /** 只作为 React embed occurrence identity，不写入 Source */
+  /** React 嵌入节点的实例标识 */
   id: string;
   input: FlowDiagramOptions;
 }>;
 
-/** standalone FlowDiagram 内部复用的私有 Flow embed marker */
+/** 供 `<FlowDiagram>` 独立渲染模式在内部 `<Layout>` 中挂载的私有嵌入标记 */
 const FlowRuntimeEmbed = (() => null) as unknown as FlowEmbeddableComponent<FlowRuntimeEmbedProps>;
 
 FlowRuntimeEmbed.displayName = DiagramDisplayName.FlowRuntimeEmbed;
@@ -72,7 +72,11 @@ const FlowDiagramComponent: FC<FlowDiagramProps> = props => {
   );
 };
 
-/** 将 FlowDiagram Source root 接入 React 编写与 Layout 宿主 */
+/**
+ * 流程图根组件，支持独立渲染与嵌入外层 `<Layout>` 两种模式
+ *
+ * @description 通过声明式子组件组织实体、分组、固定排列容器与根级关系；嵌入外层 `<Layout>` 时，需将 `width`、`renderer` 等宿主属性移至外层 `<Layout>`，否则抛出 `RetikzDiagramReactError`
+ */
 export const FlowDiagram = FlowDiagramComponent as FlowEmbeddableComponent<FlowDiagramProps>;
 
 FlowDiagram.displayName = DiagramDisplayName.FlowDiagram;

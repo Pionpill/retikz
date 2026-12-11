@@ -19,7 +19,7 @@ const mergeFields = <T extends object>(base: T | undefined, override: T | undefi
   return Object.keys(merged).length === 0 ? undefined : (merged as T);
 };
 
-/** 合并一个字体覆盖；字体字段在每一层整体替换，空字体不形成覆盖 */
+/** 合并字体覆盖配置；非空 `override` 整体替换 `base`，空对象则沿用 `base` */
 const mergeFont = <T extends object>(base: T | undefined, override: T | undefined): T | undefined => {
   const definedOverride = mergeProperties<Partial<T>>([override], { shouldOverride: value => value !== undefined });
   return Object.keys(definedOverride).length === 0 ? base : (definedOverride as T);
@@ -57,7 +57,7 @@ const mergePresentationText = (
   };
 };
 
-/** 按 Source 同构路径合并 Diagram defaults */
+/** 按外框与展示区结构合并两层 Diagram 默认配置 */
 const mergeDiagramDefaults = (
   base: IRDiagramDefaults | undefined,
   override: IRDiagramDefaults | undefined,
@@ -125,7 +125,15 @@ const completeText = (slice: IRDiagramDefaultsPresentationText | undefined): Can
   ...(slice?.layout?.maxTextWidth === undefined ? {} : { maxTextWidth: slice.layout.maxTextWidth }),
 });
 
-/** 按 Core effective Theme、注册 Definition 与 Source defaults 解析完整 Diagram appearance */
+/**
+ * 按内置 Neutral 基线、已注册命名主题与实例内联默认配置的顺序解析完整 Diagram 主题
+ *
+ * @param theme 当前生效的完整 Core Theme
+ * @param styles 按名称索引的 Diagram 主题定义注册表
+ * @param inline 可选的实例级 `defaultDiagram` 覆盖
+ * @returns 冻结的完整 Diagram 主题配置
+ * @throws {RetikzDiagramError} 命名主题未注册时抛出 `DIAGRAM_PROVIDER_DEFINITION_NOT_REGISTERED`；主题回调失败时抛出 `DIAGRAM_PROVIDER_DEFINITION_CALLBACK_FAILED`
+ */
 export const resolveDiagramTheme = (
   theme: CanonicalTheme,
   styles: ReadonlyMap<string, DiagramThemeDefinition>,
@@ -164,7 +172,13 @@ const mergePresentationTextOverride = (
   };
 };
 
-/** 将一个已存在的 Presentation 文本区域与当前 defaults 合并为消费态 appearance */
+/**
+ * 将单个标题或说明文本区的局部样式与排版覆盖合并到主题基线外观中
+ *
+ * @param text 实例级标题或说明文本区配置
+ * @param appearance 主题解析得到的基线文字外观
+ * @returns 最终用于渲染该文本区的文字外观
+ */
 export const resolveDiagramPresentationTextAppearance = (
   text: IRDiagramPresentationText,
   appearance: CanonicalDiagramTextAppearance,

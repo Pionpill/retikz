@@ -8,10 +8,10 @@ import type { InputBranchDiagram } from './normalize';
 import { normalizeBranchDiagram } from './normalize';
 import { branchDiagramDefinitionOptionsOf } from './providers';
 
-/** Branch Diagram embed 同时携带 Source authoring 输入与 definitions */
+/** `branchDiagram()` 接收的分支图配置项，包含分支图数据与自定义扩展定义 */
 export type BranchDiagramOptions = InputBranchDiagram & BranchDiagramDefinitionOptions;
 
-/** Branch Diagram Source root 的 InputEmbed adapter */
+/** 将 Vanilla 分支图嵌入节点转换为分支图 IR 并声明依赖提供者的适配器 */
 export const branchDiagramInputEmbedAdapter: InputEmbedAdapter<BranchDiagramOptions> = {
   kind: branchDiagramEmbedKind,
   lower: props => {
@@ -26,9 +26,10 @@ export const branchDiagramInputEmbedAdapter: InputEmbedAdapter<BranchDiagramOpti
 };
 
 /**
- * 创建 Branch Diagram Source root 的 authoring embed 节点
- * @param input Branch 声明与运行时扩展；由 adapter 在编译时组装 Source 和 provider
- * @returns 保留 input 对象引用的 embed 节点，不在此处执行布局
+ * 创建 Branch 分支图嵌入节点，用于嵌入 Vanilla 场景中
+ *
+ * @param input 分支图节点、分支路径、展示外框及可选扩展定义
+ * @returns 可供 Vanilla 场景消费的嵌入节点
  */
 export const branchDiagram = (input: BranchDiagramOptions): InputEmbed<BranchDiagramOptions> =>
   embed({

@@ -53,7 +53,7 @@ type GridPlacements = ReadonlyArray<ReadonlyArray<string | null>> | Readonly<Rec
 const isGridPlacementMatrix = (placements: GridPlacements): placements is ReadonlyArray<ReadonlyArray<string | null>> =>
   Array.isArray(placements);
 
-/** 将 Grid 的两种公开 placement 结构投影为按 child identity 查询的位置 */
+/** 将网格矩阵或按标识映射的两种位置表示统一转换为按子项 `id` 索引的单元格映射 */
 const gridCellsById = (placements: GridPlacements): ReadonlyMap<string, GridCell> => {
   if (!isGridPlacementMatrix(placements)) return new Map(Object.entries(placements));
 
@@ -67,7 +67,7 @@ const gridCellsById = (placements: GridPlacements): ReadonlyMap<string, GridCell
   return cells;
 };
 
-/** 返回 Grid 两个轴由当前 placement 结构确定的轨道数 */
+/** 计算网格配置在指定轴（行或列）上的总轨道数 */
 const gridTrackCount = (
   placements: GridPlacements,
   cellsById: ReadonlyMap<string, GridCell>,
@@ -81,7 +81,7 @@ const gridTrackCount = (
   return Math.max(...Array.from(cellsById.values(), cell => cell[axis])) + 1;
 };
 
-/** 保留完整局部排列，只投影 Layout 对父级贡献的结构边界 */
+/** 按 `excludeFromBounds` 重新计算容器对外贡献的结构边界，同时保留全部子项的相对位置 */
 const projectPlacementBounds = (
   input: InputFlowLayoutPlacement,
   output: FlowLayoutPlacementOutput,
@@ -134,7 +134,13 @@ const projectPlacementBounds = (
   };
 };
 
-/** 使用公开 Flex/Grid compiler 执行一个无绘制 Flow Layout placement */
+/**
+ * 构造基于 `@retikz/layout` Flex/Grid 编译器实现的 `placeLayout` 执行上下文
+ *
+ * @param context 当前复合组件编译上下文
+ * @param flow 当前 Flow 布局计算输入（用于读取网格标签预留与已分配宽度）
+ * @returns 包含 `placeLayout` 方法的部分执行上下文
+ */
 export const createFlowLayoutExecutionContext = (
   context: CompositeCompileContext,
   flow: InputFlowLayoutComputation,

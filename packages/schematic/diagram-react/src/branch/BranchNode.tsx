@@ -3,9 +3,9 @@ import type { FC } from 'react';
 
 import { DiagramDisplayName } from '../display-name';
 
-/** Branch 节点声明属性 */
+/** `<BranchNode>` 声明组件属性 */
 export type BranchNodeProps = InputBranchNode;
 
-/** 声明一个共享节点；位置由 Branch 布局决定 */
+/** 在 `<BranchDiagram>` 内声明一个共享分支节点，其最终坐标由分支布局算法计算 */
 export const BranchNode: FC<BranchNodeProps> = () => null;
 BranchNode.displayName = DiagramDisplayName.BranchNode;

@@ -20,7 +20,16 @@ const translateBounds = (bounds: Readonly<BoundsRect>, position: Readonly<Positi
   y: bounds.y + position[1],
 });
 
-/** 从相同布局结果生成 Graph 路由、Foundation 和参考 artifact */
+/**
+ * 编译分支图：依次执行拓扑解析、节点尺寸测量、布局求解、关系路由物化、外框装配与布局产物生成
+ *
+ * @param source 分支图 IR
+ * @param context 当前复合组件编译上下文
+ * @param definition 选定的 Branch 布局定义
+ * @param options 合并后的 Graph 与 Diagram 扩展选项
+ * @returns 包含最终渲染子树、外框分配边界与 `BranchDiagramArtifact` 的编译结果
+ * @throws {RetikzDiagramError} 测量失败、共享连接段样式冲突、布局输出违约或物化失败时抛出对应错误码
+ */
 export const compileBranchDiagram = (
   source: IRBranchDiagram,
   context: CompositeCompileContext,

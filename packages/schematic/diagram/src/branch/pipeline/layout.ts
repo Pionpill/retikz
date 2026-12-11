@@ -1,7 +1,14 @@
 import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../errors';
 import type { BranchLayoutDefinition, InputBranchLayout, BranchLayoutOutput } from '../contract';
 
-/** 隔离外部 callback 并验证节点、拓扑、主线和有限几何 */
+/**
+ * 在深拷贝隔离下调用 Branch 布局回调，并校验节点覆盖、严格推进、主线单轨、路由端点与最小净间距约束
+ *
+ * @param definition 待执行的 Branch 布局定义
+ * @param input 已测量的分支图布局输入
+ * @returns 校验通过的克隆布局输出
+ * @throws {RetikzDiagramError} 布局回调抛出异常时抛出 `DIAGRAM_PROVIDER_DEFINITION_CALLBACK_FAILED`；输出违反任意几何或拓扑契约时抛出 `DIAGRAM_BRANCH_LAYOUT_OUTPUT_INVALID`
+ */
 export const executeBranchLayout = (
   definition: BranchLayoutDefinition,
   input: InputBranchLayout,

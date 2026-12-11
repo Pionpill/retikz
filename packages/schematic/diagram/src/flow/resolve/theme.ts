@@ -16,13 +16,19 @@ const mergeFields = <T extends object>(base: T | undefined, override: T | undefi
   return Object.keys(merged).length === 0 ? undefined : (merged as T);
 };
 
-/** 合并两层稀疏 Flow 布局意图 */
+/**
+ * 合并两层稀疏 Flow 布局意图，高优先级覆盖中非 `undefined` 的字段替换基础值
+ *
+ * @param base 基础布局意图
+ * @param override 高优先级覆盖意图
+ * @returns 合并后的布局意图对象
+ */
 export const mergeFlowLayoutIntent = (
   base: IRFlowLayoutIntent | undefined,
   override: IRFlowLayoutIntent | undefined,
 ): IRFlowLayoutIntent => mergeFields(base, override) ?? {};
 
-/** 合并 Entity / Relation 片段并复用 Graph 的正式字段粒度规则 */
+/** 合并实体与关系默认片段，复用 Graph 字段级覆盖粒度 */
 const mergeGraphFlowDefaults = (
   base: IRFlowDefaults | undefined,
   override: IRFlowDefaults | undefined,
@@ -45,7 +51,7 @@ const mergeGraphFlowDefaults = (
   };
 };
 
-/** 合并一个 Group caption 文本格式片段；字体字段在每层整体替换 */
+/** 合并分组标题区单条文本的样式与排版默认值；字体配置在每层整体替换 */
 const mergeGroupCaptionText = (
   base: IRFlowDefaultsGroupCaptionText | undefined,
   override: IRFlowDefaultsGroupCaptionText | undefined,
@@ -94,7 +100,13 @@ const mergeGroupDefaults = (
   };
 };
 
-/** 按 Source 同构路径合并 Flow defaults */
+/**
+ * 按布局间距、实体、分组与关系四类目标合并两层 Flow 稀疏默认配置
+ *
+ * @param base 基础默认配置
+ * @param override 高优先级覆盖配置
+ * @returns 合并后的 Flow 默认配置
+ */
 export const mergeFlowDefaults = (
   base: IRFlowDefaults | undefined,
   override: IRFlowDefaults | undefined,
@@ -138,7 +150,15 @@ const resolveRegisteredDefaults = (
   }
 };
 
-/** 按同名 Theme Definition 与 Flow Source defaults 解析最终 Flow defaults */
+/**
+ * 合并当前 Core Theme 对应的命名 Flow 主题定义与实例内联 `defaultFlow`，解析最终 Flow 默认配置
+ *
+ * @param theme 当前生效的完整 Core Theme
+ * @param styles 按名称索引的 Flow 主题定义注册表
+ * @param inline 可选的实例级 `defaultFlow` 覆盖
+ * @returns 合并后的 Flow 默认配置
+ * @throws {RetikzDiagramError} 命名主题未注册时抛出 `DIAGRAM_PROVIDER_DEFINITION_NOT_REGISTERED`；主题回调失败时抛出 `DIAGRAM_PROVIDER_DEFINITION_CALLBACK_FAILED`
+ */
 export const resolveFlowTheme = (
   theme: CanonicalTheme,
   styles: ReadonlyMap<string, FlowThemeDefinition>,
