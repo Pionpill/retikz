@@ -5,4 +5,6 @@ description: 查询节点家族的 React、Vanilla、形状与连接面扩展公
 
 本页自动汇集节点家族的公开入口：React 的 `Node` / `Text` / `Coordinate` 与 Props、Vanilla 的 `node` / `coordinate` 与输入类型、Core 的形状与连接面扩展契约及持久化 Schema。首次使用见[使用指南](/kernel/components/node/usage)，共享事件上下文见[水合](/kernel/packages/render/hydration)。
 
+使用已安装的 CLI，`retikz schema core node` 列出节点的一级输入属性。查看字体可直接运行 `retikz schema core node --path style.font`。深度从选中的字段算起：`--depth 2` 查看两层属性，`--depth 0` 返回完整契约。
+
 {/* @include kernel/components/node/reference/generated */}
