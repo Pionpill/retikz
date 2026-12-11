@@ -15,7 +15,7 @@
 
 包级题集、集中评分和迭代按 [CLI 集成测评](../../../.agents/skills/test/task/SKILL.md) 执行。
 
-- 仓库外的盲测项目固定命名为 `retikz-cli-playground`。主 agent 按上述步骤准备该项目，将 tarball 放在其 `artifacts/` 中。包内示例验通只说明安装和渲染正常，不算盲测结果。
+- 仓库外的盲测项目固定命名为 `retikz-cli-playground`；它是临时目录，不初始化 `.git`，也不纳入任何 Git 仓库。主 agent 按上述步骤准备该项目，将 tarball 放在其 `artifacts/` 中。包内示例验通只说明安装和渲染正常，不算盲测结果。
 - 获准盲测后，主 agent 可从当前会话用 `create_session` 创建全新子会话，显式指定 playground 为 `workspace`、`worktree: false`；无需用户切换项目。不要派共享源码工作区的普通 subagent。
 - 只交付任务和输出要求，不传父会话、源码路径、开发 Skill、示例路径或参考 IR。让子会话只依据已安装的 CLI、随包说明和 Skill 作答，返回实际命令和所要求的结果；包级任务按统一规范交付并分别评审 JSON IR、SVG 和 Canvas PNG，失败时报告卡点。
 - 指定工作目录不限制文件读取。若要求子会话无法访问源码或外部资料，应在权限受限的账户或容器内运行 agent 本身，并限制相应文件、网络和工具访问；不要把同级目录当作沙箱。
