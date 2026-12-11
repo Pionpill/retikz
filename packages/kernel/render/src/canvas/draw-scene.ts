@@ -364,6 +364,8 @@ const strokeCurrentPath = (
   bbox: BBox,
   state: DrawState,
 ): void => {
+  // Canvas 会忽略 <= 0 或非有限值的 lineWidth 并沿用当前线宽描边
+  if (strokeWidth !== undefined && !(strokeWidth > 0)) return;
   let strokeStyle: string | CanvasGradient | CanvasPattern | undefined;
   let gradientHandled = false;
   if (stroke !== undefined && typeof stroke !== 'string' && stroke.kind === 'resourceRef') {
@@ -553,6 +555,7 @@ const drawPathArrows = (
   if (!primitive.arrowStart && !primitive.arrowEnd) return;
 
   const strokeWidth = primitive.strokeWidth ?? 1;
+  if (!(strokeWidth > 0)) return;
   const pathStroke = primitive.stroke;
   if (primitive.arrowStart) {
     const placement = getPathArrowPlacement(primitive.commands, 'start');

@@ -1,0 +1,18 @@
+{
+  "type": "scene",
+  "version": 1,
+  "viewBox": { "x": 0, "y": 0, "width": 160, "height": 100 },
+  "children": [
+    {
+      "type": "path",
+      "style": { "fill": "#c8ebe7", "stroke": "#185c55", "strokeWidth": 3 },
+      "children": [
+        { "type": "step", "kind": "move", "to": [20, 76] },
+        { "type": "step", "kind": "line", "to": [20, 50] },
+        { "type": "step", "kind": "curve", "control": [38, 6], "to": [80, 32] },
+        { "type": "step", "kind": "cubic", "control1": [102, 46], "control2": [140, 12], "to": [140, 76] },
+        { "type": "step", "kind": "cycle" }
+      ]
+    }
+  ]
+}
