@@ -1,5 +1,5 @@
 import type { IRNode } from '@retikz/core';
-import type { InputFlexLayoutItemConfig, IRFlexLayout } from '@retikz/layout';
+import type { IRFlexLayoutItem, IRFlexLayout } from '@retikz/layout';
 import {
   createFlexLayout,
   FlexLayoutDirection,
@@ -74,7 +74,7 @@ const flexOf = (
   defaults: IRChartDefaults,
   id: string | undefined,
 ): Readonly<{ content: IRFlexLayout; slots: ReadonlyArray<'title' | 'subtitle' | 'plot' | 'note' | 'source'> }> => {
-  const children: Array<InputFlexLayoutItemConfig> = [];
+  const children: Array<IRFlexLayoutItem> = [];
   const slots: Array<'title' | 'subtitle' | 'plot' | 'note' | 'source'> = [];
 
   const appendText = (slot: TextSlot): void => {

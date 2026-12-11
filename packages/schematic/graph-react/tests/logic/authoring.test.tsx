@@ -41,7 +41,7 @@ import {
   RetikzGraphReactErrorCode,
   useGraphThemeDefinitions,
 } from '../../src';
-import { collectEntityInput, collectRelationInput, graphLayoutHostPropsOf } from '../../src/graph/authoring';
+import { graphLayoutHostPropsOf } from '../../src/graph/authoring';
 
 describe('Group React 编写', () => {
   it('生成相同的 Group Source IR，同时接受任意 React 子项', () => {
@@ -160,23 +160,22 @@ describe('@retikz/graph-react 封装边界', () => {
 
 describe('Entity 和 Relation React 编写', () => {
   it('当 React 属性 undefined 时，忽略 Entity 状态', () => {
-    const input = collectEntityInput({ role: 'participant', position: [0, 0], status: undefined }, 'entity-status');
+    const result = normalizeReact(createElement(Entity, { role: 'participant', position: [0, 0], status: undefined }));
 
-    expect(input).not.toHaveProperty('status');
+    expect(result.ir.children[0]).not.toHaveProperty('status');
   });
 
   it('当 React 属性 undefined 时，忽略 Relation 状态', () => {
-    const input = collectRelationInput(
-      {
+    const result = normalizeReact(
+      createElement(Relation, {
         role: 'association',
         source: { id: 'source' },
         target: { id: 'target' },
         status: undefined,
-      },
-      'relation-status',
+      }),
     );
 
-    expect(input).not.toHaveProperty('status');
+    expect(result.ir.children[0]).not.toHaveProperty('status');
   });
 
   it('通过共享 Vanilla 输入标准化字符串 Relation 端点', () => {

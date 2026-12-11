@@ -5,7 +5,7 @@ import { embed } from '@retikz/vanilla';
 import type { InputPath, InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 import { normalizePath } from '@retikz/vanilla';
 
-import { standardChainEmbedKind } from '../shared/constants';
+import { standardChainEmbedKind } from '../constants';
 import { createCellCollector, dataCellDependencies } from './cell';
 import type { InputCell } from './cell';
 

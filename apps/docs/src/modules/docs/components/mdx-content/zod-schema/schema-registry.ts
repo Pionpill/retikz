@@ -1261,12 +1261,12 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
   FrameTitleSchema: {
     schema: StandardPresentationIR.FrameTitleSchema,
     label: 'FrameTitle',
-    url: '/library/standard/presentation/frame#inputframetitle--frametitleschema',
+    url: '/library/standard/presentation/frame#irframetitle--frametitleschema',
   },
   FrameDescriptionSchema: {
     schema: StandardPresentationIR.FrameDescriptionSchema,
     label: 'FrameDescription',
-    url: '/library/standard/presentation/frame#inputframedescription--framedescriptionschema',
+    url: '/library/standard/presentation/frame#irframedescription--framedescriptionschema',
   },
   FrameBorderSchema: {
     schema: StandardPresentationIR.FrameBorderSchema,
@@ -1286,8 +1286,8 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
   },
   GridLineInputSchema: {
     schema: StandardPresentationIR.GridLineInputSchema,
-    label: 'InputGridLine',
-    url: '/library/standard/presentation/grid#inputgridline--gridlineinputschema',
+    label: 'IRGridLine',
+    url: '/library/standard/presentation/grid#irgridline--gridlineinputschema',
     localizations: { zh: GridLineSchemaZhLocalization },
   },
   LegendSchema: {

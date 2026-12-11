@@ -1,5 +1,5 @@
 import type { SceneResource } from '../../contract';
-import { createCompileInvariantError } from '../shared';
+import { createCompileInvariantError } from '../_shared';
 
 /** 按字段名排序序列化资源内容，省略未定义字段并保留数组顺序 */
 export const serializeResourceContent = (value: unknown): string =>

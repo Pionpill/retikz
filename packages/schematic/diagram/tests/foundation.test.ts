@@ -392,7 +392,6 @@ describe('Diagram Foundation 提供者集成', () => {
       expect(item?.allocationBounds.width).toBeGreaterThan(0);
       expect(item?.allocationBounds.height).toBeGreaterThan(0);
       expect(item?.visualBounds.width).toBeGreaterThan(0);
-      expect(item?.visibleBounds).not.toBeNull();
     }
 
     expect(legendArtifact).toMatchObject({ kind: 'items', items: [{ key: 'critical', sourceIndex: 0 }] });

@@ -1,4 +1,4 @@
-import type { InputOverlayLayoutItemConfig } from '@retikz/layout';
+import type { IROverlayLayoutItem } from '@retikz/layout';
 import { RetikzLayoutError, RetikzLayoutErrorCode } from '@retikz/layout';
 import type { FC } from 'react';
 
@@ -8,7 +8,7 @@ import type { LayoutItemChildSource } from './types';
 type OverlayLayoutItemAuthoringProps<TItem> = TItem extends unknown ? Omit<TItem, 'child' | 'key' | 'kind'> : never;
 
 /** OverlayLayout 直属 item 的 React authoring props */
-export type OverlayLayoutItemProps = OverlayLayoutItemAuthoringProps<InputOverlayLayoutItemConfig> &
+export type OverlayLayoutItemProps = OverlayLayoutItemAuthoringProps<IROverlayLayoutItem> &
   Readonly<{
     /** 容器内稳定身份；省略时内部按位置生成，不读取 React key */
     itemKey?: string;

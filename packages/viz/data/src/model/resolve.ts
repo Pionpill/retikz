@@ -7,7 +7,7 @@ import type {
   FieldResolver,
 } from './contract';
 import { physicalFieldPathOf } from './field';
-import type { IRDataModel } from './types';
+import type { IRDataModel } from './schema';
 
 /**
  * 在基础字段类型映射上叠加自定义字段解析器，收集类型覆盖与逐字段解析函数

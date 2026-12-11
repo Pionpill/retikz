@@ -35,7 +35,7 @@ describe('解析源结构', () => {
       'src/pipeline/source-fields.ts',
       'src/pipeline/expand/lower.ts',
       'src/pipeline/expand/legend.ts',
-      'src/pipeline/locator/locate.ts',
+      'src/pipeline/locator.ts',
     ]) {
       expect(source(path)).not.toMatch(/(?:channelRegistry|markRegistry)\.get\(/);
     }

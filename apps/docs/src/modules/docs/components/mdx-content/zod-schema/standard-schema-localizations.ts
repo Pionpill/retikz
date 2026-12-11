@@ -852,6 +852,8 @@ const frameHeaderDescriptions = {
   style: '节点视觉覆盖',
   layout: '节点尺寸、间距与文字排布',
   text: '作为标题或辅助说明呈现的必填节点文字',
+  paintOnly: '绘制此子树，但在布局测量中忽略它',
+  pointerEvents: '设为 none 可禁用该图元及其子树的指针命中；省略时保持正常命中',
 };
 standardSchemaLocalizations.FrameTitleSchema = { descriptions: frameHeaderDescriptions };
 standardSchemaLocalizations.FrameDescriptionSchema = { descriptions: frameHeaderDescriptions };

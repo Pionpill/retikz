@@ -1,6 +1,6 @@
 import type { IRLineChart } from '@retikz/chart/line';
 
-import type { InputTypedChart, InputChartCommon } from '../../authoring';
+import type { InputTypedChart, InputChartCommon } from '../../_authoring';
 
 /** Line exact Source 的 plain normalizer 输入 */
 export type InputLineChart = InputTypedChart<IRLineChart>;

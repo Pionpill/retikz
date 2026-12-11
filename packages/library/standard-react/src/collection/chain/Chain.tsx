@@ -5,7 +5,7 @@ import type { FC, ReactNode, ReactElement } from 'react';
 import { Children, Fragment, isValidElement } from 'react';
 
 import { StandardDisplayName } from '../../display-name';
-import type { StandardEmbeddableComponent } from '../../shared';
+import type { StandardEmbeddableComponent } from '../../embeddable-component';
 import { collectCellMarkers, createCellsInput, markerCell, invalidCellAuthoring } from '../cell';
 import type { DrawableCell } from '../cell';
 import { ChainBranch } from './ChainBranch';

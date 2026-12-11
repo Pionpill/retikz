@@ -2,11 +2,11 @@ import { curve } from '@retikz/math';
 import { describe, expect, it } from 'vitest';
 
 import type { IRScene, IRStep, PathPrimitive, CompiledArrowEnd } from '../../../../../core/src';
+import { applyTransformChain } from '../../../../../core/src/compile/_shared';
 import {
   createStrokePathGeometry,
   curveSegmentOfOccurrence,
 } from '../../../../../core/src/compile/path/stroke/geometry';
-import { applyTransformChain } from '../../../../../core/src/compile/shared';
 import { compileTestResult } from '../../../helpers/compilation';
 import { flattenPrims } from '../../../helpers/flatten';
 

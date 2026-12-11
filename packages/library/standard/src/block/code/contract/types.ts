@@ -1,8 +1,8 @@
 import type { IRChild, IRContextualColor, CanonicalTheme } from '@retikz/core';
 import type { ZodType } from 'zod';
 
-import type { InputSurfaceConfig } from '../../../presentation';
-import type { IRCodeBlock } from '../schemas';
+import type { IRSurface } from '../../../presentation';
+import type { IRCodeBlock } from '../schema';
 
 /** 代码实体内部共享的有限视觉角色 */
 export type CodeBlockTokens = Readonly<{
@@ -15,7 +15,7 @@ export type CodeBlockTokens = Readonly<{
   /** 签名与方法名称字体 */
   codeFontFamily: string;
   /** 内容分区背景；省略使用基础 Section 默认 */
-  sectionBackground?: InputSurfaceConfig['background'];
+  sectionBackground?: IRSurface['background'];
 }>;
 
 /** 代码实体内容组合时已经生效的主题 */

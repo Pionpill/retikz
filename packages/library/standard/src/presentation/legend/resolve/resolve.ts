@@ -2,7 +2,7 @@ import { resolveLayoutContainerBox } from '@retikz/layout';
 
 import { LegendContentKind } from '../constants';
 import { LegendItemsContentSchema, LegendRampContentSchema, LegendSchema } from '../schema';
-import type { IRLegend } from '../types';
+import type { IRLegend } from '../schema';
 import type { CanonicalLegend } from './types';
 
 /** 在布局前确定 Legend 默认值并展开物理间距 */

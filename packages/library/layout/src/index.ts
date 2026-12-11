@@ -10,7 +10,6 @@ export type {
   IRFlexLayout,
   IRFlexLayoutItem,
   InputFlexLayoutConfig,
-  InputFlexLayoutItemConfig,
 } from './flex';
 export {
   FlexLayoutArtifactSchema,
@@ -38,16 +37,10 @@ export type {
   IRLayoutContainerBox,
   IRLayoutItemBase,
   IRLayoutSize,
-  InputLayoutAxisSize,
   InputLayoutAxisSizeResolution,
-  InputLayoutContainerBox,
-  InputLayoutItemBase,
-  InputLayoutSize,
   InputPositionedLayoutSlot,
-  LayoutArtifactAlignmentGuide,
   LayoutArtifactContainer,
   LayoutArtifactItemBase,
-  LayoutArtifactOverflow,
   LayoutArtifactRect,
   LayoutAxisSizeResolution,
   LayoutEdgeAlignment,
@@ -57,15 +50,13 @@ export type {
   LayoutSpacingArtifact,
   MeasuredLayoutChild,
   PlacedLayoutChild,
-} from './shared';
+} from './_layout';
 export {
   LAYOUT_NAMESPACE,
   LayoutAlignment,
   LayoutAlignmentSchema,
-  LayoutArtifactAlignmentGuideSchema,
   LayoutArtifactContainerSchema,
   LayoutArtifactItemBaseSchema,
-  LayoutArtifactOverflowSchema,
   LayoutArtifactRectSchema,
   LayoutAxisSizeKind,
   LayoutAxisSizeSchema,
@@ -84,7 +75,6 @@ export {
   LayoutSpacingKind,
   compensatedLayoutSum,
   contentRectOf,
-  createLayoutArtifactContainer,
   exactLayoutProposal,
   intrinsicLayoutProposal,
   measureLayoutChild,
@@ -95,5 +85,4 @@ export {
   resolveLayoutAxisSize,
   resolveLayoutContainerBox,
   unionLayoutArtifactRects,
-} from './shared';
-export * from './types';
+} from './_layout';

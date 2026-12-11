@@ -1,6 +1,6 @@
 import type { IRRangedDotChart } from '@retikz/chart/point';
 
-import { chartSourceOf, normalizeChartPartitionEncodings } from '../../authoring';
+import { chartSourceOf, normalizeChartPartitionEncodings } from '../../_authoring';
 import type { InputRangedDotChart } from './types';
 
 /** 将 Ranged Dot Vanilla Input 组装为 exact Source */

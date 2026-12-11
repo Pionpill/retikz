@@ -9,7 +9,7 @@ import {
 
 import type { CanonicalPathStep } from '../../../../resolve';
 import type { IRPosition } from '../../../../schemas';
-import { BuiltinCompileWarningCode } from '../../../shared';
+import { BuiltinCompileWarningCode } from '../../../_shared';
 import { clipTarget, isSamePoint, isAutoBoundaryTarget } from '../../target';
 import type { StrokeLoweringContext } from '../types';
 import { nodeIdFromResolvableTarget } from './helpers';
@@ -115,20 +115,29 @@ export const lowerShapeStep = (step: StrokeShapeStep, index: number, context: St
     let rectangleStart: IRPosition | null = null;
 
     for (const operation of rectOutline(from, to, step.cornerRadius)) {
-      if (operation.kind === 'move') {
-        commandEmitter.emitMove(operation.to);
-        rectangleStart = operation.to;
-      } else if (operation.kind === 'line') {
-        commandEmitter.emitLine(operation.to);
-      } else if (operation.kind === 'arc') {
-        commandEmitter.emitArc({
-          center: operation.center,
-          radius: operation.radius,
-          startAngle: operation.startAngle,
-          endAngle: operation.endAngle,
-        });
-      } else {
-        commandEmitter.emitClose();
+      switch (operation.kind) {
+        case 'move': {
+          commandEmitter.emitMove(operation.to);
+          rectangleStart = operation.to;
+          break;
+        }
+        case 'line': {
+          commandEmitter.emitLine(operation.to);
+          break;
+        }
+        case 'arc': {
+          commandEmitter.emitArc({
+            center: operation.center,
+            radius: operation.radius,
+            startAngle: operation.startAngle,
+            endAngle: operation.endAngle,
+          });
+          break;
+        }
+        case 'close': {
+          commandEmitter.emitClose();
+          break;
+        }
       }
     }
 
@@ -236,15 +245,22 @@ export const lowerShapeStep = (step: StrokeShapeStep, index: number, context: St
         }),
       );
       const closing = lowerPartialArcClosure(step.closed, index, warn);
-      if (closing === 'chord') {
-        commandEmitter.emitClose();
-        cursor.setPenOverride(pointAtEllipseArcAngle({ center, radiusX, radiusY, angleDeg: startAngle }));
-      } else if (closing === 'sector') {
-        commandEmitter.emitLine(center);
-        commandEmitter.emitClose();
-        cursor.setPenOverride(center);
-      } else {
-        cursor.setPenOverride(pointAtEllipseArcAngle({ center, radiusX, radiusY, angleDeg: endAngle }));
+      switch (closing) {
+        case 'chord': {
+          commandEmitter.emitClose();
+          cursor.setPenOverride(pointAtEllipseArcAngle({ center, radiusX, radiusY, angleDeg: startAngle }));
+          break;
+        }
+        case 'sector': {
+          commandEmitter.emitLine(center);
+          commandEmitter.emitClose();
+          cursor.setPenOverride(center);
+          break;
+        }
+        default: {
+          cursor.setPenOverride(pointAtEllipseArcAngle({ center, radiusX, radiusY, angleDeg: endAngle }));
+          break;
+        }
       }
 
       return true;

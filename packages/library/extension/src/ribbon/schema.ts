@@ -1,4 +1,4 @@
-import type { IRStep } from '@retikz/core';
+import type { IRPolarPosition, IRStep } from '@retikz/core';
 import { BoundaryLabelSchema, PathLabelSchema, PolarPositionSchema, StepSchema, Vector2Schema } from '@retikz/core';
 import {
   createOpenStringSchema,
@@ -7,7 +7,8 @@ import {
   NormalizedFractionSchema,
   PositiveNumberSchema,
 } from '@retikz/foundation';
-import type { ZodType } from 'zod';
+import type { Vector2 } from '@retikz/math';
+import type { infer as ZodInfer, input as ZodInput, ZodType } from 'zod';
 import { array, discriminatedUnion, enum as zodEnum, literal, number, strictObject, union } from 'zod';
 
 import {
@@ -19,7 +20,10 @@ import {
   RibbonWidthInterpolation,
   BuiltinRibbonWidthProfile,
 } from './constants';
-import type { IRRibbonDirection } from './types';
+
+/** 端面轴线的作者输入：角度、非零向量或无命名 origin 的极坐标 */
+type RibbonPolarDirection = Omit<IRPolarPosition, 'origin'> & { origin?: Vector2 | RibbonPolarDirection };
+export type IRRibbonDirection = number | Vector2 | RibbonPolarDirection;
 
 /** Extension 内置 Ribbon profile 与自定义注册名共享的开放名称 schema */
 export const RibbonWidthProfileNameSchema = createOpenStringSchema(BuiltinRibbonWidthProfile).describe(
@@ -171,13 +175,13 @@ export const CenterlineRibbonPathOptionsSchema = strictObject({
 });
 
 /** 复用 Core Step 校验，将坐标预处理的 unknown 输入收窄到公开 JSON Step 类型 */
-const ribbonBoundaryStepSchema = StepSchema as ZodType<IRStep, IRStep>;
+const RibbonBoundaryStepSchema = StepSchema as ZodType<IRStep, IRStep>;
 
 /** 作者直接提供上下边界的独立输入契约 */
 export const BoundaryRibbonPathOptionsSchema = strictObject({
   mode: literal('boundary').describe('Preserve authored upper and lower curves.'),
-  upper: array(ribbonBoundaryStepSchema).min(2).describe('Open upper boundary steps.'),
-  lower: array(ribbonBoundaryStepSchema).min(2).describe('Open lower boundary steps.'),
+  upper: array(RibbonBoundaryStepSchema).min(2).describe('Open upper boundary steps.'),
+  lower: array(RibbonBoundaryStepSchema).min(2).describe('Open lower boundary steps.'),
 });
 
 /** 由 mode 区分的流带构造契约 */
@@ -185,3 +189,39 @@ export const RibbonPathOptionsSchema = discriminatedUnion('mode', [
   CenterlineRibbonPathOptionsSchema,
   BoundaryRibbonPathOptionsSchema,
 ]);
+
+/** 流带分段宽度控制点 */
+export type IRRibbonWidthStop = ZodInfer<typeof RibbonWidthStopSchema>;
+
+/** 固定宽度流带配置 */
+export type IRFixedRibbonWidth = ZodInput<typeof FixedRibbonWidthSchema>;
+
+/** 首尾线性渐变宽度流带配置 */
+export type IRTaperRibbonWidth = ZodInput<typeof TaperRibbonWidthSchema>;
+
+/** 多控制点宽度流带配置 */
+export type IRStopsRibbonWidth = ZodInput<typeof StopsRibbonWidthSchema>;
+
+/** 预设轮廓曲线宽度流带配置 */
+export type IRProfileRibbonWidth = ZodInput<typeof ProfileRibbonWidthSchema>;
+
+/** 流带宽度规则联合类型 */
+export type IRRibbonWidth = ZodInput<typeof RibbonWidthSchema>;
+
+/** 流带圆弧端帽配置 */
+export type IRRibbonArcCap = ZodInput<typeof RibbonArcCapSchema>;
+
+/** 流带端帽策略联合类型 */
+export type IRRibbonCap = ZodInput<typeof RibbonCapSchema>;
+
+/** 流带起点或终点截面与端帽配置 */
+export type IRRibbonEndpoint = ZodInput<typeof RibbonEndpointSchema>;
+
+/** 流带中心线采样策略配置 */
+export type IRRibbonSampling = ZodInput<typeof RibbonSamplingSchema>;
+
+/** 流带路径扩展参数联合类型 */
+export type IRRibbonPathOptions = ZodInput<typeof RibbonPathOptionsSchema>;
+
+/** 流带内联标签配置 */
+export type IRRibbonLabel = ZodInput<typeof RibbonLabelSchema>;

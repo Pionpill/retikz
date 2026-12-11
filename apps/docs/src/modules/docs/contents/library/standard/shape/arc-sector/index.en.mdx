@@ -77,16 +77,7 @@ console.log(svg);
 
 ## Basic usage
 
-`<Arc>` (open arc) / `<Sector>` (closed wedge) draw an angle span at a position, expanding to an underlying `<Path>`. Useful for angle markers, ring fragments, and highlighted sectors.
-
-```tsx
-import { Arc, Sector } from '@retikz/standard-react/shape';
-```
-
-```tsx
-<Arc center={[0, 0]} radius={40} startAngle={0} endAngle={90} />
-<Sector center={[0, 0]} radius={40} startAngle={0} endAngle={90} style={{ fill: "darkorange" }} />
-```
+`Arc` (open arc) and `Sector` (closed wedge) draw an angular span and expand into an underlying `Path`.
 
 ### Arc
 
@@ -167,28 +158,28 @@ Radii must be finite and nonnegative. Supply exactly two of startAngle, endAngle
 
 ## Implementation
 
-<ComponentAlert type="tip">
-
-This section explains internal implementation. If you only need to use the component, skip to the API reference below.
-
-</ComponentAlert>
+<ComponentAlert
+  type="tip"
+  title="Optional"
+  description="This section explains internal implementation. If you only need to use the component, skip to the API reference below."
+/>
 
 ### How an angle span is determined
 
 Start with the axes and orange arrow: the span begins at `startAngle`, follows increasing screen-space angles to `endAngle`, and the difference is `sweepAngle`.
 
-<ComponentPreview files="arc-sector-angle-model" size="md" hideCode type="illustration" />
+<ComponentPreview files="arc-sector-angle-model" mode="simple" type="illustration" />
 
 Screen coordinates point x to the right and y downward, so `0°` points right, `90°` points down, and increasing angles look clockwise. Standard accepts exactly two of `startAngle` / `endAngle` / `sweepAngle` and derives the third.
 
 ### Arc and sector path topology
 
-The three outputs on the right are not rendering effects; they are three equivalent `<Path>` / `<Step>` topologies. `<Arc>` and `<Sector>` resolve angles and radii first, then choose a branch based on open, closed, or hollow geometry.
+The three outputs on the right are not rendering effects; they are three equivalent `<Path>` / `<Step>` topologies. `Arc` and `Sector` resolve angles and radii first, then choose a branch based on open, closed, or hollow geometry.
 
-<ComponentPreview files="arc-sector-lowering-flow" size="sm" hideCode type="illustration" />
+<ComponentPreview files="arc-sector-lowering-flow" mode="simple" type="flow" />
 
-- An open `<Arc>` starts at the center, draws one `arc` Step, and leaves the cursor at the arc endpoint.
-- A closed `<Arc>` and solid `<Sector>` use `circlePath` / `ellipsePath`; `closed` decides whether the endpoints form a chord or return to the center.
+- An open `Arc` moves the cursor to the center without stroking, draws one `arc` Step, and leaves the cursor at the arc endpoint.
+- A closed `Arc` and solid `Sector` use `circlePath` / `ellipsePath`; `Arc`'s `close` prop maps to the underlying step's `closed` option to choose a chord or a return to the center.
 - A hollow `<Sector>` draws the outer arc, a radial edge, the inner arc in reverse, then the radial edge back to the start. It must calculate both arc endpoints up front, so `center` must be a literal `[x, y]`.
 
 Stroke, fill, arrows, and whole-shape transforms all live on the outer `<Path>`; `label` belongs to the Step that draws the visible arc. Standard stops at this boundary and introduces no parallel path or rendering semantics.

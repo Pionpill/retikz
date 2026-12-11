@@ -16,8 +16,8 @@ import type { infer as ZodInfer } from 'zod';
 import { array, boolean, enum as zodEnum, literal, number, strictObject, union } from 'zod';
 
 import { ChartRecipeGuidesSchema, createChartSourceSchema } from '../../_chart/schemas';
+import { PointAutoPaddingSchema, PointPositionDomainPaddingSchema } from '../_shared';
 import { ChartFamily, ChartType } from '../constants';
-import { PointAutoPaddingSchema, PointPositionDomainPaddingSchema } from '../shared';
 import { RangedDotChartEncodingsSchema } from './encoding-schema';
 
 /** Ranged Dot endpoint 允许的常量 Point 表现 */

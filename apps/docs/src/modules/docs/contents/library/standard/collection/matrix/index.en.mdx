@@ -5,14 +5,14 @@ description: Draw rectangular content with shared row and column tracks, JSON da
 
 `Matrix` draws two-dimensional content as aligned cells for arrays, dynamic-programming tables, and schematic matrices. A cell may contain text, one drawing, or no content. Matrix does not perform arithmetic, aggregate data, or merge cells.
 
-## Getting started
+## Using this topic
 
 After [installation and first rendering](/library/standard/get-start), import the collection APIs. React and Vanilla collect component and clipping dependencies automatically; direct IR registers definitions explicitly.
 
 <ComponentPreview files="matrix-basic" hideCode size="sm" />
 
-<DocTabs defaultValue="react">
-<DocTab value="react" label="React + JSX">
+<DocTabs defaultValue="react-jsx">
+<DocTab value="react-jsx" label="React + JSX">
 
 ```tsx
 import { Layout } from '@retikz/react';
@@ -31,7 +31,33 @@ export const Example = () => (
 ```
 
 </DocTab>
-<DocTab value="vanilla" label="Vanilla API">
+<DocTab value="react-ir" label="React + IR">
+
+```tsx
+import type { IRScene } from '@retikz/core';
+import { pathClipDefinition } from '@retikz/extension';
+import { Layout } from '@retikz/react';
+import { matrixDefinition } from '@retikz/standard/collection';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [
+    {
+      namespace: 'standard',
+      type: 'matrix',
+      items: [
+        ['A', 'B'],
+        ['C', 'D'],
+      ],
+    },
+  ],
+};
+export const Example = () => <Layout ir={ir} composites={[matrixDefinition]} clips={[pathClipDefinition]} />;
+```
+
+</DocTab>
+<DocTab value="vanilla-api" label="Vanilla API">
 
 ```ts
 import { matrix } from '@retikz/standard-vanilla/collection';
@@ -50,34 +76,35 @@ const compileResult = compileToScene(
   }),
 );
 const svg = renderToSvg(compileResult.scene);
+console.log(svg);
 ```
 
 </DocTab>
-<DocTab value="ir" label="IR">
+<DocTab value="vanilla-ir" label="Vanilla + IR">
 
 ```ts
-import { matrixDefinition } from '@retikz/standard/collection';
+import type { IRScene } from '@retikz/core';
 import { pathClipDefinition } from '@retikz/extension';
+import { matrixDefinition } from '@retikz/standard/collection';
 import { compileToScene, renderToSvg } from '@retikz/vanilla';
 
-const compileResult = compileToScene(
-  {
-    type: 'scene',
-    version: 1,
-    children: [
-      {
-        namespace: 'standard',
-        type: 'matrix',
-        items: [
-          ['A', 'B'],
-          ['C', 'D'],
-        ],
-      },
-    ],
-  },
-  { compile: { composites: [matrixDefinition], clips: [pathClipDefinition] } },
-);
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [
+    {
+      namespace: 'standard',
+      type: 'matrix',
+      items: [
+        ['A', 'B'],
+        ['C', 'D'],
+      ],
+    },
+  ],
+};
+const compileResult = compileToScene(ir, { compile: { composites: [matrixDefinition], clips: [pathClipDefinition] } });
 const svg = renderToSvg(compileResult.scene);
+console.log(svg);
 ```
 
 </DocTab>
@@ -205,3 +232,20 @@ Fixed dimensions clip by default; auto dimensions preserve overflow. Override ov
 React, Vanilla, and IR signatures and descriptions are generated from source.
 
 {/* @include library/standard/collection/matrix/generated */}
+
+## Further reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Collections',
+      description: 'Compare all seven collection components',
+      url: '/library/standard/collection',
+    },
+    {
+      title: 'Implementation',
+      description: 'Understand shared cell measurement, track allocation, and replay',
+      url: '/library/standard/collection/mechanism',
+    },
+  ]}
+/>

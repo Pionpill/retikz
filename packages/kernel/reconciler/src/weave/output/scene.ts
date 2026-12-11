@@ -31,18 +31,14 @@ export class WeaveSceneOutput {
 
   private readonly captured = new WeakMap<ScenePrimitive, Pick<OutputRow, 'author' | 'slot' | 'binding'>>();
 
-  /** 仅借用仍属于本次会话成功基线的图元 */
-  private retains(primitive: ScenePrimitive): boolean {
-    const saved = this.captured.get(primitive);
-    return saved !== undefined && this.committed.get(saved.author)?.get(saved.slot)?.binding === saved.binding;
-  }
-
   /** 对已保留的顶层单图元贡献就地确定变化，不遍历整图寻找发生变化的节点 */
   prepareRetained(changed: ReadonlySet<WeaveEntry>, before: Scene, after: Scene, revision: number) {
     const patches: Array<SceneOutputPatch> = [];
     const writes: Array<() => void> = [];
+
     for (const author of changed) {
       if (author.type === 'coordinate') continue;
+
       if (author.type === 'scope') {
         const prior = author.current;
         const next = readWeaveCandidate(author);
@@ -56,6 +52,7 @@ export class WeaveSceneOutput {
           rows?.size !== 1
         )
           return;
+
         const [slot, row] = rows.entries().next().value!;
         const own = next.compile.value.emit.overall;
         if (row.own.type !== 'group') return;
@@ -66,7 +63,9 @@ export class WeaveSceneOutput {
         }
         continue;
       }
+
       if (author.type === 'composite') return;
+
       const state = readWeaveCandidate(author);
       const prior = author.current?.contribution;
       const next = state.contribution;
@@ -81,15 +80,18 @@ export class WeaveSceneOutput {
         prior.zIndices[0] !== next.zIndices[0]
       )
         return;
+
       const [slot, row] = rows.entries().next().value!;
       const primitive = next.output.primitives[0];
       if (primitive.type === 'group' || row.own.type !== primitive.type) return;
+
       writes.push(() => this.captured.set(primitive, { author, slot, binding: row.binding }));
       if (!jsonStructuralEquals(row.own, primitive)) {
         patches.push({ kind: 'update', ...row.binding, primitive });
         writes.push(() => rows.set(slot, { ...row, own: primitive }));
       }
     }
+
     const root = collectRootPatch(before, after);
     const message: SceneCommit = {
       kind: 'patch',
@@ -98,6 +100,7 @@ export class WeaveSceneOutput {
       patches,
       ...(root ? { root } : {}),
     };
+
     return {
       message,
       publish: () => {
@@ -227,17 +230,21 @@ export class WeaveSceneOutput {
       visit(primitives, region?.parent ?? SCENE_ROOT_IDENTITY, 0, undefined, region?.before);
     };
 
-    /** 变更作者原先占据同一连续绘制区间时，沿用区间外的锚点，仅解释它自己的最终输出 */
+    // 变更作者原先占据同一连续绘制区间时，沿用区间外的锚点，仅解释它自己的最终输出
     const collectRegion = (tracker: CompileProvenanceTracker) => {
       if (changed.size !== 1) return false;
+
       const author = changed.values().next().value!;
       if (author.type === 'scope' || author.type === 'coordinate') return false;
-      const old = author.current?.contribution,
-        next = readWeaveCandidate(author).contribution;
+
+      const old = author.current?.contribution;
+      const next = readWeaveCandidate(author).contribution;
       const group = this.committed.get(author);
       if (!old || !next || !group?.size) return false;
+
       const z = old.zIndices[0] ?? 0;
       if (old.zIndices.some(v => (v ?? 0) !== z) || next.zIndices.some(v => (v ?? 0) !== z)) return false;
+
       const ids = new Set(Array.from(group.values(), row => row.binding.identity));
       let region: { parent: SceneIdentity; before?: SceneIdentity } | undefined;
       for (const id of ids) {
@@ -247,9 +254,11 @@ export class WeaveSceneOutput {
         region = { parent: link.parent, before: link.next };
       }
       if (!region) return false;
+
       collect(next.output.primitives, tracker, region);
       return true;
     };
+
     const finish = (scene: Scene) => {
       let patches: Array<SceneOutputPatch> = [];
       let rootPatch: SceneRootPatch | undefined;
@@ -369,5 +378,11 @@ export class WeaveSceneOutput {
       };
     };
     return { bindContribution, collect, collectRegion, finish };
+  }
+
+  /** 仅借用仍属于本次会话成功基线的图元 */
+  private retains(primitive: ScenePrimitive): boolean {
+    const saved = this.captured.get(primitive);
+    return saved !== undefined && this.committed.get(saved.author)?.get(saved.slot)?.binding === saved.binding;
   }
 }

@@ -19,6 +19,8 @@ Source defaults 的 `content.defaults.style` 直接复用 Core 的级联样式�
 
 图的上半部分是候选级联，而不是值的执行顺序：内置 preset 建立外观基线，Source defaults 按正式 IR 路径覆盖它；Cell 配置继续提供 formatter、presentation 与局部外观，encoding 写入颜色通道，有序 rules 最后覆盖匹配项。得到包含胜出引用和最终 `appearance` 的 Cell plan 后，下半部分才用原始值执行 formatter；Presentation 随后收到 `rawValue`、格式化后的 `value`、`context` 与最终 `appearance`，生成带样式 child。
 
+Cell plan 的 `trace.appearance` 按叶路径记录最终来源。它也覆盖内容默认值中的 Node 正文和 Node／Path 标签的 `textWrap`、`textOverflow`，Node 样式的 `fillRule`，以及 Path 箭头的 `fillRule`、`blendMode`、`shadow`。例如 `/content/defaults/node/layout/textOverflow` 记录最终设置正文溢出策略的来源。
+
 选择器和 encoding 始终读取 canonical raw value，而不是格式化后的文本。因此把 `-3` 显示成 `−3` 不会改变数值规则，也不会改变 scale domain。
 
 ## 两种内容路径

@@ -4,7 +4,7 @@ import { createStack, stackProvider } from '@retikz/standard/collection';
 import { embed } from '@retikz/vanilla';
 import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 
-import { standardStackEmbedKind } from '../shared/constants';
+import { standardStackEmbedKind } from '../constants';
 import type { InputCell } from './cell';
 import { dataCellDependencies, createCellCollector } from './cell';
 

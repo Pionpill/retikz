@@ -1,4 +1,5 @@
-import type { CanonicalDropShadow, IRPosition } from '../../schemas';
+import type { CanonicalDropShadow } from '../../contract';
+import type { IRPosition } from '../../schemas';
 
 /** 自动 viewBox 的当前 frame 几何贡献 */
 export type LayoutBoundsContribution = {

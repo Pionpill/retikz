@@ -1,4 +1,4 @@
-import type { InputGridLayoutItemConfig } from '@retikz/layout';
+import type { IRGridLayoutItem } from '@retikz/layout';
 import { RetikzLayoutError, RetikzLayoutErrorCode } from '@retikz/layout';
 import type { FC } from 'react';
 
@@ -6,7 +6,7 @@ import { LayoutDisplayName } from '../display-name';
 import type { LayoutItemChildSource } from './types';
 
 /** GridLayout 直属 item 的 React authoring props */
-export type GridLayoutItemProps = Omit<InputGridLayoutItemConfig, 'child' | 'key' | 'kind'> &
+export type GridLayoutItemProps = Omit<IRGridLayoutItem, 'child' | 'key' | 'kind'> &
   Readonly<{
     /** 容器内稳定身份；省略时内部按位置生成，不读取 React key */
     itemKey?: string;

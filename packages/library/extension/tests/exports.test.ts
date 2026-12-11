@@ -28,10 +28,30 @@ describe('扩展公共条目', () => {
       'extensionShapeDefinitions',
       'extensionArrowProviders',
       'extensionClipDefinitions',
+      'BuiltinExtensionBoundaryName',
+      'CardinalBoundaryParamsSchema',
+      'cardinalBoundaryDefinition',
+      'roundedRectBoundaryProvider',
+      'extensionBoundaryDefinitions',
+      'extensionBoundaryProviders',
+      'BuiltinExtensionMarkName',
+      'TicksMarkParamsSchema',
+      'oplusMarkDefinition',
+      'ticksMarkProvider',
+      'extensionMarkDefinitions',
+      'extensionMarkProviders',
+      'BuiltinExtensionPatternName',
+      'checkerboardPatternDefinition',
+      'honeycombPatternProvider',
+      'extensionPatternDefinitions',
+      'extensionPatternProviders',
       'RetikzExtensionError',
       'pulse',
     ])
       expect(extension).toHaveProperty(name);
+
+    expect(extension).not.toHaveProperty('parseMarkParams');
+    expect(extension).not.toHaveProperty('assertEmptyMarkParams');
 
     expect(extension).not.toHaveProperty('circleDefinition');
     expect(extension).not.toHaveProperty('gridDefinition');

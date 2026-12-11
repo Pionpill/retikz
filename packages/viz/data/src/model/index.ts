@@ -5,5 +5,4 @@ export * from './field';
 export * from './resolve';
 export * from './rows';
 export * from './schema';
-export * from './types';
 export * from './view';

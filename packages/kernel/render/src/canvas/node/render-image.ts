@@ -67,7 +67,10 @@ const loadCanvas = async (): Promise<NapiCanvasModule> => {
     throw new RetikzRenderError(
       RetikzRenderErrorCode.CanvasNode,
       'renderSceneToImage: install optional peer dependency @napi-rs/canvas to use @retikz/render/canvas-node.',
-      { cause: error },
+      {
+        cause: error,
+        details: { reason: 'missing-peer', peer: '@napi-rs/canvas' },
+      },
     );
   }
 };

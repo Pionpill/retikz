@@ -1,3 +1,4 @@
+import { layoutGuides } from '@retikz/layout';
 import { OverlayLayout, OverlayLayoutItem } from '@retikz/layout-react';
 import { Layout, Node } from '@retikz/react';
 import type { FC } from 'react';
@@ -6,7 +7,7 @@ import type { Lang } from '@/i18n';
 
 import { defineOverlayPreview } from '../preview';
 import { createPreviewControlContract, previewControlContract } from './overlay-alignment.controls';
-import { demoI18n } from './overlay-alignment.i18n';
+import { overlayAlignmentI18n } from './overlay-alignment.i18n';
 
 export { createPreviewControlContract } from './overlay-alignment.controls';
 export const previewControls = previewControlContract.controls;
@@ -15,19 +16,24 @@ const createPreview = (lang: Lang) =>
   defineOverlayPreview(createPreviewControlContract(lang), values => (
     <Layout>
       <OverlayLayout
+        guides={layoutGuides}
         size={{ x: { kind: 'fixed', value: 300 }, y: { kind: 'fixed', value: 150 } }}
         padding={12}
         justifyItems={values.justifyItems}
       >
         <OverlayLayoutItem alignSelf="start">
-          <Node text={demoI18n[lang].follower} style={{ stroke: 'dodgerblue' }} />
+          <Node text={overlayAlignmentI18n[lang].follower} style={{ stroke: 'dodgerblue' }} />
         </OverlayLayoutItem>
         <OverlayLayoutItem
           alignSelf="end"
           {...(values.justifySelf === 'auto' ? {} : { justifySelf: values.justifySelf })}
         >
           <Node
-            text={values.justifySelf === 'auto' ? demoI18n[lang].follower : demoI18n[lang].overridden}
+            text={
+              values.justifySelf === 'auto'
+                ? overlayAlignmentI18n[lang].follower
+                : overlayAlignmentI18n[lang].overridden
+            }
             style={{ stroke: 'darkorange' }}
           />
         </OverlayLayoutItem>

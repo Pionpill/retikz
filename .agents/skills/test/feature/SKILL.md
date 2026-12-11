@@ -29,6 +29,8 @@
 
 用户未指定包/模块时先确认，不默认扫描全部 packages。独立测试任务允许写获准测试，不自动允许修产品代码、改 roadmap、stage 或提交。subagent 只按已批准计划使用。
 
+全量功能巡检须查阅各 workspace 的测试脚本及配置，补跑默认 `test:run` 未覆盖的独立功能入口（如 `test:browser`）；按实际用例区分功能测试与基准、性能、压力或 LLM 评测，不凭脚本名称判断。
+
 - 普通缺陷挖掘：读 [方法与攻击面](adversarial/method.md)。
 - Alpha red/yellow 实现后的自测：额外读 [Alpha 自测](adversarial/alpha.md)；green 可跳过。
 - 报告与正式化：读 [证据与输出](adversarial/report.md)。

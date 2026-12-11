@@ -4,10 +4,10 @@ import { describe, expect, it } from 'vitest';
 
 import type {
   InputGridLayoutConfig,
-  InputGridLayoutItemConfig,
-  InputGridPlacement,
-  InputGridTrackBreadth,
-  InputGridTrack,
+  IRGridLayoutItem,
+  IRGridPlacement,
+  IRGridTrackBreadth,
+  IRGridTrack,
 } from '../../src';
 import {
   createGridLayout,
@@ -29,7 +29,7 @@ const parseGridLayout = (input: Record<string, unknown>) =>
 
 describe('GridLayout schema 和工厂', () => {
   it('根据作者输入默认值创建规范的 JSON IR', () => {
-    const item = { kind: LayoutItemKind.Grid, key: 'label', child } satisfies InputGridLayoutItemConfig;
+    const item = { kind: LayoutItemKind.Grid, key: 'label', child } satisfies IRGridLayoutItem;
     const input = { columns: [{ kind: 'fixed', value: 20 }], children: [item] } satisfies InputGridLayoutConfig;
     const source = createGridLayout(input);
 
@@ -72,9 +72,9 @@ describe('GridLayout schema 和工厂', () => {
   });
 
   it('保持跟踪、放置和项目输入与解析的 schema 输出保持一致', () => {
-    const breadth = { kind: 'content', mode: 'minimum' } satisfies InputGridTrackBreadth;
-    const track = { kind: 'minmax', min: breadth, max: { kind: 'fraction', factor: 2 } } satisfies InputGridTrack;
-    const placement = { start: 0 } satisfies InputGridPlacement;
+    const breadth = { kind: 'content', mode: 'minimum' } satisfies IRGridTrackBreadth;
+    const track = { kind: 'minmax', min: breadth, max: { kind: 'fraction', factor: 2 } } satisfies IRGridTrack;
+    const placement = { start: 0 } satisfies IRGridPlacement;
 
     expect(
       parseGridLayout({ columns: [track], children: [{ kind: 'grid', key: 'a', child, column: placement }] }),
@@ -82,7 +82,7 @@ describe('GridLayout schema 和工厂', () => {
   });
 
   it('接受没有起点的跨度作为自动放置轴', () => {
-    const autoSpan = { span: 2 } satisfies InputGridPlacement;
+    const autoSpan = { span: 2 } satisfies IRGridPlacement;
 
     expect(
       parseGridLayout({

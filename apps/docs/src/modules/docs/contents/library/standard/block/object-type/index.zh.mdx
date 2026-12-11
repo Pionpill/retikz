@@ -1,0 +1,250 @@
+---
+title: Object / Type · 对象与类型
+description: 用 ObjectBlock 表达具体对象值快照，用 TypeBlock 表达类型别名、联合类型或接口结构。
+---
+
+`ObjectBlock` 与 `TypeBlock` 均采用蓝色主题（`#2563eb`），分别面向运行期对象值快照与静态类型契约。两者共享泛型参数、属性与方法分区，以及显式 `id` 字段连线能力。
+
+## 接入方式
+
+完成[安装与首次渲染](/library/standard/get-start)后，从 `/block` 子入口导入（下方预览为四种等价写法的共同效果）。React 与 Vanilla 自动注册依赖；直接编译 IR 时安装 `@retikz/standard` 并注册 `codeEntityContribution.providers`（`IRScene` 类型注解来自可选的 `@retikz/core`）。
+
+<ComponentPreview files="object-type-entry" hideCode size="sm" />
+
+<DocTabs defaultValue="react-jsx">
+<DocTab value="react-jsx" label="React + JSX">
+
+```tsx
+import { Layout } from '@retikz/react';
+import { ObjectBlock, TypeBlock } from '@retikz/standard-react/block';
+
+export const Example = () => (
+  <Layout>
+    <TypeBlock
+      name="Point"
+      attributes={[
+        { name: 'x', type: 'number' },
+        { name: 'y', type: 'number' },
+      ]}
+    />
+    <ObjectBlock
+      position={[240, 0]}
+      name="origin"
+      attributes={[
+        { name: 'x', value: 0 },
+        { name: 'y', value: 0 },
+      ]}
+    />
+  </Layout>
+);
+```
+
+</DocTab>
+<DocTab value="react-ir" label="React + IR">
+
+```tsx
+import type { IRScene } from '@retikz/core';
+import { Layout } from '@retikz/react';
+import { codeEntityContribution, createObjectBlock, createTypeBlock } from '@retikz/standard/block';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [
+    createTypeBlock({
+      name: 'Point',
+      attributes: [
+        { name: 'x', type: 'number' },
+        { name: 'y', type: 'number' },
+      ],
+    }),
+    createObjectBlock({
+      position: [240, 0],
+      name: 'origin',
+      attributes: [
+        { name: 'x', value: 0 },
+        { name: 'y', value: 0 },
+      ],
+    }),
+  ],
+};
+
+export const Example = () => <Layout ir={ir} compile={{ providers: codeEntityContribution.providers }} />;
+```
+
+</DocTab>
+<DocTab value="vanilla-api" label="Vanilla API">
+
+```ts
+import { objectBlock, typeBlock } from '@retikz/standard-vanilla/block';
+import { compileToScene, renderToSvg, scene } from '@retikz/vanilla';
+
+const input = scene({
+  children: [
+    typeBlock({
+      name: 'Point',
+      attributes: [
+        { name: 'x', type: 'number' },
+        { name: 'y', type: 'number' },
+      ],
+    }),
+    objectBlock({
+      position: [240, 0],
+      name: 'origin',
+      attributes: [
+        { name: 'x', value: 0 },
+        { name: 'y', value: 0 },
+      ],
+    }),
+  ],
+});
+const compileResult = compileToScene(input);
+const svg = renderToSvg(compileResult.scene);
+console.log(svg);
+```
+
+</DocTab>
+<DocTab value="vanilla-ir" label="Vanilla + IR">
+
+```ts
+import type { IRScene } from '@retikz/core';
+import { codeEntityContribution, createObjectBlock, createTypeBlock } from '@retikz/standard/block';
+import { compileToScene, renderToSvg } from '@retikz/vanilla';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [
+    createTypeBlock({
+      name: 'Point',
+      attributes: [
+        { name: 'x', type: 'number' },
+        { name: 'y', type: 'number' },
+      ],
+    }),
+    createObjectBlock({
+      position: [240, 0],
+      name: 'origin',
+      attributes: [
+        { name: 'x', value: 0 },
+        { name: 'y', value: 0 },
+      ],
+    }),
+  ],
+};
+const compileResult = compileToScene(ir, { compile: { providers: codeEntityContribution.providers } });
+const svg = renderToSvg(compileResult.scene);
+console.log(svg);
+```
+
+</DocTab>
+</DocTabs>
+
+## 基础用法
+
+### 对比 ObjectBlock 与 TypeBlock
+
+| 组件          | 默认后缀 | 可选分区（默认顺序）                                 | 适用场景                               |
+| ------------- | -------- | ---------------------------------------------------- | -------------------------------------- |
+| `ObjectBlock` | `Object` | `templates`、`attributes`、`methods`                 | 具体对象字面量、配置值与运行时键值快照 |
+| `TypeBlock`   | `Type`   | `templates`；`definition` 或 `attributes`、`methods` | 类型别名、联合类型或接口/对象类型结构  |
+
+成员支持直接写字符串，也可以用结构化对象描述：
+
+- **属性**（`attributes`）：`{ id?, name, optional?, type?, value? }`，`type` 与 `value` 同时存在时以 `type = value` 展示，默认左右分列。
+- **方法**（`methods`）：`{ id?, name, params?, returns? }` 或签名字符串，默认上下排布（名称在上，签名在下）。
+
+`TypeBlock` 区分**表达式写法**与**结构写法**：
+
+- 纯别名或联合表达式用 `definition`（如 `definition="string | number"`）；
+- 接口或对象结构用 `attributes` / `methods`。
+
+切换下方交互面板，对比结构写法与表达式写法、泛型显示、标题隐藏以及分区重排效果；结构模式下左侧 `size` 字段通过 `out` → `in` 直接连向右侧对象字段：
+
+<ComponentPreview
+  files={['object-type-playground', 'object-type-playground.preview.tsx']}
+  defaultSourceFile="object-type-playground.preview.tsx"
+  size="md"
+/>
+
+## 扩展用法
+
+### 分区排序、标题与字段连线
+
+- **分区排序与定制**：所有空分区自动省略不占位；用 `sectionOrder` 调整分区顺序，`sectionTitles` 覆写默认标题，`sectionFootnotes` 添加 12px 灰色附注，`sectionFieldDirections` 切换单个分区的 `'row'` / `'column'` 方向。
+- **标题显隐**：省略 `hiddenSectionTitles` 时，默认隐藏 `templates` 标题；传 `true` 隐藏全部，传 `false` 显示全部，传分区名数组则只隐藏指定分区。
+- **字段与分区连线**：用 `sectionIds={{ attributes: 'fields' }}` 给整个分区设 `id`，或给单行属性设 `{ id: 'type-size', name: 'size', type: 'number' }` 后使用 `anchor: 'in'` / `'out'` 连接字段首行中线；调整 `sectionOrder` 不会改变显式 `id`。
+
+## 错误与限制
+
+- `TypeBlock` 的 `definition` 与结构字段（`attributes`、`methods`）严格互斥；提供 `definition` 时不得传入 `attributes` 或 `methods`，哪怕是空数组 `[]`。
+- `sectionOrder` 中不得包含重复的分区键名。
+- 只需提供 `name` 即可渲染合法卡片；所有属性 `value` 仅接受 JSON 基础字面量（`string | number | boolean | null`）。
+
+## 相关属性
+
+完整签名与 Schema 见 [Block API 参考](/library/standard/block/reference)。
+
+<ComponentProps
+  items={[
+    { name: 'name', kind: 'property', type: 'string', required: true, description: '实体名称，显示在卡片主标题位置。' },
+    {
+      name: 'templates',
+      kind: 'property',
+      type: 'Array<string | { id?: string; text: string }>',
+      description: '泛型参数或类型实参，默认隐藏分区标题。',
+    },
+    {
+      name: 'definition',
+      kind: 'property',
+      type: 'string',
+      description: '仅 TypeBlock 支持；表达式形式的类型定义，与 attributes / methods 互斥。',
+    },
+    {
+      name: 'attributes',
+      kind: 'property',
+      type: 'Array<string | { id?: string; name: string; optional?: boolean; type?: string; value?: string | number | boolean | null }>',
+      description: '属性列表；对象形式默认左右两列展示。',
+    },
+    {
+      name: 'methods',
+      kind: 'property',
+      type: 'Array<string | { id?: string; name: string; params?: Array<string | { name: string; optional?: boolean; type?: string; defaultValue?: string | number | boolean | null }>; returns?: string }>',
+      description: '方法列表；默认采用上下两行排布。',
+    },
+    {
+      name: 'sectionOrder',
+      kind: 'property',
+      type: "Array<'templates' | 'definition' | 'attributes' | 'methods'>",
+      description: '将指定分区提前显示，其余非空分区按默认顺序跟随。',
+    },
+    {
+      name: 'hiddenSectionTitles',
+      kind: 'property',
+      type: 'boolean | Array<SectionKey>',
+      description: 'true 隐藏全部标题，false 显示全部，数组隐藏指定分区；省略时默认隐藏 templates。',
+    },
+  ]}
+/>
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    {
+      title: 'Block · 基础结构块',
+      description: '了解底层 Block 分区与字段连线机制',
+      url: '/library/standard/block/basic',
+    },
+    {
+      title: 'Class / Instance · 类与实例',
+      description: '添加访问控制、构造函数与静态成员',
+      url: '/library/standard/block/class-instance',
+    },
+    {
+      title: 'API 参考',
+      description: '查询完整 TypeBlockSchema 与 ObjectBlockSchema',
+      url: '/library/standard/block/reference',
+    },
+  ]}
+/>

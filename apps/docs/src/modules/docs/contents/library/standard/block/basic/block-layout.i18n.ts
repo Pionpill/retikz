@@ -1,0 +1,38 @@
+import type { Lang } from '@/i18n';
+
+export const blockLayoutI18n = {
+  zh: {
+    title: 'Block 布局与分区',
+    card: '卡片外观',
+    section: '分区与字段',
+    color: '主题色',
+    showNote: '显示标题旁注',
+    fieldDirection: '字段方向',
+    row: '左右两列 (row)',
+    column: '上下堆叠 (column)',
+    columnRatio: '列宽比例',
+    ratio12: '1 : 2（默认）',
+    ratio11: '1 : 1（平分）',
+    ratio23: '2 : 3',
+    hideTitle: '隐藏分区标题',
+    showFootnote: '显示分区附注',
+    presetStacked: '上下排布 + 附注',
+  },
+  en: {
+    title: 'Block layout & sections',
+    card: 'Card appearance',
+    section: 'Section & fields',
+    color: 'Theme color',
+    showNote: 'Show title note',
+    fieldDirection: 'Field direction',
+    row: 'Row (two columns)',
+    column: 'Column (stacked)',
+    columnRatio: 'Column ratio',
+    ratio12: '1 : 2 (default)',
+    ratio11: '1 : 1 (equal)',
+    ratio23: '2 : 3',
+    hideTitle: 'Hide section title',
+    showFootnote: 'Show section footnote',
+    presetStacked: 'Stacked + footnote',
+  },
+} as const satisfies Record<Lang, Record<string, string>>;

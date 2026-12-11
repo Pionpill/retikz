@@ -1,8 +1,9 @@
 import { CompositeBaseSchema } from '@retikz/core';
-import { NonBlankStringSchema, NonNegativeNumberSchema, NormalizedFractionSchema } from '@retikz/foundation';
-import { DEFAULT_EPSILON } from '@retikz/math';
-import type { infer as ZodInfer, RefinementCtx } from 'zod';
+import type { IRChild } from '@retikz/core';
+import { NonNegativeNumberSchema, NormalizedFractionSchema } from '@retikz/foundation';
+import type { ValueOf } from '@retikz/foundation';
 import { array, discriminatedUnion, enum as zodEnum, literal, number, strictObject, union } from 'zod';
+import type { infer as ZodInfer, RefinementCtx, input as ZodInput } from 'zod';
 
 import {
   LAYOUT_NAMESPACE,
@@ -14,10 +15,26 @@ import {
   LayoutEdgeAlignmentSchema,
   LayoutItemBaseSchema,
   LayoutItemKind,
-  refineLayoutArtifactItemIdentities,
   refineUniqueLayoutItemKeys,
-} from '../shared';
-import { LayoutSizeParticipation, OverlayPlacementKind } from './constants';
+} from '../_layout';
+
+/** Overlay item 的 placement 模式 */
+export const OverlayPlacementKind = {
+  Aligned: 'aligned',
+  Positioned: 'positioned',
+} as const;
+
+/** Overlay placement 判别值 */
+export type OverlayPlacementKind = ValueOf<typeof OverlayPlacementKind>;
+
+/** Overlay item 是否参与 container intrinsic size */
+export const LayoutSizeParticipation = {
+  Include: 'include',
+  Exclude: 'exclude',
+} as const;
+
+/** Overlay 结构尺寸参与策略值 */
+export type LayoutSizeParticipation = ValueOf<typeof LayoutSizeParticipation>;
 
 const OverlayAtPointSchema = strictObject({
   x: number().describe('Finite horizontal position relative to the content-box start.'),
@@ -138,16 +155,11 @@ const OverlayResolvedPositionSchema = strictObject({
   slotAnchor: OverlayResolvedPointSchema.describe('Resolved slot anchor in container allocation coordinates.'),
 });
 
-const OverlayLayoutArtifactItemCommonSchema = LayoutArtifactItemBaseSchema.extend({
-  sizeParticipation: zodEnum(LayoutSizeParticipation).describe('Authored structural size participation mode.'),
-  zIndex: number().int().describe('Finite integer item stacking layer.'),
-});
-
-const OverlayAlignedArtifactItemSchema = OverlayLayoutArtifactItemCommonSchema.extend({
+const OverlayAlignedArtifactItemSchema = LayoutArtifactItemBaseSchema.extend({
   placement: literal(OverlayPlacementKind.Aligned).describe('Authored aligned placement mode.'),
 }).describe('Aligned OverlayLayout item placement artifact.');
 
-const OverlayPositionedArtifactItemSchema = OverlayLayoutArtifactItemCommonSchema.extend({
+const OverlayPositionedArtifactItemSchema = LayoutArtifactItemBaseSchema.extend({
   placement: literal(OverlayPlacementKind.Positioned).describe('Authored positioned placement mode.'),
   position: OverlayResolvedPositionSchema.describe('Resolved positioned target and slot anchor.'),
 }).describe('Positioned OverlayLayout item placement artifact.');
@@ -157,49 +169,28 @@ const OverlayLayoutArtifactItemSchema = discriminatedUnion('placement', [
   OverlayPositionedArtifactItemSchema,
 ]).describe('OverlayLayout item placement artifact.');
 
-const OverlayLayoutArtifactBaseSchema = strictObject({
+/** 校验 Overlay 编译产物中的容器与子项布局观测结果 */
+export const OverlayLayoutArtifactSchema = strictObject({
   kind: literal(LayoutItemKind.Overlay).describe('Discriminator for an OverlayLayout artifact payload.'),
   container: LayoutArtifactContainerSchema.describe('Resolved container geometry.'),
   items: array(OverlayLayoutArtifactItemSchema).describe('Items in authored source order.'),
-  paintOrder: array(NonBlankStringSchema).describe('All item keys in stable resolved paint order.'),
-});
+}).describe('Canonical JSON-safe OverlayLayout compile artifact payload.');
 
-/** 校验 Overlay artifact 的 authored identity 与完整 paint order */
-const refineOverlayLayoutArtifact = (
-  artifact: ZodInfer<typeof OverlayLayoutArtifactBaseSchema>,
-  context: RefinementCtx,
-) => {
-  refineLayoutArtifactItemIdentities(artifact.items, context);
-  artifact.items.forEach((item, index) => {
-    if (
-      item.placement === OverlayPlacementKind.Positioned &&
-      (Math.abs(item.position.target.x - item.position.slotAnchor.x) > DEFAULT_EPSILON ||
-        Math.abs(item.position.target.y - item.position.slotAnchor.y) > DEFAULT_EPSILON)
-    ) {
-      context.addIssue({
-        code: 'custom',
-        path: ['items', index, 'position', 'slotAnchor'],
-        message: 'Resolved slot anchor must coincide with the positioned target.',
-      });
-    }
-  });
+type DistributiveItemIR<TInput> = TInput extends unknown ? Omit<TInput, 'child'> & { child: IRChild } : never;
 
-  const expected = [...artifact.items]
-    .sort((first, second) => first.zIndex - second.zIndex || first.sourceIndex - second.sourceIndex)
-    .map(item => item.key);
-  if (
-    artifact.paintOrder.length !== expected.length ||
-    artifact.paintOrder.some((key, index) => key !== expected[index])
-  ) {
-    context.addIssue({
-      code: 'custom',
-      path: ['paintOrder'],
-      message: 'paintOrder must be the exact stable item permutation.',
-    });
-  }
+/** Overlay placement 的 canonical JSON IR */
+export type IROverlayPlacement = ZodInput<typeof OverlayPlacementSchema>;
+
+/** OverlayLayout item 的 canonical JSON IR */
+export type IROverlayLayoutItem = DistributiveItemIR<ZodInput<typeof OverlayLayoutItemSchema>>;
+
+/** OverlayLayout 的 canonical JSON IR */
+export type IROverlayLayout = Omit<ZodInput<typeof OverlayLayoutSchema>, 'children'> & {
+  /** 作者声明的直属子项，省略时按空列表处理
+   * @default []
+   */
+  children?: Array<IROverlayLayoutItem>;
 };
 
-/** 校验 Overlay 编译产物中子项、绘制顺序与布局观测结果的一致性 */
-export const OverlayLayoutArtifactSchema = OverlayLayoutArtifactBaseSchema.superRefine(
-  refineOverlayLayoutArtifact,
-).describe('Canonical JSON-safe OverlayLayout compile artifact payload.');
+/** OverlayLayout 的 JSON-safe compile artifact payload */
+export type OverlayLayoutArtifact = ZodInfer<typeof OverlayLayoutArtifactSchema>;

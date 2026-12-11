@@ -1,10 +1,13 @@
 import type { CompositeArtifactOf, CompositeDefinition, CoreDependencyProvider } from '@retikz/core';
 import { defineComposite } from '@retikz/core';
 
-import { LAYOUT_NAMESPACE, createLayoutCompositeProvider } from '../shared';
+import { LAYOUT_NAMESPACE, createLayoutCompositeProvider } from '../_layout';
 import { compileFlexLayout } from './pipeline';
 import { FlexLayoutArtifactSchema, FlexLayoutSchema } from './schema';
-import type { FlexLayoutArtifact, IRFlexLayout, InputFlexLayoutConfig } from './types';
+import type { FlexLayoutArtifact, IRFlexLayout } from './schema';
+
+/** 创建 FlexLayout 时允许省略固定 discriminator 与可选字段的输入 */
+export type InputFlexLayoutConfig = Omit<IRFlexLayout, 'namespace' | 'type'>;
 
 /** Layout FlexLayout 的官方 Core layout-aware composite definition */
 export const flexLayoutDefinition: CompositeDefinition<

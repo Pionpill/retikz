@@ -4,7 +4,7 @@ import { rectangleInputEmbedAdapter } from '@retikz/standard-vanilla/shape';
 import type { FC } from 'react';
 
 import { StandardDisplayName } from '../display-name';
-import type { StandardEmbeddableComponent } from '../shared';
+import type { StandardEmbeddableComponent } from '../embeddable-component';
 import { shapeEmbedProps } from './shared';
 
 /** React Rectangle 的作者输入与宿主事件 */

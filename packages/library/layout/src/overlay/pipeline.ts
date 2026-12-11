@@ -8,7 +8,7 @@ import type {
 } from '@retikz/core';
 import { BuiltinLayoutAlignmentGuideName, LayoutAlignmentGuideDimension, LayoutIntrinsicMode } from '@retikz/core';
 
-import type { LayoutRect } from '../shared';
+import type { LayoutRect } from '../_layout';
 import {
   LayoutAlignment,
   alignResolvedLayoutSlot,
@@ -29,14 +29,14 @@ import {
   resolveKnownLayoutContribution,
   resolveLayoutAxisSize,
   structuralGuideOffsetOf,
-} from '../shared';
+} from '../_layout';
 import { createOverlayLayoutArtifact } from './artifact';
-import { LayoutSizeParticipation, OverlayPlacementKind } from './constants';
 import type { PlacedOverlayItem } from './layout-state';
 import { resolveOverlayLayout } from './resolve';
+import { LayoutSizeParticipation, OverlayPlacementKind } from './schema';
+import type { IROverlayLayout, OverlayLayoutArtifact } from './schema';
 import type { OverlayHeightProfileItem, OverlayWidthProfileItem } from './solve';
 import { placeOverlayItem, resolveOverlayHeight, resolveOverlayWidth, sortOverlayPaintOrder } from './solve';
-import type { IROverlayLayout, OverlayLayoutArtifact } from './types';
 
 type MeasuredOverlayItem = Pick<PlacedOverlayItem, 'authored' | 'sourceIndex'>;
 
@@ -384,7 +384,7 @@ export function compileOverlayLayout(
     ];
   }
 
-  const artifact = createOverlayLayoutArtifact({ placedBySource, allocation, content, node, paintOrder });
+  const artifact = createOverlayLayoutArtifact({ placedBySource, allocation, content });
   const scope = createLayoutScope(context, outputChildren, allocation, node.overflow, artifact);
   return {
     children: [scope],

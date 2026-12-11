@@ -2,12 +2,12 @@
 
 import type { GroupPrimitive, SceneResources, Transform } from '../../contract';
 import type { IRScope } from '../../schemas';
+import { applyTransformChain, composeScopeTransform } from '../_shared';
 import type { CompiledBoundaryGeometry } from '../boundary';
 import type { CompiledReferenceGeometry } from '../reference';
 import { projectReferenceGeometry } from '../reference';
 import { mergeLayoutBounds, createGroupBoundsProjector, allocationPointsOf } from '../scene';
 import type { CompileBounds, LayoutBoundsContribution } from '../scene';
-import { applyTransformChain, composeScopeTransform } from '../shared';
 
 /** 投影子输出边界；装饰经过裁剪，布局贡献只应用变换 */
 export const projectScopeOutputBounds = (

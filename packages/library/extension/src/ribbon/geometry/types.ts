@@ -9,7 +9,8 @@ import type {
 } from '@retikz/core';
 import type { CurveSegmentSample, Vector2 } from '@retikz/math';
 
-import type { CanonicalRibbonOptions, IRRibbonPath } from '../types';
+import type { IRRibbonPath } from '../path-schema';
+import type { CanonicalRibbonOptions } from '../resolve';
 
 /** ribbon 编译期归一化后的输入 */
 export type RibbonLike = Omit<PathDefinitionConfig<IRRibbonPath>, 'kindOptions' | 'label'> & CanonicalRibbonOptions;

@@ -12,6 +12,8 @@ const dependencyFields = ['dependencies', 'peerDependencies', 'optionalDependenc
 
 const allowedPackedRootFiles = new Set(['LICENSE', 'README.md', 'package.json']);
 
+const allowedPackedDirectories = ['bin/', 'skills/'];
+
 const scriptPath = fileURLToPath(import.meta.url);
 
 const repoRoot = path.resolve(path.dirname(scriptPath), '..');
@@ -98,6 +100,10 @@ export function validatePackedFiles(packageName, packedFiles) {
 
     if (file.startsWith('dist/')) {
       distFiles.push(file.slice('dist/'.length));
+      continue;
+    }
+
+    if (allowedPackedDirectories.some(prefix => file.startsWith(prefix))) {
       continue;
     }
 
@@ -193,6 +199,22 @@ export function validatePackedManifestContract({ sourceManifest, packedManifest,
 
     if (!packedFilePaths.has(packedPath)) {
       diagnostics.push(`${sourceManifest.name} packed target is missing from tarball: ${target}`);
+    }
+  }
+
+  const binTargets =
+    typeof packedManifest.bin === 'string'
+      ? [packedManifest.bin]
+      : packedManifest.bin && typeof packedManifest.bin === 'object'
+        ? Object.values(packedManifest.bin)
+        : [];
+
+  for (const target of binTargets) {
+    if (typeof target !== 'string') continue;
+    const packedPath = toPosixPath(target).replace(/^\.\//, '');
+
+    if (!packedFilePaths.has(packedPath)) {
+      diagnostics.push(`${sourceManifest.name} packed bin target is missing from tarball: ${target}`);
     }
   }
 
@@ -594,7 +616,7 @@ async function main() {
       throw new Error(`Packed manifest validation failed:\n${packedDiagnostics.map(item => `- ${item}`).join('\n')}`);
     }
 
-    const smokeSource = `const specifiers = ${JSON.stringify(specifiers)}; await Promise.all(specifiers.map(specifier => import(specifier)));`;
+    const smokeSource = `const specifiers = ${JSON.stringify(specifiers)}; await Promise.all(specifiers.map(specifier => specifier.endsWith(".json") ? import(specifier, { with: { type: "json" } }) : import(specifier)));`;
     runCommand(process.execPath, ['--input-type=module', '--eval', smokeSource], fixtureDirectory);
     await runPackedTypeSmoke(fixtureDirectory, specifiers);
 

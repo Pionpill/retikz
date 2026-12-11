@@ -11,11 +11,11 @@ import type {
   IRTranslateTransform,
   IRPolarPosition,
 } from '../../../schemas';
+import { createCompileInvariantError } from '../../_shared';
 import { evaluateAnchorReference } from '../../boundary';
 import type { CompiledBoundaryGeometry } from '../../boundary';
 import { evaluatePosition } from '../../reference';
 import type { PositionEvaluation, PositionEvaluateContext, PositionTargetEvaluateContext } from '../../reference';
-import { createCompileInvariantError } from '../../shared';
 import { assertFiniteScopePoint } from './position';
 
 /** scope transform lowering 所需的编译上下文 */

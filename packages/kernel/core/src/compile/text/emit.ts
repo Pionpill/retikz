@@ -1,7 +1,7 @@
 import type { GroupPrimitive, TextContentLine, TextPrimitive } from '../../contract';
 import { combineOpacity } from '../../resolve';
+import { createCompileInvariantError } from '../_shared';
 import type { ClipRegistry } from '../resource';
-import { createCompileInvariantError } from '../shared';
 import { emitTexPrimitive } from './tex';
 import type { CompiledTextBlockLayout, CompiledTextLineLayout, TextLinePaint } from './types';
 

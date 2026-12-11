@@ -11,6 +11,10 @@ import type { GraphAuthorLayer } from '../theme';
 import { resolveGraphAuthorSurfaceDefaults, resolveGraphTheme } from '../theme';
 import type { GraphResolveContext } from './types';
 
+type GraphSurfaceSource = Pick<IRGroup, 'background' | 'border' | 'cornerRadius'>;
+
+type GraphContextSource = Pick<IRGraph | IRGroup, 'defaultGraph' | 'graphRules'>;
+
 type GraphProjectionContext = Readonly<{
   layers: ReadonlyArray<GraphAuthorLayer>;
   blockTheme?: () => GraphSurfaceSource | undefined;
@@ -35,8 +39,6 @@ const isGroup = (child: IRChild): child is IRGroup => isGraphComposite(child, Gr
 
 const isScope = (child: IRChild): child is IRScope => !('namespace' in child) && child.type === 'scope';
 
-type GraphContextSource = Pick<IRGraph | IRGroup, 'defaultGraph' | 'graphRules'>;
-
 const graphContext = (source: GraphContextSource, inherited: GraphProjectionContext): GraphProjectionContext => {
   if (source.defaultGraph === undefined && source.graphRules === undefined) return inherited;
 
@@ -47,8 +49,6 @@ const graphContext = (source: GraphContextSource, inherited: GraphProjectionCont
 
   return { ...inherited, layers: [...inherited.layers, layer] };
 };
-
-type GraphSurfaceSource = Pick<IRGroup, 'background' | 'border' | 'cornerRadius'>;
 
 const incomingSurfaceDefaults = (
   source: GraphSurfaceSource,

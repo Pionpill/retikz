@@ -1,5 +1,5 @@
 /** 功能示例的双语面板文案 */
-export const demoI18n = {
+export const flexAllocationI18n = {
   zh: {
     title: '子项空间分配',
     width: '容器宽度',

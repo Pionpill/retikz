@@ -1,4 +1,4 @@
-import { enumerateLattice } from '../shared/lattice';
+import { enumerateLattice } from '../_shared/lattice';
 import { AxesTickExtent, AxesTickSourceKind } from './constants';
 
 interface CanonicalAxesExtent {

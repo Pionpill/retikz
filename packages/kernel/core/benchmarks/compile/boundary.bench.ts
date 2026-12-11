@@ -2,6 +2,7 @@ import type { CenteredBox } from '@retikz/math';
 import { expect } from 'vitest';
 
 import { defineBenchmark } from '../../../../../scripts/benchmarks/scenario';
+import { composeScopeTransform } from '../../src/compile/_shared';
 import {
   clipBoundaryPolyline,
   createBoundaryStore,
@@ -11,7 +12,6 @@ import {
   projectPublishedCompileLayout,
 } from '../../src/compile/boundary';
 import { calculateExpandedBoundaryRect } from '../../src/compile/boundary/helpers';
-import { composeScopeTransform } from '../../src/compile/shared';
 import type { IRAnchorRef, IRPosition } from '../../src/schemas';
 import {
   createBoundaryGeometry,

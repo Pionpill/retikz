@@ -1,13 +1,13 @@
 ---
 title: Arrows
-description: Assemble diamond, kite, square, straight-barb, bar, and crow-foot path endpoints on demand, with their Definitions and default sizes.
+description: Assemble diamond, kite, square, straight-barb, bar, and crow-foot path endpoints on demand and tune their scale, stroke, and color.
 ---
 
-This page provides 6 groups covering 9 optional path endpoint Definitions. After choosing a filled, hollow, or open-stroke marker, configure its size, scale, color, and stroke through `arrow.start` / `arrow.end` on `Path`.
+This page provides 9 official opt-in path endpoint Definitions (`ArrowDefinition`). Every arrow shares `Path`'s `arrow.start` / `arrow.end` configuration (`scale`, `length`, `width`, `color`, `fill`, `stroke`, `strokeWidth`, and more), and registered arrows are also merged automatically into the path mark registry for `Path.marks`.
 
 ## Using this topic
 
-Import individual Definitions from `@retikz/extension` (such as `diamondArrowDefinition`), or use `extensionArrowDefinitions` for the entire family; use `extensionArrowProviders` when assembling a Core provider graph (see [Composite implementation](/kernel/packages/core/composite)). React accepts them via `Layout.compile.arrows` and Vanilla via `compile.arrows`.
+Import individual Definitions from `@retikz/extension` (such as `diamondArrowDefinition`), or use `extensionArrowDefinitions` for the entire family; use `extensionArrowProviders` when assembling a Core provider graph. Pass them via `Layout.compile.arrows` in React or `compile.arrows` in Vanilla.
 
 <ComponentPreview files="entry" size="xs" hideCode />
 
@@ -109,134 +109,79 @@ console.log(svg);
 </DocTab>
 </DocTabs>
 
-All extension arrows share `Path`'s `arrow.start` / `arrow.end` visual options (`length`, `width`, `scale`, `color`, `fill`, `stroke`, `strokeWidth`, and more). See [Arrows](/kernel/components/path/arrow) and the [Path API reference](/kernel/components/path/reference) for the full visual contract and color inheritance rules.
+## Arrow overview
 
-## Diamond arrows
+<ComponentPreview files="arrow-gallery" size="md" />
 
-`diamond` and `openDiamond` provide filled and hollow symmetric diamonds, both defaulting to 11 × 6; the hollow variant renders stroke only.
+| Name           | Definition                    | Default size (L × W) | Style and notes                                  |
+| -------------- | ----------------------------- | -------------------- | ------------------------------------------------ |
+| `diamond`      | `diamondArrowDefinition`      | `11 × 6`             | Filled symmetric diamond (composition endpoints) |
+| `openDiamond`  | `openDiamondArrowDefinition`  | `11 × 6`             | Hollow symmetric diamond (aggregation endpoints) |
+| `kite`         | `kiteArrowDefinition`         | `11 × 6`             | Filled kite (asymmetric elongated diamond)       |
+| `openKite`     | `openKiteArrowDefinition`     | `11 × 6`             | Hollow kite outline                              |
+| `square`       | `squareArrowDefinition`       | `8 × 8`              | Filled square endpoint                           |
+| `openSquare`   | `openSquareArrowDefinition`   | `8 × 8`              | Hollow square endpoint                           |
+| `straightBarb` | `straightBarbArrowDefinition` | `8 × 8`              | Open straight-barb chevron arrow                 |
+| `bar`          | `barArrowDefinition`          | `8 × 8`              | Perpendicular bar (one-to-one or terminal cap)   |
+| `crowFoot`     | `crowFootArrowDefinition`     | `8 × 8`              | Three-prong crow-foot (ER many-side endpoint)    |
 
-<ComponentPreview
-  files={['diamond-arrows', 'diamond-arrows.preview.tsx']}
-  size="sm"
-  defaultSourceFile="diamond-arrows.preview.tsx"
-  caption="Adjust color, scale, and hollow stroke width to compare the filled and hollow diamond endpoints."
-/>
+## Adjusting parameters
 
-#### <ApiSourceLink label="diamondArrowDefinition" path="packages/library/extension/src/arrow/definitions/diamond.ts" startLine={8}>diamondArrowDefinition</ApiSourceLink> / <ApiSourceLink label="openDiamondArrowDefinition" path="packages/library/extension/src/arrow/definitions/diamond.ts" startLine={31}>openDiamondArrowDefinition</ApiSourceLink>
-
-| Definition                   | `shape`       | Default length × width | Rendering     |
-| ---------------------------- | ------------- | ---------------------- | ------------- |
-| `diamondArrowDefinition`     | `diamond`     | 11 × 6                 | Filled        |
-| `openDiamondArrowDefinition` | `openDiamond` | 11 × 6                 | Hollow stroke |
-
-Pass these Definitions through `Layout.compile.arrows` or `compile.arrows` and select them via `arrow.start.shape` / `arrow.end.shape`; shared visual options follow [Arrows](/kernel/components/path/arrow).
-
-## Kite arrows
-
-`kite` and `openKite` shift their shoulders closer to the incoming path for a longer pointed tip, defaulting to 11 × 6.
+All 9 extension arrows share the same `IRArrowStyle` options with no custom `params`. Switch shapes, placement, scale, stroke width, and color from the panel.
 
 <ComponentPreview
-  files="kite-arrows"
+  files="arrow-playground"
   size="sm"
-  caption="Vary length and width to see how filled and hollow kite outlines stretch."
+  caption="Switch arrow shapes and single/double-ended placement to inspect path shortening and hollow/filled stroke behavior."
 />
 
-#### <ApiSourceLink label="kiteArrowDefinition" path="packages/library/extension/src/arrow/definitions/kite.ts" startLine={8}>kiteArrowDefinition</ApiSourceLink> / <ApiSourceLink label="openKiteArrowDefinition" path="packages/library/extension/src/arrow/definitions/kite.ts" startLine={31}>openKiteArrowDefinition</ApiSourceLink>
+## Related props
 
-| Definition                | `shape`    | Default length × width | Rendering     |
-| ------------------------- | ---------- | ---------------------- | ------------- |
-| `kiteArrowDefinition`     | `kite`     | 11 × 6                 | Filled        |
-| `openKiteArrowDefinition` | `openKite` | 11 × 6                 | Hollow stroke |
+All exports below load from the `@retikz/extension` root; see [Arrows (Kernel)](/kernel/components/path/arrow) for full `arrow.start` / `arrow.end` options.
 
-Pass these Definitions through `Layout.compile.arrows` or `compile.arrows` and select them via `arrow.start.shape` / `arrow.end.shape`; shared visual options follow [Arrows](/kernel/components/path/arrow).
-
-## Square arrows
-
-`square` and `openSquare` default to 8 × 8. The hollow contour is inset slightly so thicker strokes stay cleanly inside the marker bounds.
-
-<ComponentPreview
-  files="square-arrows"
-  size="sm"
-  caption="Vary length, width, and hollow stroke width to compare both square endpoints."
+<ComponentProps
+  items={[
+    {
+      name: 'BuiltinExtensionArrowName',
+      kind: 'constant',
+      type: 'Readonly<Record<string, BuiltinExtensionArrowName>>',
+      description:
+        'Stable name constants for all 9 extension arrows: `Diamond`, `OpenDiamond`, `Bar`, `CrowFoot`, `StraightBarb`, `Kite`, `OpenKite`, `Square`, and `OpenSquare`.',
+    },
+    {
+      name: 'extensionArrowDefinitions',
+      kind: 'constant',
+      type: 'ReadonlyArray<ArrowDefinition>',
+      description: 'Array of all 9 arrow definitions for `Layout.compile.arrows` or `compile.arrows`.',
+    },
+    {
+      name: 'extensionArrowProviders',
+      kind: 'constant',
+      type: 'ReadonlyArray<CoreDependencyProvider>',
+      description: 'Static Core providers matching `extensionArrowDefinitions` for provider dependency graphs.',
+    },
+    {
+      name: '<name>ArrowDefinition / <name>ArrowProvider',
+      kind: 'constant',
+      type: 'ArrowDefinition | CoreDependencyProvider',
+      description:
+        'Individual definitions and static providers (such as `diamondArrowDefinition` and `crowFootArrowProvider`) matching the overview table above.',
+    },
+  ]}
 />
-
-#### <ApiSourceLink label="squareArrowDefinition" path="packages/library/extension/src/arrow/definitions/square.ts" startLine={8}>squareArrowDefinition</ApiSourceLink> / <ApiSourceLink label="openSquareArrowDefinition" path="packages/library/extension/src/arrow/definitions/square.ts" startLine={29}>openSquareArrowDefinition</ApiSourceLink>
-
-| Definition                  | `shape`      | Default length × width | Rendering     |
-| --------------------------- | ------------ | ---------------------- | ------------- |
-| `squareArrowDefinition`     | `square`     | 8 × 8                  | Filled        |
-| `openSquareArrowDefinition` | `openSquare` | 8 × 8                  | Hollow stroke |
-
-Pass these Definitions through `Layout.compile.arrows` or `compile.arrows` and select them via `arrow.start.shape` / `arrow.end.shape`; shared visual options follow [Arrows](/kernel/components/path/arrow).
-
-## Straight barb arrow
-
-`straightBarb` draws an open `>` polyline with stroke only and no fill, defaulting to 8 × 8.
-
-<ComponentPreview
-  files="straight-barb-arrow"
-  size="sm"
-  caption="Change length, width, and stroke width to observe how the open barb meets the path."
-/>
-
-#### <ApiSourceLink label="straightBarbArrowDefinition" path="packages/library/extension/src/arrow/definitions/straight-barb.ts" startLine={7}>straightBarbArrowDefinition</ApiSourceLink>
-
-| Definition                    | `shape`        | Default length × width | Rendering   |
-| ----------------------------- | -------------- | ---------------------- | ----------- |
-| `straightBarbArrowDefinition` | `straightBarb` | 8 × 8                  | Open stroke |
-
-Pass this Definition through `Layout.compile.arrows` or `compile.arrows` and select it via `arrow.start.shape` / `arrow.end.shape`; shared visual options follow [Arrows](/kernel/components/path/arrow).
-
-## Bar endpoint
-
-`bar` draws an open line segment perpendicular to the path at the endpoint, defaulting to 8 × 8. `length` controls the marker box span along the path (affecting endpoint shortening), `width` controls the bar height, and `strokeWidth` styles the marker stroke.
-
-<ComponentPreview
-  files={['bar-arrow', 'bar-arrow.preview.tsx']}
-  size="sm"
-  defaultSourceFile="bar-arrow.preview.tsx"
-  caption="Adjust length, width, and stroke width to observe the perpendicular bar at the path endpoint."
-/>
-
-#### <ApiSourceLink label="barArrowDefinition" path="packages/library/extension/src/arrow/definitions/bar.ts" startLine={8}>barArrowDefinition</ApiSourceLink>
-
-| Definition           | `shape` | Default length × width | Rendering   |
-| -------------------- | ------- | ---------------------- | ----------- |
-| `barArrowDefinition` | `bar`   | 8 × 8                  | Open stroke |
-
-Pass this Definition through `Layout.compile.arrows` or `compile.arrows` and select it via `arrow.start.shape` / `arrow.end.shape`; shared visual options follow [Arrows](/kernel/components/path/arrow).
-
-## Crow-foot endpoint
-
-`crowFoot` draws three open rays fanning out from the path contact point, defaulting to 8 × 8, commonly used for cardinality notation in entity-relationship diagrams.
-
-<ComponentPreview
-  files={['crow-foot-arrow', 'crow-foot-arrow.preview.tsx']}
-  size="sm"
-  defaultSourceFile="crow-foot-arrow.preview.tsx"
-  caption="Adjust size, color, and stroke width to inspect how the three rays meet the path."
-/>
-
-#### <ApiSourceLink label="crowFootArrowDefinition" path="packages/library/extension/src/arrow/definitions/crow-foot.ts" startLine={8}>crowFootArrowDefinition</ApiSourceLink>
-
-| Definition                | `shape`    | Default length × width | Rendering   |
-| ------------------------- | ---------- | ---------------------- | ----------- |
-| `crowFootArrowDefinition` | `crowFoot` | 8 × 8                  | Open stroke |
-
-Pass this Definition through `Layout.compile.arrows` or `compile.arrows` and select it via `arrow.start.shape` / `arrow.end.shape`; shared visual options follow [Arrows](/kernel/components/path/arrow).
 
 ## Further reading
 
 <LinkedSections
   items={[
     {
-      title: 'Path arrows (Kernel)',
-      description: 'Learn shared visual fields, scaling, and color inheritance for path arrows',
+      title: 'Arrows (Kernel)',
+      description: 'Learn built-in arrows, length/width scaling, and path shortening',
       url: '/kernel/components/path/arrow',
     },
     {
       title: 'Custom arrows',
-      description: 'Define and register your own endpoint arrow geometry',
+      description: 'Define and register a new arrow shape with defineArrow',
       url: '/kernel/components/path/custom-arrow',
     },
   ]}

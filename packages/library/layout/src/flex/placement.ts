@@ -1,8 +1,7 @@
 import type { CompositeCompileContext, LayoutChildResult, LayoutProposal } from '@retikz/core';
 import { BuiltinLayoutAlignmentGuideName } from '@retikz/core';
 
-import { RetikzLayoutError, RetikzLayoutErrorCode } from '../errors';
-import type { LayoutAxisSpan, LayoutRect } from '../shared';
+import type { LayoutAxisSpan, LayoutRect } from '../_layout';
 import {
   LayoutAlignment,
   alignAllocationInSlot,
@@ -12,12 +11,13 @@ import {
   requiredSourceChildProbe,
   resolveSpaceDistribution,
   structuralGuideOffsetOf,
-} from '../shared';
-import { FlexLayoutDirection } from './constants';
+} from '../_layout';
+import { RetikzLayoutError, RetikzLayoutErrorCode } from '../errors';
 import { resolveFlexItemCrossSlotStart } from './engine';
 import type { FlexAxes, FlexLineState, MeasuredFlexItem, PlacedFlexItem } from './layout-state';
 import { crossMarginsOf, mainMarginsOf, physicalProposal, slotSizeOn } from './measurement';
 import type { CanonicalFlexLayout } from './resolve';
+import { FlexLayoutDirection } from './schema';
 
 /** 按已分配的行与槽位进行最终试算，保留原始输入顺序 */
 export const placeFlexItems = ({

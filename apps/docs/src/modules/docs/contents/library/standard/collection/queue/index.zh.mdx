@@ -9,22 +9,41 @@ description: 按队首到队尾的顺序展示文字、空格与图形，调整�
 
 [安装与首次渲染](/library/standard/get-start)后，从 collection 入口导入。
 
-<ComponentPreview files="queue-basic" size="sm" />
+<ComponentPreview files="queue-basic" hideCode size="sm" />
 
-<DocTabs defaultValue="react">
-<DocTab value="react" label="React + JSX">
+<DocTabs defaultValue="react-jsx">
+<DocTab value="react-jsx" label="React + JSX">
 
 ```tsx
 import { Layout } from '@retikz/react';
 import { Queue } from '@retikz/standard-react/collection';
 
-<Layout>
-  <Queue items={['A', 'B', 'C']} />
-</Layout>;
+export const Example = () => (
+  <Layout>
+    <Queue items={['A', 'B', 'C']} />
+  </Layout>
+);
 ```
 
 </DocTab>
-<DocTab value="vanilla" label="Vanilla API">
+<DocTab value="react-ir" label="React + IR">
+
+```tsx
+import type { IRScene } from '@retikz/core';
+import { pathClipDefinition } from '@retikz/extension';
+import { Layout } from '@retikz/react';
+import { queueDefinition } from '@retikz/standard/collection';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [{ namespace: 'standard', type: 'queue', items: ['A', 'B', 'C'] }],
+};
+export const Example = () => <Layout ir={ir} composites={[queueDefinition]} clips={[pathClipDefinition]} />;
+```
+
+</DocTab>
+<DocTab value="vanilla-api" label="Vanilla API">
 
 ```ts
 import { queue } from '@retikz/standard-vanilla/collection';
@@ -32,19 +51,32 @@ import { compileToScene, scene, renderToSvg } from '@retikz/vanilla';
 
 const compileResult = compileToScene(scene({ children: [queue({ items: ['A', 'B', 'C'] })] }));
 const svg = renderToSvg(compileResult.scene);
+console.log(svg);
 ```
 
 </DocTab>
-<DocTab value="ir" label="Source IR">
+<DocTab value="vanilla-ir" label="Vanilla + IR">
 
-```json
-{ "namespace": "standard", "type": "queue", "items": ["A", "B", "C"] }
+```ts
+import type { IRScene } from '@retikz/core';
+import { pathClipDefinition } from '@retikz/extension';
+import { queueDefinition } from '@retikz/standard/collection';
+import { compileToScene, renderToSvg } from '@retikz/vanilla';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [{ namespace: 'standard', type: 'queue', items: ['A', 'B', 'C'] }],
+};
+const compileResult = compileToScene(ir, { compile: { composites: [queueDefinition], clips: [pathClipDefinition] } });
+const svg = renderToSvg(compileResult.scene);
+console.log(svg);
 ```
-
-直接 IR 注册 queueProvider 与 pathClipProvider；data 展开还需要 arrayProvider、mapProvider，显式嵌套内容提供自身依赖。
 
 </DocTab>
 </DocTabs>
+
+直接 IR 使用 `data` 展开时还需注册 `arrayDefinition` 与 `mapDefinition`（或统一通过 `compile.providers` 传入对应 `*Provider`），显式嵌套内容提供自身依赖。
 
 ## 基础用法
 
@@ -71,7 +103,7 @@ layout.direction 支持 up、down、left、right，分别朝上、下、左、�
 
 layout.gap 默认 8，比嵌套 Array／Map 的默认间距 2 更大，便于区分外层元素。defaultCell.layout.padding 控制格内留白，根 padding 控制容器留白，默认均为 8。border 默认绘制两条独立侧边：横向排列绘制上下边，纵向排列绘制左右边，可以用 `border={{ style: { stroke: 'dodgerblue', dashPattern: [4, 3] } }}` 设置线型；false 只隐藏边框，padding 仍有效。根 frame 保留通用容器装饰语义，与开放边框独立。
 
-arrow 默认 false，设为 true 同时开启两根箭头；对象形式通过 input、output 分别配置，省略的一侧隐藏。队列从队尾进入、队首出去，两根箭头均为直线。 两个字段分别接受 true、false 或外观对象；对象的 style 配置颜色、线宽和虚线，arrowDetail 配置箭头形状、大小和颜色。箭头不改变单格与容器布局，空集合隐藏箭头；label 仍用于整体文字标签。
+arrow 默认 false，设为 true 同时开启两根箭头；对象形式通过 input、output 分别配置，省略的一侧隐藏。队列从队尾进入、队首出去，两根箭头均为直线。两个字段分别接受 true、false 或外观对象；对象的 style 配置颜色、线宽和虚线，arrowDetail 配置箭头形状、大小和颜色。箭头不改变单格与容器布局，空集合隐藏箭头；label 仍用于整体文字标签。
 
 下面示例默认开启进入和出去两根箭头，可通过开关分别隐藏。
 
@@ -104,9 +136,9 @@ Queue
     └── Matrix
 ```
 
-QueueItem 的 text 与唯一 drawable children 互斥，都省略时为空格。嵌套集合默认免去外层 Cell 背景与 padding，普通文字保留默认浅灰背景。单格 style 和 layout 覆盖整体默认，可以精确指定虚线、无填充或尺寸；固定尺寸默认裁切内容，overflow 可显式覆盖。
+QueueItem 的 `text` 与唯一可绘制子项（`children`）互斥，都省略时为空格。嵌套集合默认免去外层 Cell 背景与 padding，普通文字保留默认浅灰背景。单格 style 和 layout 覆盖整体默认，可以精确指定虚线、无填充或尺寸；固定尺寸默认裁切内容，overflow 可显式覆盖。
 
-给格子设置 id 后，外部 Draw 可引用整个格子的实际边界。Queue 不自动生成下标 id，不提供 enqueue/dequeue 状态或复杂连接规则；额外操作标注、曲线与多帧状态由已有绘图和布局能力组合。本例给队尾格设置 selected，并从外部连接它。
+给格子设置 id 后，外部路径（如 `Draw` / `Path`）可引用整个格子的实际边界。Queue 不自动生成下标 id，不提供 enqueue/dequeue 状态或复杂连接规则；额外操作标注、曲线与多帧状态由已有绘图和布局能力组合。本例给队尾格设置 selected，并从外部连接它。
 
 <ComponentPreview
   files={['queue-composition', 'queue-composition.preview.tsx']}
@@ -116,6 +148,29 @@ QueueItem 的 text 与唯一 drawable children 互斥，都省略时为空格。
 
 共享的测量、裁切、编译和空间引用见[集合实现原理](/library/standard/collection/mechanism)。
 
+## 错误与限制
+
+- `items`、`data`、`skeleton` 与 JSX `QueueItem` 互斥，不可混用；`QueueItem` 的 `text` 与唯一图形子项互斥。
+- 同一容器内的显式单元格 `id` 必须唯一；父级可用空间小于自然需求时编译失败。
+- `Queue` 仅呈现快照，不自动生成下标 `id`，也不管理入队 / 出队状态。
+
 ## API 参考
 
 {/* @include library/standard/collection/queue/generated */}
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    {
+      title: 'Stack · 栈',
+      description: '展示后进先出栈、三边开放边框与进出箭头',
+      url: '/library/standard/collection/stack',
+    },
+    {
+      title: '实现原理',
+      description: '了解单元格共享测量、分配与回放流程',
+      url: '/library/standard/collection/mechanism',
+    },
+  ]}
+/>

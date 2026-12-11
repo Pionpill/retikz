@@ -3,56 +3,59 @@ title: Implementation
 description: Understand measurement, allocation, and final placement
 ---
 
-Read [basic usage](/library/layout/grid-layout/usage) first. This page explains the result; callers do not invoke the internal stages themselves.
+Read [Usage](/library/layout/grid-layout/usage) first. `GridLayout` registers as a layout-aware composite through <ApiSourceLink label="gridLayoutDefinition" path="packages/library/layout/src/grid/composite.ts" startLine={10}>`gridLayoutDefinition`</ApiSourceLink> and runs <ApiSourceLink label="compileGridLayout" path="packages/library/layout/src/grid/pipeline.ts" startLine={72}>`compileGridLayout`</ApiSourceLink> to resolve occupancy, two-axis track sizing, and final replay. This page explains why the layout result holds; callers do not invoke these internal stages directly.
 
 ## Resolve occupancy before materializing tracks
 
-Before sizing tracks, placement determines which cells each item occupies. Fully explicit positions reserve areas first; remaining items search in authored order using `autoFlow`. Implicit definitions materialize tracks beyond the explicit lists. These are real tracks used by measurement, not decorative grid lines.
+Before sizing tracks, placement must determine which cells each item occupies. Calling <ApiSourceLink label="solveGridPlacements" path="packages/library/layout/src/grid/cell-placement.ts" startLine={55}>`solveGridPlacements`</ApiSourceLink> resolves placement in three passes: fully explicit positions reserve areas first according to `start`, `span`, and `overlap`; items locked on one axis scan along the free axis; remaining automatic items then search in authored order using `autoFlow`.
 
-<ComponentPreview files="placement-flow" hideCode type="flow" size="xs" />
+When the resulting extent exceeds the explicit track lists, <ApiSourceLink label="materializeGridTracks" path="packages/library/layout/src/grid/solve.ts" startLine={19}>`materializeGridTracks`</ApiSourceLink> appends tracks from `implicitColumn` and `implicitRow`. The flow below shows how three-pass occupancy leads into implicit track materialization before two-axis sizing begins:
+
+<ComponentPreview files="placement-flow" mode="simple" type="flow" />
+
+Implicit tracks are therefore real tracks used by measurement, not decorative grid lines.
 
 ## Why columns are solved before rows
 
-Available text width affects wrapped height. GridLayout always solves physical x before y: measure horizontal minimum and natural contributions, resolve columns, remeasure children under column constraints, then resolve rows. `autoFlow` changes search order without reversing this dependency.
+Available text width affects wrapped height, so `GridLayout` always solves physical `x → y` in one direction: <ApiSourceLink label="measureLayoutAxis" path="packages/library/layout/src/shared/measurement.ts" startLine={184}>`measureLayoutAxis`</ApiSourceLink> first collects horizontal minimum and natural contributions, <ApiSourceLink label="solveGridTracks" path="packages/library/layout/src/grid/tracks.ts" startLine={204}>`solveGridTracks`</ApiSourceLink> resolves and freezes column widths, children are remeasured under those column constraints, and row tracks are solved last. `autoFlow` changes vacancy search order without reversing this dependency.
 
-Contributions, weights, and bounds all affect sizing. Fixed columns supply a size; intrinsic columns read child contributions; fractional columns distribute finite remaining space. Minimum contributions and bounds may constrain the ratio, so multiplying total width by a fraction is not a general solution.
+Contributions, fractional weights, and bounds all participate in track solving. Fixed tracks supply an exact size; content tracks read child contributions; fractional tracks distribute finite remaining space through freeze-and-redistribute passes. Minimum contributions and `minmax` bounds can constrain the ratio, so multiplying total width by a `fraction` share is not a general formula. The flow below traces the one-way dependency from column sizing to row remeasurement:
 
-<ComponentPreview files="allocation-figure" hideCode type="flow" size="xs" />
+<ComponentPreview files="allocation-figure" mode="simple" type="flow" />
+
+Because column widths freeze before row sizing starts, text wrapping changes row height without reopening column widths.
 
 ## How spans become continuous slots
 
-Columns of 100 and 140 with a gap of 12 yield a spanning slot of `100 + 12 + 140 = 252`. The item occupies a continuous area across existing tracks; the next row retains both column boundaries. Contribution constraints subtract internal gaps to avoid counting them again as track demand.
+Columns of 100 and 140 with a gap of 12 produce a spanning slot of `100 + 12 + 140 = 252` via <ApiSourceLink label="gridSpanRange" path="packages/library/layout/src/grid/solve.ts" startLine={41}>`gridSpanRange`</ApiSourceLink>. The item occupies a continuous area across existing tracks while the next row retains both independent column boundaries. Contribution constraints subtract internal gaps first to avoid counting them again as track demand.
 
-Margins reduce available space, and alignment places the actual allocation inside it. Slots, allocations, and visual bounds remain distinct: Node stroke bounds cannot stand in for the track area.
+Margins then shrink the available area, and alignment places the actual allocation inside it. Slots, allocations, and visual bounds remain distinct: Node stroke bounds cannot stand in for the track area.
 
-<ComponentPreview files="span-figure" hideCode type="illustration" size="lg" />
+<ComponentPreview files="span-figure" mode="simple" type="illustration" />
 
 ## How the final candidate becomes output
 
-After tracks are resolved, alignment determines exact or bounded proposals. Each measured candidate carries its result; only selected candidates are replayed with translation and clipping. Rejected probes do not leak drawing primitives into the Scene.
+Once column and row tracks freeze, alignment determines an exact (`stretch`) or bounded proposal, and <ApiSourceLink label="requiredSourceChildProbe" path="packages/library/layout/src/shared/measurement.ts" startLine={46}>`requiredSourceChildProbe`</ApiSourceLink> obtains each item's final candidate. Earlier exploratory probes used for track sizing are discarded; only selected candidates are translated by <ApiSourceLink label="replayPlacedChildren" path="packages/library/layout/src/shared/layout-session.ts" startLine={124}>`replayPlacedChildren`</ApiSourceLink> and wrapped with `overflow` clipping by <ApiSourceLink label="createLayoutScope" path="packages/library/layout/src/shared/layout-session.ts" startLine={135}>`createLayoutScope`</ApiSourceLink>.
 
-`GridLayoutArtifact` records the container, physical tracks, implicit flags, and final item spans. Occurrences distinguish local keys in nested layouts; equal keys alone do not identify the same item.
+Then <ApiSourceLink label="createGridLayoutArtifact" path="packages/library/layout/src/grid/artifact.ts" startLine={10}>`createGridLayoutArtifact`</ApiSourceLink> projects the read-only <ApiSourceLink label="GridLayoutArtifact" path="packages/library/layout/src/grid/schema.ts" startLine={216}>`GridLayoutArtifact`</ApiSourceLink>, recording the container, physical tracks, and final item spans. Occurrences distinguish local keys in nested layouts; equal keys alone do not identify the same item. The flow below separates selected final candidates from discarded trial probes through replay and publishing:
 
-<ComponentPreview files="output-flow" hideCode type="flow" size="xs" />
+<ComponentPreview files="output-flow" mode="simple" type="flow" />
 
-[Shared candidate isolation and replay](/library/layout/flex-layout/mechanism#one-layout-transaction) are explained in the FlexLayout implementation page.
+Shared candidate isolation and replay are explained in [One layout transaction](/library/layout/flex-layout/mechanism#one-layout-transaction).
 
 ## Further reading
 
 <LinkedSections
   items={[
     {
-      title: 'Basic usage',
-      description: 'Declare containers, items, and alignment',
+      title: 'Usage',
+      description: 'Declare containers and items, and combine tracks, spanning, alignment, and clipping',
       url: '/library/layout/grid-layout/usage',
     },
     {
-      title: 'Extended usage',
-      description: 'Combine constraints and clipping',
-      url: '/library/layout/grid-layout/extended',
+      title: 'API Reference',
+      description: 'Look up public functions, types, and props',
+      url: '/library/layout/grid-layout/reference',
     },
-
-    { title: 'API reference', description: 'Look up public functions, types, and props', url: '/library/layout/grid-layout/reference' },
-
-]}
+  ]}
 />

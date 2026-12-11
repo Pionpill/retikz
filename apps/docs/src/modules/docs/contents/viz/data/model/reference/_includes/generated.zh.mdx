@@ -94,7 +94,7 @@ export type FieldResolution = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRDataFieldDefinition"} path={"packages/viz/data/src/model/types.ts"} startLine={6}>IRDataFieldDefinition</ApiSourceLink> / <ApiSourceLink label={"FieldDefinitionSchema"} path={"packages/viz/data/src/model/schema.ts"} startLine={34}>FieldDefinitionSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataFieldDefinition"} path={"packages/viz/data/src/model/schema.ts"} startLine={80}>IRDataFieldDefinition</ApiSourceLink> / <ApiSourceLink label={"FieldDefinitionSchema"} path={"packages/viz/data/src/model/schema.ts"} startLine={34}>FieldDefinitionSchema</ApiSourceLink>
 
 **公共属性**
 
@@ -190,7 +190,7 @@ export type IRDataFieldDefinition = ZodInfer<typeof FieldDefinitionSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRDataModel"} path={"packages/viz/data/src/model/types.ts"} startLine={12}>IRDataModel</ApiSourceLink> / <ApiSourceLink label={"DataModelSchema"} path={"packages/viz/data/src/model/schema.ts"} startLine={52}>DataModelSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataModel"} path={"packages/viz/data/src/model/schema.ts"} startLine={86}>IRDataModel</ApiSourceLink> / <ApiSourceLink label={"DataModelSchema"} path={"packages/viz/data/src/model/schema.ts"} startLine={52}>DataModelSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -210,7 +210,7 @@ export type IRDataModel = ZodInfer<typeof DataModelSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRDataReference"} path={"packages/viz/data/src/model/types.ts"} startLine={15}>IRDataReference</ApiSourceLink> / <ApiSourceLink label={"DataReferenceSchema"} path={"packages/viz/data/src/model/schema.ts"} startLine={70}>DataReferenceSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataReference"} path={"packages/viz/data/src/model/schema.ts"} startLine={89}>IRDataReference</ApiSourceLink> / <ApiSourceLink label={"DataReferenceSchema"} path={"packages/viz/data/src/model/schema.ts"} startLine={70}>DataReferenceSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -307,7 +307,7 @@ export type FieldMeasurementType = ValueOf<typeof FieldMeasurementType>;
 
 ## 字段格式
 
-#### <ApiSourceLink label={"FieldFormat"} path={"packages/viz/data/src/model/types.ts"} startLine={9}>FieldFormat</ApiSourceLink>
+#### <ApiSourceLink label={"FieldFormat"} path={"packages/viz/data/src/model/schema.ts"} startLine={83}>FieldFormat</ApiSourceLink>
 
 ```ts
 export type FieldFormat = NonNullable<IRDataFieldDefinition['format']>;

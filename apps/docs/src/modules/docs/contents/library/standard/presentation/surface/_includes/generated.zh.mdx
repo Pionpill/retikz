@@ -2,13 +2,13 @@
 
 **组件声明**
 
-#### <ApiSourceLink label={"Surface"} path={"packages/library/standard-react/src/presentation/surface/Surface.tsx"} startLine={41}>Surface</ApiSourceLink> / <ApiSourceLink label={"SurfaceProps"} path={"packages/library/standard-react/src/presentation/surface/Surface.tsx"} startLine={12}>SurfaceProps</ApiSourceLink>
+#### <ApiSourceLink label={"Surface"} path={"packages/library/standard-react/src/presentation/surface/Surface.tsx"} startLine={42}>Surface</ApiSourceLink> / <ApiSourceLink label={"SurfaceProps"} path={"packages/library/standard-react/src/presentation/surface/Surface.tsx"} startLine={13}>SurfaceProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
 <DocTab value="members" label="直接属性">
 
-其余属性继承自 `InputSurfaceConfig`，并移除 `'namespace'`、`'type'`、`'child'`。完整组合关系见“类型定义”
+其余属性继承自 `IRSurface`，并移除 `'namespace'`、`'type'`、`'child'`。完整组合关系见“类型定义”
 
 <ApiTable>
 
@@ -27,7 +27,7 @@ export declare const Surface: {
   (props: SurfaceProps, context?: any): ReactNode;
 };
 
-export type SurfaceProps = Omit<InputSurfaceConfig, 'namespace' | 'type' | 'child'> & {
+export type SurfaceProps = Omit<IRSurface, 'namespace' | 'type' | 'child'> & {
   children: ReactNode;
 };
 ```
@@ -44,7 +44,7 @@ export type SurfaceProps = Omit<InputSurfaceConfig, 'namespace' | 'type' | 'chil
 
 <DocTab value="members" label="直接属性">
 
-其余属性继承自 `InputSurfaceConfig`，并移除 `'namespace'`、`'type'`、`'child'`、`'id'`。完整组合关系见“类型定义”
+其余属性继承自 `IRSurface`，并移除 `'namespace'`、`'type'`、`'child'`、`'id'`。完整组合关系见“类型定义”
 
 <ApiTable>
 
@@ -60,7 +60,7 @@ export type SurfaceProps = Omit<InputSurfaceConfig, 'namespace' | 'type' | 'chil
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type InputSurface = Omit<InputSurfaceConfig, 'namespace' | 'type' | 'child' | 'id'> & {
+export type InputSurface = Omit<IRSurface, 'namespace' | 'type' | 'child' | 'id'> & {
   id?: string;
   child: InputSurfaceChild;
 };
@@ -138,50 +138,6 @@ export declare const surfaceChild: (child: InputSurfaceChild) => InputSurfaceChi
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputSurfaceConfig"} path={"packages/library/standard/src/presentation/surface/types.ts"} startLine={7}>InputSurfaceConfig</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="属性">
-
-<ApiTable>
-
-| 成员              | 类型                                                                                                                                                                                                               | 默认值      | 说明                                                                                          |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------- | --------------------------------------------------------------------------------------------- |
-| `animations?`     | `IRSurface['animations']`                                                                                                                                                                                          | —           | 作用于 scope 组整体的声明式动画 track；不参与布局，也不向 children 继承                       |
-| `background?`     | `IRSurface['background']`                                                                                                                                                                                          | —           | 覆盖分配区域的可选填充                                                                        |
-| `border?`         | `IRSurface['border']`                                                                                                                                                                                              | —           | 分配边界上的可选描边                                                                          |
-| `boundingShape?`  | `"rectangle" \| "circle"`                                                                                                                                                                                          | —           | 给 scope id 生成的合成引用边界：rectangle 或 circle                                           |
-| `child`           | `IRChild`                                                                                                                                                                                                          | —           | 唯一的 Core 或 Tier 2 子图                                                                    |
-| `clip?`           | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }`                                                                      | —           | 以 scope 局部坐标描述的裁剪区域                                                               |
-| `cornerRadius?`   | `number`                                                                                                                                                                                                           | `0`         | 背景、边框与内容裁剪共用的非负圆角半径                                                        |
-| `defaults?`       | `IRSurface['defaults']`                                                                                                                                                                                            | —           | 后代默认值通道及继承屏障                                                                      |
-| `id?`             | `string`                                                                                                                                                                                                           | —           | 可选引用 id；始终注册到父级命名空间                                                           |
-| `localNamespace?` | `false \| true`                                                                                                                                                                                                    | —           | 为 true 时，子节点及嵌套 scope 的 id 只在本作用域内可见；scope 自身 id 仍属于父级             |
-| `meta?`           | `Record<string, JsonValue>`                                                                                                                                                                                        | —           | JSON provenance 元数据；透传到 Scene，编译器与 renderer 不解释                                |
-| `namespace`       | `"standard"`                                                                                                                                                                                                       | —           | Standard 复合组件命名空间                                                                     |
-| `overflow?`       | `"clip" \| "visible"`                                                                                                                                                                                              | `"visible"` | 内容溢出保持可见或裁剪                                                                        |
-| `padding?`        | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`         | Surface 边界与子图形之间的内边距                                                              |
-| `position?`       | `IRScopePosition`                                                                                                                                                                                                  | —           | 父坐标系原点位置或最终锚点对齐，省略时为原点                                                  |
-| `theme?`          | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                                                                                           | —           | 当前子树的稀疏 Theme 覆盖；name 与 mode 分别继承，只传给后代 Composite；Core 图元不会自动着色 |
-| `transforms?`     | `IRSurface['transforms']`                                                                                                                                                                                          | —           | 依次作用于所有 children 的局部变换；数组最后一项先作用于局部点，相对位移在编译期解析          |
-| `type`            | `"surface"`                                                                                                                                                                                                        | —           | 单子图表面类型                                                                                |
-| `zIndex?`         | `number`                                                                                                                                                                                                           | —           | scope 作为一个整体在同级 children 中的栈序；不改变 scope 内部子项的相对顺序                   |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="类型定义">
-
-```ts
-export type InputSurfaceConfig = IRSurface;
-```
-
-</DocTab>
-
-</DocTabs>
-
 #### <ApiSourceLink label={"createSurface"} path={"packages/library/standard/src/presentation/surface/composite.ts"} startLine={21}>createSurface</ApiSourceLink>
 
 <DocTabs defaultValue="members">
@@ -190,10 +146,10 @@ export type InputSurfaceConfig = IRSurface;
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名          | 说明 |
-| ------ | ------- | -------------------- | ---- |
-| 参数   | `input` | `InputSurfaceConfig` | —    |
-| 返回值 | —       | `IRSurface`          | —    |
+| 类别   | 名称    | 类型 / 签名 | 说明 |
+| ------ | ------- | ----------- | ---- |
+| 参数   | `input` | `IRSurface` | —    |
+| 返回值 | —       | `IRSurface` | —    |
 
 </ApiTable>
 
@@ -202,7 +158,7 @@ export type InputSurfaceConfig = IRSurface;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const createSurface: (input: InputSurfaceConfig) => IRSurface;
+export declare const createSurface: (input: IRSurface) => IRSurface;
 ```
 
 </DocTab>
@@ -211,7 +167,7 @@ export declare const createSurface: (input: InputSurfaceConfig) => IRSurface;
 
 **持久化配置**
 
-#### <ApiSourceLink label={"IRSurface"} path={"packages/library/standard/src/presentation/surface/types.ts"} startLine={10}>IRSurface</ApiSourceLink>
+#### <ApiSourceLink label={"IRSurface"} path={"packages/library/standard/src/presentation/surface/schema.ts"} startLine={51}>IRSurface</ApiSourceLink>
 
 ```ts
 export type IRSurface = Omit<ZodInput<typeof SurfaceSchema>, keyof IRScopeProps | 'child'> &
@@ -219,7 +175,7 @@ export type IRSurface = Omit<ZodInput<typeof SurfaceSchema>, keyof IRScopeProps 
   Pick<ZodInfer<typeof SurfaceSchema>, 'child'>;
 ```
 
-#### <ApiSourceLink label={"SurfaceSchema"} path={"packages/library/standard/src/presentation/surface/schema.ts"} startLine={32}>SurfaceSchema</ApiSourceLink>
+#### <ApiSourceLink label={"SurfaceSchema"} path={"packages/library/standard/src/presentation/surface/schema.ts"} startLine={36}>SurfaceSchema</ApiSourceLink>
 
 <ZodSchema name="SurfaceSchema" />
 
@@ -229,11 +185,11 @@ export type IRSurface = Omit<ZodInput<typeof SurfaceSchema>, keyof IRScopeProps 
 
 ```ts
 export const surfaceDefinition: CompositeDefinition<IRSurface, typeof STANDARD_NAMESPACE, typeof SURFACE_TYPE> =
-  defineComposite({
+  defineComposite<typeof STANDARD_NAMESPACE, 'surface', IRSurface>({
     namespace: STANDARD_NAMESPACE,
     type: SURFACE_TYPE,
     schema: SurfaceSchema,
-    compile: compileSurface,
+    compile: evaluateSurface,
   });
 ```
 

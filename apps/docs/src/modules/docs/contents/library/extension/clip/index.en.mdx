@@ -1,13 +1,13 @@
 ---
-title: Clips
-description: Assemble circle, ellipse, polygon, path, and compound clips on demand, with an API and Schema reference for each.
+title: clip · Clips
+description: Opt-in circle, ellipse, polygon, path, and compound clip regions with interactive controls, APIs, and schemas.
 ---
 
-Clips restrict the visible content inside a `Scope`. Every clip uses `{ kind, params }`: `kind` selects the definition and the required `params` object holds its geometry. Compound clips list child regions under `params.children`, each with its own `{ kind, params }`.
+Clips constrain the visible region of a `Scope`. Each clip uses `{ kind, params }`, where `kind` selects the clip definition and `params` carries its geometric fields. Compound clips place child clips in `params.children`, each using the same `{ kind, params }` structure.
 
 ## Using this topic
 
-Import individual Definitions such as `circleClipDefinition` from `@retikz/extension`, or use `extensionClipDefinitions` for the entire family; use `extensionClipProviders` when assembling a Core provider graph (see [Composite implementation](/kernel/packages/core/composite)). React passes them via `Layout.compile.clips` and Vanilla via `compile.clips`.
+Import individual definitions (such as `circleClipDefinition`) or the full `extensionClipDefinitions` array from `@retikz/extension`; use `extensionClipProviders` when assembling via Core's provider dependency graph. Pass definitions to `Layout.compile.clips` in React or `compile.clips` in Vanilla.
 
 <ComponentPreview files="entry" size="sm" hideCode />
 
@@ -95,45 +95,59 @@ console.log(svg);
 </DocTab>
 </DocTabs>
 
-## Circles and ellipses
+## Clip overview
 
-`circle` clips with a single radius; `ellipse` sets horizontal and vertical radii independently. Both are positioned by their center coordinates.
+Dashed outlines indicate the unclipped content bounds; below are all 5 optional clip kinds and their core parameters.
+
+<ComponentPreview files="clip-gallery" size="sm" />
+
+| Name       | Definition               | Core `params`           | Description                                                                        |
+| ---------- | ------------------------ | ----------------------- | ---------------------------------------------------------------------------------- |
+| `circle`   | `circleClipDefinition`   | `cx`, `cy`, `r`         | Circular clip region defined by center and positive radius                         |
+| `ellipse`  | `ellipseClipDefinition`  | `cx`, `cy`, `rx`, `ry`  | Elliptical clip region with independent horizontal and vertical radii              |
+| `polygon`  | `polygonClipDefinition`  | `points` (at least 3)   | Closed straight-edged polygon connecting vertices in order                         |
+| `path`     | `pathClipDefinition`     | `commands`, `fillRule?` | Arbitrary curved or multi-subpath clip built from 7 structured path commands       |
+| `compound` | `compoundClipDefinition` | `children`, `fillRule?` | Accumulates multiple child clips into one path evaluated under a single `fillRule` |
+
+## Adjusting parameters
+
+Each clip kind exposes a distinct parameter schema, grouped into four interactive previews below.
+
+### Circle & ellipse (`circle` / `ellipse`)
+
+`circle` clips with a single radius; `ellipse` configures horizontal and vertical radii independently around `(cx, cy)`.
 
 <ComponentPreview
   files={['circle-ellipse-clip', 'circle-ellipse-clip.preview.tsx']}
-  size="sm"
+  size="md"
   defaultSourceFile="circle-ellipse-clip.preview.tsx"
-  caption="Dashed outlines mark the unclipped bounds; adjust radii for the circle (left) and ellipse (right)."
+  caption="Dashed boxes mark the unclipped bounds; adjust radii to inspect circular and elliptical clipping side by side."
 />
 
-#### <ApiSourceLink label={"IRCircleClip"} path={"packages/library/extension/src/clip/types.ts"} startLine={11}>IRCircleClip</ApiSourceLink> / <ApiSourceLink label={"IREllipseClip"} path={"packages/library/extension/src/clip/types.ts"} startLine={13}>IREllipseClip</ApiSourceLink> / <ApiSourceLink label={"CircleClipSchema"} path={"packages/library/extension/src/clip/schema.ts"} startLine={8}>CircleClipSchema</ApiSourceLink> / <ApiSourceLink label={"EllipseClipSchema"} path={"packages/library/extension/src/clip/schema.ts"} startLine={18}>EllipseClipSchema</ApiSourceLink>
-
 <DocTabs defaultValue="members">
+<DocTab value="members" label="Fields">
 
-<DocTab value="members" label="Members">
+Mount `circleClipDefinition`:
 
-Inject `circleClipDefinition`:
+| Field       | Type       | Description                         |
+| ----------- | ---------- | ----------------------------------- |
+| `kind`      | `'circle'` | Selects circular clipping           |
+| `params.cx` | `number`   | Center X coordinate                 |
+| `params.cy` | `number`   | Center Y coordinate                 |
+| `params.r`  | `number`   | Positive radius in user coordinates |
 
-| Field       | Type       | Description                   |
-| ----------- | ---------- | ----------------------------- |
-| `kind`      | `'circle'` | Selects a circular clip       |
-| `params.cx` | `number`   | Center x-coordinate           |
-| `params.cy` | `number`   | Center y-coordinate           |
-| `params.r`  | `number`   | Positive radius in user units |
+Mount `ellipseClipDefinition`:
 
-Inject `ellipseClipDefinition`:
-
-| Field       | Type        | Description                              |
-| ----------- | ----------- | ---------------------------------------- |
-| `kind`      | `'ellipse'` | Selects an elliptical clip               |
-| `params.cx` | `number`    | Center x-coordinate                      |
-| `params.cy` | `number`    | Center y-coordinate                      |
-| `params.rx` | `number`    | Positive horizontal radius in user units |
-| `params.ry` | `number`    | Positive vertical radius in user units   |
+| Field       | Type        | Description                                    |
+| ----------- | ----------- | ---------------------------------------------- |
+| `kind`      | `'ellipse'` | Selects elliptical clipping                    |
+| `params.cx` | `number`    | Center X coordinate                            |
+| `params.cy` | `number`    | Center Y coordinate                            |
+| `params.rx` | `number`    | Positive horizontal radius in user coordinates |
+| `params.ry` | `number`    | Positive vertical radius in user coordinates   |
 
 </DocTab>
-
-<DocTab value="definition" label="Type definition">
+<DocTab value="definition" label="Type">
 
 ```ts
 export type IRCircleClip = ZodInfer<typeof CircleClipSchema>;
@@ -142,160 +156,220 @@ export type IREllipseClip = ZodInfer<typeof EllipseClipSchema>;
 ```
 
 </DocTab>
-
 <DocTab value="schema" label="Schema">
 
-<ZodSchema name="CircleClipSchema" />
+<ZodSchema
+  name="CircleClipSchema"
+  descriptions={{
+    kind: 'Circle clip discriminator',
+    cx: 'Center X coordinate',
+    cy: 'Center Y coordinate',
+    r: 'Positive radius',
+  }}
+/>
 
-<ZodSchema name="EllipseClipSchema" />
+<ZodSchema
+  name="EllipseClipSchema"
+  descriptions={{
+    kind: 'Ellipse clip discriminator',
+    cx: 'Center X coordinate',
+    cy: 'Center Y coordinate',
+    rx: 'Positive horizontal radius',
+    ry: 'Positive vertical radius',
+  }}
+/>
 
 </DocTab>
-
 </DocTabs>
 
-## Polygons
+### Polygon (`polygon`)
 
-`polygon` connects at least three authored vertices in order and closes the boundary.
+`polygon` connects at least three vertices in order and closes the loop for straight-edged regular or irregular regions.
 
 <ComponentPreview
   files={['polygon-clip', 'polygon-clip.preview.tsx']}
-  size="sm"
+  size="md"
   defaultSourceFile="polygon-clip.preview.tsx"
-  caption="Three vertex controls directly edit params.points so you can watch the polygon clip reshape."
+  caption="Vertex sliders directly update params.points to reshape the polygonal clip."
 />
 
-#### <ApiSourceLink label={"IRPolygonClip"} path={"packages/library/extension/src/clip/types.ts"} startLine={15}>IRPolygonClip</ApiSourceLink> / <ApiSourceLink label={"PolygonClipSchema"} path={"packages/library/extension/src/clip/schema.ts"} startLine={29}>PolygonClipSchema</ApiSourceLink>
-
 <DocTabs defaultValue="members">
+<DocTab value="members" label="Fields">
 
-<DocTab value="members" label="Members">
+Mount `polygonClipDefinition`:
 
-Inject `polygonClipDefinition`:
-
-| Field           | Type                      | Description                     |
-| --------------- | ------------------------- | ------------------------------- |
-| `kind`          | `'polygon'`               | Selects a polygon clip          |
-| `params.points` | `Array<[number, number]>` | At least three ordered vertices |
+| Field           | Type                      | Description                                |
+| --------------- | ------------------------- | ------------------------------------------ |
+| `kind`          | `'polygon'`               | Selects polygon clipping                   |
+| `params.points` | `Array<[number, number]>` | At least three vertices connected in order |
 
 </DocTab>
-
-<DocTab value="definition" label="Type definition">
+<DocTab value="definition" label="Type">
 
 ```ts
 export type IRPolygonClip = ZodInfer<typeof PolygonClipSchema>;
 ```
 
 </DocTab>
-
 <DocTab value="schema" label="Schema">
 
-<ZodSchema name="PolygonClipSchema" />
+<ZodSchema
+  name="PolygonClipSchema"
+  descriptions={{ kind: 'Polygon clip discriminator', points: 'At least three ordered 2D vertices' }}
+/>
 
 </DocTab>
-
 </DocTabs>
 
-## Paths
+### Path (`path`)
 
-`path` takes structured path commands for curves or multiple subpaths that form a fillable region. It supports 7 command kinds—`move`, `line`, `quad`, `cubic`, `arc`, `ellipseArc`, and `close`—validated by the exported `PathClipCommandSchema`.
+`path` accepts structured path commands covering curves and multiple subpaths. The 7 supported commands (`move`, `line`, `quad`, `cubic`, `arc`, `ellipseArc`, `close`) are validated by `PathClipCommandSchema`.
 
 <ComponentPreview
   files={['path-clip', 'path-clip.preview.tsx']}
   size="md"
   defaultSourceFile="path-clip.preview.tsx"
-  caption="Starts with evenodd; adjust coordinates and params.fillRule to compare overlapping subpath clipping."
+  caption="Starts with evenodd fillRule; tune command coordinates and fillRule to compare overlapping subpaths."
 />
 
-#### <ApiSourceLink label={"IRPathClip"} path={"packages/library/extension/src/clip/types.ts"} startLine={17}>IRPathClip</ApiSourceLink> / <ApiSourceLink label={"PathClipSchema"} path={"packages/library/extension/src/clip/schema.ts"} startLine={37}>PathClipSchema</ApiSourceLink> / <ApiSourceLink label={"PathClipCommandSchema"} path={"packages/library/extension/src/clip/command-schema.ts"} startLine={60}>PathClipCommandSchema</ApiSourceLink>
-
 <DocTabs defaultValue="members">
+<DocTab value="members" label="Fields">
 
-<DocTab value="members" label="Members">
+Mount `pathClipDefinition` (see the Schema tab for full `PathClipCommandSchema` command fields):
 
-Inject `pathClipDefinition` (switch to the Schema tab for full `PathClipCommandSchema` fields):
-
-| Field              | Type                     | Description                                                                                     |
-| ------------------ | ------------------------ | ----------------------------------------------------------------------------------------------- |
-| `kind`             | `'path'`                 | Selects a path clip                                                                             |
-| `params.commands`  | `Array<PathCommand>`     | At least one structured command (`move`, `line`, `quad`, `cubic`, `arc`, `ellipseArc`, `close`) |
-| `params.fillRule?` | `'nonzero' \| 'evenodd'` | Fill rule; defaults to `nonzero`                                                                |
+| Field              | Type                     | Description                          |
+| ------------------ | ------------------------ | ------------------------------------ |
+| `kind`             | `'path'`                 | Selects path clipping                |
+| `params.commands`  | `Array<PathCommand>`     | At least one structured path command |
+| `params.fillRule?` | `'nonzero' \| 'evenodd'` | Fill rule; defaults to `'nonzero'`   |
 
 </DocTab>
-
-<DocTab value="definition" label="Type definition">
+<DocTab value="definition" label="Type">
 
 ```ts
 export type IRPathClip = ZodInfer<typeof PathClipSchema>;
 ```
 
 </DocTab>
-
 <DocTab value="schema" label="Schema">
 
-<ZodSchema name="PathClipSchema" />
+<ZodSchema
+  name="PathClipSchema"
+  descriptions={{
+    kind: 'Path clip discriminator',
+    commands: 'At least one structured path command',
+    fillRule: 'Optional fill rule; defaults to nonzero',
+  }}
+/>
 
 <ZodSchema name="PathClipCommandSchema" />
 
 </DocTab>
-
 </DocTabs>
 
-## Compound clips
+### Compound clip (`compound`)
 
-`compound` accumulates child paths in order and evaluates the combined region with a single `params.fillRule` (for example, `evenodd` cuts out overlapping areas). When you need the geometric intersection of multiple clips, nest `<Scope clip>` elements instead.
+`compound` accumulates child clip paths in order and evaluates the combined region with a single `params.fillRule` (such as `evenodd` to punch out overlaps).
 
 <ComponentPreview
   files={['compound-clip', 'compound-clip.preview.tsx']}
-  size="sm"
+  size="md"
   defaultSourceFile="compound-clip.preview.tsx"
-  caption="Both circular children start with evenodd; adjust radius, spacing, and params.fillRule to compare results."
+  caption="Two circular children start with evenodd; adjust radii, center offset, and fillRule to compare results."
 />
 
-#### <ApiSourceLink label={"IRCompoundClip"} path={"packages/library/extension/src/clip/types.ts"} startLine={19}>IRCompoundClip</ApiSourceLink> / <ApiSourceLink label={"CompoundClipSchema"} path={"packages/library/extension/src/clip/schema.ts"} startLine={46}>CompoundClipSchema</ApiSourceLink>
-
 <DocTabs defaultValue="members">
+<DocTab value="members" label="Fields">
 
-<DocTab value="members" label="Members">
+Mount `compoundClipDefinition` together with every child clip definition:
 
-Inject `compoundClipDefinition` along with the Definition of each child clip:
-
-| Field              | Type                     | Description                               |
-| ------------------ | ------------------------ | ----------------------------------------- |
-| `kind`             | `'compound'`             | Selects a compound clip                   |
-| `params.children`  | `Array<IRClip>`          | At least one child, accumulated in order  |
-| `params.fillRule?` | `'nonzero' \| 'evenodd'` | Combined fill rule; defaults to `nonzero` |
+| Field              | Type                     | Description                                      |
+| ------------------ | ------------------------ | ------------------------------------------------ |
+| `kind`             | `'compound'`             | Selects compound clipping                        |
+| `params.children`  | `Array<IRClip>`          | At least one child clip accumulated in order     |
+| `params.fillRule?` | `'nonzero' \| 'evenodd'` | Combined path fill rule; defaults to `'nonzero'` |
 
 </DocTab>
-
-<DocTab value="definition" label="Type definition">
+<DocTab value="definition" label="Type">
 
 ```ts
 export type IRCompoundClip = ZodInfer<typeof CompoundClipSchema>;
 ```
 
 </DocTab>
-
 <DocTab value="schema" label="Schema">
 
-<ZodSchema name="CompoundClipSchema" />
+<ZodSchema
+  name="CompoundClipSchema"
+  descriptions={{
+    kind: 'Compound clip discriminator',
+    children: 'At least one child clip region; matching definitions must be mounted',
+    fillRule: 'Optional fill rule for the combined path; defaults to nonzero',
+  }}
+/>
 
 </DocTab>
-
 </DocTabs>
+
+## Additional notes
+
+- **Intersection vs fill rule**: `compound` merges all `children` into one path governed by a single `fillRule` (ideal for unions or `evenodd` cutouts). To compute the geometric intersection of multiple regions, nest `<Scope clip>` elements instead.
+- **Explicit child registration**: When using `compound`, pass both `compoundClipDefinition` and the definitions required by its `children` (or pass `extensionClipDefinitions`).
+
+## Related props
+
+All exports below load from the `@retikz/extension` root; see [Custom Clips (Kernel)](/kernel/components/scope/custom) for `Scope.clip` and `defineClip`.
+
+<ComponentProps
+  items={[
+    {
+      name: 'extensionClipDefinitions',
+      kind: 'constant',
+      type: 'ReadonlyArray<ClipDefinition>',
+      description: 'Array of all 5 clip definitions for `Layout.compile.clips` or `compile.clips`.',
+    },
+    {
+      name: 'extensionClipProviders',
+      kind: 'constant',
+      type: 'ReadonlyArray<CoreDependencyProvider>',
+      description: 'Static Core providers matching `extensionClipDefinitions` for provider dependency graphs.',
+    },
+    {
+      name: '<name>ClipDefinition / <name>ClipProvider',
+      kind: 'constant',
+      type: 'ClipDefinition | CoreDependencyProvider',
+      description:
+        'Individual definitions and static providers (`circle`, `ellipse`, `polygon`, `path`, `compound`) matching the overview table above.',
+    },
+    {
+      name: '<Name>ClipSchema / PathClipCommandSchema',
+      kind: 'constant',
+      type: 'ZodType',
+      description:
+        'Public Zod schemas for each clip kind: `CircleClipSchema`, `EllipseClipSchema`, `PolygonClipSchema`, `PathClipSchema`, `PathClipCommandSchema`, and `CompoundClipSchema`.',
+    },
+    {
+      name: 'IRCircleClip | IREllipseClip | IRPolygonClip | IRPathClip | IRCompoundClip',
+      kind: 'type',
+      type: 'IRClip',
+      description: 'Clip IR types inferred from the corresponding Zod schemas.',
+    },
+  ]}
+/>
 
 ## Further reading
 
 <LinkedSections
   items={[
     {
-      title: 'Custom Clips',
-      description: 'Define and register a new clip kind',
-      url: '/kernel/components/scope/custom',
+      title: 'Scope (Kernel)',
+      description: 'Learn Scope nesting, transform inheritance, and clip composition',
+      url: '/kernel/components/scope/usage',
     },
     {
-      title: 'Node shapes',
-      description: 'Browse optional node outlines and assembly',
-      url: '/library/extension/shape',
+      title: 'Custom Clips (Kernel)',
+      description: 'Author and register custom clip kinds with defineClip',
+      url: '/kernel/components/scope/custom',
     },
   ]}
 />

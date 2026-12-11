@@ -3,11 +3,11 @@ import { describe, expect, it } from 'vitest';
 
 import type { PreviewControlsDefinition } from '../../src/modules/docs/components/component-preview';
 import { getPreviewControlFields } from '../../src/modules/docs/components/component-preview/controls';
-import * as gridBounds from '../../src/modules/docs/contents/library/layout/grid-layout/extended/grid-bounds';
-import * as gridImplicit from '../../src/modules/docs/contents/library/layout/grid-layout/extended/grid-implicit';
-import * as gridOverlap from '../../src/modules/docs/contents/library/layout/grid-layout/extended/grid-overlap';
 import * as gridAlignment from '../../src/modules/docs/contents/library/layout/grid-layout/usage/grid-alignment';
+import * as gridBounds from '../../src/modules/docs/contents/library/layout/grid-layout/usage/grid-bounds';
+import * as gridImplicit from '../../src/modules/docs/contents/library/layout/grid-layout/usage/grid-implicit';
 import * as gridItem from '../../src/modules/docs/contents/library/layout/grid-layout/usage/grid-item';
+import * as gridOverlap from '../../src/modules/docs/contents/library/layout/grid-layout/usage/grid-overlap';
 import * as gridPlacement from '../../src/modules/docs/contents/library/layout/grid-layout/usage/grid-placement';
 import * as gridTracks from '../../src/modules/docs/contents/library/layout/grid-layout/usage/grid-tracks';
 

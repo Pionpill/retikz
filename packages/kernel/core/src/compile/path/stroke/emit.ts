@@ -1,7 +1,7 @@
 import type { StrokePathResolution } from '../../../resolve';
+import { hasPreparedOverall } from '../../_shared';
 import type { RegisterPaint } from '../../resource';
 import { calculateBoundsOfPrimitives } from '../../scene';
-import { hasPreparedOverall } from '../../shared';
 import {
   emitStrokeArrows,
   emitStrokeLabels,

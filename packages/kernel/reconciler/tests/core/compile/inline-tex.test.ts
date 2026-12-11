@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { BuiltinCompileWarningCode } from '../../../../core/src/compile/shared';
-import type { CompileWarning } from '../../../../core/src/compile/shared';
+import { BuiltinCompileWarningCode } from '../../../../core/src/compile/_shared';
+import type { CompileWarning } from '../../../../core/src/compile/_shared';
 import type { TexLowerer } from '../../../../core/src/compile/text';
 import type { PathPrimitive, ScenePrimitive, TextPrimitive } from '../../../../core/src/contract';
 import type { IRScene } from '../../../../core/src/schemas';

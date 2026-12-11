@@ -17,6 +17,11 @@ import { resolveChartProviderRegistry } from '../../src/_chart/providers';
 import { resolveChartContent } from '../../src/_chart/resolve';
 import type { IRChartSource } from '../../src/_chart/schemas';
 import { createStripChartProviderContribution } from '../../src/point';
+import {
+  pointFieldConsumersOf,
+  pointPositionFieldConsumersOf,
+  resolvePointScaleDefaults,
+} from '../../src/point/_shared';
 import { bubbleMarkDefinition } from '../../src/point/bubble/mark';
 import { bubbleChartDefinition } from '../../src/point/bubble/recipe';
 import { BubbleChartSchema } from '../../src/point/bubble/schema';
@@ -29,11 +34,6 @@ import { RegressionChartSchema } from '../../src/point/regression/schema';
 import { scatterMarkDefinition } from '../../src/point/scatter/mark';
 import { scatterChartDefinition } from '../../src/point/scatter/recipe';
 import { ScatterChartSchema } from '../../src/point/scatter/schema';
-import {
-  pointFieldConsumersOf,
-  pointPositionFieldConsumersOf,
-  resolvePointScaleDefaults,
-} from '../../src/point/shared';
 import { stripChartDefinition } from '../../src/point/strip/recipe';
 import { StripChartSchema } from '../../src/point/strip/schema';
 

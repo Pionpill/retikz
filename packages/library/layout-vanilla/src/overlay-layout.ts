@@ -1,4 +1,4 @@
-import type { InputOverlayLayoutItemConfig } from '@retikz/layout';
+import type { IROverlayLayoutItem } from '@retikz/layout';
 import { createOverlayLayout, overlayLayoutProvider } from '@retikz/layout';
 import { embed } from '@retikz/vanilla';
 import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
@@ -14,7 +14,7 @@ export const overlayLayoutInputEmbedAdapter: InputEmbedAdapter<OverlayLayoutOpti
   kind: overlayLayoutEmbedKind,
   lower: (props, context) => {
     const { children, guides, ...input } = props;
-    const normalized = normalizeLayoutItems<InputOverlayLayoutItemConfig>(children, context, guides);
+    const normalized = normalizeLayoutItems<IROverlayLayoutItem>(children, context, guides);
 
     return {
       runtimeInputs: normalized.runtimeInputs,

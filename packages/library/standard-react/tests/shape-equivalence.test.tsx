@@ -57,11 +57,11 @@ describe('圆等效', () => {
     );
   });
 
-  it('box fit（contain / cover；x/y 与 origin 两种 box 写法）', () => {
+  it('box fit（contain / cover）', () => {
     expect(ir(<Circle box={{ x: 0, y: 0, width: 10, height: 4 }} />).children).toEqual(
       ir(<Circle center={[5, 2]} radius={2} />).children,
     );
-    expect(ir(<Circle box={{ origin: [0, 0], width: 10, height: 4 }} fit="cover" />).children).toEqual(
+    expect(ir(<Circle box={{ x: 0, y: 0, width: 10, height: 4 }} fit="cover" />).children).toEqual(
       ir(<Circle center={[5, 2]} radius={5} />).children,
     );
   });
@@ -116,11 +116,11 @@ describe('椭圆等效', () => {
     );
   });
 
-  it('box fit（x/y 与 origin 两种 box 写法）', () => {
+  it('box fit', () => {
     expect(ir(<Ellipse box={{ x: 0, y: 0, width: 20, height: 10 }} />).children).toEqual(
       ir(<Ellipse center={[10, 5]} radius={{ x: 10, y: 5 }} />).children,
     );
-    expect(ir(<Ellipse box={{ origin: [2, 4], width: 20, height: 10 }} />).children).toEqual(
+    expect(ir(<Ellipse box={{ x: 2, y: 4, width: 20, height: 10 }} />).children).toEqual(
       ir(<Ellipse center={[12, 9]} radius={{ x: 10, y: 5 }} />).children,
     );
   });

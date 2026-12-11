@@ -13,10 +13,10 @@ import { requiredLayoutProbe } from '@retikz/layout';
 import { mergeBoundsRects } from '@retikz/math';
 import type { BoundsRect } from '@retikz/math';
 
-import { FrameHeaderDirection } from './constants';
 import type { CanonicalFrame } from './resolve';
 import { resolveFrame } from './resolve';
-import type { IRFrame, IRFrameDescription, IRFrameTitle } from './types';
+import { FrameHeaderDirection } from './schema';
+import type { IRFrame, IRFrameDescription, IRFrameTitle } from './schema';
 
 type InputFrameHeader = IRFrameTitle | IRFrameDescription;
 

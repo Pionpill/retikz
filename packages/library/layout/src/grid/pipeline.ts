@@ -9,7 +9,7 @@ import type {
 } from '@retikz/core';
 import { BuiltinLayoutAlignmentGuideName, LayoutAlignmentGuideDimension, LayoutIntrinsicMode } from '@retikz/core';
 
-import type { LayoutInsets, LayoutRect } from '../shared';
+import type { LayoutInsets, LayoutRect } from '../_layout';
 import {
   LayoutAlignment,
   alignAllocationInSlot,
@@ -31,15 +31,15 @@ import {
   resolveLayoutAxisSize,
   resolveOutgoingPlacedGuide,
   structuralGuideOffsetOf,
-} from '../shared';
+} from '../_layout';
 import { createGridLayoutArtifact } from './artifact';
 import { solveGridPlacements } from './cell-placement';
 import type { MeasuredGridItem, PlacedGridItem } from './layout-state';
 import { resolveGridLayout } from './resolve';
+import type { GridLayoutArtifact, IRGridLayout } from './schema';
 import { gridSpanRange, materializeGridTracks, positionGridTracks, resolveGridRowMetrics } from './solve';
 import type { GridTrackConstraint } from './tracks';
 import { solveGridTracks } from './tracks';
-import type { GridLayoutArtifact, IRGridLayout } from './types';
 
 /** 计算单轴轨道贡献连同固定 gap 与双侧 padding 的稳定总和 */
 const totalAxisContribution = (
@@ -405,8 +405,6 @@ export function compileGridLayout(
     content,
     node,
     measured,
-    columns,
-    rows,
     positionedRows,
     positionedColumns,
   });

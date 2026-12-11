@@ -15,8 +15,7 @@ import {
   resolvePreparedRegression,
   resolveRegressionImplementationRegistry,
 } from '../operators/regression';
-import type { DataRecord } from '../shared';
-import type { DataComputation } from '../shared';
+import type { DataComputation, DataRecord } from '../shared';
 import { computeDataValue, runDataComputation } from '../shared';
 import type { TransformContext } from './contract';
 import { groupRowsByFields, linearSamplesOf, prepareSampleProvenance } from './shared';

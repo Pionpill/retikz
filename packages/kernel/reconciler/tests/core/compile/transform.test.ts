@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { applyTransformChain, inverseTransformChain } from '../../../../core/src/compile/_shared';
 import { createPositionEvaluateContext } from '../../../../core/src/compile/reference';
-import { applyTransformChain, inverseTransformChain } from '../../../../core/src/compile/shared';
 import type { Transform } from '../../../../core/src/contract';
 import { ScopeTransformComposer } from '../../../src/execute/runtime';
 

@@ -1,11 +1,7 @@
 import type { IRNode } from '@retikz/core';
-import type { WithRequiredProperties } from '@retikz/foundation';
 import { mergeDefinedProperties } from '@retikz/foundation';
 
-import type { BlockOptions } from './builders';
-
-/** 普通 Core Node 的文字角色配置，必须提供交给 Core 测量与编译的 text。 */
-export type BlockTextOptions = WithRequiredProperties<Omit<IRNode, 'type'>, 'text'>;
+import type { BlockOptions, BlockTextOptions } from './schema';
 
 /** 结构框架自身的组合默认；下层 schema 的默认仍归原 owner */
 export const BLOCK_STRUCTURE_DEFAULTS = {

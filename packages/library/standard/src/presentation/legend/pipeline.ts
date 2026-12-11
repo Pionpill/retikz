@@ -11,7 +11,7 @@ import {
   unionLayoutArtifactRects,
 } from '@retikz/layout';
 
-import { RetikzStandardError, RetikzStandardErrorCode } from '../../shared/errors';
+import { RetikzStandardError, RetikzStandardErrorCode } from '../../_shared/errors';
 import { LegendContentKind, LegendDirection } from './constants';
 import type { MeasuredLegendItem } from './layout';
 import { createLegendRampStructure, pairedFlowItemsOf, translateLegendRampStructure } from './layout';
@@ -28,7 +28,7 @@ import {
 } from './placement';
 import type { CanonicalLegend, CanonicalLegendItemsContent } from './resolve';
 import { resolveLegend } from './resolve';
-import type { IRLegend, IRLegendItem, LegendArtifact, LegendRampArtifact } from './types';
+import type { IRLegend, IRLegendItem, LegendArtifact, LegendRampArtifact } from './schema';
 
 /** 把已度量 item 与最终 probe 所需 handle 组合 */
 type CompileMeasuredItem = MeasuredLegendItem &
@@ -128,29 +128,13 @@ const compileLegendRamp = (
     y: contentBounds.y + titleHeight + effectiveTitleGap,
   });
 
-  const sample = placeFinalChild(
-    context,
-    sampleHandle,
-    structure.sampleSlot,
-    'ramp-sample',
-    0,
-    allocation,
-    node.overflow,
-  );
+  const sample = placeFinalChild(context, sampleHandle, structure.sampleSlot, 'ramp-sample', 0);
   const finalTicks = structure.ticks.map(tick => {
     const measured = measuredTicks[tick.sourceIndex];
     const label =
       tick.labelSlot === null || measured.labelHandle === undefined
         ? null
-        : placeFinalChild(
-            context,
-            measured.labelHandle,
-            tick.labelSlot,
-            `tick-label:${tick.key}`,
-            tick.sourceIndex,
-            allocation,
-            node.overflow,
-          );
+        : placeFinalChild(context, measured.labelHandle, tick.labelSlot, `tick-label:${tick.key}`, tick.sourceIndex);
 
     return { tick, label };
   });
@@ -293,8 +277,6 @@ export const compileLegend = (
       slots.primary,
       `sample:${measuredItem.authored.key}`,
       measuredItem.sourceIndex,
-      allocation,
-      node.overflow,
     );
     const label =
       slots.secondary === null || measuredItem.labelHandle === undefined
@@ -305,8 +287,6 @@ export const compileLegend = (
             slots.secondary,
             `label:${measuredItem.authored.key}`,
             measuredItem.sourceIndex,
-            allocation,
-            node.overflow,
           );
     const children = label === null ? [sample] : [sample, label];
 

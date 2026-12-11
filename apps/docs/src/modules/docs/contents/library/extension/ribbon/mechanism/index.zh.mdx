@@ -68,7 +68,7 @@ Scene Output
 整条主链分四步衔接：
 
 1. Core 在 Path lookup 阶段按 `kind: 'ribbon'` 找到当前图装配的 <ApiSourceLink label="ribbonPathDefinition" path="packages/library/extension/src/ribbon/definition.ts" startLine={47}>`ribbonPathDefinition`</ApiSourceLink>（或由 <ApiSourceLink label="createRibbonProviderContribution" path="packages/library/extension/src/ribbon/provider.ts" startLine={39}>`createRibbonProviderContribution`</ApiSourceLink> 汇总的 Definition），并用 `RibbonPathSchema` 校验完整输入。
-2. 入口函数 <ApiSourceLink label="compileRibbonPath" path="packages/library/extension/src/ribbon/geometry/compile.ts" startLine={92}>`compileRibbonPath`</ApiSourceLink> 先经 <ApiSourceLink label="resolveRibbonOptions" path="packages/library/extension/src/ribbon/resolve.ts" startLine={18}>`resolveRibbonOptions`</ApiSourceLink> 对 `stops` 排序，再调用 Core 宿主提供的 `materializePath` 完成目标解析、锚点求值与 step lowering。
+2. 入口函数 <ApiSourceLink label="compileRibbonPath" path="packages/library/extension/src/ribbon/geometry/compile.ts" startLine={92}>`compileRibbonPath`</ApiSourceLink> 先经 <ApiSourceLink label="resolveRibbonOptions" path="packages/library/extension/src/ribbon/resolve.ts" startLine={35}>`resolveRibbonOptions`</ApiSourceLink> 对 `stops` 排序，再调用 Core 宿主提供的 `materializePath` 完成目标解析、锚点求值与 step lowering。
 3. Extension 按模式构建闭合轮廓：`centerline` 走采样与端帽构造并借助 Core 宿主编排中心线与端帽标签；`boundary` 直接反向拼接上下边界。
 4. 结果交回 Core `wrapOutput` 统一处理包含标签的整图 `rotate` / `scale`、bounds 与诊断信息，渲染器只需绘制普通 Scene Path。
 

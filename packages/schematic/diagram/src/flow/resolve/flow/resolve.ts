@@ -1,9 +1,14 @@
-import type { CanonicalTheme } from '@retikz/core';
-import type { IRChild, IRTarget } from '@retikz/core';
+import type { CanonicalTheme, IRChild, IRTarget } from '@retikz/core';
 import { mergeProperties } from '@retikz/foundation';
-import type { GraphDefinitionRegistries } from '@retikz/graph';
-import type { IRGraphRule } from '@retikz/graph';
-import type { IRGraph, IRGraphEntity, IRGraphRelation, IRGroup, IRGroupCaptionText } from '@retikz/graph';
+import type {
+  GraphDefinitionRegistries,
+  IRGraph,
+  IRGraphEntity,
+  IRGraphRelation,
+  IRGraphRule,
+  IRGroup,
+  IRGroupCaptionText,
+} from '@retikz/graph';
 import {
   BuiltinEntityRole,
   GraphType,
@@ -16,9 +21,10 @@ import {
 
 import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../../errors';
 import type { FlowLayoutEndpoint } from '../../contract';
-import type { IRFlowDefaultsEntity, IRFlowDefaultsRelation } from '../../schemas';
 import type {
   IRFlowDefaults,
+  IRFlowDefaultsEntity,
+  IRFlowDefaultsRelation,
   IRFlowDiagram,
   IRFlowEntity,
   IRFlowGroup,

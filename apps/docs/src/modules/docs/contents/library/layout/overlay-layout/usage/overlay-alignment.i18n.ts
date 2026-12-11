@@ -1,7 +1,7 @@
 import type { Lang } from '@/i18n';
 
 /** 功能面板的双语文案 */
-export const demoI18n = {
+export const overlayAlignmentI18n = {
   zh: {
     title: '默认对齐与覆盖',
     inherit: '跟随容器',

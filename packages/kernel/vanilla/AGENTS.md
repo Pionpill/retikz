@@ -19,6 +19,7 @@ dom/       DOM mount、hydrate、view lifecycle
 ```
 
 - `normalize` 是所有框架包的 authoring 真源：React 等框架包只构造 `InputXxx` 并调度此处公开 normalizer，不能直接拼装 Core IR 或复制 authoring shorthand 逻辑。
+- `normalizeScene` 出口统一递归剥离 plain-object 中值为 `undefined` 的自身可枚举属性（无变更子树零分配保引用，数组内 `undefined`、稀疏数组、循环引用与非 plain 实例原样保留交下游校验）；Tier 2 adapter 不再各自重复实现 `undefined` 过滤。
 - helper 只能构造或归一化既有 Core IR；不得新增平行字段语义。
 - `runtime` 组合 Reconciler 与 Render，管理框架无关的会话与 SSR 接线。会话只向订阅者发布成功帧；图层栈须在所有层成功后才发布。领域结果回调由对应宿主交付，不由 Vanilla 分发。
 - 预编译 Scene 直接进入输出，Scene → SVG / Canvas 算法保持在 `@retikz/render`。

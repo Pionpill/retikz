@@ -48,8 +48,10 @@ const collectPreviewMetrics = preview => {
     };
   };
 
-  const svg = preview.querySelector('svg');
-  if (!svg) throw new Error('Preview does not contain an SVG');
+  const svg = Array.from(preview.querySelectorAll('svg')).find(
+    element => element.querySelector('[data-retikz-id]') !== null || element.getBoundingClientRect().width > 120,
+  );
+  if (!svg) throw new Error('Preview does not contain a diagram SVG');
 
   const renderPane = svg.parentElement;
   const card = toRect(preview);
@@ -85,6 +87,54 @@ const collectPreviewMetrics = preview => {
   };
 };
 
+const findDiagramPreview = async (page, heading, figureIndex) => {
+  const headingLevel = await heading.evaluate(element => Number(element.tagName.slice(1)) || 6);
+  const candidatePositions = await heading.evaluate((element, level) => {
+    const positions = [];
+    let sibling = element.nextElementSibling;
+    let position = 1;
+
+    while (sibling) {
+      if (/^H[1-6]$/.test(sibling.tagName) && Number(sibling.tagName.slice(1)) <= level) break;
+      if (sibling.tagName === 'DIV' && sibling.getAttribute('role') !== 'alert') {
+        positions.push(position);
+      }
+      sibling = sibling.nextElementSibling;
+      position += 1;
+    }
+
+    return positions;
+  }, headingLevel);
+
+  let matched = 0;
+
+  for (const position of candidatePositions) {
+    const candidate = heading.locator(`xpath=following-sibling::*[${position}]`);
+    await candidate.scrollIntoViewIfNeeded();
+
+    const handle = await candidate.elementHandle();
+    if (!handle) continue;
+
+    try {
+      await page.waitForFunction(
+        element =>
+          Array.from(element.querySelectorAll('svg')).some(
+            svg => svg.querySelector('[data-retikz-id]') !== null || svg.getBoundingClientRect().width > 120,
+          ),
+        handle,
+        { timeout: 1500 },
+      );
+    } catch {
+      continue;
+    }
+
+    if (matched === figureIndex) return candidate;
+    matched += 1;
+  }
+
+  throw new Error(`Cannot find diagram preview #${figureIndex} under the target heading`);
+};
+
 /**
  * 在真实文档页中检查同一叙述图的中英文宽屏布局
  *
@@ -94,6 +144,7 @@ export const checkFigurePreview = async options => {
   const {
     url,
     headingByLanguage,
+    figureIndex = 0,
     outputDir = path.resolve('notes/reports/figure-preview'),
     viewports = DEFAULT_VIEWPORTS,
   } = options;
@@ -118,16 +169,17 @@ export const checkFigurePreview = async options => {
 
         page.on('pageerror', error => pageErrors.push(error.message));
         await page.addInitScript(value => localStorage.setItem('retikz-lang', value), language);
-        await page.goto(url, { waitUntil: 'domcontentloaded' });
+        await page.goto(url, { waitUntil: 'networkidle' });
 
         const heading = page.getByRole('heading', {
           name: headingByLanguage[language],
           exact: true,
         });
         await heading.waitFor({ state: 'visible' });
+        await heading.scrollIntoViewIfNeeded();
 
-        const preview = heading.locator('xpath=following-sibling::div[1]');
-        await preview.waitFor({ state: 'visible' });
+        const preview = await findDiagramPreview(page, heading, figureIndex);
+        await preview.scrollIntoViewIfNeeded();
         const metrics = await preview.evaluate(collectPreviewMetrics);
         const screenshotPath = path.join(outputDir, `${language}-${viewport.name}.png`);
         await preview.screenshot({ path: screenshotPath });

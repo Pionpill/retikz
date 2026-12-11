@@ -11,7 +11,7 @@ import { compileScope, resolveAnimations } from '@retikz/core';
 import { jsonStructuralEquals } from '@retikz/foundation';
 
 import type { CompileRuntime } from '../../runtime';
-import type { TreeOutputState } from '../shared';
+import type { TreeOutputState } from '../_shared';
 import type { EmitScopeGroupContext } from './types';
 
 /** 判断 Scope 是否需要保留可见分组，空匿名分组可被裁去 */

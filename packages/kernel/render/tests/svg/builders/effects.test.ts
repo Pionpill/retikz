@@ -1,7 +1,7 @@
 import type { EllipsePrimitive, PathPrimitive, RectPrimitive, CompiledArrowEnd, Scene } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import { renderToSvgString } from '../../../src/svg/serialize/to-string';
+import { renderToSvgString } from '../../../src/svg/serialize';
 
 /** 最小可渲染的端点箭头规格（用于断言箭头与主路径同元素受效果牵连） */
 const arrowEndSpec: CompiledArrowEnd = {

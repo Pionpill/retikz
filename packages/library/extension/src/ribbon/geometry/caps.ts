@@ -5,7 +5,7 @@ import type { Vector2 } from '@retikz/math';
 
 import { RetikzExtensionError, RetikzExtensionErrorCode } from '../../errors';
 import type { RibbonCapDefinition } from '../cap-types';
-import type { IRRibbonCap } from '../types';
+import type { IRRibbonCap } from '../schema';
 import { commandBoundsPoints } from './commands';
 import type { RibbonCrossSection } from './types';
 

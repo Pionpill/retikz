@@ -77,17 +77,7 @@ console.log(svg);
 
 ## 基础用法
 
-`<Rectangle>` 在指定位置画一个矩形，展开成底层 `<Path>`。适合已知两个角、中心尺寸或从一个角向外展开的场景。
-
-```tsx
-import { Rectangle } from '@retikz/standard-react/shape';
-```
-
-```tsx
-<Rectangle corner1={[-40, -20]} corner2={[40, 20]} cornerRadius={6} />
-```
-
-`<Rectangle>` 可以直接给两个角，也可以从中心和尺寸算出四个角。`cornerRadius` 用来画圆角。
+`Rectangle` 可以直接给两个对角，也可以从中心和尺寸或单角加尺寸推导出四个角；`cornerRadius` 用于控制圆角半径。
 
 | 写法                         | 适合               |
 | ---------------------------- | ------------------ |
@@ -113,17 +103,13 @@ import { Rectangle } from '@retikz/standard-react/shape';
 
 ## 实现原理
 
-<ComponentAlert type="tip">
-
-本节解释内部实现，仅使用组件时可跳过，直接查阅后面的 API 参考。
-
-</ComponentAlert>
+<ComponentAlert type="tip" title="选读" description="本节解释内部实现，仅使用组件时可跳过，直接查阅后面的 API 参考。" />
 
 ### 矩形的路径展开
 
-`<Rectangle>` 先把四种 props 写法收敛成 `from` / `to` 两个对角。图中上路直接透传 Target（可解析点位，包括坐标与节点 id），下路先在 Standard lowering 根据尺寸计算对角：
+`Rectangle` 先把四种几何写法收敛成 `from` / `to` 两个对角。图中上路直接透传 Target（可解析点位，包括坐标与节点 id），下路先在 Standard lowering 根据尺寸计算对角：
 
-<ComponentPreview files="rectangle-lowering-flow" size="lg" hideCode type="illustration" />
+<ComponentPreview files="rectangle-lowering-flow" mode="simple" type="flow" />
 
 只有 `corner1 + corner2` 会原样透传两个 Target，因此可以引用节点 id；`center + width + height` 等写法需要先做算术，只接受 `[x, y]` 字面量坐标。随后 `rectangle` step 解析两个对角并生成独立的闭合子路径；`cornerRadius` 会把四角替换为圆弧，并限制在短边一半以内。
 

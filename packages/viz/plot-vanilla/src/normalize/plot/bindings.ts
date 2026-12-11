@@ -465,7 +465,7 @@ const normalizeTopologyBindings = (
 
       return stripGuideBindings(guide);
     }),
-    scales: ensureCartesianScales(scales, coordinate),
+    scales: scaffolds.length > 0 ? ensureCartesianScales(scales, coordinate) : scales.map(scale => ({ ...scale })),
     composition,
   };
 };
@@ -497,7 +497,10 @@ export const normalizePlotBindings = (context: PlotBindingsNormalizationContext)
       throw new RetikzPlotVanillaError(`${ERROR_PREFIX} composition cannot be mixed with facet/scaffold binding sugar`);
     }
 
-    const effectiveCoordinate = coordinate ?? { type: BuiltinPlotCoordinate.Cartesian2D, x: AUTO_X, y: AUTO_Y };
+    const effectiveCoordinate = coordinate ?? {
+      type: BuiltinPlotCoordinate.Cartesian2D,
+      ...(scaffolds.length > 0 ? { x: AUTO_X, y: AUTO_Y } : {}),
+    };
 
     return normalizeTopologyBindings(marks, guides, scales, effectiveCoordinate, facets, scaffolds);
   }

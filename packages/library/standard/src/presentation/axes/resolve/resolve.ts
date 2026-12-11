@@ -1,6 +1,6 @@
 import type { IRAxes } from '..';
-import { RetikzStandardError, RetikzStandardErrorCode } from '../../../shared/errors';
-import { getLatticeRangeError } from '../../shared/lattice';
+import { RetikzStandardError, RetikzStandardErrorCode } from '../../../_shared/errors';
+import { getLatticeRangeError } from '../../_shared/lattice';
 import { AxesTickSourceKind } from '../constants';
 import { AxesSchema } from '../schema';
 import { axesTickRangeOf, enumerateAxesTickValues, resolveAxesExtent } from '../ticks';

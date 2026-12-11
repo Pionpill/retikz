@@ -7,8 +7,8 @@ import type { FC, ReactNode } from 'react';
 import { useId, useMemo } from 'react';
 
 import { GraphDisplayName } from '../display-name';
+import type { GraphEmbeddableComponent } from '../embeddable-component';
 import { RetikzGraphReactError, RetikzGraphReactErrorCode } from '../errors';
-import type { GraphEmbeddableComponent } from '../shared';
 import { useGraphThemeDefinitions } from '../theme-context';
 import type { GraphLayoutHostProps } from './authoring';
 import { collectGraphChildren, graphLayoutHostPropKeys, graphLayoutHostPropsOf } from './authoring';

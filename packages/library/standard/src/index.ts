@@ -1,1 +1,1 @@
-export * from './shared/errors';
+export * from './_shared/errors';

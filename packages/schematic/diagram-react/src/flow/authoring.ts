@@ -81,7 +81,9 @@ const flowDiagramLayoutHostPropKeys = [
 ] as const satisfies ReadonlyArray<keyof FlowDiagramLayoutHostProps>;
 
 type AssertEqual<TLeft, TRight> =
-  (<T>() => T extends TLeft ? 1 : 2) extends <T>() => T extends TRight ? 1 : 2 ? true : false;
+  (<TCandidate>() => TCandidate extends TLeft ? 1 : 2) extends <TCandidate>() => TCandidate extends TRight ? 1 : 2
+    ? true
+    : false;
 
 type FlowDiagramLayoutHostPropKeysCheck = AssertEqual<
   (typeof flowDiagramLayoutHostPropKeys)[number],
@@ -212,71 +214,62 @@ const collectFlowElements = (
         return;
       }
 
-      const markerKind = markerKindOf(child);
-      if (markerKind === 'entity') {
-        registerFlowCollectionMarker(entityMarkerState, false, label, child, 'complete-entities-conflict');
-        const entity = child.props as InputFlowEntity;
-        entities.push(entity);
-        childIds.push(entity.id);
-
-        return;
-      }
-
-      if (markerKind === 'entities') {
-        const { items, complete = false } = child.props as FlowEntitiesProps;
-        registerFlowCollectionMarker(entityMarkerState, complete, label, child, 'complete-entities-conflict');
-
-        for (const entityItem of items) {
-          const entity = flowEntityInputOf(entityItem);
+      switch (markerKindOf(child)) {
+        case 'entity': {
+          registerFlowCollectionMarker(entityMarkerState, false, label, child, 'complete-entities-conflict');
+          const entity = child.props as InputFlowEntity;
           entities.push(entity);
           childIds.push(entity.id);
+          return;
         }
+        case 'entities': {
+          const { items, complete = false } = child.props as FlowEntitiesProps;
+          registerFlowCollectionMarker(entityMarkerState, complete, label, child, 'complete-entities-conflict');
 
-        return;
+          for (const entityItem of items) {
+            const entity = flowEntityInputOf(entityItem);
+            entities.push(entity);
+            childIds.push(entity.id);
+          }
+
+          return;
+        }
+        case 'group': {
+          const { children: groupChildren, ...group } = child.props as FlowGroupMarkerProps &
+            Readonly<{ children?: ReactNode }>;
+          const collected = collectFlowElements(groupChildren, 'FlowGroup', false);
+          groups.push({ ...group, children: collected.children }, ...collected.groups);
+          layouts.push(...collected.layouts);
+          entities.push(...collected.entities);
+          childIds.push(group.id);
+          return;
+        }
+        case 'layout': {
+          const { children: layoutChildren, ...layout } = child.props as FlowLayoutMarkerProps &
+            Readonly<{ children?: ReactNode }>;
+          const collected = collectFlowElements(layoutChildren, 'FlowLayout', false);
+          layouts.push({ ...layout, children: collected.children }, ...collected.layouts);
+          groups.push(...collected.groups);
+          entities.push(...collected.entities);
+          childIds.push(layout.id);
+          return;
+        }
+        case 'relation': {
+          if (!allowRelations) invalidChild(label, child, 'relation-outside-root');
+          registerFlowCollectionMarker(relationMarkerState, false, label, child, 'complete-relations-conflict');
+          relations.push(child.props as InputFlowRelation);
+          return;
+        }
+        case 'relations': {
+          if (!allowRelations) invalidChild(label, child, 'relation-outside-root');
+          const { items, complete = false } = child.props as FlowRelationsProps;
+          registerFlowCollectionMarker(relationMarkerState, complete, label, child, 'complete-relations-conflict');
+          relations.push(...items.map(flowRelationInputOf));
+          return;
+        }
+        default:
+          invalidChild(label, child, 'unknown-flow-marker');
       }
-
-      if (markerKind === 'group') {
-        const { children: groupChildren, ...group } = child.props as FlowGroupMarkerProps &
-          Readonly<{ children?: ReactNode }>;
-        const collected = collectFlowElements(groupChildren, 'FlowGroup', false);
-        groups.push({ ...group, children: collected.children }, ...collected.groups);
-        layouts.push(...collected.layouts);
-        entities.push(...collected.entities);
-        childIds.push(group.id);
-
-        return;
-      }
-
-      if (markerKind === 'layout') {
-        const { children: layoutChildren, ...layout } = child.props as FlowLayoutMarkerProps &
-          Readonly<{ children?: ReactNode }>;
-        const collected = collectFlowElements(layoutChildren, 'FlowLayout', false);
-        layouts.push({ ...layout, children: collected.children }, ...collected.layouts);
-        groups.push(...collected.groups);
-        entities.push(...collected.entities);
-        childIds.push(layout.id);
-
-        return;
-      }
-
-      if (markerKind === 'relation') {
-        if (!allowRelations) invalidChild(label, child, 'relation-outside-root');
-        registerFlowCollectionMarker(relationMarkerState, false, label, child, 'complete-relations-conflict');
-        relations.push(child.props as InputFlowRelation);
-
-        return;
-      }
-
-      if (markerKind === 'relations') {
-        if (!allowRelations) invalidChild(label, child, 'relation-outside-root');
-        const { items, complete = false } = child.props as FlowRelationsProps;
-        registerFlowCollectionMarker(relationMarkerState, complete, label, child, 'complete-relations-conflict');
-        relations.push(...items.map(flowRelationInputOf));
-
-        return;
-      }
-
-      invalidChild(label, child, 'unknown-flow-marker');
     });
   };
 

@@ -3,7 +3,7 @@ import type { InputTree } from '@retikz/standard-vanilla/collection';
 import type { FC } from 'react';
 
 import { StandardDisplayName } from '../../display-name';
-import type { StandardEmbeddableComponent } from '../../shared';
+import type { StandardEmbeddableComponent } from '../../embeddable-component';
 
 /** Tree 使用 root 递归描述文字叶节点与对象配置 */
 export type TreeProps = InputTree & { children?: never };

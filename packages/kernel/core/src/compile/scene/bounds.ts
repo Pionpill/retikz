@@ -2,8 +2,9 @@ import type { AxisAlignedBounds, BoundsRect } from '@retikz/math';
 import { boundsOf, boundsToRect, expandBounds, mergeBoundsRects } from '@retikz/math';
 
 import type { Transform } from '../../contract';
-import type { CanonicalDropShadow, IRPosition } from '../../schemas';
-import { applyTransformChain } from '../shared';
+import type { CanonicalDropShadow } from '../../contract';
+import type { IRPosition } from '../../schemas';
+import { applyTransformChain } from '../_shared';
 
 /**
  * 将边界矩形四个字段中的 `-0` 规范化为 `0`

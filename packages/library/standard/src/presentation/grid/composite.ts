@@ -1,10 +1,13 @@
 import type { CompositeDefinition, CoreDependencyProvider } from '@retikz/core';
 import { defineComposite } from '@retikz/core';
 
-import { STANDARD_NAMESPACE } from '../../shared';
+import { STANDARD_NAMESPACE } from '../../_shared';
 import { lowerGrid } from './pipeline';
 import { GridSchema } from './schema';
-import type { IRGrid, InputGrid } from './types';
+import type { IRGrid } from './schema';
+
+/** 创建 Grid 时允许省略固定 discriminator 的输入 */
+export type InputGrid = Omit<IRGrid, 'namespace' | 'type'>;
 
 /** Standard Grid 的官方 Core composite definition */
 export const gridDefinition = defineComposite({

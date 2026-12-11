@@ -1,21 +1,21 @@
 import type { Lang } from '@/i18n';
 
-/** 图中步骤与辅助说明 */
-export const figureI18n: Record<Lang, Array<readonly [string, string]>> = {
-  zh: [
-    ['解析输入', 'Definition / schema'],
-    ['测量候选', 'layoutChild'],
-    ['求解与选择', '行 / 槽位 / 平移'],
-    ['回放选中候选', 'replay'],
-    ['发布结果', 'Scene + artifacts'],
-    ['未选候选', '不发布副产物'],
-  ],
-  en: [
-    ['Parse input', 'Definition / schema'],
-    ['Probe candidates', 'layoutChild'],
-    ['Solve and select', 'Lines / slots / offsets'],
-    ['Replay selected', 'replay'],
-    ['Publish results', 'Scene + artifacts'],
-    ['Unused candidates', 'No published effects'],
-  ],
-};
+/** 一次布局事务主链与丢弃分支的双语文案 */
+export const transactionFlowI18n = {
+  zh: {
+    parse: ['解析输入', 'Definition / schema'],
+    probe: ['测量候选', 'layoutChild'],
+    solve: ['求解与选择', '行 / 槽位 / 平移'],
+    unused: ['未选候选', '丢弃，无副产物'],
+    replay: ['回放选中候选', 'replay'],
+    publish: ['发布结果', 'Scene + artifacts'],
+  },
+  en: {
+    parse: ['Parse input', 'Definition / schema'],
+    probe: ['Probe candidates', 'layoutChild'],
+    solve: ['Solve & select', 'Lines / slots / offsets'],
+    unused: ['Unused candidates', 'Dropped, no side effects'],
+    replay: ['Replay selected', 'replay'],
+    publish: ['Publish result', 'Scene + artifacts'],
+  },
+} satisfies Record<Lang, Record<string, readonly [string, string]>>;

@@ -12,8 +12,8 @@ import type { PropertyPath } from '@retikz/foundation';
 import type { CompileOwnerKey } from '../../provenance';
 import type { CompileRuntime } from '../../runtime';
 import { createCompileChildPath } from '../../shared';
-import type { TreeOutputState } from '../shared';
-import { applyPrimitiveParticipation, createTreePositionContext } from '../shared';
+import type { TreeOutputState } from '../_shared';
+import { applyPrimitiveParticipation, createTreePositionContext } from '../_shared';
 import type { SubtreeCompileContext, SubtreeCompileRuntime } from '../subtree';
 
 /** 发布已完成的 Node 产物，不选择计算或缓存 */

@@ -1,5 +1,5 @@
 import type { CompileWarning, IRChild, ScenePrimitive } from '@retikz/core';
-import { BuiltinCompileWarningCode } from '@retikz/core';
+import { BuiltinCompileWarningCode, fallbackMeasurer } from '@retikz/core';
 import { pathClipDefinition } from '@retikz/extension';
 import { describe, expect, it } from 'vitest';
 
@@ -192,7 +192,8 @@ describe('Array / Map 外观和身份', () => {
         .every(node => node.fontSize === 30),
     ).toBe(true);
     expect(result.scene.resources.clips.length > 0).toBe(true);
-    expect(sceneCellBounds(result.scene)[0].width).toBeCloseTo(82);
+    const textWidth = fallbackMeasurer('item', { size: 30 }).width;
+    expect(sceneCellBounds(result.scene)[0].width).toBeCloseTo(textWidth + 16);
   });
 });
 

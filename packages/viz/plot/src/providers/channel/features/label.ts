@@ -5,7 +5,7 @@ import type { ZodType } from 'zod';
 import type { ChannelValue, LabelChannelDefinition, LabelHost } from '../../../contract';
 import { channelField, channelScale, defineLabelChannel } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
-import { booleanChannelValue } from '../shared';
+import { booleanChannelValue } from '../_shared';
 import { OPACITY_MIN, resolveNumericNodeChannel } from './node';
 import { makeColorChannelDefinition } from './paint';
 

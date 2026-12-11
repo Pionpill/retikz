@@ -2,7 +2,7 @@ import type { ChartThemeDefinition } from '@retikz/chart';
 import type { FC, ReactNode } from 'react';
 import { useMemo } from 'react';
 
-import { ChartThemeDefinitionsContext, useChartThemeDefinitions } from '../shared';
+import { ChartThemeDefinitionsContext, useChartThemeDefinitions } from '../_shared';
 
 /** Chart-owned named Theme definitions 的 Provider 属性 */
 export type ChartThemeProviderProps = Readonly<{

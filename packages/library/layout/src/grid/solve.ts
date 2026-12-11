@@ -1,9 +1,9 @@
 import { BuiltinLayoutAlignmentGuideName, LayoutAlignmentGuideDimension } from '@retikz/core';
 
-import type { LayoutAxisSpan } from '../shared';
-import { LayoutAlignment, compensatedLayoutSum, structuralGuideOffsetOf } from '../shared';
+import type { LayoutAxisSpan } from '../_layout';
+import { LayoutAlignment, compensatedLayoutSum, structuralGuideOffsetOf } from '../_layout';
 import type { PlacedGridItem } from './layout-state';
-import type { IRGridTrack } from './types';
+import type { IRGridTrack } from './schema';
 
 /** 单行结构尺寸与 first/last baseline target */
 type GridRowMetrics = {

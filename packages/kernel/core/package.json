@@ -53,7 +53,8 @@
   "files": [
     "LICENSE",
     "README.md",
-    "dist/**/*"
+    "dist/**/*",
+    "skills"
   ],
   "scripts": {
     "eval:check": "vitest run --config vitest.eval.config.ts",

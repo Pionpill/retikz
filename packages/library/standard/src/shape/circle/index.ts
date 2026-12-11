@@ -1,4 +1,4 @@
 export * from './composite';
 export * from './pipeline';
-export * from './schema';
-export * from './types';
+export { CircleSchema } from './schema';
+export type { IRCircle } from './schema';
