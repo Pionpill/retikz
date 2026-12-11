@@ -1,4 +1,4 @@
-import type { IRChild, IRScene, LayoutChildResult } from '@retikz/core';
+import type { IRChild, IRScene } from '@retikz/core';
 import {
   BuiltinLayoutAlignmentGuideName,
   ChildSchema,
@@ -27,7 +27,7 @@ import {
   overlayLayoutDefinition,
   OverlayPlacementKind,
 } from '../../src';
-import { createLayoutArtifactItem, sortLayoutSpacing } from '../../src/shared/artifact';
+import { sortLayoutSpacing } from '../../src/_layout/artifact';
 import { compileTestResult } from '../helpers/compilation';
 
 const ArtifactLeafSchema = CompositeBaseSchema.extend({
@@ -181,15 +181,13 @@ describe('布局编译产物', () => {
         container: {
           allocationBounds: { x: 0, y: 0, width: 0, height: 0 },
           contentBounds: { x: 0, y: 0, width: 0, height: 0 },
-          visualBounds: { x: 0, y: 0, width: 0, height: 0 },
-          visibleBounds: null,
         },
         items: [],
       });
     }
   });
 
-  it('为空布局保留固定分配和规范的零视觉几何形状', () => {
+  it('为空布局保留固定分配', () => {
     const output = compile([
       createFlexLayout({ size: { x: { kind: 'fixed', value: 40 }, y: { kind: 'fixed', value: 20 } } }),
       createGridLayout({
@@ -207,8 +205,6 @@ describe('布局编译产物', () => {
         container: {
           allocationBounds: { x: 0, y: 0, width: 40, height: 20 },
           contentBounds: { x: 0, y: 0, width: 40, height: 20 },
-          visualBounds: { x: 0, y: 0, width: 0, height: 0 },
-          visibleBounds: null,
         },
         items: [],
       });
@@ -366,7 +362,6 @@ describe('布局编译产物', () => {
     ]);
     expect(artifact.value.lines.map(line => line.itemKeys)).toEqual([['a'], ['b']]);
     expect(artifact.value.items[0].slotBounds).not.toEqual(artifact.value.items[0].allocationBounds);
-    expect(artifact.value.items[0].overflow.allocation.x).toBe(true);
   });
 
   it('以最终物理顺序记录反向和换行 Flex 行', () => {
@@ -397,7 +392,7 @@ describe('布局编译产物', () => {
     expect(artifact.value.lines.map(line => line.crossStart)).toEqual([10, 25, 40]);
   });
 
-  it('记录 Grid 显式和隐式跟踪以及已解析的项目跨度', () => {
+  it('记录 Grid 显式和隐式轨道几何以及已解析的项目跨度', () => {
     const output = compile([
       createGridLayout({
         columns: [{ kind: 'fixed', value: 10 }],
@@ -416,47 +411,15 @@ describe('布局编译产物', () => {
     const artifact = compositeArtifacts(output)[0] as GridLayoutCompileArtifact;
 
     expect(artifact.value.kind).toBe('grid');
-    expect(
-      artifact.value.columns.map(track => ({
-        index: track.index,
-        sourceKind: track.sourceKind,
-        implicit: track.implicit,
-      })),
-    ).toEqual([
-      { index: 0, sourceKind: 'fixed', implicit: false },
-      { index: 1, sourceKind: 'content-natural', implicit: true },
+    expect(artifact.value.columns).toEqual([
+      { start: 0, size: 10 },
+      { start: 10, size: 12 },
     ]);
     expect(artifact.value.rows).toHaveLength(1);
     expect(artifact.value.items[0]).toMatchObject({ column: 1, row: 0, columnSpan: 1, rowSpan: 1 });
   });
 
-  it('对每个 Grid 轨道源类型进行分类', () => {
-    const output = compile([
-      createGridLayout({
-        size: { x: { kind: 'fixed', value: 100 }, y: { kind: 'fixed', value: 10 } },
-        columns: [
-          { kind: 'fixed', value: 10 },
-          { kind: 'content', mode: 'minimum' },
-          { kind: 'content', mode: 'natural' },
-          { kind: 'fraction', factor: 1 },
-          { kind: 'minmax', min: { kind: 'fixed', value: 5 }, max: { kind: 'fraction', factor: 1 } },
-        ],
-      }),
-    ]);
-    const artifact = compositeArtifacts(output)[0] as GridLayoutCompileArtifact;
-
-    expect(artifact.value.columns.map(track => track.sourceKind)).toEqual([
-      'fixed',
-      'content-minimum',
-      'content-natural',
-      'fraction',
-      'minmax',
-    ]);
-    expect(artifact.value.columns.map(track => track.index)).toEqual([0, 1, 2, 3, 4]);
-    expect(artifact.value.columns.every(track => track.implicit === false)).toBe(true);
-  });
-
-  it('将 Overlay 编写身份与稳定的绘制顺序分开', () => {
+  it('按作者顺序记录 Overlay 项与定位锚点', () => {
     const output = compile([
       createOverlayLayout({
         size: { x: { kind: 'fixed', value: 20 }, y: { kind: 'fixed', value: 10 } },
@@ -477,15 +440,13 @@ describe('布局编译产物', () => {
     const artifact = compositeArtifacts(output)[0] as OverlayLayoutCompileArtifact;
 
     expect(artifact.value.items.map(item => item.key)).toEqual(['a', 'b', 'c']);
-    expect(artifact.value.paintOrder).toEqual(['b', 'a', 'c']);
     expect(artifact.value.items[1]).toMatchObject({
       placement: 'positioned',
-      sizeParticipation: 'exclude',
-      zIndex: -1,
+      position: { target: { x: 50, y: 0 }, slotAnchor: { x: 50, y: 0 } },
     });
   });
 
-  it('记录槽位、分配、视觉和裁剪溢出，无需诊断', () => {
+  it('记录槽位、分配与视觉边界，无需诊断', () => {
     const { output, warnings } = compileWithWarnings([
       createOverlayLayout({
         size: { x: { kind: 'fixed', value: 20 }, y: { kind: 'fixed', value: 20 } },
@@ -504,23 +465,12 @@ describe('布局编译产物', () => {
             key: 'visual-overflow',
             child: leaf('visual-overflow', 4, 4, { x: 0, y: 0 }, { visualX: 30, visualY: 2, visualSize: 4 }),
           },
-          {
-            kind: LayoutItemKind.Overlay,
-            key: 'fully-clipped',
-            child: leaf('fully-clipped', 4, 4, { x: 0, y: 0 }, { visualX: 2, visualY: 2, visualSize: 4 }),
-            placement: {
-              kind: OverlayPlacementKind.Positioned,
-              at: { x: 30, y: 0 },
-              anchor: { x: 0, y: 0 },
-            },
-          },
         ],
       }),
     ]);
     const artifact = compositeArtifacts(output)[0] as OverlayLayoutCompileArtifact;
     const allocation = artifact.value.items.find(item => item.key === 'allocation-overflow');
     const visual = artifact.value.items.find(item => item.key === 'visual-overflow');
-    const fullyClipped = artifact.value.items.find(item => item.key === 'fully-clipped');
 
     expect(warnings).toEqual([]);
     expect(allocation).toMatchObject({
@@ -528,132 +478,8 @@ describe('布局编译产物', () => {
       slotBounds: { x: 2, y: 2, width: 16, height: 8 },
       allocationBounds: { x: 2, y: 2, width: 25, height: 8 },
       translation: { x: 2, y: 2 },
-      overflow: { allocation: { x: true, y: false }, clipped: false },
     });
-    expect(visual?.overflow).toMatchObject({
-      allocation: { x: false, y: false },
-      visual: { x: true, y: true },
-      clipped: true,
-    });
-    expect(fullyClipped).toMatchObject({ visibleBounds: null, overflow: { clipped: true } });
-  });
-
-  it('将 epsilon 小视觉交叉变化标记为实际裁剪', () => {
-    const delta = 1e-13;
-    const result: LayoutChildResult = {
-      slotSize: { width: 20, height: 20 },
-      allocationBounds: { x: 0, y: 0, width: 20, height: 20 },
-      visualBounds: { x: 0, y: 0, width: 20 + delta, height: 20 },
-      replay: Object.freeze({}) as unknown as LayoutChildResult['replay'],
-    };
-    const item = createLayoutArtifactItem({
-      key: 'epsilon-clipped',
-      sourceIndex: 0,
-      margin: { top: 0, right: 0, bottom: 0, left: 0 },
-      slotBounds: { x: 0, y: 0, width: 20, height: 20 },
-      result,
-      translation: { x: 0, y: 0 },
-      containerAllocation: { x: 0, y: 0, width: 20, height: 20 },
-      overflow: LayoutOverflow.Clip,
-    });
-
-    expect(item.visualBounds.x + item.visualBounds.width).toBeGreaterThan(20);
-    expect(item.visibleBounds).not.toEqual(item.visualBounds);
-    expect(item.overflow.clipped).toBe(true);
-  });
-
-  it('当对面的项目被完全剪切时，保持容器可见边界为空', () => {
-    const output = compile([
-      createOverlayLayout({
-        size: { x: { kind: 'fixed', value: 20 }, y: { kind: 'fixed', value: 20 } },
-        overflow: LayoutOverflow.Clip,
-        children: [
-          {
-            kind: LayoutItemKind.Overlay,
-            key: 'left',
-            child: leaf('left', 4, 4, { x: 0, y: 0 }, { visualX: 2, visualY: 2, visualSize: 4 }),
-            placement: {
-              kind: OverlayPlacementKind.Positioned,
-              at: { x: -10, y: 0 },
-              anchor: { x: 0, y: 0 },
-            },
-            sizeParticipation: LayoutSizeParticipation.Exclude,
-          },
-          {
-            kind: LayoutItemKind.Overlay,
-            key: 'right',
-            child: leaf('right', 4, 4, { x: 0, y: 0 }, { visualX: 2, visualY: 2, visualSize: 4 }),
-            placement: {
-              kind: OverlayPlacementKind.Positioned,
-              at: { x: 30, y: 0 },
-              anchor: { x: 0, y: 0 },
-            },
-            sizeParticipation: LayoutSizeParticipation.Exclude,
-          },
-        ],
-      }),
-    ]);
-    const artifact = compositeArtifacts(output)[0] as OverlayLayoutCompileArtifact;
-
-    expect(artifact.value.items.map(item => item.visibleBounds)).toEqual([null, null]);
-    expect(artifact.value.container.visibleBounds).toBeNull();
-  });
-
-  it('将单个和分离的简并可见策略边界标准化为空', () => {
-    const positionedItem = (key: string, x: number) => ({
-      kind: LayoutItemKind.Overlay,
-      key,
-      child: leaf(key, 4, 4),
-      placement: {
-        kind: OverlayPlacementKind.Positioned,
-        at: { x, y: 0 },
-        anchor: { x: 0, y: 0 },
-      },
-      sizeParticipation: LayoutSizeParticipation.Exclude,
-    });
-    const output = compile([
-      createOverlayLayout({
-        size: { x: { kind: 'fixed', value: 20 }, y: { kind: 'fixed', value: 20 } },
-        overflow: LayoutOverflow.Visible,
-        children: [positionedItem('single', 4)],
-      }),
-      createOverlayLayout({
-        size: { x: { kind: 'fixed', value: 20 }, y: { kind: 'fixed', value: 20 } },
-        overflow: LayoutOverflow.Visible,
-        children: [positionedItem('left-degenerate', -10), positionedItem('right-degenerate', 30)],
-      }),
-    ]);
-    const artifacts = compositeArtifacts(output) as Array<OverlayLayoutCompileArtifact>;
-
-    expect(artifacts[0].value.items.map(item => item.visibleBounds)).toEqual([null]);
-    expect(artifacts[0].value.container.visibleBounds).toBeNull();
-    expect(artifacts[1].value.items.map(item => item.visibleBounds)).toEqual([null, null]);
-    expect(artifacts[1].value.container.visibleBounds).toBeNull();
-  });
-
-  it('记录翻译的真实和回退对齐辅助线', () => {
-    const output = compile([
-      createOverlayLayout({
-        size: { x: { kind: 'fixed', value: 30 }, y: { kind: 'fixed', value: 20 } },
-        padding: 2,
-        justifyItems: LayoutAlignment.Start,
-        alignItems: LayoutAlignment.FirstBaseline,
-        children: [
-          {
-            kind: LayoutItemKind.Overlay,
-            key: 'real',
-            child: leaf('real', 10, 5, { x: 0, y: 0 }, { firstBaseline: 3 }),
-          },
-          { kind: LayoutItemKind.Overlay, key: 'fallback', child: leaf('fallback', 10, 6) },
-        ],
-      }),
-    ]);
-    const artifact = compositeArtifacts(output)[0] as OverlayLayoutCompileArtifact;
-
-    expect(artifact.value.items.map(item => ({ key: item.key, guide: item.alignmentGuide }))).toEqual([
-      { key: 'real', guide: { name: 'first-baseline', position: 5, fallback: false } },
-      { key: 'fallback', guide: { name: 'first-baseline', position: 5, fallback: true } },
-    ]);
+    expect(visual?.visualBounds.x).toBeGreaterThan(20);
   });
 
   it('在有限父槽内保留空填充布局分配', () => {
@@ -688,12 +514,10 @@ describe('布局编译产物', () => {
       container: {
         allocationBounds: { x: 0, y: 0, width: 40, height: 20 },
         contentBounds: { x: 0, y: 0, width: 40, height: 20 },
-        visualBounds: { x: 0, y: 0, width: 0, height: 0 },
-        visibleBounds: null,
       },
       items: [],
-      columns: [{ index: 0, start: 0, size: 10, sourceKind: 'fixed', implicit: false }],
-      rows: [{ index: 0, start: 0, size: 0, sourceKind: 'content-natural', implicit: true }],
+      columns: [{ start: 0, size: 10 }],
+      rows: [{ start: 0, size: 0 }],
       spacing: [
         { kind: 'distributed', axis: 'x', bounds: { x: 10, y: 0, width: 30, height: 20 } },
         { kind: 'distributed', axis: 'y', bounds: { x: 0, y: 0, width: 40, height: 20 } },

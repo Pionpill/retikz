@@ -19,7 +19,7 @@ Serializable IR describes the container, item rules, and graphical content. Each
 
 The container's `children` hold item configurations, and each entry's `child` holds graphical IR. Layout rules and graphical content can therefore change independently: adjusting an item's allocation or placement does not require rewriting its graphic.
 
-React expresses these declarations through JSX composition; Vanilla uses functions and objects. IR can also be supplied directly. These entry points ultimately express the same layout contract. Basic usage compares their syntax, while this overview explains behavior through the shared contract.
+React expresses these declarations through JSX composition; Vanilla uses functions and objects. IR can also be supplied directly. These entry points ultimately express the same layout contract. [Usage](/library/layout/overlay-layout/usage) compares their syntax, while this overview explains behavior through the shared contract.
 
 ## Overlaying a badge on a content card
 
@@ -63,21 +63,17 @@ Larger `zIndex` values paint later; ties preserve declaration order. This descri
 
 OverlayLayout permits overlap and does not provide automatic collision avoidance. It places graphics without generating a background or border for the main content. To add decoration based on content bounds, consider Standard's [Surface](/library/standard/presentation/surface).
 
-Start with basic usage for the shared content box, alignment, and offsets. Extended usage adds local anchors, size participation, paint order, and clipping. The API and Schema references provide field details; implementation explains how sizing, placement, and paint order relate.
+Start with [Usage](/library/layout/overlay-layout/usage) for the shared content box, alignment, offsets, local positioning, size participation, paint order, clipping, and guides. See [API Reference](/library/layout/overlay-layout/reference) for public functions, types, props, and schemas, and [Implementation](/library/layout/overlay-layout/mechanism) for how sizing, placement, and paint order interact.
 
 ## Contents
 
 <LinkedSections
   items={[
     {
-      title: 'Basic usage',
-      description: 'Declare containers, items, and alignment',
+      title: 'Usage',
+      description:
+        'Declare containers and items, and control alignment, local positioning, size participation, paint order, and clipping',
       url: '/library/layout/overlay-layout/usage',
-    },
-    {
-      title: 'Extended usage',
-      description: 'Combine constraints and clipping',
-      url: '/library/layout/overlay-layout/extended',
     },
     {
       title: 'Implementation',
@@ -85,8 +81,8 @@ Start with basic usage for the shared content box, alignment, and offsets. Exten
       url: '/library/layout/overlay-layout/mechanism',
     },
     {
-      title: 'API reference',
-      description: 'Look up public functions, types, and props',
+      title: 'API Reference',
+      description: 'Look up public functions, types, props, and schemas',
       url: '/library/layout/overlay-layout/reference',
     },
   ]}

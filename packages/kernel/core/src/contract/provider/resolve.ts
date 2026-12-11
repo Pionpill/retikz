@@ -1,9 +1,9 @@
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
+import type { ClipDefinition } from '../clip';
 import type { AnyCompositeDefinition } from '../composite';
 import type { BoundaryDefinition, ShapeDefinition } from '../node';
 import type { AnyPathDefinition, ArrowDefinition, MarkDefinition } from '../path';
-import type { ClipDefinition } from '../scope';
-import type { PatternDefinition } from '../style';
+import type { PatternDefinition } from '../pattern';
 import type {
   AnyCoreDependencyProvider,
   CoreDependencyProvider,

@@ -38,5 +38,5 @@
 - **单阶段概念图的来源与重点**：展示单一阶段的内部步骤流（如 `resolve`）时，不只平铺串行方框；将各步依赖的外部来源（上下文、默认配置、注册表、资源表）作为 `Secondary` 卡片挂在对应步骤正上方或正下方（配 `excludeFromBounds` + 纵向虚线箭头），并用 `LogicFigureEntityKind.Important` 高亮该阶段的核心机制步骤。
 - **间距与侧边汇入**：省略常规 `gap` / `rowGap` / `columnGap` 沿用默认间距（仅需贴合预览高度时微调）；辅助输入从侧边或正下方汇入具体阶段/分组。
 - **多行网格折返**：多行 `FlowLayout kind="grid"` 使用 `routing={{ kind: 'orthogonal' }}` 时在 `PreviewFlowDiagram` 上设 `layout={{ direction: 'down' }}`，使行间折返走两行走廊而不绕外圈压过中排。
-- **单折角与边标签**：单折角优先用 `routing={{ kind: '|-' }}` 或 `'-|'`；`|-` / `-|` 折线上带文字时，使用 `label: { text, position: 0.72 }`（或合适比例）将标签移到水平臂中段，避免压在 90° 拐角上。
+- **单折角与边标签**：单折角优先用 `routing={{ kind: '|-' }}` 或 `'-|'`；`-|` 终点走 `top`/`bottom`、`|-` 起点走 `top`/`bottom`，禁止与水平 `side`（如 `target.side = 'left'` 配 `-|`、`source.side = 'right'` 配 `|-`）混配以免竖段贴边相撞。2 行汇入/分出或 `bottom` 已被 `Secondary` 卡片占用时，改用 `routing={{ kind: 'orthogonal' }}` 并配同侧 `overlap: 'separate'`。`|-` / `-|` 折线上带文字时，使用 `label: { text, position: 0.72 }`（或合适比例）将标签移到水平臂中段，避免压在 90° 拐角上。
 - **分组与齐边**：仅在包裹复合阶段内部子步骤、区分并行链路或明确跨层边界时使用 `FlowGroup` + `caption`，普通纯串行单步不加；换行 Flow 的纵向父布局设 `containerWidth="match-largest"`，横向行设 `itemWidth="fill"`，纵向同组并列节点用 `itemWidth="match-largest"`。

@@ -1,7 +1,7 @@
 import type { Lang } from '@/i18n';
 
 /** 同尺度冻结示意图的文案 */
-export const figureI18n: Record<Lang, { rows: Array<string>; notes: Array<string>; reference: string }> = {
+export const freezeFigureI18n: Record<Lang, { rows: Array<string>; notes: Array<string>; reference: string }> = {
   zh: {
     rows: ['① 基础尺寸', '② 首轮分配并钳制', '③ 将剩余 21 分给第一项'],
     notes: ['grow = 1 : 3；第二项 max = 100', '67 + 100 + gap 12 = 179', '88 + 100 + gap 12 = 200'],

@@ -1,46 +1,110 @@
 import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { BuiltinRelationRole } from '@retikz/graph';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import {
+  LogicFigureEntityKind,
+  LogicFigureRelationKind,
+  logicFigureGraphProps,
+  logicFigureRelationKinds,
+} from '@/modules/docs/components/logic-figure';
 
-import { figureI18n } from './output-flow.i18n';
+import { outputFlowI18n } from './output-flow.i18n';
 
-/** 配图语言参数 */
-export type MeasurementFlowProps = { lang?: Lang };
+/** GridLayout 最终输出流程图的语言参数 */
+export type OutputFlowProps = Readonly<{ lang?: Lang }>;
 
-/** 当前小节的处理顺序与关键边界 */
-const MeasurementFlow: FC<MeasurementFlowProps> = props => {
+const lines = (pair: readonly [string, string]) => [
+  { text: pair[0], font: { size: 13 } },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+];
+
+/** 展示冻结轨道后仅回放选中候选、隔离试测并发布 Scene 与 Artifact 的流程 */
+const OutputFlow: FC<OutputFlowProps> = props => {
   const { lang = 'zh' } = props;
-  const labels = figureI18n[lang];
-  const text = (index: number) =>
-    labels[index].map((line, row) => ({ text: line, ...(row === 0 ? {} : { fill: 'gray', font: { size: 12 } }) }));
+  const t = outputFlowI18n[lang];
 
   return (
     <PreviewFlowDiagram
       {...logicFigureGraphProps()}
-      defaultFlow={{ entity: { style: { font: { size: 14 } } } }}
+      relationKinds={logicFigureRelationKinds}
       style={{ maxWidth: '100%', height: 'auto' }}
     >
-      <FlowLayout id="measurement" kind="linear" direction="right">
-        <FlowEntities
-          items={[
-            { id: 'probe', text: text(0), role: 'activity' },
-            { id: 'freeze', text: text(1), role: 'activity', kind: 'docs.logic.important' },
-            { id: 'exact', text: text(2), role: 'activity' },
-            { id: 'place', text: text(3), role: 'activity' },
-          ]}
-        />
+      <FlowLayout kind="linear" id="grid-output-flow" direction="right" align="center">
+        <FlowEntities items={[{ id: 'frozen-tracks', role: 'activity', text: lines(t.frozenTracks) }]} />
+
+        <FlowLayout
+          kind="linear"
+          id="final-probe-col"
+          direction="down"
+          gap={18}
+          align="center"
+          excludeFromBounds={['discarded-probes']}
+        >
+          <FlowEntities
+            items={[
+              { id: 'final-probe', role: 'activity', text: lines(t.finalProbe) },
+              {
+                id: 'discarded-probes',
+                role: 'activity',
+                kind: LogicFigureEntityKind.Secondary,
+                text: lines(t.discardedProbes),
+              },
+            ]}
+          />
+        </FlowLayout>
+
+        <FlowLayout
+          kind="linear"
+          id="replay-col"
+          direction="down"
+          gap={18}
+          align="center"
+          excludeFromBounds={['placement-rules']}
+        >
+          <FlowEntities
+            items={[
+              {
+                id: 'align-replay',
+                role: 'activity',
+                kind: LogicFigureEntityKind.Important,
+                text: lines(t.alignReplay),
+              },
+              {
+                id: 'placement-rules',
+                role: 'activity',
+                kind: LogicFigureEntityKind.Secondary,
+                text: lines(t.placementRules),
+              },
+            ]}
+          />
+        </FlowLayout>
+
+        <FlowEntities items={[{ id: 'publish', role: 'activity', text: lines(t.publish) }]} />
       </FlowLayout>
       <FlowRelations
         items={[
-          { source: 'probe', target: 'freeze' },
-          { source: 'freeze', target: 'exact' },
-          { source: 'exact', target: 'place' },
+          { source: 'frozen-tracks', target: 'final-probe' },
+          { source: 'final-probe', target: 'align-replay' },
+          { source: 'align-replay', target: 'publish' },
+          {
+            source: { id: 'final-probe', side: 'bottom' },
+            target: { id: 'discarded-probes', side: 'top' },
+            role: BuiltinRelationRole.Dependency,
+            kind: LogicFigureRelationKind.Secondary,
+          },
+          {
+            source: { id: 'placement-rules', side: 'top' },
+            target: { id: 'align-replay', side: 'bottom' },
+            role: BuiltinRelationRole.Dependency,
+            kind: LogicFigureRelationKind.Secondary,
+          },
         ]}
       />
     </PreviewFlowDiagram>
   );
 };
-export default MeasurementFlow;
+
+export default OutputFlow;

@@ -2,7 +2,7 @@ import type { ScenePrimitive, PathCompileResult, PathDefinitionCompileContext } 
 import { compileBuiltinStroke } from '../../../providers';
 import { createContractViolationError, guardProviderOutput } from '../../../resolve';
 import type { IRPosition } from '../../../schemas';
-import { snapshotProviderPosition, snapshotScenePrimitives } from '../../shared';
+import { snapshotProviderPosition, snapshotScenePrimitives } from '../../_shared';
 import type { PreparedStrokePathCompilation } from '../stroke';
 import type { BoundPathResolution, PathCompileContext } from '../types';
 import { createPathDefinitionContext } from './context';

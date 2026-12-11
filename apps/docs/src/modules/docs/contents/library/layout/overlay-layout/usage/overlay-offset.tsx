@@ -1,3 +1,4 @@
+import { layoutGuides } from '@retikz/layout';
 import { OverlayLayout, OverlayLayoutItem } from '@retikz/layout-react';
 import { Layout, Node } from '@retikz/react';
 import type { FC } from 'react';
@@ -10,7 +11,11 @@ export const previewControls = previewControlContract.controls;
 
 const preview = defineOverlayPreview(previewControlContract, values => (
   <Layout>
-    <OverlayLayout size={{ x: { kind: 'fixed', value: 300 }, y: { kind: 'fixed', value: 150 } }} padding={12}>
+    <OverlayLayout
+      guides={layoutGuides}
+      size={{ x: { kind: 'fixed', value: 300 }, y: { kind: 'fixed', value: 150 } }}
+      padding={12}
+    >
       <OverlayLayoutItem>
         <Node text="First Node" style={{ stroke: 'dodgerblue' }} />
       </OverlayLayoutItem>

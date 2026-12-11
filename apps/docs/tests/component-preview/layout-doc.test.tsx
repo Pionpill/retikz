@@ -5,28 +5,24 @@ import { createGrid, LegendContentKind } from '@retikz/standard/presentation';
 import type { FC } from 'react';
 import { describe, expect, it } from 'vitest';
 
+import { getPreviewControlFields } from '../../src/modules/docs/components/component-preview/controls';
 import { resolvePreviewControlContract } from '../../src/modules/docs/components/component-preview/registry';
 import { buildPreviewIR } from '../../src/modules/docs/components/component-preview/utils';
 import { buildVanillaPreview } from '../../src/modules/docs/components/component-preview/vanilla-preview';
-import OverflowEnDemo from '../../src/modules/docs/contents/library/layout/flex-layout/extended/flex-layout-overflow.en.demo';
-import OverflowZhDemo from '../../src/modules/docs/contents/library/layout/flex-layout/extended/flex-layout-overflow.zh.demo';
-import { previewControlContract as flexZhContract } from '../../src/modules/docs/contents/library/layout/flex-layout/extended/flex-layout-playground.controls';
-import { previewSource as flexPlaygroundSource } from '../../src/modules/docs/contents/library/layout/flex-layout/extended/flex-layout-playground.demo';
-import { previewControlContract as flexEnContract } from '../../src/modules/docs/contents/library/layout/flex-layout/extended/flex-layout-playground.en.controls';
-import { previewSource as flexBasicEnSource } from '../../src/modules/docs/contents/library/layout/flex-layout/usage/flex-layout-basic.en.demo';
-import { previewSource as flexBasicZhSource } from '../../src/modules/docs/contents/library/layout/flex-layout/usage/flex-layout-basic.zh.demo';
-import { previewSource as nestedEnSource } from '../../src/modules/docs/contents/library/layout/introduction/layout-nested.en.demo';
-import { previewSource as nestedZhSource } from '../../src/modules/docs/contents/library/layout/introduction/layout-nested.zh.demo';
+import * as flexGeometryDemo from '../../src/modules/docs/contents/library/layout/flex-layout/usage/flex-geometry';
+import {
+  createPreviewControlContract as createFlexGeometryContract,
+  previewControlContract as flexGeometryZhContract,
+} from '../../src/modules/docs/contents/library/layout/flex-layout/usage/flex-geometry.controls';
+import LayoutNestedDemo from '../../src/modules/docs/contents/library/layout/introduction/layout-nested';
 
-const FlexEnDemo: FC = () => flexBasicEnSource.canonicalRender!();
+const flexGeometryEnContract = createFlexGeometryContract('en');
 
-const FlexZhDemo: FC = () => flexBasicZhSource.canonicalRender!();
+const FlexGeometryCanonical: FC = () => flexGeometryDemo.previewSource.canonicalRender!();
 
-const FlexPlaygroundCanonical: FC = () => flexPlaygroundSource.canonicalRender!();
+const NestedZhDemo: FC = () => <LayoutNestedDemo lang="zh" />;
 
-const NestedEnCanonical: FC = () => nestedEnSource.canonicalRender();
-
-const NestedZhCanonical: FC = () => nestedZhSource.canonicalRender();
+const NestedEnDemo: FC = () => <LayoutNestedDemo lang="en" />;
 
 const LegendWithNestedStandardDemo: FC = () => (
   <Layout width={220} height={140}>
@@ -52,14 +48,9 @@ const LegendWithNestedStandardDemo: FC = () => (
 );
 
 const demos: ReadonlyArray<Readonly<{ name: string; Component: FC }>> = [
-  { name: 'flex zh', Component: FlexZhDemo },
-  { name: 'flex en', Component: FlexEnDemo },
-  { name: 'flex overflow zh', Component: OverflowZhDemo },
-  { name: 'flex overflow en', Component: OverflowEnDemo },
-  { name: 'flex controls', Component: FlexPlaygroundCanonical },
-
-  { name: 'nested zh', Component: NestedZhCanonical },
-  { name: 'nested en', Component: NestedEnCanonical },
+  { name: 'flex geometry', Component: FlexGeometryCanonical },
+  { name: 'nested zh', Component: NestedZhDemo },
+  { name: 'nested en', Component: NestedEnDemo },
 ];
 
 describe('Layout 文档演示', () => {
@@ -75,21 +66,18 @@ describe('Layout 文档演示', () => {
     expect(vanilla.svg).toContain('Nested');
   });
 
-  it.each([['flex', flexZhContract, flexEnContract]])(
-    '保持 %s 控件在跨语言结构上保持一致',
-    (_name, chinese, english) => {
-      expect(english.canonicalValues).toEqual(chinese.canonicalValues);
-      expect(english.relatedApis).toEqual(chinese.relatedApis);
-      expect(english.controls.sections.map(section => section.controls.map(control => control.id))).toEqual(
-        chinese.controls.sections.map(section => section.controls.map(control => control.id)),
-      );
-    },
-  );
+  it('保持 Flex 控件在跨语言结构上保持一致', () => {
+    expect(flexGeometryEnContract.canonicalValues).toEqual(flexGeometryZhContract.canonicalValues);
+    expect(flexGeometryEnContract.relatedApis).toEqual(flexGeometryZhContract.relatedApis);
+    expect(getPreviewControlFields(flexGeometryEnContract.controls).map(control => control.id)).toEqual(
+      getPreviewControlFields(flexGeometryZhContract.controls).map(control => control.id),
+    );
+  });
 
   it.each([
-    ['flex zh', flexZhContract],
-    ['flex en', flexEnContract],
-  ])('解析 %s 仅由预设指定的检查状态', (_name, contract) => {
+    ['flex zh', flexGeometryZhContract],
+    ['flex en', flexGeometryEnContract],
+  ])('解析 %s 控件契约', (_name, contract) => {
     expect(resolvePreviewControlContract({ previewControlContract: contract })).toBe(contract);
   });
 
@@ -104,17 +92,8 @@ describe('Layout 文档演示', () => {
     expect(vanilla.svg).toContain('<svg');
   });
 
-  it.each([
-    ['flex zh', FlexZhDemo],
-    ['flex en', FlexEnDemo],
-  ] as const)('%s 基础 Source IR 不包含可选条目键', (_name, Component) => {
-    const source = JSON.stringify(buildPreviewIR(Component).sourceIr);
-
-    expect(source).not.toContain('"key":');
-  });
-
   it('从 Flex 示例生成 Vanilla 布局调用', () => {
-    const preview = buildPreviewIR(FlexPlaygroundCanonical);
+    const preview = buildPreviewIR(FlexGeometryCanonical);
     expect(buildVanillaPreview(preview).code).toContain('flexLayout(');
   });
 });

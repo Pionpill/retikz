@@ -2,12 +2,12 @@ import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
 import type { CanonicalNode } from '../../resolve';
 import type { IRAnchorPosition, IRPosition } from '../../schemas';
 import { CenterAnchor } from '../../shared';
+import type { ComposedScopeTransform } from '../_shared';
+import { composeScopeTransform, inverseScopeTransform } from '../_shared';
 import type { BoundaryState } from '../boundary';
 import { evaluateAnchorReference, projectLayoutWithTransform } from '../boundary';
 import type { PositionTargetEvaluateContext } from '../reference';
 import { evaluatePositionTargetWorld } from '../reference';
-import type { ComposedScopeTransform } from '../shared';
-import { composeScopeTransform, inverseScopeTransform } from '../shared';
 import type { CompiledNodeLayout, NodeCompileContext, NodePlacement } from './types';
 
 /** 把全局位移反投影为当前 Scope 的局部位移 */

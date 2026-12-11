@@ -1,3 +1,3 @@
+export * from './composite';
 export * from './contract';
-export * from './pipeline';
-export * from './schemas';
+export * from './schema';

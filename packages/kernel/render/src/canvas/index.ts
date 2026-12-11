@@ -1,4 +1,4 @@
-export { RenderTracePhase, RenderTraceUnit } from '../shared';
+export { RenderTracePhase, RenderTraceUnit } from '../_shared';
 export * from './draw-scene';
 export * from './hit-test';
 export * from './types';

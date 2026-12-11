@@ -2,7 +2,7 @@
 
 **组件声明**
 
-#### <ApiSourceLink label={"Grid"} path={"packages/library/standard-react/src/presentation/grid/Grid.tsx"} startLine={13}>Grid</ApiSourceLink> / <ApiSourceLink label={"GridProps"} path={"packages/library/standard-react/src/presentation/grid/Grid.tsx"} startLine={8}>GridProps</ApiSourceLink>
+#### <ApiSourceLink label={"Grid"} path={"packages/library/standard-react/src/presentation/grid/Grid.tsx"} startLine={14}>Grid</ApiSourceLink> / <ApiSourceLink label={"GridProps"} path={"packages/library/standard-react/src/presentation/grid/Grid.tsx"} startLine={9}>GridProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -18,10 +18,13 @@
 | `bounds`          | `{ start: [number, number]; end: [number, number]; } \| { position: [number, number] \| { angle: number; radius: number; origin?: string \| SharedPolarPosition \| [number, number] \| undefined; }; width: number; height: number; }` | —      | 无序笛卡尔角点，或中心位置与非负尺寸                                                          |
 | `clip?`           | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }`                                                                                          | —      | 以 scope 局部坐标描述的裁剪区域                                                               |
 | `defaults?`       | `InputGrid['defaults']`                                                                                                                                                                                                                | —      | 后代默认值通道及继承屏障                                                                      |
-| `id?`             | `string`                                                                                                                                                                                                                               | —      | 可选引用 id；始终注册到父级命名空间                                                           |
+| `id?`             | `string`                                                                                                                                                                                                                               | —      | 可选引用 id；非纯绘制时注册到父级命名空间                                                     |
+| `key?`            | `string`                                                                                                                                                                                                                               | —      | 同级子项协调身份，缺省时使用字符串索引                                                        |
 | `line?`           | `InputGrid['line']`                                                                                                                                                                                                                    | `true` | 关闭、共享或按方向独立配置格线                                                                |
 | `localNamespace?` | `false \| true`                                                                                                                                                                                                                        | —      | 为 true 时，子节点及嵌套 scope 的 id 只在本作用域内可见；scope 自身 id 仍属于父级             |
 | `meta?`           | `Record<string, JsonValue>`                                                                                                                                                                                                            | —      | JSON provenance 元数据；透传到 Scene，编译器与 renderer 不解释                                |
+| `paintOnly?`      | `true`                                                                                                                                                                                                                                 | —      | 绘制子树但不发布名称或布局贡献                                                                |
+| `pointerEvents?`  | `"none"`                                                                                                                                                                                                                               | —      | 禁用子树命中，独立于布局                                                                      |
 | `position?`       | `IRScopePosition`                                                                                                                                                                                                                      | —      | 父坐标系原点位置或最终锚点对齐，省略时为原点                                                  |
 | `theme?`          | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                                                                                                               | —      | 当前子树的稀疏 Theme 覆盖；name 与 mode 分别继承，只传给后代 Composite；Core 图元不会自动着色 |
 | `transforms?`     | `InputGrid['transforms']`                                                                                                                                                                                                              | —      | 依次作用于所有 children 的局部变换；数组最后一项先作用于局部点，相对位移在编译期解析          |
@@ -47,7 +50,7 @@ export type GridProps = InputGrid;
 
 **直接调用**
 
-#### <ApiSourceLink label={"gridInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/presentation/grid.ts"} startLine={8}>gridInputEmbedAdapter</ApiSourceLink>
+#### <ApiSourceLink label={"gridInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/presentation/grid.ts"} startLine={9}>gridInputEmbedAdapter</ApiSourceLink>
 
 ```ts
 export declare const gridInputEmbedAdapter: InputEmbedAdapter<InputGrid>;
@@ -55,7 +58,7 @@ export declare const gridInputEmbedAdapter: InputEmbedAdapter<InputGrid>;
 
 **执行与辅助契约**
 
-#### <ApiSourceLink label={"grid"} path={"packages/library/standard-vanilla/src/presentation/grid.ts"} startLine={17}>grid</ApiSourceLink>
+#### <ApiSourceLink label={"grid"} path={"packages/library/standard-vanilla/src/presentation/grid.ts"} startLine={18}>grid</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -82,13 +85,13 @@ export declare const grid: (input: InputGrid) => InputEmbed<InputGrid>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputGrid"} path={"packages/library/standard/src/presentation/grid/types.ts"} startLine={18}>InputGrid</ApiSourceLink>
+#### <ApiSourceLink label={"InputGrid"} path={"packages/library/standard/src/presentation/grid/composite.ts"} startLine={10}>InputGrid</ApiSourceLink>
 
 ```ts
 export type InputGrid = Omit<IRGrid, 'namespace' | 'type'>;
 ```
 
-#### <ApiSourceLink label={"InputGridLine"} path={"packages/library/standard/src/presentation/grid/types.ts"} startLine={7}>InputGridLine</ApiSourceLink> / <ApiSourceLink label={"GridLineInputSchema"} path={"packages/library/standard/src/presentation/grid/schema.ts"} startLine={36}>GridLineInputSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRGridLine"} path={"packages/library/standard/src/presentation/grid/schema.ts"} startLine={155}>IRGridLine</ApiSourceLink> / <ApiSourceLink label={"GridLineInputSchema"} path={"packages/library/standard/src/presentation/grid/schema.ts"} startLine={49}>GridLineInputSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -111,7 +114,7 @@ export type InputGrid = Omit<IRGrid, 'namespace' | 'type'>;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type InputGridLine = ZodInput<typeof GridLineInputSchema>;
+export type IRGridLine = ZodInput<typeof GridLineInputSchema>;
 ```
 
 </DocTab>
@@ -124,7 +127,7 @@ export type InputGridLine = ZodInput<typeof GridLineInputSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createGrid"} path={"packages/library/standard/src/presentation/grid/composite.ts"} startLine={18}>createGrid</ApiSourceLink>
+#### <ApiSourceLink label={"createGrid"} path={"packages/library/standard/src/presentation/grid/composite.ts"} startLine={21}>createGrid</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -153,7 +156,7 @@ export declare const createGrid: (input: InputGrid) => IRGrid;
 
 **持久化配置**
 
-#### <ApiSourceLink label={"IRGrid"} path={"packages/library/standard/src/presentation/grid/types.ts"} startLine={13}>IRGrid</ApiSourceLink>
+#### <ApiSourceLink label={"IRGrid"} path={"packages/library/standard/src/presentation/grid/schema.ts"} startLine={158}>IRGrid</ApiSourceLink>
 
 ```ts
 export type IRGrid = Omit<ZodInput<typeof GridSchema>, keyof IRScopeProps | 'bounds'> &
@@ -161,13 +164,13 @@ export type IRGrid = Omit<ZodInput<typeof GridSchema>, keyof IRScopeProps | 'bou
   Pick<ZodInfer<typeof GridSchema>, 'bounds'>;
 ```
 
-#### <ApiSourceLink label={"GridSchema"} path={"packages/library/standard/src/presentation/grid/schema.ts"} startLine={139}>GridSchema</ApiSourceLink>
+#### <ApiSourceLink label={"GridSchema"} path={"packages/library/standard/src/presentation/grid/schema.ts"} startLine={152}>GridSchema</ApiSourceLink>
 
 <ZodSchema name="GridSchema" />
 
 **扩展定义与注册**
 
-#### <ApiSourceLink label={"gridDefinition"} path={"packages/library/standard/src/presentation/grid/composite.ts"} startLine={10}>gridDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"gridDefinition"} path={"packages/library/standard/src/presentation/grid/composite.ts"} startLine={13}>gridDefinition</ApiSourceLink>
 
 ```ts
 export const gridDefinition = defineComposite({
@@ -178,7 +181,7 @@ export const gridDefinition = defineComposite({
 } satisfies CompositeDefinition<IRGrid, typeof STANDARD_NAMESPACE, 'grid'>);
 ```
 
-#### <ApiSourceLink label={"gridProvider"} path={"packages/library/standard/src/presentation/grid/composite.ts"} startLine={25}>gridProvider</ApiSourceLink>
+#### <ApiSourceLink label={"gridProvider"} path={"packages/library/standard/src/presentation/grid/composite.ts"} startLine={28}>gridProvider</ApiSourceLink>
 
 ```ts
 export const gridProvider: CoreDependencyProvider = Object.freeze({

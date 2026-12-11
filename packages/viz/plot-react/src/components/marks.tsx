@@ -7,22 +7,27 @@ import type {
 } from '@retikz/plot-vanilla';
 import type { FC, ReactNode } from 'react';
 
-type ReactPathChildren<T> = T extends { children: Array<IRPlotPathStep> }
-  ? Omit<T, 'children'> & { children: ReactNode }
-  : T;
+type ReactPathChildren<TMark> = TMark extends { children: Array<IRPlotPathStep> }
+  ? Omit<TMark, 'children'> & { children: ReactNode }
+  : TMark;
 
+/** PathMark 组件的 React 作者属性 */
 export type PathMarkProps = ReactPathChildren<InputPlotPathMark>;
 
+/** PlotPathStep 组件的 React 作者属性 */
 export type PlotPathStepProps = IRPlotPathStep;
+
+/** PointMark 组件的 React 作者属性 */
+export type PointMarkProps = InputPlotPointMark;
+
+/** IntervalMark 组件的 React 作者属性 */
+export type IntervalMarkProps = InputPlotIntervalMark;
+
+/** 数据标签声明的 React 作者属性 */
+export type DatumLabelProps = InputPlotDatumLabel;
 
 /** 声明数据绑定路径步骤，由 PathMark 收集后统一交给 Vanilla */
 export const PlotPathStep: FC<PlotPathStepProps> = () => null;
-
-export type PointMarkProps = InputPlotPointMark;
-
-export type IntervalMarkProps = InputPlotIntervalMark;
-
-export type DatumLabelProps = InputPlotDatumLabel;
 
 /** 折线图层声明组件 */
 export const PathMark: FC<PathMarkProps> = () => null;

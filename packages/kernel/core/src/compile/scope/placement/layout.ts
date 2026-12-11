@@ -1,8 +1,8 @@
 import type { Transform } from '../../../contract';
 import type { IRPosition, IRScopeSelfPoint, IRTransform } from '../../../schemas';
+import { BuiltinCompileWarningCode, applyTransformChain, composeScopeTransform } from '../../_shared';
 import { projectLayoutWithTransform, evaluateAnchorReference } from '../../boundary';
 import type { CompiledBoundaryGeometry } from '../../boundary';
-import { BuiltinCompileWarningCode, applyTransformChain, composeScopeTransform } from '../../shared';
 import type { InputScopeCompile, ScopeCompileContext, ScopePlacementPreparation } from '../types';
 import { assertFiniteScopePoint, evaluateScopePositionTarget } from './position';
 import { lowerScopeTransforms } from './transform';

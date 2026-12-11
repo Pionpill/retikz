@@ -8,7 +8,7 @@ import {
   countScenePrimitiveOccurrences,
   RenderTracePhase,
   RenderTraceUnit,
-} from '../../shared';
+} from '../../_shared';
 import { createSvgAnimationCollector } from '../animation';
 import { toSafeSvgToken } from '../safe-token';
 import type { SvgNode } from '../types';

@@ -1,6 +1,7 @@
 import { expect } from 'vitest';
 
 import { defineBenchmark } from '../../../../../scripts/benchmarks/scenario';
+import { composeScopeTransform } from '../../src/compile/_shared';
 import {
   createPositionEvaluateContext,
   evaluatePosition,
@@ -9,7 +10,6 @@ import {
   projectPublishedReference,
   projectReferenceGeometry,
 } from '../../src/compile/reference';
-import { composeScopeTransform } from '../../src/compile/shared';
 import type { IRAbsoluteTarget, IRPosition } from '../../src/schemas';
 import { createOwnBoundaryTransforms } from '../_boundary-workloads';
 import {

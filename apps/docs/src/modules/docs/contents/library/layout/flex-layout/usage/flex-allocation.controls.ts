@@ -2,11 +2,11 @@ import type { Lang } from '@/i18n';
 import type { PreviewControlContract } from '@/modules/docs/preview';
 import { definePreviewControls } from '@/modules/docs/preview';
 
-import { demoI18n } from './flex-allocation.i18n';
+import { flexAllocationI18n } from './flex-allocation.i18n';
 
 /** 当前语言的功能控件与稳定基线 */
 export const createPreviewControlContract = (lang: Lang) => {
-  const text = demoI18n[lang];
+  const text = flexAllocationI18n[lang];
   const controls = definePreviewControls({
     presentation: 'panel',
     title: text.title,

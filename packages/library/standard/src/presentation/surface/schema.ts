@@ -8,12 +8,16 @@ import {
   PaintValueSchema,
   ScopePropsSchema,
 } from '@retikz/core';
+import type { IRScopeProps } from '@retikz/core';
 import { NonNegativeNumberSchema } from '@retikz/foundation';
 import { LayoutOverflow, LayoutOverflowSchema } from '@retikz/layout';
 import { literal, strictObject } from 'zod';
+import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
-import { STANDARD_NAMESPACE } from '../../shared';
-import { SURFACE_TYPE } from './constants';
+import { STANDARD_NAMESPACE } from '../../_shared';
+
+/** Surface composite 的稳定类型名 */
+export const SURFACE_TYPE = 'surface' as const;
 
 /** 校验覆盖 Surface 完整分配区域的背景填充 */
 export const SurfaceBackgroundSchema = strictObject({
@@ -42,3 +46,8 @@ export const SurfaceSchema = CompositeBaseSchema.extend({
   border: SurfaceBorderSchema.optional(),
   cornerRadius: NonNegativeNumberSchema.default(0).describe('Shared non-negative boundary radius in user units.'),
 });
+
+/** 稀疏持久化 Standard Surface composite */
+export type IRSurface = Omit<ZodInput<typeof SurfaceSchema>, keyof IRScopeProps | 'child'> &
+  IRScopeProps &
+  Pick<ZodInfer<typeof SurfaceSchema>, 'child'>;

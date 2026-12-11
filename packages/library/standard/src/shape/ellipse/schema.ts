@@ -1,7 +1,9 @@
 import { PositionSchema, TargetSchema } from '@retikz/core';
 import { NonNegativeNumberSchema } from '@retikz/foundation';
 import { literal, strictObject, union } from 'zod';
+import type { input as ZodInput } from 'zod';
 
+import { STANDARD_NAMESPACE } from '../../_shared';
 import {
   ShapePathSchema,
   ShapeAnglesSchema,
@@ -11,11 +13,11 @@ import {
   refineShapeBox,
   refineShapeAngles,
   ShapeRadiusAxesSchema,
-} from '../shared';
+} from '../_shared';
 
 const properties = {
   ...ShapePathSchema.shape,
-  namespace: literal('standard').describe('Composite namespace for Standard drawing capabilities.'),
+  namespace: literal(STANDARD_NAMESPACE).describe('Composite namespace for Standard drawing capabilities.'),
   type: literal('ellipse').describe('Composite type for the ellipse shape.'),
   ...ShapeAnglesSchema.shape,
   closed: ShapeClosedSchema.unwrap().optional().describe('Closure of a partial outline: open, chord, or sector.'),
@@ -25,12 +27,12 @@ const properties = {
 export const EllipseSchema = union([
   strictObject({
     ...properties,
-    center: TargetSchema.describe('Shape center; coordinate forms depend on the chosen geometry branch.'),
-    radius: ShapeRadiusAxesSchema.describe('Radius in user units; an object specifies the two ellipse axes.'),
+    center: TargetSchema.describe('Ellipse center target.'),
+    radius: ShapeRadiusAxesSchema.describe('Ellipse horizontal and vertical radii in user units.'),
   }),
   strictObject({
     ...properties,
-    center: TargetSchema.describe('Shape center; coordinate forms depend on the chosen geometry branch.'),
+    center: TargetSchema.describe('Ellipse center target.'),
     diameterX: NonNegativeNumberSchema.describe('Horizontal ellipse diameter.'),
     diameterY: NonNegativeNumberSchema.describe('Vertical ellipse diameter.'),
   }),
@@ -41,4 +43,9 @@ export const EllipseSchema = union([
     corner2: PositionSchema.describe('Opposite corner of the authored bounding rectangle.'),
   }).superRefine(refineShapeBox),
   strictObject({ ...properties, ...ShapeBoxAdjustmentSchema.shape, box: ShapeBoxSchema }).superRefine(refineShapeBox),
-]).superRefine((input, ctx) => refineShapeAngles(input, ctx));
+])
+  .superRefine(refineShapeAngles)
+  .describe('Semantic ellipse with one geometry description; lowered to a Core Stroke Path.');
+
+/** 持久化的 Ellipse 形状 */
+export type IREllipse = ZodInput<typeof EllipseSchema>;

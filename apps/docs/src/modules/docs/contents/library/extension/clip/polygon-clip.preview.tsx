@@ -14,14 +14,25 @@ export const renderPolygonClipPreview = (values: PolygonClipPreviewValues) => (
     <Node
       position={[100, 100]}
       shape="rectangle"
-      style={{ fill: 'none', stroke: 'lightgray', strokeWidth: 1, dashPattern: [6, 4] }}
+      style={{ fill: '#f8fafc', stroke: '#cbd5e1', strokeWidth: 1, dashPattern: [4, 3] }}
       layout={{ minimumSize: { width: 192, height: 180 } }}
     />
     <Scope clip={{ kind: 'polygon', params: { points: [values.top, values.right, values.left] } }}>
       <Node
         position={[100, 100]}
         shape="rectangle"
-        style={{ stroke: 'none', fill: { kind: 'pattern', shape: 'grid', color: '#2563eb', size: 14 } }}
+        style={{
+          stroke: 'none',
+          fill: {
+            kind: 'pattern',
+            shape: 'lines',
+            background: '#fef3c7',
+            color: '#fde07a',
+            size: 16,
+            strokeWidth: 4.5,
+            rotation: 55,
+          },
+        }}
         layout={{ minimumSize: { width: 192, height: 180 } }}
       />
     </Scope>

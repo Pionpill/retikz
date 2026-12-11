@@ -1,6 +1,6 @@
 import type { GroupPrimitive, Scene, ScenePrimitive } from '@retikz/core';
-import type { SceneBinding, SceneCommit, SceneIdentity, SceneOccurrence } from '@retikz/reconciler';
 import { SCENE_ROOT_IDENTITY } from '@retikz/reconciler';
+import type { SceneBinding, SceneCommit, SceneIdentity, SceneOccurrence } from '@retikz/reconciler';
 
 import { RetikzRenderError, RetikzRenderErrorCode } from '../error';
 
@@ -18,41 +18,64 @@ export type SceneRuntimeSnapshot = Readonly<{
 
 /** 一个已布局的出现位置；旧帧与新帧共享未变化的节点 */
 type FrameNode = Readonly<{ binding: SceneBinding; primitive: ScenePrimitive; children: ReadonlyArray<FrameNode> }>;
+
 type Location = { node: FrameNode; parent: string };
 
 const keyOf = (identity: SceneIdentity) => JSON.stringify(identity.path);
+
 const rootKey = keyOf(SCENE_ROOT_IDENTITY);
+
 const invalid = (message: string): never => {
   throw new RetikzRenderError(RetikzRenderErrorCode.RuntimeScenePatchInvalid, message);
 };
 
-/** 图元是否可能从引用的填充、描边或内嵌箭头读取动画 */
-export const usesPaintContent = (primitive: ScenePrimitive): boolean => {
-  if (primitive.type === 'text' || primitive.type === 'group') return false;
-  return (
-    (typeof primitive.fill === 'object' && primitive.fill.kind === 'resourceRef') ||
-    (typeof primitive.stroke === 'object' && primitive.stroke.kind === 'resourceRef') ||
-    (primitive.type === 'path' && (primitive.arrowStart !== undefined || primitive.arrowEnd !== undefined))
-  );
+const groupWithChildren = (
+  own: Omit<GroupPrimitive, 'children'>,
+  children: ReadonlyArray<FrameNode>,
+): GroupPrimitive => {
+  let primitives: Array<ScenePrimitive> | undefined;
+  return {
+    ...own,
+    get children() {
+      return (primitives ??= children.map(node => node.primitive));
+    },
+  };
+};
+
+const applySceneRootFields = (
+  scene: Scene,
+  root: NonNullable<Extract<SceneCommit, { kind: 'patch' }>['root']>,
+): Scene => {
+  const { layout, resources, animations } = root;
+  if (layout === undefined && resources === undefined && animations === undefined) return scene;
+
+  return {
+    ...scene,
+    ...(layout === undefined ? {} : { layout }),
+    ...(resources === undefined ? {} : { resources }),
+    ...(animations === undefined ? {} : { animations }),
+  };
 };
 
 /** 只在消费完整拓扑时展开保留树，快照不引用先前版本或事务 */
 const makeSnapshot = (roots: ReadonlyArray<FrameNode>, scene: Scene, revision: number): SceneRuntimeSnapshot => {
   let topology: ReadonlyArray<SceneOccurrence> | undefined;
+
   return {
     revision,
     scene,
     root: SCENE_ROOT_IDENTITY,
     get topology() {
       if (topology) return topology;
+
       const result: Array<SceneOccurrence> = [];
       const visit = (
         items: ReadonlyArray<FrameNode>,
         parent: SceneIdentity,
         prefix: ReadonlyArray<string | number>,
       ) => {
-        items.forEach((node, i) => {
-          const primitivePath = [...prefix, i];
+        items.forEach((node, index) => {
+          const primitivePath = [...prefix, index];
           result.push({
             ...node.binding,
             parent,
@@ -63,6 +86,7 @@ const makeSnapshot = (roots: ReadonlyArray<FrameNode>, scene: Scene, revision: n
         });
       };
       visit(roots, SCENE_ROOT_IDENTITY, ['primitives']);
+
       return (topology = result);
     },
   };
@@ -102,6 +126,16 @@ class FrameSiblingOrder {
   }
 }
 
+/** 图元是否可能从引用的填充、描边或内嵌箭头读取动画 */
+export const usesPaintContent = (primitive: ScenePrimitive): boolean => {
+  if (primitive.type === 'text' || primitive.type === 'group') return false;
+  return (
+    (typeof primitive.fill === 'object' && primitive.fill.kind === 'resourceRef') ||
+    (typeof primitive.stroke === 'object' && primitive.stroke.kind === 'resourceRef') ||
+    (primitive.type === 'path' && (primitive.arrowStart !== undefined || primitive.arrowEnd !== undefined))
+  );
+};
+
 /** 保留绘制树和寻址索引。准备仅写入局部覆盖表，提交或回滚才切换已发布的索引 */
 export class RenderSceneFrame {
   private locations = new Map<string, Location>();
@@ -132,6 +166,7 @@ export class RenderSceneFrame {
     const oldIndex = this.locations;
     const oldPaintUsers = this.paintUsers;
     const full = message.kind === 'snapshot';
+
     if (
       !Number.isSafeInteger(message.revision) ||
       message.revision < 0 ||
@@ -140,25 +175,31 @@ export class RenderSceneFrame {
     ) {
       throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeScenePatchRevisionMismatch, cause: message });
     }
+
     const index = full ? new Map<string, Location>() : oldIndex;
     const paintUsers = full ? new Set<string>() : oldPaintUsers;
     const edits = new Map<string, Location | undefined>();
     const undo = new Map<string, Location | undefined>();
-    const get = (key: string) => (edits.has(key) ? edits.get(key) : index.get(key));
-    const requireLocation = (key: string) => get(key) ?? invalid('Scene patch target is absent');
+    const orders = new Map<string, FrameSiblingOrder>();
+    const dirty = new Set<string>();
     let roots = full ? ([] as ReadonlyArray<FrameNode>) : oldRoots;
     let scene = full ? message.scene : previous!.scene;
+
+    const get = (key: string) => (edits.has(key) ? edits.get(key) : index.get(key));
+    const requireLocation = (key: string) => get(key) ?? invalid('Scene patch target is absent');
+
     const bind = (
       primitives: ReadonlyArray<ScenePrimitive>,
       identities: ReadonlyArray<SceneBinding>,
       parent: string,
-    ) => {
+    ): Array<FrameNode> => {
       let cursor = 0;
       const visit = (primitive: ScenePrimitive, parentKey: string): FrameNode => {
         if (cursor >= identities.length) return invalid('Missing scene binding');
         const binding = identities[cursor++];
         const key = keyOf(binding.identity);
         if (key === rootKey || get(key)) invalid('Duplicate scene identity');
+
         const node: FrameNode = {
           binding,
           primitive,
@@ -168,113 +209,113 @@ export class RenderSceneFrame {
         edits.set(key, { node, parent: parentKey });
         return node;
       };
+
       const result = primitives.map(primitive => visit(primitive, parent));
       if (cursor !== identities.length) invalid('Excess scene bindings');
       return result;
     };
+
     const childrenOf = (key: string): ReadonlyArray<FrameNode> => {
       if (key === rootKey) return roots;
       const { node } = requireLocation(key);
       if (node.primitive.type !== 'group') invalid('Scene parent must be a group');
       return node.children;
     };
-    const orders = new Map<string, FrameSiblingOrder>();
-    const dirty = new Set<string>();
+
     const dirtyAncestors = (start: string) => {
       for (let key = start; !dirty.has(key); key = requireLocation(key).parent) {
         dirty.add(key);
         if (key === rootKey) break;
       }
     };
+
     const orderOf = (key: string) => {
       let order = orders.get(key);
       if (!order) orders.set(key, (order = new FrameSiblingOrder(childrenOf(key))));
       return order;
     };
+
     const keysOf = (key: string): Iterable<string> =>
-      orders.get(key)?.keys() ?? childrenOf(key).map(n => keyOf(n.binding.identity));
+      orders.get(key)?.keys() ?? childrenOf(key).map(node => keyOf(node.binding.identity));
+
     const detach = (key: string) => {
-      const loc = requireLocation(key);
-      orderOf(loc.parent).remove(key);
-      dirtyAncestors(loc.parent);
-      return loc.node;
+      const location = requireLocation(key);
+      orderOf(location.parent).remove(key);
+      dirtyAncestors(location.parent);
+      return location.node;
     };
+
     const insert = (node: FrameNode, parent: string, before?: SceneIdentity) => {
       const key = keyOf(node.binding.identity);
       orderOf(parent).insert(key, before && keyOf(before));
       edits.set(key, { node, parent });
       dirtyAncestors(parent);
     };
-    const groupWithChildren = (
-      own: Omit<GroupPrimitive, 'children'>,
-      children: ReadonlyArray<FrameNode>,
-    ): GroupPrimitive => {
-      let primitives: Array<ScenePrimitive> | undefined;
-      return {
-        ...own,
-        get children() {
-          return (primitives ??= children.map(n => n.primitive));
-        },
-      };
-    };
-    if (full) roots = bind(scene.primitives, message.identities, rootKey);
-    else {
-      if (message.root) {
-        const { layout, resources, animations } = message.root;
-        if (layout !== undefined || resources !== undefined || animations !== undefined) {
-          scene = {
-            ...scene,
-            ...(layout === undefined ? {} : { layout }),
-            ...(resources === undefined ? {} : { resources }),
-            ...(animations === undefined ? {} : { animations }),
-          };
-        }
+
+    const forgetSubtree = (nodeKey: string) => {
+      const location = requireLocation(nodeKey);
+      if (location.node.primitive.type === 'group') {
+        for (const child of keysOf(nodeKey)) forgetSubtree(child);
       }
+      orders.delete(nodeKey);
+      dirty.delete(nodeKey);
+      edits.set(nodeKey, undefined);
+    };
+
+    if (full) {
+      roots = bind(scene.primitives, message.identities, rootKey);
+    } else {
+      if (message.root) scene = applySceneRootFields(scene, message.root);
+
       for (const patch of message.patches) {
-        if (patch.kind === 'insert') {
-          const parent = keyOf(patch.parent);
-          const [node] = bind([patch.subtree.primitive], patch.subtree.identities, parent);
-          insert(node, parent, patch.before);
-        } else {
-          const key = keyOf(patch.identity);
-          const { node, parent } = requireLocation(key);
-          if (patch.kind === 'remove') {
-            const forget = (nodeKey: string) => {
-              const location = requireLocation(nodeKey);
-              if (location.node.primitive.type === 'group') for (const child of keysOf(nodeKey)) forget(child);
-              orders.delete(nodeKey);
-              dirty.delete(nodeKey);
-              edits.set(nodeKey, undefined);
-            };
+        switch (patch.kind) {
+          case 'insert': {
+            const parent = keyOf(patch.parent);
+            const [node] = bind([patch.subtree.primitive], patch.subtree.identities, parent);
+            insert(node, parent, patch.before);
+            break;
+          }
+          case 'remove': {
+            const key = keyOf(patch.identity);
+            requireLocation(key);
             detach(key);
-            forget(key);
-          } else if (patch.kind === 'move') {
+            forgetSubtree(key);
+            break;
+          }
+          case 'move': {
+            const key = keyOf(patch.identity);
+            const { node } = requireLocation(key);
             const destination = keyOf(patch.parent);
-            for (let ancestor = destination; ancestor !== rootKey; ancestor = requireLocation(ancestor).parent)
+            for (let ancestor = destination; ancestor !== rootKey; ancestor = requireLocation(ancestor).parent) {
               if (ancestor === key) invalid('Cannot move a group into its own subtree');
+            }
             detach(key);
             insert(node, destination, patch.before);
-          } else {
+            break;
+          }
+          case 'update': {
+            const key = keyOf(patch.identity);
+            const { node, parent } = requireLocation(key);
             if (node.primitive.type !== patch.primitive.type) invalid('Cannot change primitive type in place');
-            let primitive: ScenePrimitive;
-            if (patch.primitive.type === 'group') primitive = groupWithChildren(patch.primitive, node.children);
-            else primitive = patch.primitive;
-            const updated = {
-              ...node,
-              binding: { identity: patch.identity, semanticOwner: patch.semanticOwner },
-              primitive,
-            };
-            edits.set(key, { node: updated, parent });
+            const primitive: ScenePrimitive =
+              patch.primitive.type === 'group' ? groupWithChildren(patch.primitive, node.children) : patch.primitive;
+            edits.set(key, {
+              node: { ...node, binding: { identity: patch.identity, semanticOwner: patch.semanticOwner }, primitive },
+              parent,
+            });
             dirtyAncestors(parent);
+            break;
           }
         }
       }
     }
+
     if (dirty.has(rootKey)) {
       const project = (key: string): FrameNode => {
         const location = requireLocation(key);
         if (!dirty.has(key)) return location.node;
         if (location.node.primitive.type !== 'group') return invalid('Non-group has changed child order');
+
         const children = Array.from(keysOf(key), project);
         const node = { ...location.node, children, primitive: groupWithChildren(location.node.primitive, children) };
         edits.set(key, { node, parent: location.parent });
@@ -282,6 +323,7 @@ export class RenderSceneFrame {
       };
       roots = Array.from(keysOf(rootKey), project);
     }
+
     if (!full && roots !== oldRoots) {
       const { layout, resources, animations } = scene;
       let items: Array<ScenePrimitive> | undefined;
@@ -294,20 +336,24 @@ export class RenderSceneFrame {
         },
       };
     }
+
     const snapshot = makeSnapshot(roots, scene, message.revision);
     let committed = false;
+
     return {
       snapshot,
       visitChanges: (
         visit: (identity: SceneIdentity, before?: ScenePrimitive, after?: ScenePrimitive) => void,
         includePaintUsers = false,
       ) => {
-        if (includePaintUsers)
+        if (includePaintUsers) {
           for (const key of oldPaintUsers) {
             if (edits.has(key)) continue;
             const node = oldIndex.get(key)!.node;
             visit(node.binding.identity, node.primitive, node.primitive);
           }
+        }
+
         for (const [key, location] of edits) {
           const old = oldIndex.get(key);
           const binding = location?.node.binding ?? old?.node.binding;
@@ -327,6 +373,7 @@ export class RenderSceneFrame {
           if (location) index.set(key, location);
           else index.delete(key);
         }
+
         this.paintUsers = paintUsers;
         this.locations = index;
         this.roots = roots;
@@ -335,12 +382,14 @@ export class RenderSceneFrame {
       },
       rollback: () => {
         if (!committed) return;
+
         for (const [key, location] of undo) {
           if (location && usesPaintContent(location.node.primitive)) paintUsers.add(key);
           else paintUsers.delete(key);
           if (location) index.set(key, location);
           else index.delete(key);
         }
+
         this.paintUsers = oldPaintUsers;
         this.locations = oldIndex;
         this.roots = oldRoots;

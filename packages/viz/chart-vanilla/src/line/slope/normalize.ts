@@ -1,6 +1,6 @@
 import type { IRSlopeChart } from '@retikz/chart/line';
 
-import { chartSourceOf, normalizeChartPartitionEncodings } from '../../authoring';
+import { chartSourceOf, normalizeChartPartitionEncodings } from '../../_authoring';
 import type { InputSlopeChart } from './types';
 
 /** 将 Slope Vanilla Input 组装为 exact Source */

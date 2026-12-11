@@ -13,9 +13,9 @@ import { formatPropertyPath } from '@retikz/foundation';
 
 import type { CompileRuntime } from '../../runtime';
 import { createCompileChildPath, formatCompileOccurrence } from '../../shared';
+import { createTreePositionContext, resolveStructuralAlignmentGuides, transformAlignmentGuides } from '../_shared';
+import type { TreeOutputState } from '../_shared';
 import { flushPendingPathEmissions } from '../leaf';
-import { createTreePositionContext, resolveStructuralAlignmentGuides, transformAlignmentGuides } from '../shared';
-import type { TreeOutputState } from '../shared';
 import type { SubtreeCompileRuntime, SubtreeCompileState, SubtreeCompileContext } from '../subtree';
 import { bindScopeOutputAnimations, emitScopeGroup } from './group';
 import type {

@@ -5,7 +5,7 @@ description: Understand the shared internal logic of Collections, from input res
 
 Array, Map, Matrix, Stack, Queue, and Chain share Cell descriptions, measurement, and replay, then arrange cells according to their own structure. Tree belongs to the same family but measures text Nodes and arranges subtrees directly; the final section covers this separate path. This page follows that common processing chain to explain how content enters a cell and why it can retain its original size when the cell's dimensions change.
 
-We start when a collection's Source IR enters its compile callback and stop when compiled children and allocation bounds are returned. React child collection, Vanilla input conversion, and final SVG / Canvas rendering are outside this scope. Names such as `CanonicalCell` and `MeasuredCell` identify internal implementation structures, not public inputs that users must construct.
+We start when a collection's Source IR enters its compile callback and stop when compiled children and allocation bounds are returned. React child collection, Vanilla input conversion, and final SVG / Canvas rendering are outside this scope. Names such as `MeasuredCell` and `CellPlacement` identify internal implementation structures, not public inputs that users must construct.
 
 ## Overall flow
 
@@ -13,7 +13,7 @@ Start with a familiar result: how can Array cells have equal width and height wh
 
 Below, A and Bbbb represent shorter and longer content. Their example content blocks are set to 40 × 24 and 80 × 36. These dimensions include the colored rectangles, rather than describing the glyphs themselves. Adding padding 8 on every side gives individual cell needs of 56 × 40 and 96 × 52, so the common width is 96 and the common height is 52. On the right, the gray cells match while the colored contents retain their own sizes.
 
-<ComponentPreview files="array-sizing-figure" size="lg" hideCode type="illustration" />
+<ComponentPreview files="array-sizing-figure" mode="simple" type="illustration" />
 
 This describes automatic sizing: an explicit numeric cell dimension retains its value, while `width: 'content'` retains that cell's own width need. Later sections explain these policies. For now, the example establishes a common premise: **measuring how much space content needs and deciding how much space to allocate are separate tasks**.
 
@@ -25,7 +25,7 @@ A collection first interprets its input, then measures each cell's needs, and fi
 
 Read the arrows row by row. Natural measurement and final allocation are separate stages; replay reuses the result retained during measurement.
 
-<ComponentPreview files="overview-figure" size="sm" hideCode type="flow" />
+<ComponentPreview files="overview-figure" mode="simple" type="flow" />
 
 The following sections reuse A and Bbbb's dimensions as we follow input resolution, cell measurement, and final placement.
 
@@ -43,7 +43,7 @@ The three entry forms of these six Cell-based collections eventually supply cell
 
 The figure shows input-field excerpts from three **independent Array instances**. Numeric data `[1, 2]`, explicit text `['1', '2']`, and a labeled skeleton all produce cells displaying `1` and `2`. Only selected internal fields of the first cell are expanded on the right.
 
-<ComponentPreview files="inputs-figure" size="lg" hideCode type="illustration" />
+<ComponentPreview files="inputs-figure" mode="simple" type="illustration" />
 
 Primitive `data` values become display text through `JSON.stringify`, so JSON strings retain their quotes; explicit text is displayed directly. Empty arrays, empty objects, and containers whose expansion is disabled also appear as JSON text. Expansion creates another collection as a child rather than flattening nested data into the outer cells.
 
@@ -60,7 +60,7 @@ Cell is the shared description of one collection slot. It may be empty, contain 
 
 The left side of the figure shows field responsibilities, and the right side shows padding precedence. When all four candidates exist, the local cell value 4 wins; lookup continues downward only when a candidate is omitted.
 
-<ComponentPreview files="cell-figure" size="md" hideCode type="illustration" />
+<ComponentPreview files="cell-figure" mode="simple" type="illustration" />
 
 `resolveCell` merges explicit fields in collection → Map key/value role → cell order, then fills missing defaults. Font fields merge individually, so changing only the size preserves an inherited family. The selected padding value expands into top, right, bottom, and left values. Map keys have a darker default fill, applied at the lowest priority rather than overriding explicit settings.
 
@@ -78,7 +78,7 @@ A collection's compile function calls `measureCell` for each resolved Cell. When
 
 Colored rectangles below represent content; light gray represents the cell. A and Bbbb first receive padding 8 on every side. The additional example on the right sets Bbbb's cell width to 60: its width need becomes 60 while its content remains 80 wide.
 
-<ComponentPreview files="measurement-figure" size="lg" hideCode type="illustration" />
+<ComponentPreview files="measurement-figure" mode="simple" type="illustration" />
 
 Each axis is evaluated separately. For width:
 
@@ -99,7 +99,7 @@ Once cell needs are known, a collection can compare the relevant cells. Shared m
 
 Continue with A's need of 56 × 40 and Bbbb's need of 96 × 52. Every panel uses the same A and Bbbb content sizes; gray regions show actual cell allocation. Map compares the two columns with A/Bbbb and Bbbb/A rows, while Matrix repeats A/Bbbb in both rows.
 
-<ComponentPreview files="allocation-figure" size="xxl" hideCode type="illustration" />
+<ComponentPreview files="allocation-figure" mode="simple" type="illustration" />
 
 | Collection    | Automatic sizing and placement                                                                                                                                                                                |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -119,7 +119,7 @@ Placement produces `CellPlacement`, which references the earlier `MeasuredCell` 
 
 Bbbb is 80 × 36 in all three examples. The first cell provides extra room, the second allows overflow on both sides, and the third clips at the cell outline. Narrowing a cell does not scale Bbbb or reflow its content under the new width.
 
-<ComponentPreview files="replay-figure" size="md" hideCode type="illustration" />
+<ComponentPreview files="replay-figure" mode="simple" type="illustration" />
 
 Centering accounts for both padding and the measured allocation origin. Symmetric padding uses the cell center; asymmetric padding shifts the content center and clamps it within the cell. The horizontal transform is:
 
@@ -136,7 +136,7 @@ The collection also resolves its allocation against the parent's size proposal. 
 
 Use Matrix as the source-reading entry point below. The entire diagram belongs to one `compileMatrix` call: its `compileMatrix` node denotes track aggregation and placement after measurement, not a second invocation. The callback resolves and measures individual cells, then passes final positions to the shared output logic.
 
-<ComponentPreview files="pipeline-figure" size="lg" hideCode type="flow" />
+<ComponentPreview files="pipeline-figure" mode="simple" type="flow" />
 
 Start with `resolveMatrix` to see how rows are preserved, then read `resolveCell` for cell settings. Return to the compile function to follow `MeasuredCell[][]` into `CellPlacement[]`, and finish with `emitCell` inside `compileCells` to understand replay. Follow the same order for Array, Map, Stack, Queue, and Chain, substituting their organization and placement stages.
 
@@ -146,7 +146,7 @@ Tree reads root directly: strings become text nodes, objects retain children and
 
 A, B, C, and D below are real Nodes. The missing child slot under C occupies space without drawing a node. Each parent sits midway between the centers of its first and last direct children, rather than at the center of the full descendant envelope.
 
-<ComponentPreview files="/library/standard/collection/tree/tree-basic" hideCode type="illustration" size="md" />
+<ComponentPreview files="/library/standard/collection/tree/tree-basic" mode="simple" type="illustration" />
 
 Compilation measures node text and shapes, aggregates subtree envelopes from the leaves upward, and places them using level and sibling clearances. Each node replays its measured result. Parent-child paths target complete nodes, so path direction determines where they meet the actual outlines. An explicit id identifies the Node itself, rather than a rectangular Cell region. See [Tree usage](/library/standard/collection/tree) for shape and long-text examples.
 

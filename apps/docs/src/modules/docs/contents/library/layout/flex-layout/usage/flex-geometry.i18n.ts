@@ -1,5 +1,5 @@
 /** 功能示例的双语面板文案 */
-export const demoI18n = {
+export const flexGeometryI18n = {
   zh: {
     title: '方向、尺寸与间距',
     direction: '主轴方向',

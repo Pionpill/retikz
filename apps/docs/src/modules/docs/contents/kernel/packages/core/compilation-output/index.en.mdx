@@ -19,7 +19,7 @@ Union <ApiSourceLink label="ScenePrimitive" path="packages/kernel/core/src/contr
 | <ApiSourceLink label="PathPrimitive" path="packages/kernel/core/src/contract/scene/path.ts" startLine={160}>`PathPrimitive`</ApiSourceLink>         | **Structured `commands` array** (no SVG `d` string), style, and structured arrow marker data              |
 | <ApiSourceLink label="GroupPrimitive" path="packages/kernel/core/src/contract/scene/group.ts" startLine={88}>`GroupPrimitive`</ApiSourceLink>       | Child primitives, **structured `transforms` array**, `clipRef`, identity metadata, and element animations |
 
-All five primitives extend <ApiSourceLink label="ScenePrimitiveBase" path="packages/kernel/core/src/contract/scene/base.ts" startLine={14}>`ScenePrimitiveBase`</ApiSourceLink>, sharing `id`, `meta`, `animations`, and two independent participation/targeting flags: `paintOnly?: true` (drawn normally while excluded from layout measurement) and `pointerEvents?: 'none'` (disables pointer targeting on the primitive and its subtree for rendering backends).
+All five primitives extend <ApiSourceLink label="ScenePrimitiveBase" path="packages/kernel/core/src/contract/scene/base.ts" startLine={18}>`ScenePrimitiveBase`</ApiSourceLink>, sharing `id`, `meta`, `animations`, and two independent participation/targeting flags: `paintOnly?: true` (drawn normally while excluded from layout measurement) and `pointerEvents?: 'none'` (disables pointer targeting on the primitive and its subtree for rendering backends).
 
 Across the ecosystem, every diagram passes through four conversion tiers—arbitrary high-level Composites expand into Core elements, compile down to these five `ScenePrimitive` types, and fan back out to any rendering backend:
 

@@ -3,10 +3,10 @@ import type { BoundsInsets, CenteredBox } from '@retikz/math';
 
 import type { GroupPrimitive, SceneClipPath, Transform } from '../../contract';
 import type { IRPosition, IRScope, IRAnimationTrack } from '../../schemas';
+import type { CompileWarning } from '../_shared';
 import type { CompiledBoundaryGeometry } from '../boundary';
 import type { CompiledReferenceGeometry, PositionTargetEvaluateContext } from '../reference';
 import type { ClipRegistry } from '../resource';
-import type { CompileWarning } from '../shared';
 
 /** Scope 子元素计算前的准备状态，不代表包络已就绪 */
 export type ScopePlacementPreparation = {

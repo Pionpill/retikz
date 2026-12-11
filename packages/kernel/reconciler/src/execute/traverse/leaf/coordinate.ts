@@ -3,8 +3,8 @@ import type { CompileOccurrenceLocator, IRCoordinate, CompiledCoordinate } from 
 
 import type { CompileRuntime } from '../../runtime';
 import { createCompileChildPath } from '../../shared';
-import type { TreeOutputState } from '../shared';
-import { createTreePositionContext } from '../shared';
+import type { TreeOutputState } from '../_shared';
+import { createTreePositionContext } from '../_shared';
 import type { SubtreeCompileRuntime } from '../subtree';
 
 /** 发布已完成的坐标，不重新计算 */

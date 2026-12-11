@@ -7,8 +7,8 @@ import {
   composeScopeTransform,
   inverseScopeTransform,
   inverseTransformChain,
-} from '../../src/compile/shared';
-import type { ComposedScopeTransform } from '../../src/compile/shared';
+} from '../../src/compile/_shared';
+import type { ComposedScopeTransform } from '../../src/compile/_shared';
 import type { IRPosition } from '../../src/schemas';
 import { createSharedTransformWorkload } from '../_shared-transform-workloads';
 import type { SharedTransformWorkload } from '../_shared-transform-workloads';

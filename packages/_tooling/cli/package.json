@@ -1,0 +1,89 @@
+{
+  "name": "@retikz/cli",
+  "version": "0.1.0-alpha.0",
+  "description": "Validate and render Retikz JSON IR from Node.js",
+  "author": "Pionpill",
+  "homepage": "https://pionpill.github.io/retikz/",
+  "keywords": [
+    "tikz",
+    "retikz",
+    "diagram",
+    "cli",
+    "svg",
+    "png",
+    "json-ir"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Pionpill/retikz.git",
+    "directory": "packages/_tooling/cli"
+  },
+  "bugs": {
+    "url": "https://github.com/Pionpill/retikz/issues"
+  },
+  "bin": {
+    "retikz": "./bin/retikz.js"
+  },
+  "files": [
+    "bin",
+    "dist/**/*",
+    "skills",
+    "LICENSE",
+    "README.md"
+  ],
+  "type": "module",
+  "main": "./src/index.ts",
+  "module": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "build": "vite build",
+    "lint": "oxlint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest",
+    "test:run": "vitest run",
+    "test:changed": "vitest run --changed --passWithNoTests"
+  },
+  "dependencies": {
+    "@retikz/core": "workspace:^",
+    "@retikz/foundation": "workspace:^",
+    "@retikz/reconciler": "workspace:^",
+    "@retikz/render": "workspace:^"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:",
+    "vite": "catalog:",
+    "vite-plugin-dts": "catalog:"
+  },
+  "optionalDependencies": {
+    "@napi-rs/canvas": "catalog:"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "retikz": {
+    "domain": "tooling",
+    "releaseGroup": "cli",
+    "publishable": true
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/types/index.d.ts",
+        "import": "./dist/index.js",
+        "default": "./dist/index.js"
+      }
+    },
+    "main": "./dist/index.js",
+    "module": "./dist/index.js",
+    "types": "./dist/types/index.d.ts"
+  }
+}

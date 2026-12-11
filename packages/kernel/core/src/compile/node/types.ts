@@ -10,12 +10,12 @@ import type {
   LayoutAlignmentGuide,
   ScenePrimitive,
 } from '../../contract';
+import type { CanonicalDropShadow } from '../../contract';
 import type { CanonicalNodeBoundary, CanonicalNodeShape } from '../../resolve';
-import type { CanonicalDropShadow } from '../../schemas';
+import type { ComposedScopeTransform, CompileWarningCode } from '../_shared';
 import type { BoundaryState } from '../boundary';
 import type { PositionTargetEvaluateContext } from '../reference';
 import type { ClipRegistry, RegisterPaint } from '../resource';
-import type { ComposedScopeTransform, CompileWarningCode } from '../shared';
 import type { CompiledTextBlockLayout, CompiledTextBlockLine, TextLayoutContext } from '../text';
 import type { NodeContentLayout } from './content';
 

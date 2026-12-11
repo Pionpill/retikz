@@ -1,5 +1,18 @@
-import type { IRDropShadow, CanonicalDropShadow, ShadowPreset, StrokeDashPattern } from '../../schemas';
-import { SHADOW_PRESETS } from '../../schemas';
+import type { CanonicalDropShadow } from '../../contract';
+import type { IRDropShadow, ShadowPreset, StrokeDashPattern } from '../../schemas';
+
+/**
+ * 阴影预设档位到标准投影对象的映射表
+ * @description 编译阶段通过本表将预设展开为具体投影参数；`'none'` 映射为 `null`（不生成阴影）
+ */
+export const SHADOW_PRESETS: Record<ShadowPreset, CanonicalDropShadow | null> = {
+  none: null,
+  sm: { offsetX: 0, offsetY: 1, blur: 2, color: 'rgba(0,0,0,0.10)' },
+  md: { offsetX: 0, offsetY: 3, blur: 6, color: 'rgba(0,0,0,0.12)' },
+  lg: { offsetX: 0, offsetY: 8, blur: 15, color: 'rgba(0,0,0,0.12)' },
+  xl: { offsetX: 0, offsetY: 12, blur: 25, color: 'rgba(0,0,0,0.12)' },
+  '2xl': { offsetX: 0, offsetY: 20, blur: 40, color: 'rgba(0,0,0,0.18)' },
+};
 
 /** 虚线预设 */
 const DASHED_PATTERN: StrokeDashPattern = [4, 2];

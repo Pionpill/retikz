@@ -1,3 +1,4 @@
+import { layoutGuides } from '@retikz/layout';
 import { GridLayoutItem, GridLayout } from '@retikz/layout-react';
 import { Layout, Node } from '@retikz/react';
 import type { FC } from 'react';
@@ -15,6 +16,7 @@ const renderPreview = (lang: Lang = 'zh') => {
   return (
     <Layout viewBox={{ x: -20, y: -20, width: 600, height: 184 }}>
       <GridLayout
+        guides={layoutGuides}
         size={{ x: { kind: 'fixed', value: 560 }, y: { kind: 'content' } }}
         columns={[
           { kind: 'fixed', value: 100 },

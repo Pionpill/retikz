@@ -1,3 +1,4 @@
+import { layoutGuides } from '@retikz/layout';
 import { GridLayout, GridLayoutItem } from '@retikz/layout-react';
 import { Layout, Node } from '@retikz/react';
 import type { FC } from 'react';
@@ -11,6 +12,7 @@ export const previewControls = previewControlContract.controls;
 const preview = defineGridPreview(previewControlContract, values => (
   <Layout>
     <GridLayout
+      guides={layoutGuides}
       columns={[
         { kind: 'fraction', factor: 1 },
         { kind: 'fraction', factor: 1 },

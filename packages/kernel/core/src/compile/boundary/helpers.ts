@@ -2,8 +2,8 @@ import type { BoundsInsets, CenteredBox } from '@retikz/math';
 
 import type { Transform } from '../../contract';
 import type { IRPosition } from '../../schemas';
-import { applyScopeTransform, applyTransformChain, inverseTransformChain } from '../shared';
-import type { ComposedScopeTransform } from '../shared';
+import { applyScopeTransform, applyTransformChain, inverseTransformChain } from '../_shared';
+import type { ComposedScopeTransform } from '../_shared';
 import type { CompiledBoundaryGeometry } from './types';
 
 /** 按 rect 局部坐标系四边外扩，非对称外扩会移动外边界中心 */

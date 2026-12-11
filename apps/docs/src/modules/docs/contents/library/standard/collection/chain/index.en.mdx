@@ -5,26 +5,45 @@ description: Connect text and drawings with ordered branches, joins, alignment, 
 
 `Chain` connects content cells in order, with nested branches and joins. Cells accept text, empty content, or a drawing, for processing chains and algorithm illustrations.
 
-## Getting started
+## Using this topic
 
 After [installation and first render](/library/standard/get-start), import from the collection entry.
 
-<ComponentPreview files="chain-basic" size="sm" />
+<ComponentPreview files="chain-basic" hideCode size="sm" />
 
-<DocTabs defaultValue="react">
-<DocTab value="react" label="React + JSX">
+<DocTabs defaultValue="react-jsx">
+<DocTab value="react-jsx" label="React + JSX">
 
 ```tsx
 import { Layout } from '@retikz/react';
 import { Chain } from '@retikz/standard-react/collection';
 
-<Layout>
-  <Chain items={['A', 'B', 'C']} />
-</Layout>;
+export const Example = () => (
+  <Layout>
+    <Chain items={['A', 'B', 'C']} />
+  </Layout>
+);
 ```
 
 </DocTab>
-<DocTab value="vanilla" label="Vanilla API">
+<DocTab value="react-ir" label="React + IR">
+
+```tsx
+import type { IRScene } from '@retikz/core';
+import { pathClipDefinition } from '@retikz/extension';
+import { Layout } from '@retikz/react';
+import { chainDefinition } from '@retikz/standard/collection';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [{ namespace: 'standard', type: 'chain', items: ['A', 'B', 'C'] }],
+};
+export const Example = () => <Layout ir={ir} composites={[chainDefinition]} clips={[pathClipDefinition]} />;
+```
+
+</DocTab>
+<DocTab value="vanilla-api" label="Vanilla API">
 
 ```ts
 import { chain } from '@retikz/standard-vanilla/collection';
@@ -32,19 +51,32 @@ import { compileToScene, scene, renderToSvg } from '@retikz/vanilla';
 
 const compileResult = compileToScene(scene({ children: [chain({ items: ['A', 'B', 'C'] })] }));
 const svg = renderToSvg(compileResult.scene);
+console.log(svg);
 ```
 
 </DocTab>
-<DocTab value="ir" label="Source IR">
+<DocTab value="vanilla-ir" label="Vanilla + IR">
 
-```json
-{ "namespace": "standard", "type": "chain", "items": ["A", "B", "C"] }
+```ts
+import type { IRScene } from '@retikz/core';
+import { pathClipDefinition } from '@retikz/extension';
+import { chainDefinition } from '@retikz/standard/collection';
+import { compileToScene, renderToSvg } from '@retikz/vanilla';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [{ namespace: 'standard', type: 'chain', items: ['A', 'B', 'C'] }],
+};
+const compileResult = compileToScene(ir, { compile: { composites: [chainDefinition], clips: [pathClipDefinition] } });
+const svg = renderToSvg(compileResult.scene);
+console.log(svg);
 ```
-
-Direct IR needs chainProvider and pathClipProvider, plus content dependencies. Expanded data also needs arrayProvider and mapProvider.
 
 </DocTab>
 </DocTabs>
+
+Expanded `data` also requires `arrayDefinition` and `mapDefinition` (or passing the corresponding `*Provider` values via `compile.providers`); explicit nested drawings supply their own dependencies.
 
 ## Basic usage
 
@@ -160,7 +192,7 @@ Layout tracks three concepts:
 
 Both diagrams use the same content, `justify="center"`, and `branchAlign="center"`. The longer Bbbbbbbb makes the difference visible: compare E on the lower branch with C above it.
 
-<ComponentPreview files="branch-layout-figure" size="sm" hideCode type="illustration" />
+<ComponentPreview files="branch-layout-figure" mode="simple" type="illustration" />
 
 - `independent` packs each branch using its own cell sizes, then centers the shorter branch within the widest branch. E need not align with C.
 - `steps` takes the largest block size at each step across branches to create shared tracks, then centers blocks in their assigned tracks. With three upper steps and one lower step, E occupies the second track and aligns with C. With only two upper steps, centering selects the first track and leaves the unused track at the end. Track allocation does not stretch individual cells.
@@ -171,7 +203,7 @@ Layout merges blocks recursively from the inside out. A sequence aligns block ba
 
 Layout pairs every exit of the previous block with every entry of the next. It records endpoint cell references, connection options, and the automatic channel fraction when needed. If a block moves again, its endpoints still reference the same placement objects; no bend-point list needs updating. The figure follows A entering the two branches:
 
-<ComponentPreview files="connection-compile-figure" size="xs" hideCode type="flow" />
+<ComponentPreview files="connection-compile-figure" mode="simple" type="flow" />
 
 Once placement is complete, compilation creates private rectangular reference nodes from the final cell allocations and converts connections into ordinary Core Paths. Nodes and paths share an isolated namespace. Each path targets the whole rectangle by id, so connections work without explicit cell ids and do not fix a particular side anchor. If content is narrower than its allocated cell, connections still use the allocation boundary.
 
@@ -180,3 +212,20 @@ Once placement is complete, compilation creates private rectangular reference no
 ## API reference
 
 {/* @include library/standard/collection/chain/generated */}
+
+## Further reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Collections',
+      description: 'Compare all seven collection components',
+      url: '/library/standard/collection',
+    },
+    {
+      title: 'Implementation',
+      description: 'Understand shared cell measurement, allocation, and replay',
+      url: '/library/standard/collection/mechanism',
+    },
+  ]}
+/>

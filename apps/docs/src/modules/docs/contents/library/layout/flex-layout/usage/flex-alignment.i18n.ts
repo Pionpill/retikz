@@ -1,5 +1,5 @@
 /** 功能示例的双语面板文案 */
-export const demoI18n = {
+export const flexAlignmentI18n = {
   zh: {
     title: '行内对齐',
     justifyContent: '主轴分布',

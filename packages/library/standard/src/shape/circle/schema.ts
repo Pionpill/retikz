@@ -1,18 +1,23 @@
 import { PositionSchema, TargetSchema } from '@retikz/core';
 import { NonNegativeNumberSchema } from '@retikz/foundation';
-import { literal, strictObject, union } from 'zod';
+import { enum as zodEnum, literal, strictObject, union } from 'zod';
+import type { input as ZodInput } from 'zod';
 
-import { STANDARD_NAMESPACE } from '../../shared';
+import { STANDARD_NAMESPACE } from '../../_shared';
 import {
   ShapeAnglesSchema,
   ShapeBoxAdjustmentSchema,
   ShapeBoxSchema,
   ShapeClosedSchema,
-  ShapeFitSchema,
   ShapePathSchema,
   refineShapeAngles,
   refineShapeBox,
-} from '../shared';
+} from '../_shared';
+
+/** 盒拟合策略及其默认值 */
+export const CircleFitSchema = zodEnum(['contain', 'cover'])
+  .default('contain')
+  .describe('Fit inside or cover the authored bounding box.');
 
 const properties = {
   ...ShapePathSchema.shape,
@@ -22,18 +27,18 @@ const properties = {
   closed: ShapeClosedSchema.unwrap().optional().describe('Closure of a partial outline: open, chord, or sector.'),
 };
 
-const fitProperties = { ...ShapeBoxAdjustmentSchema.shape, fit: ShapeFitSchema };
+const fitProperties = { ...ShapeBoxAdjustmentSchema.shape, fit: CircleFitSchema };
 
 /** 持久化圆形 composite 的互斥几何输入 */
 export const CircleSchema = union([
   strictObject({
     ...properties,
-    center: TargetSchema.describe('Shape center; coordinate forms depend on the chosen geometry branch.'),
-    radius: NonNegativeNumberSchema.describe('Radius in user units; an object specifies the two ellipse axes.'),
+    center: TargetSchema.describe('Circle center target.'),
+    radius: NonNegativeNumberSchema.describe('Circle radius in user units.'),
   }),
   strictObject({
     ...properties,
-    center: TargetSchema.describe('Shape center; coordinate forms depend on the chosen geometry branch.'),
+    center: TargetSchema.describe('Circle center target.'),
     diameter: NonNegativeNumberSchema.describe('Circle diameter in user units.'),
   }),
   strictObject({
@@ -49,5 +54,8 @@ export const CircleSchema = union([
   }).superRefine(refineShapeBox),
   strictObject({ ...properties, ...fitProperties, box: ShapeBoxSchema }).superRefine(refineShapeBox),
 ])
-  .superRefine((input, ctx) => refineShapeAngles(input, ctx))
+  .superRefine(refineShapeAngles)
   .describe('Semantic circle with one geometry description; lowered to a Core Stroke Path.');
+
+/** 持久化的 Circle 形状 */
+export type IRCircle = ZodInput<typeof CircleSchema>;

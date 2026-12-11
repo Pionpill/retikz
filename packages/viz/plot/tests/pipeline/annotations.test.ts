@@ -1,9 +1,11 @@
 import type { IRChild, IRNode, IRPath, IRScope } from '@retikz/core';
 import { createDataTransformExecutor } from '@retikz/data';
+import type { DataRecord } from '@retikz/data';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { MarkChannels } from '../../src/contract';
 import type { CoordinateFrame, PositionScale } from '../../src/contract';
+import { defineNodeChannel } from '../../src/contract';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
 import { preparePlotData } from '../../src/pipeline/expand/preparation';
 import { lowerPlotWithLineage } from '../../src/pipeline/lineage';
@@ -46,6 +48,36 @@ const lowerGeometry = (mark: IRPlotMark, frame: CoordinateFrame, channels: MarkC
 };
 
 describe('独立注释', () => {
+  it('无数据行的形状点与文本点应用固定 Node 属性，不为字段绑定生成实例', () => {
+    const source = plot([
+      { ...point, properties: { shape: 'rectangle', strokeWidth: 2 } },
+      { ...point, properties: { text: 'target', font: { size: 24 } } },
+      { ...point, encodings: { ...point.encodings, shape: 'shape' }, properties: {} },
+    ]);
+    const resolver = vi.fn((row: DataRecord) => (row.shape === 'square' ? 4 : undefined));
+    const custom = defineNodeChannel<number>({
+      channel: 'testWidth',
+      output: { outputKind: 'number', range: [0, 4] },
+      resolve: () => ({ resolver }),
+      deliver: (node, value) => {
+        node.style = { ...node.style, strokeWidth: value };
+      },
+    });
+    const options = { textMeasurer: measureLabel, definitions: { channels: [custom] } };
+    const output = nodes(lowerPlotWithDataArtifact(source, { data: [] }, options).child);
+
+    expect(output).toHaveLength(2);
+    expect(output[0]).toMatchObject({ shape: 'rectangle', style: { strokeWidth: 2 } });
+    expect(output[1]).toMatchObject({ text: 'target', style: { font: { size: 24 } } });
+    expect(resolver).not.toHaveBeenCalled();
+
+    const row = { shape: 'square' };
+    const withData = nodes(lowerPlotWithDataArtifact(source, { data: [row] }, options).child);
+    expect(withData).toHaveLength(3);
+    expect(withData[2].style?.strokeWidth).toBe(4);
+    expect(resolver.mock.calls).toEqual([[row]]);
+  });
+
   it.each([
     { name: 'label only', properties: {}, encodings: undefined, expected: undefined },
     { name: 'fixed body text', properties: { text: 'Body' }, encodings: undefined, expected: 'Body' },

@@ -1,6 +1,6 @@
-import { computeGridBounds } from '../geometry';
+import { computeGridBounds } from '../bounds';
 import { GridLineInputSchema, GridSchema } from '../schema';
-import type { IRGrid, IRGridLine } from '../types';
+import type { IRGrid, IRGridLine } from '../schema';
 import type { CanonicalGrid, CanonicalGridLine } from './types';
 
 /** 补全单方向默认值，最终可枚举范围由枚举入口统一检查 */

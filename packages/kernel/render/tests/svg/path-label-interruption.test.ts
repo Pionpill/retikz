@@ -1,7 +1,7 @@
 import type { IRPath, IRScene } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import { renderToSvgString } from '../../src/svg/serialize/to-string';
+import { renderToSvgString } from '../../src/svg/serialize';
 import { compileTestResult } from '../helpers/compilation';
 
 const STROKE = '#13579b';

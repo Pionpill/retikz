@@ -1,7 +1,7 @@
 import { resolveBoxSpacing } from '@retikz/core';
 
 import { SurfaceSchema } from '../schema';
-import type { IRSurface } from '../types';
+import type { IRSurface } from '../schema';
 import type { CanonicalSurface } from './types';
 
 /** 在 Surface 测量前确定唯一盒模型，不把默认写回作者配置 */

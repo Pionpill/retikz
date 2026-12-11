@@ -143,6 +143,7 @@ describe('圆形复合组件', () => {
     { center: [0, 0], radius: 20, startAngle: 0, endAngle: 90, sweepAngle: 90 },
     { center: [0, 0], radius: 20, closed: 'sector' },
     { box: { x: 0, y: 0, width: 40, height: 20 }, inset: 10 },
+    { box: { origin: [0, 0], width: 40, height: 20 } },
   ])('拒绝无效的外部几何图形 %j', geometry => {
     expect(CircleSchema.safeParse({ namespace: 'standard', type: 'circle', ...geometry }).success).toBe(false);
   });

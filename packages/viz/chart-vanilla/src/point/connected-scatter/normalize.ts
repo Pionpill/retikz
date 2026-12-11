@@ -1,6 +1,6 @@
 import type { IRConnectedScatterChart } from '@retikz/chart/point';
 
-import { chartSourceOf, normalizeChartPartitionEncodings } from '../../authoring';
+import { chartSourceOf, normalizeChartPartitionEncodings } from '../../_authoring';
 import type { InputConnectedScatterChart } from './types';
 
 /** 将 Connected Scatter Vanilla Input 组装为 exact Source */

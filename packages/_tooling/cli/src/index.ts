@@ -1,0 +1,26 @@
+export {
+  describeSchema,
+  isRetikzCliError,
+  prepareDiagram,
+  renderPng,
+  renderPrepared,
+  renderSvg,
+  RetikzCliError,
+  RetikzCliErrorCode,
+} from './core/index.js';
+export type {
+  Diagnostic,
+  PngOptions,
+  PreparedDiagram,
+  RenderedPng,
+  RenderedSvg,
+  RetikzCliErrorDetails,
+  RetikzCliErrorOptions,
+  SchemaCatalogEntry,
+  SchemaCatalogResult,
+  SchemaDescriptionResult,
+  SchemaDetailResult,
+  SchemaPackageSummary,
+  SchemaPackagesResult,
+  TextMeasurerKind,
+} from './core/index.js';

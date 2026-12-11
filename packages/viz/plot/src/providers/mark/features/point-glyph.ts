@@ -1,8 +1,8 @@
 import type { IRNodeDefault } from '@retikz/core';
 
 import type { IRPlotPointMark } from '../../../schemas';
-import { constantMarkOpacity } from '../shared';
-import type { MarkPaint } from '../shared';
+import { constantMarkOpacity } from '../_shared';
+import type { MarkPaint } from '../_shared';
 
 /** Point glyph 默认最终半径（user units） */
 export const POINT_DEFAULT_RADIUS = 5;

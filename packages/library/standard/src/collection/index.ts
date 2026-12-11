@@ -1,4 +1,4 @@
-export * from '../shared/errors';
+export * from '../_shared/errors';
 export type { IRCell } from './_cell/schema';
 export * from './array';
 export * from './chain';

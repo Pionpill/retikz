@@ -1,0 +1,24 @@
+{
+  "components": {
+    "coordinate": {
+      "schema": "CoordinateSchema",
+      "description": "A named point that paths and other elements can reference."
+    },
+    "node": {
+      "schema": "NodeSchema",
+      "description": "A positioned element with text, shape and styling."
+    },
+    "path": {
+      "schema": "PathSchema",
+      "description": "A sequence of drawing steps with endpoints, arrows and labels."
+    },
+    "scene": {
+      "schema": "SceneSchema",
+      "description": "The root envelope, version and children of a drawing."
+    },
+    "scope": {
+      "schema": "ScopeSchema",
+      "description": "A group of children sharing a local coordinate system and defaults."
+    }
+  }
+}

@@ -1,6 +1,6 @@
 import type { IRAnimationTrack, Scene } from '@retikz/core';
 
-import { visitSceneAnimations } from '../shared';
+import { visitSceneAnimations } from '../_shared';
 import { geometryOf } from './context';
 import type { ElementHandlers, HydrationHandlers } from './events';
 import { RetikzEvent } from './events';

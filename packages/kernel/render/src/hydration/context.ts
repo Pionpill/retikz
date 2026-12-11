@@ -1,12 +1,20 @@
+import { allocationPointsOf, calculatePathBounds } from '@retikz/core';
 import type { Scene, ScenePrimitive } from '@retikz/core';
-import { calculatePathBounds, allocationPointsOf } from '@retikz/core';
 import { readPropertyPath } from '@retikz/foundation';
-import type { PropertyPath, JsonObject } from '@retikz/foundation';
-import type { AffineMatrix, BoundsRect } from '@retikz/math';
+import type { JsonObject, PropertyPath } from '@retikz/foundation';
 import { AFFINE_IDENTITY, applyAffine, DEG_TO_RAD, multiplyAffine } from '@retikz/math';
+import type { AffineMatrix, BoundsRect } from '@retikz/math';
 
 import type { IdClockRegistry } from '../animation';
 import type { RenderMode } from '../runtime';
+
+/** stop 落 settled 用的 seek 时刻：远超任何有限动画时长，使 evaluateTrack fill-forward 到末态 */
+const SETTLED_SEEK_MS = Number.MAX_SAFE_INTEGER;
+
+type BBox = { minX: number; minY: number; maxX: number; maxY: number };
+
+/** scene 级时钟句柄（rAF 共享时钟） */
+type ClockHandle = { play: () => void; pause: () => void; seek: (timeMs: number) => void } | undefined;
 
 /**
  * handler 内的动画控制（缺省作用于命中元素，传 id 控别的元素）
@@ -77,61 +85,75 @@ export type HydrationContext = {
 /** 命中 id 后构造上下文：控制器恒以 `handler(event, buildContext(event, id))` 调用 */
 export type HydrationContextBuilder = (event: Event, id: string) => HydrationContext;
 
-/** 各方法皆 no-op 的动画控制（无 scene / runtime 时用） */
-export const noopAnimationControls: HydrationAnimationControls = {
-  play: () => undefined,
-  pause: () => undefined,
-  restart: () => undefined,
-  stop: () => undefined,
-  seek: () => undefined,
+/** createCanvasIdAnimationControls 的 runtime 依赖（registry + 时钟 + 重绘） */
+export type CanvasIdControlsDeps = {
+  /** 按 id 的虚拟时钟登记表 */
+  registry: IdClockRegistry;
+  /** 当前全局时钟时刻（毫秒）；缺时钟时返回 0 */
+  clockTime: () => number;
+  /** 确保 rAF 时钟在跑（play / restart / seek 后调用，使有效时刻推进） */
+  ensurePlaying: () => void;
+  /** 立即按当前状态重绘一帧（pause / stop 即时反映；时钟在跑时可省，但调用幂等无害） */
+  renderFrame: () => void;
+  /** 命中元素 id（`id` 省略时默认作用于它） */
+  defaultId: string;
+  /** 显式 public id 对应的一个或多个 occurrence clock key，未知 id 返回 undefined */
+  resolveIds?: (id: string) => ReadonlyArray<string> | undefined;
 };
 
-// ── Scene 按 id 聚合查询（meta / geometry，renderer 无关） ──────────────────────
-
-/** 深度优先找首个匹配 id 的图元的 meta（同 id 共享）；无则 undefined */
-export const metaOf = (scene: Scene, id: string): JsonObject | undefined => {
-  const walk = (prims: ReadonlyArray<ScenePrimitive>): JsonObject | undefined => {
-    for (const prim of prims) {
-      if (prim.id === id && prim.meta !== undefined) return prim.meta;
-      if (prim.type === 'group') {
-        const found = walk(prim.children);
-        if (found !== undefined) return found;
-      }
-    }
-
-    return undefined;
-  };
-
-  return walk(scene.primitives);
+/** createContextBuilder 的 renderer 专有片段 */
+export type HydrationContextDependencies = {
+  /** 渲染后端 */
+  renderer: RenderMode;
+  /** figure 根（svg root / canvas） */
+  root: Element;
+  /**
+   * 当前 Scene；缺省 → meta / geometry / scene 字段缺省、animation no-op（standalone 最小 context）。
+   * 传 getter（`() => Scene`）支持 live scene——mount 后 `update()` 换图时每次命中读最新 Scene
+   */
+  scene?: Scene | (() => Scene | undefined);
+  /** 会话拓扑按 public id 聚合的 occurrence paths；缺省继续按持久 Scene id 查询 */
+  resolvePrimitivePaths?: (id: string) => ReadonlyArray<PropertyPath> | undefined;
+  /** 命中 DOM 元素定位（svg = closest；canvas = () => null） */
+  resolveElement: (event: Event, id: string) => Element | null;
+  /** 指针逆映射到 scene user units（非指针事件 → null） */
+  resolvePoint: (event: Event) => HydrationContext['point'];
+  /** 据命中 id 与事件造动画控制（缺省作用于命中 occurrence）；无 runtime → noopAnimationControls */
+  makeAnimation: (defaultId: string, event: Event) => HydrationAnimationControls;
 };
 
 /** group Transform 列表折成单矩阵（与 canvas applyTransform 同序：按数组顺序左乘进当前帧） */
 const transformsToMatrix = (
   transforms: ReadonlyArray<{ kind: string; x?: number; y?: number; degrees?: number; cx?: number; cy?: number }>,
 ): AffineMatrix => {
-  let m = AFFINE_IDENTITY;
+  let matrix = AFFINE_IDENTITY;
 
-  for (const t of transforms) {
-    if (t.kind === 'translate') {
-      m = multiplyAffine(m, [1, 0, 0, 1, t.x ?? 0, t.y ?? 0]);
-    } else if (t.kind === 'scale') {
-      m = multiplyAffine(m, [t.x ?? 1, 0, 0, t.y ?? t.x ?? 1, 0, 0]);
-    } else if (t.kind === 'rotate') {
-      const rad = (t.degrees ?? 0) * DEG_TO_RAD;
-      const cos = Math.cos(rad);
-      const sin = Math.sin(rad);
-      const cx = t.cx ?? 0;
-      const cy = t.cy ?? 0;
-      m = multiplyAffine(m, [1, 0, 0, 1, cx, cy]);
-      m = multiplyAffine(m, [cos, sin, -sin, cos, 0, 0]);
-      m = multiplyAffine(m, [1, 0, 0, 1, -cx, -cy]);
+  for (const transform of transforms) {
+    switch (transform.kind) {
+      case 'translate':
+        matrix = multiplyAffine(matrix, [1, 0, 0, 1, transform.x ?? 0, transform.y ?? 0]);
+        break;
+      case 'scale':
+        matrix = multiplyAffine(matrix, [transform.x ?? 1, 0, 0, transform.y ?? transform.x ?? 1, 0, 0]);
+        break;
+      case 'rotate': {
+        const rad = (transform.degrees ?? 0) * DEG_TO_RAD;
+        const cos = Math.cos(rad);
+        const sin = Math.sin(rad);
+        const cx = transform.cx ?? 0;
+        const cy = transform.cy ?? 0;
+        matrix = multiplyAffine(matrix, [1, 0, 0, 1, cx, cy]);
+        matrix = multiplyAffine(matrix, [cos, sin, -sin, cos, 0, 0]);
+        matrix = multiplyAffine(matrix, [1, 0, 0, 1, -cx, -cy]);
+        break;
+      }
+      default:
+        break;
     }
   }
 
-  return m;
+  return matrix;
 };
-
-type BBox = { minX: number; minY: number; maxX: number; maxY: number };
 
 /** 把一组局部点经矩阵映射后并入 bbox（in-place 返回新 bbox / 初始 undefined） */
 const includePoints = (
@@ -236,30 +258,8 @@ const accumulateSubtree = (prim: ScenePrimitive, matrix: AffineMatrix, bbox: BBo
   return includePoints(bbox, matrix, leafCorners(prim));
 };
 
-/**
- * 同 id 全部图元的并集几何（scene user units）
- * @description 走 scene 树（累积 group transform），命中 id 的图元（叶子或 group）取其整棵子树叶子角点并集——
- *   覆盖「纯几何 Node 多平铺 shape 共享 id」与「文本 / rotate Node 单 GroupPrimitive 持 id」两种 stamp 形态。
- *   无匹配 / 无可解析几何 → undefined
- */
-export const geometryOf = (scene: Scene, id: string): HydrationGeometry | undefined => {
-  let bbox: BBox | undefined;
-
-  const walk = (prims: ReadonlyArray<ScenePrimitive>, matrix: AffineMatrix): void => {
-    for (const prim of prims) {
-      if (prim.id === id) bbox = accumulateSubtree(prim, matrix, bbox);
-      if (prim.type === 'group') {
-        const childMatrix =
-          prim.transforms && prim.transforms.length > 0
-            ? multiplyAffine(matrix, transformsToMatrix(prim.transforms))
-            : matrix;
-        walk(prim.children, childMatrix);
-      }
-    }
-  };
-
-  walk(scene.primitives, AFFINE_IDENTITY);
-  if (!bbox) return undefined;
+const toHydrationGeometry = (bbox: BBox | undefined): HydrationGeometry | undefined => {
+  if (bbox === undefined) return undefined;
 
   const width = bbox.maxX - bbox.minX;
   const height = bbox.maxY - bbox.minY;
@@ -315,21 +315,64 @@ const geometryAtPaths = (scene: Scene, paths: ReadonlyArray<PropertyPath>): Hydr
     if (located !== undefined) bbox = accumulateSubtree(located.primitive, located.matrix, bbox);
   }
 
-  if (bbox === undefined) return undefined;
-
-  const width = bbox.maxX - bbox.minX;
-  const height = bbox.maxY - bbox.minY;
-
-  return {
-    bbox: { x: bbox.minX, y: bbox.minY, width, height },
-    center: [bbox.minX + width / 2, bbox.minY + height / 2],
-  };
+  return toHydrationGeometry(bbox);
 };
-
-// ── renderer 专有片段（element / point / animation）的可复用实现 ────────────────
 
 /** 转义属性选择器值（防 id 含引号 / 反斜杠破坏选择器） */
 const escapeAttr = (value: string): string => value.replace(/["\\]/g, '\\$&');
+
+/** 各方法皆 no-op 的动画控制（无 scene / runtime 时用） */
+export const noopAnimationControls: HydrationAnimationControls = {
+  play: () => undefined,
+  pause: () => undefined,
+  restart: () => undefined,
+  stop: () => undefined,
+  seek: () => undefined,
+};
+
+/** 深度优先找首个匹配 id 的图元的 meta（同 id 共享）；无则 undefined */
+export const metaOf = (scene: Scene, id: string): JsonObject | undefined => {
+  const walk = (prims: ReadonlyArray<ScenePrimitive>): JsonObject | undefined => {
+    for (const prim of prims) {
+      if (prim.id === id && prim.meta !== undefined) return prim.meta;
+      if (prim.type === 'group') {
+        const found = walk(prim.children);
+        if (found !== undefined) return found;
+      }
+    }
+
+    return undefined;
+  };
+
+  return walk(scene.primitives);
+};
+
+/**
+ * 同 id 全部图元的并集几何（scene user units）
+ * @description 走 scene 树（累积 group transform），命中 id 的图元（叶子或 group）取其整棵子树叶子角点并集——
+ *   覆盖「纯几何 Node 多平铺 shape 共享 id」与「文本 / rotate Node 单 GroupPrimitive 持 id」两种 stamp 形态。
+ *   无匹配 / 无可解析几何 → undefined
+ */
+export const geometryOf = (scene: Scene, id: string): HydrationGeometry | undefined => {
+  let bbox: BBox | undefined;
+
+  const walk = (prims: ReadonlyArray<ScenePrimitive>, matrix: AffineMatrix): void => {
+    for (const prim of prims) {
+      if (prim.id === id) bbox = accumulateSubtree(prim, matrix, bbox);
+      if (prim.type === 'group') {
+        const childMatrix =
+          prim.transforms && prim.transforms.length > 0
+            ? multiplyAffine(matrix, transformsToMatrix(prim.transforms))
+            : matrix;
+        walk(prim.children, childMatrix);
+      }
+    }
+  };
+
+  walk(scene.primitives, AFFINE_IDENTITY);
+
+  return toHydrationGeometry(bbox);
+};
 
 /**
  * SVG per-id 动画控制：查 `[data-retikz-id]` + `[data-retikz-animation-owner]` 全部命中元素的 `getAnimations()`
@@ -384,12 +427,6 @@ export const createSvgAnimationControls = (
   };
 };
 
-/** scene 级时钟句柄（rAF 共享时钟） */
-type ClockHandle = { play: () => void; pause: () => void; seek: (timeMs: number) => void } | undefined;
-
-/** stop 落 settled 用的 seek 时刻：远超任何有限动画时长，使 evaluateTrack fill-forward 到末态 */
-const SETTLED_SEEK_MS = Number.MAX_SAFE_INTEGER;
-
 /**
  * Canvas 未提供 per-occurrence registry 时的 coarse 降级控制（仅此路径忽略 id 参数）
  * @description restart 走 `seek(0)+play`。无时钟 → no-op。
@@ -413,22 +450,6 @@ export const createClockAnimationControls = (clock: ClockHandle): HydrationAnima
     },
     seek: timeMs => clock.seek(timeMs),
   };
-};
-
-/** createCanvasIdAnimationControls 的 runtime 依赖（registry + 时钟 + 重绘） */
-export type CanvasIdControlsDeps = {
-  /** 按 id 的虚拟时钟登记表 */
-  registry: IdClockRegistry;
-  /** 当前全局时钟时刻（毫秒）；缺时钟时返回 0 */
-  clockTime: () => number;
-  /** 确保 rAF 时钟在跑（play / restart / seek 后调用，使有效时刻推进） */
-  ensurePlaying: () => void;
-  /** 立即按当前状态重绘一帧（pause / stop 即时反映；时钟在跑时可省，但调用幂等无害） */
-  renderFrame: () => void;
-  /** 命中元素 id（`id` 省略时默认作用于它） */
-  defaultId: string;
-  /** 显式 public id 对应的一个或多个 occurrence clock key，未知 id 返回 undefined */
-  resolveIds?: (id: string) => ReadonlyArray<string> | undefined;
 };
 
 /**
@@ -528,27 +549,6 @@ export const resolveSvgElement = (event: Event): Element | null => {
   return target.closest('[data-retikz-id]');
 };
 
-/** createContextBuilder 的 renderer 专有片段 */
-export type HydrationContextDependencies = {
-  /** 渲染后端 */
-  renderer: RenderMode;
-  /** figure 根（svg root / canvas） */
-  root: Element;
-  /**
-   * 当前 Scene；缺省 → meta / geometry / scene 字段缺省、animation no-op（standalone 最小 context）。
-   * 传 getter（`() => Scene`）支持 live scene——mount 后 `update()` 换图时每次命中读最新 Scene
-   */
-  scene?: Scene | (() => Scene | undefined);
-  /** 会话拓扑 按 public id 聚合的 occurrence paths；缺省继续按持久 Scene id 查询 */
-  resolvePrimitivePaths?: (id: string) => ReadonlyArray<PropertyPath> | undefined;
-  /** 命中 DOM 元素定位（svg = closest；canvas = () => null） */
-  resolveElement: (event: Event, id: string) => Element | null;
-  /** 指针逆映射到 scene user units（非指针事件 → null） */
-  resolvePoint: (event: Event) => HydrationContext['point'];
-  /** 据命中 id 与事件造动画控制（缺省作用于命中 occurrence）；无 runtime → noopAnimationControls */
-  makeAnimation: (defaultId: string, event: Event) => HydrationAnimationControls;
-};
-
 /**
  * 组装 `buildContext`：命中 id → 完整 `HydrationContext`
  * @description renderer 无关骨架——meta / geometry 经 scene 按 id 聚合查询；element / point / animation 由 `sources`
@@ -556,6 +556,7 @@ export type HydrationContextDependencies = {
  */
 export const createContextBuilder = (sources: HydrationContextDependencies): HydrationContextBuilder => {
   const { renderer, root, scene, resolvePrimitivePaths, resolveElement, resolvePoint, makeAnimation } = sources;
+
   return (event, id) => {
     const currentScene = typeof scene === 'function' ? scene() : scene;
     const primitivePaths = resolvePrimitivePaths?.(id);

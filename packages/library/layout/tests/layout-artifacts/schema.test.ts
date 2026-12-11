@@ -24,8 +24,6 @@ const rect = (x = 0, y = 0, width = 10, height = 10) => ({ x, y, width, height }
 const container = {
   allocationBounds: rect(0, 0, 100, 60),
   contentBounds: rect(5, 5, 90, 50),
-  visualBounds: rect(10, 10, 20, 20),
-  visibleBounds: rect(10, 10, 20, 20),
 } satisfies LayoutArtifactContainer;
 
 const item = (key: string, sourceIndex: number) =>
@@ -36,31 +34,19 @@ const item = (key: string, sourceIndex: number) =>
     slotBounds: rect(10, 10, 20, 20),
     allocationBounds: rect(10, 10, 20, 20),
     visualBounds: rect(10, 10, 20, 20),
-    visibleBounds: rect(10, 10, 20, 20),
     translation: { x: 10, y: 10 },
-    overflow: {
-      allocation: { x: false, y: false },
-      visual: { x: false, y: false },
-      clipped: false,
-    },
   }) satisfies LayoutArtifactItemBase;
 
 describe('布局产物 schema', () => {
-  it('解析严格共享的 JSON 有效负载并保留空可见性', () => {
-    expect(LayoutArtifactContainerSchema.parse({ ...container, visibleBounds: null })).toEqual({
-      ...container,
-      visibleBounds: null,
-    });
-    expect(LayoutArtifactItemBaseSchema.parse({ ...item('a', 0), visibleBounds: null })).toMatchObject({
-      key: 'a',
-      visibleBounds: null,
-    });
+  it('解析严格共享的 JSON 有效负载', () => {
+    expect(LayoutArtifactContainerSchema.parse(container)).toEqual(container);
+    expect(LayoutArtifactItemBaseSchema.parse(item('a', 0))).toMatchObject({ key: 'a', sourceIndex: 0 });
     expect(() => LayoutArtifactContainerSchema.parse({ ...container, extra: true })).toThrow();
     expect(() => LayoutArtifactItemBaseSchema.parse({ ...item('a', 0), translation: { x: 0, y: 0, z: 1 } })).toThrow();
     expect(() => LayoutArtifactItemBaseSchema.parse({ ...item('a', 0), slotBounds: rect(0, 0, -1, 1) })).toThrow();
   });
 
-  it('验证严格的 JSON 安全间距段和正主轴长度', () => {
+  it('验证严格的 JSON 安全间距段', () => {
     const values: Array<LayoutSpacingArtifact> = [
       { kind: 'gap', axis: 'x', bounds: rect(10, 5, 8, 0) },
       { kind: 'distributed', axis: 'y', bounds: rect(10, 5, 0, 8) },
@@ -69,12 +55,10 @@ describe('布局产物 schema', () => {
     expect(values.map(value => LayoutSpacingArtifactSchema.parse(JSON.parse(JSON.stringify(value))))).toEqual(values);
     expect(() => LayoutSpacingArtifactSchema.parse({ ...values[0], kind: 'unknown' })).toThrow();
     expect(() => LayoutSpacingArtifactSchema.parse({ ...values[0], axis: 'z' })).toThrow();
-    expect(() => LayoutSpacingArtifactSchema.parse({ ...values[0], bounds: rect(10, 5, 0, 8) })).toThrow();
-    expect(() => LayoutSpacingArtifactSchema.parse({ ...values[1], bounds: rect(10, 5, 8, 0) })).toThrow();
     expect(() => LayoutSpacingArtifactSchema.parse({ ...values[0], extra: true })).toThrow();
   });
 
-  it('在两个方向上验证 Flex 线分区', () => {
+  it('验证 Flex 产物结构', () => {
     const value = {
       kind: 'flex',
       container,
@@ -91,72 +75,46 @@ describe('布局产物 schema', () => {
 
     expect(FlexLayoutArtifactSchema.parse(value)).toEqual(value);
     expect(() => FlexLayoutArtifactSchema.parse({ ...value, spacing: undefined })).toThrow();
-    expect(() =>
-      FlexLayoutArtifactSchema.parse({ ...value, lines: [{ ...value.lines[0], itemKeys: ['a', 'b'] }] }),
-    ).toThrow();
-    expect(() =>
-      FlexLayoutArtifactSchema.parse({ ...value, items: [{ ...value.items[0], line: 1 }, value.items[1]] }),
-    ).toThrow();
   });
 
-  it('验证 Grid 轨道连续性、物理顺序和解析的跨度', () => {
+  it('验证 Grid 产物结构', () => {
     const value = {
       kind: 'grid',
       container,
       items: [{ ...item('cell', 0), column: 0, row: 0, columnSpan: 2, rowSpan: 1 }],
       columns: [
-        { index: 0, start: 5, size: 40, sourceKind: 'fixed', implicit: false },
-        { index: 1, start: 50, size: 45, sourceKind: 'fraction', implicit: false },
+        { start: 5, size: 40 },
+        { start: 50, size: 45 },
       ],
-      rows: [{ index: 0, start: 5, size: 50, sourceKind: 'content-natural', implicit: true }],
+      rows: [{ start: 5, size: 50 }],
       spacing: [{ kind: 'distributed', axis: 'x', bounds: rect(45, 5, 5, 50) }],
     } satisfies GridLayoutArtifact;
 
     expect(GridLayoutArtifactSchema.parse(value)).toEqual(value);
     expect(() => GridLayoutArtifactSchema.parse({ ...value, spacing: undefined })).toThrow();
-    expect(() => GridLayoutArtifactSchema.parse({ ...value, columns: [{ ...value.columns[0], index: 1 }] })).toThrow();
-    expect(() =>
-      GridLayoutArtifactSchema.parse({
-        ...value,
-        columns: [value.columns[1], value.columns[0]],
-      }),
-    ).toThrow();
-    expect(() => GridLayoutArtifactSchema.parse({ ...value, items: [{ ...value.items[0], columnSpan: 3 }] })).toThrow();
+    expect(() => GridLayoutArtifactSchema.parse({ ...value, columns: [{ start: 5, size: -1 }] })).toThrow();
   });
 
-  it('将覆盖绘制顺序验证为精确的 zIndex 和 sourceIndex 排列', () => {
+  it('验证 Overlay 产物结构与定位分支', () => {
     const value = {
       kind: 'overlay',
       container,
       items: [
-        { ...item('a', 0), placement: 'aligned', sizeParticipation: 'include', zIndex: 2 },
+        { ...item('a', 0), placement: 'aligned' },
         {
           ...item('b', 1),
           placement: 'positioned',
-          sizeParticipation: 'exclude',
-          zIndex: -1,
           position: { target: { x: 20, y: 20 }, slotAnchor: { x: 20, y: 20 } },
         },
-        { ...item('c', 2), placement: 'aligned', sizeParticipation: 'include', zIndex: 2 },
+        { ...item('c', 2), placement: 'aligned' },
       ],
-      paintOrder: ['b', 'a', 'c'],
     } satisfies OverlayLayoutArtifact;
 
     expect(OverlayLayoutArtifactSchema.parse(value)).toEqual(value);
-    expect(() => OverlayLayoutArtifactSchema.parse({ ...value, paintOrder: ['b', 'c', 'a'] })).toThrow();
-    expect(() => OverlayLayoutArtifactSchema.parse({ ...value, paintOrder: ['b', 'a', 'a'] })).toThrow();
     expect(() =>
       OverlayLayoutArtifactSchema.parse({
         ...value,
         items: value.items.map((entry, index) => (index === 1 ? { ...entry, position: undefined } : entry)),
-      }),
-    ).toThrow();
-    expect(() =>
-      OverlayLayoutArtifactSchema.parse({
-        ...value,
-        items: value.items.map((entry, index) =>
-          index === 1 ? { ...entry, position: { target: { x: 20, y: 20 }, slotAnchor: { x: 21, y: 20 } } } : entry,
-        ),
       }),
     ).toThrow();
     expect(() =>
@@ -170,11 +128,10 @@ describe('布局产物 schema', () => {
   });
 
   it('为所有布局有效负载提供一个有区别的公共联盟', () => {
-    const emptyContainer = { ...container, visualBounds: rect(0, 0, 0, 0), visibleBounds: null };
     const values: Array<LayoutArtifact> = [
-      { kind: 'flex', container: emptyContainer, items: [], lines: [], spacing: [] },
-      { kind: 'grid', container: emptyContainer, items: [], columns: [], rows: [], spacing: [] },
-      { kind: 'overlay', container: emptyContainer, items: [], paintOrder: [] },
+      { kind: 'flex', container, items: [], lines: [], spacing: [] },
+      { kind: 'grid', container, items: [], columns: [], rows: [], spacing: [] },
+      { kind: 'overlay', container, items: [] },
     ];
 
     expect(values.map(value => LayoutArtifactSchema.parse(value).kind)).toEqual(['flex', 'grid', 'overlay']);

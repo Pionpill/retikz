@@ -9,7 +9,7 @@ import { compileRibbonPath } from './geometry';
 import { RibbonPathSchema } from './path-schema';
 import { resolveRibbonWidthProfileRegistry } from './profile-registry';
 import type { RibbonWidthProfileDefinition } from './profile-types';
-import type { CanonicalRibbonPath } from './types';
+import type { CanonicalRibbonPath } from './resolve';
 
 const createDefinition = (
   profiles: ReadonlyArray<RibbonWidthProfileDefinition>,

@@ -20,8 +20,8 @@ import type { AxisAlignedBounds } from '@retikz/math';
 
 import type { CompileOwnerKey } from '../../provenance';
 import type { CompileRuntime, ContextEnvironment, NamespaceStack } from '../../runtime';
+import type { CompositeElementDispatcher, InternalScenePrimitive } from '../_shared';
 import type { PendingPathEmission } from '../leaf';
-import type { CompositeElementDispatcher, InternalScenePrimitive } from '../shared';
 import { CompileElementExecutor } from './element';
 
 /** 子树向父布局提供的尺寸、占位与对齐信息 */

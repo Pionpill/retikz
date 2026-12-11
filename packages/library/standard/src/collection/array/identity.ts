@@ -1,6 +1,6 @@
 import { NonNegativeIntegerSchema } from '@retikz/foundation';
 
-import { RetikzStandardError, RetikzStandardErrorCode } from '../../shared';
+import { RetikzStandardError, RetikzStandardErrorCode } from '../../_shared';
 
 /**
  * 返回 Array 直属格子的零基下标 id，不检查该位置是否存在

@@ -1,7 +1,7 @@
 import type { Lang } from '@/i18n';
 
 /** 功能面板的双语文案 */
-export const demoI18n = {
+export const gridAlignmentI18n = {
   zh: {
     title: '轨道与子项对齐',
     justifyContent: '列组分布',

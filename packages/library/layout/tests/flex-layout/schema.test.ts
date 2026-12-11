@@ -2,7 +2,7 @@ import type { IRChild } from '@retikz/core';
 import { ChildSchema } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import type { InputFlexLayoutConfig, InputFlexLayoutItemConfig } from '../../src';
+import type { InputFlexLayoutConfig, IRFlexLayoutItem } from '../../src';
 import {
   createFlexLayout,
   FlexLayoutDirection,
@@ -28,7 +28,7 @@ describe('FlexLayout schema 和工厂', () => {
   });
 
   it('根据作者输入默认值创建规范的 JSON IR', () => {
-    const item = { kind: LayoutItemKind.Flex, key: 'label', child } satisfies InputFlexLayoutItemConfig;
+    const item = { kind: LayoutItemKind.Flex, key: 'label', child } satisfies IRFlexLayoutItem;
     const input = { children: [item] } satisfies InputFlexLayoutConfig;
     const source = createFlexLayout(input);
 

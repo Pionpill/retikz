@@ -1,7 +1,7 @@
 import type { IRLineChart } from '@retikz/chart/line';
 import type { FC } from 'react';
 
-import type { ChartMarkOf } from '../../authoring';
+import type { ChartMarkOf } from '../../_authoring';
 import { ChartDisplayName } from '../../display-name';
 
 /** Line Chart mark 的精确 Source payload */

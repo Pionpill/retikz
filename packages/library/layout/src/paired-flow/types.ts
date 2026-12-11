@@ -1,4 +1,4 @@
-import type { LayoutAlignment, LayoutRect } from '../shared';
+import type { LayoutAlignment, LayoutRect } from '../_layout';
 
 /** 一个已取得 minimum/natural 结构尺寸的布局 child */
 export type PairedFlowMeasuredChild = Readonly<{

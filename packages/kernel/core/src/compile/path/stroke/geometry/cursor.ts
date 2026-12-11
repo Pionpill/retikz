@@ -3,7 +3,7 @@ import type { PropertyPath } from '@retikz/foundation';
 import type { Transform } from '../../../../contract';
 import type { CanonicalPathStep } from '../../../../resolve';
 import type { IRPosition, IRTarget } from '../../../../schemas';
-import { BuiltinCompileWarningCode } from '../../../shared';
+import { BuiltinCompileWarningCode } from '../../../_shared';
 import type { PathTargetView } from '../../types';
 import type { StrokeTargetStep } from './helpers';
 import { isStrokeTargetStep, nodeIdFromResolvableTarget } from './helpers';

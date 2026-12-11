@@ -126,8 +126,8 @@ const MODULE_HOME_CONFIGURATIONS: Record<DocModuleId, ModuleHomeConfiguration> =
       {
         id: 'flex-layout',
         span: { columns: 4, rows: 3 },
-        location: ['library', 'layout', 'flex-layout', 'usage'],
-        preview: { files: 'flex-layout-basic', size: 'md', ...MODULE_LANDING_PREVIEW },
+        location: ['library', 'layout', 'flex-layout'],
+        preview: { files: 'entry', size: 'md', ...MODULE_LANDING_PREVIEW },
       },
       {
         id: 'standard-grid',

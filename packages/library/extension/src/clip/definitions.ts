@@ -2,7 +2,7 @@ import { defineClip } from '@retikz/core';
 import type { PathCommand } from '@retikz/core';
 
 import { CircleClipSchema, CompoundClipSchema, EllipseClipSchema, PathClipSchema, PolygonClipSchema } from './schema';
-import type { IRCircleClip, IRCompoundClip, IREllipseClip, IRPathClip, IRPolygonClip } from './types';
+import type { IRCircleClip, IRCompoundClip, IREllipseClip, IRPathClip, IRPolygonClip } from './schema';
 
 /** Extension 提供的完整圆形裁剪 Definition */
 export const circleClipDefinition = defineClip<IRCircleClip>({

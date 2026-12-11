@@ -19,7 +19,7 @@ description: 深入 Scene 与五类后端中立图元契约、分组局部坐标
 | <ApiSourceLink label="PathPrimitive" path="packages/kernel/core/src/contract/scene/path.ts" startLine={160}>`PathPrimitive`</ApiSourceLink>         | **结构化 `commands` 数组**（非 SVG `d` 字符串）、样式与结构化箭头 marker 数据 |
 | <ApiSourceLink label="GroupPrimitive" path="packages/kernel/core/src/contract/scene/group.ts" startLine={88}>`GroupPrimitive`</ApiSourceLink>       | 子图元、**结构化 `transforms` 数组**、`clipRef`、身份元数据与元素动画         |
 
-五类图元均继承自 <ApiSourceLink label="ScenePrimitiveBase" path="packages/kernel/core/src/contract/scene/base.ts" startLine={14}>`ScenePrimitiveBase`</ApiSourceLink>，共享 `id`、`meta`、`animations` 以及两个独立的参与/命中字段：`paintOnly?: true`（标记该子树在布局测量中被忽略，但不影响正常绘制）与 `pointerEvents?: 'none'`（禁用该图元及其子树的指针命中，供渲染后端消费）。
+五类图元均继承自 <ApiSourceLink label="ScenePrimitiveBase" path="packages/kernel/core/src/contract/scene/base.ts" startLine={18}>`ScenePrimitiveBase`</ApiSourceLink>，共享 `id`、`meta`、`animations` 以及两个独立的参与/命中字段：`paintOnly?: true`（标记该子树在布局测量中被忽略，但不影响正常绘制）与 `pointerEvents?: 'none'`（禁用该图元及其子树的指针命中，供渲染后端消费）。
 
 从上层领域组件到屏幕画面，整条生态按四层逐级收敛再发散——无论上层有多少种 Composite 封装，最终都会先展开为 Core 基础元素、再编译收敛到这 5 类 `ScenePrimitive`，由任意渲染后端绘制输出：
 

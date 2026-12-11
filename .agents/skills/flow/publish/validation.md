@@ -32,7 +32,7 @@ pnpm --filter @retikz/core publish --dry-run --no-git-checks --access public --t
 - 不含 `dist/es`、`dist/lib` 或 `.cjs`，全部 package exports 与公开 subpath 已通过 packed ESM import；
 - `workspace:*` 依赖已解析为确切版本，`workspace:^` 依赖已解析为兼容范围；
 - package name 和 version 正确；
-- publishable 包没有 `"private": true`；
+- publishable 包没有 `"private": true`，且不配置会在打包时向 stdout 输出日志的 `prepack` 脚本（构建由显式 `build` 完成，避免破坏 `pnpm pack --json`）；
 - 没有 `.js`、`.d.ts`、`.d.ts.map` 泄漏到 `packages/*/*/src`。
 
 辅助检查：

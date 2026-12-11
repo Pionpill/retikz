@@ -1,10 +1,13 @@
 import type { CompositeDefinition, CoreDependencyProvider } from '@retikz/core';
 import { defineComposite } from '@retikz/core';
 
-import { STANDARD_NAMESPACE } from '../../shared';
+import { STANDARD_NAMESPACE } from '../../_shared';
 import { lowerAxes } from './pipeline';
 import { AxesSchema } from './schema';
-import type { IRAxes, InputAxes } from './types';
+import type { IRAxes } from './schema';
+
+/** 创建 Axes 时允许省略固定 discriminator 的输入 */
+export type InputAxes = Omit<IRAxes, 'namespace' | 'type'>;
 
 /** Standard Axes 的官方 Core composite definition */
 export const axesDefinition = defineComposite({

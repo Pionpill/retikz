@@ -12,7 +12,7 @@ import { RetikzPlotError } from '../../../../error';
 import type { IRPlotCoordinate, IRPlotPolar1DCoordinate, BuiltinPlotCoordinate } from '../../../../schemas';
 import { BuiltinPlotScale, Polar1DSchema, Polar2DSchema, PolarInterpolation } from '../../../../schemas';
 import { guideTextSourceProps } from '../../../../shared';
-import { assertUniqueAxisPlacement } from '../../shared';
+import { assertUniqueAxisPlacement } from '../../_shared';
 import { createPolarCoordinate, samePolarDirection, createPolar1DCoordinate } from './frame';
 import { computePolarCoordinate } from './layout';
 

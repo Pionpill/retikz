@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { BuiltinCompileWarningCode } from '../../src/compile/shared';
+import { BuiltinCompileWarningCode } from '../../src/compile/_shared';
 import { resolveFont, resolveTextBlock } from '../../src/resolve/text';
 import { resolveFontSize, resolveTextLineHeight } from '../../src/resolve/text/font';
 

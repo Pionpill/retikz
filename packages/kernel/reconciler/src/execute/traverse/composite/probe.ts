@@ -33,8 +33,8 @@ import {
   freezeOccurrence,
   withCompileWarningOccurrence,
 } from '../../shared';
+import { createTreePositionContext, createLayoutTargetResolver } from '../_shared';
 import { createPathResolveContext } from '../leaf';
-import { createTreePositionContext, createLayoutTargetResolver } from '../shared';
 import type { SubtreeCompileHost } from '../subtree';
 import { boundsRectOf } from './layout';
 import { opaqueDescendantIds } from './output-list';

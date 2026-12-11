@@ -6,7 +6,7 @@ import { legendProvider } from '@retikz/standard/presentation';
 
 import type { BranchDiagramDefinitionOptions } from '../contract';
 import { resolveBranchDefinitionOptions } from '../providers';
-import { BranchDiagramArtifactSchema, BranchDiagramSchema } from '../schemas';
+import { BranchDiagramArtifactSchema, BranchDiagramSchema } from '../schema';
 import { compileBranchDiagram } from './compile';
 
 /** Branch composite 的公开 provider key */

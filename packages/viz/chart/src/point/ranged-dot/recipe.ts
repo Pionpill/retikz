@@ -14,8 +14,8 @@ import {
   resolveChartGuideDefaults,
   resolveChartEncodingMappings,
 } from '../../_chart/resolve';
+import { pointPositionFieldConsumersOf, resolvePointScaleDefaults } from '../_shared';
 import { ChartType } from '../constants';
-import { pointPositionFieldConsumersOf, resolvePointScaleDefaults } from '../shared';
 import { rangedDotMarkDefinition, resolveRangedDotMarkGroup } from './mark';
 import type { IRRangedDotChart } from './schema';
 import { RangedDotChartSchema } from './schema';

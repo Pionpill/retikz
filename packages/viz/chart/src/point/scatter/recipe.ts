@@ -7,14 +7,14 @@ import {
   resolveChartGuideDefaults,
   resolveChartEncodingMappings,
 } from '../../_chart/resolve';
-import { ChartType } from '../constants';
 import {
   pointFieldConsumersOf,
   pointPropertySlots,
   resolvePointMark,
   resolvePointScaleDefaults,
   sizeGuideOf,
-} from '../shared';
+} from '../_shared';
+import { ChartType } from '../constants';
 import { scatterMarkDefinition } from './mark';
 import type { IRScatterChart } from './schema';
 import { ScatterChartSchema } from './schema';

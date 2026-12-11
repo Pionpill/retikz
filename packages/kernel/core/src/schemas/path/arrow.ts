@@ -41,15 +41,11 @@ export const PathArrowEndSchema = ArrowStyleSchema.extend({
   endpointOverlap: NormalizedFractionSchema.optional().describe('Endpoint contact overlap ratio. Defaults to zero.'),
 });
 
-export type IRPathArrowEnd = ZodInfer<typeof PathArrowEndSchema>;
-
 /** 校验路径起点与终点的箭头声明 */
 export const PathArrowSchema = strictObject({
   start: PathArrowEndSchema.optional().describe('Arrow at the start of the path.'),
   end: PathArrowEndSchema.optional().describe('Arrow at the end of the path.'),
 });
-
-export type IRPathArrow = ZodInfer<typeof PathArrowSchema>;
 
 /** 校验两端箭头共用的视觉字段及逐端覆盖 */
 export const ArrowDetailSchema = ArrowStyleSchema.extend({
@@ -61,6 +57,12 @@ export const ArrowDetailSchema = ArrowStyleSchema.extend({
 
 /** 箭头形状、尺寸与视觉样式 */
 export type IRArrowStyle = ZodInfer<typeof ArrowStyleSchema>;
+
+/** 端点箭头的外观与接触重叠配置 */
+export type IRPathArrowEnd = ZodInfer<typeof PathArrowEndSchema>;
+
+/** 路径起点与终点的箭头配置 */
+export type IRPathArrow = ZodInfer<typeof PathArrowSchema>;
 
 /** Path 级箭头详细配置 */
 export type IRArrowDetail = ZodInfer<typeof ArrowDetailSchema>;

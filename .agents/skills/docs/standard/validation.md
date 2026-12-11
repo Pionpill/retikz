@@ -26,6 +26,7 @@
   # 或指定子树快速检查：
   node .agents/skills/docs/scripts/check-doc-integrity.js --scope <module-or-subtree>
   ```
+- **`ApiSourceLink` 漂移处理时机**：多分支开发期间源码路径与行号改动频繁，`<ApiSourceLink>` 路径或行号失配等文档细节问题不在各功能分支或合并时单独追修，统一留待发版前集中处理（仅本次直接改动的页面或用户明确要求时顺手修复）。
 - **构建与运行时巡检**：`check:build`、`check:runtime`、`check:demos` 仅在用户明确要求时执行（完成后提示用户可选）。
 - **常见坑**：
   - 新增 demo 报 `Demo ... not found` 时，先重启当前工作区 dev 服务再查文件名与 registry。

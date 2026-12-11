@@ -191,12 +191,10 @@ export const normalizePlotRoot = (
     scaffolds: collected.scaffolds,
   });
 
-  // topology 规范化会为 framework-neutral plain authoring 补 cartesian 默认 scale；React defer 路径只移除本次补出的维度，
+  // scaffold 规范化会补 cartesian 默认 scale；defer 路径只移除本次补出的维度，
   // 保留用户显式 <PlotScale> 与多轴 binding 需要的派生 scale，让 lowering 继续按实际字段类型推断
   const normalizedScales =
-    shouldDeferPositionScales &&
-    coordKind === 'cartesian2D' &&
-    (collected.facets.length > 0 || collected.scaffolds.length > 0)
+    shouldDeferPositionScales && coordKind === 'cartesian2D' && collected.scaffolds.length > 0
       ? normalizedAxisBinding.scales.filter(
           scale =>
             (scale.name !== AUTO_X || explicitScales.x !== undefined) &&

@@ -141,7 +141,7 @@ console.log(svg);
 
 ### Continuous sample
 
-`ramp` preserves one continuous Core child and maps each `offset` onto the sample's physical main axis. Endpoint labels may overhang the sample slot, while the typed artifact records the real allocation, visual, and visible bounds separately.
+`ramp` preserves one continuous Core child and maps each `offset` onto the sample's physical main axis. Endpoint labels may overhang the sample slot, while the typed artifact records the real allocation and visual bounds separately.
 
 <ComponentPreview files="legend-ramp" size="xs" />
 
@@ -189,7 +189,7 @@ Using a marker outside `Legend`, mixing a marker with the wrong form, or violati
 
 The Core composite registry consumes `legendDefinition`. It first runs minimum and natural probes for the title, samples, and labels to obtain structural profiles. Once the content width is known, the title is probed again with an x-axis range and a natural y axis; samples and labels receive exact probes for their final slots. Compilation replays only selected results, so discarded probes publish no primitives, resources, or artifacts.
 
-<ComponentPreview files="legend-pipeline" hideCode type="flow" size="md" />
+<ComponentPreview files="legend-pipeline" mode="simple" type="flow" />
 
 `legendDefinition` returns ordinary Core IR children and a parallel `LegendArtifact` from the same compile call. Core then compiles those children into the Scene while the artifact remains a separate output. SVG and Canvas renderers do not know `standard.legend` and have no Legend-specific branch.
 
@@ -223,8 +223,8 @@ The Core composite artifact envelope separately records occurrence, namespace, a
   items={[
     {
       title: 'Layout',
-      description: 'Understand sizing, slots, and layout artifacts',
-      url: '/kernel/components/layout/usage',
+      description: 'Understand generic container sizing, slots, and layout artifacts',
+      url: '/library/layout/introduction',
     },
     {
       title: 'Implementation',

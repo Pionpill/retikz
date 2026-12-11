@@ -1,0 +1,198 @@
+---
+title: pattern · 图案
+description: 按需装配棋盘格、砖墙、错位点阵、星形、蜂窝、波浪、折线、三角网与十字等 9 种无缝平铺图案。
+---
+
+本页提供 9 种与 Core 内置 `lines` / `grid` / `dots`（及 `rotation` 旋转）正交的官方可选填充图案（`PatternDefinition`）。所有图案均遵循 Core 正方形 `tileSize` 契约，自动响应 `size`、`color`、`background`、`fill`、`stroke`、`strokeWidth`、`radius`、`rotation` 与虚线/透明度通道。
+
+## 接入方式
+
+从 `@retikz/extension` 按需导入单个 Definition（如 `checkerboardPatternDefinition`），或使用整组 `extensionPatternDefinitions`；需要通过 Core provider graph 汇总装配时，对应使用 `extensionPatternProviders`。React 传入 `Layout.compile.patterns`，Vanilla 传入 `compile.patterns`。
+
+<ComponentPreview files="entry" size="xs" hideCode />
+
+<DocTabs defaultValue="react-jsx">
+<DocTab value="react-jsx" label="React + JSX">
+
+```tsx
+import { checkerboardPatternDefinition } from '@retikz/extension';
+import { Layout, Node } from '@retikz/react';
+
+export const Example = () => (
+  <Layout compile={{ patterns: [checkerboardPatternDefinition] }}>
+    <Node
+      position={[0, 0]}
+      layout={{ minimumSize: { width: 120, height: 56 } }}
+      style={{
+        fill: { kind: 'pattern', shape: 'checkerboard', size: 10, color: '#93c5fd', background: '#eff6ff' },
+        stroke: '#2563eb',
+      }}
+    />
+  </Layout>
+);
+```
+
+</DocTab>
+<DocTab value="react-ir" label="React + IR">
+
+```tsx
+import type { IRScene } from '@retikz/core';
+import { checkerboardPatternDefinition } from '@retikz/extension';
+import { Layout } from '@retikz/react';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [
+    {
+      type: 'node',
+      position: [0, 0],
+      layout: { minimumSize: { width: 120, height: 56 } },
+      style: {
+        fill: { kind: 'pattern', shape: 'checkerboard', size: 10, color: '#93c5fd', background: '#eff6ff' },
+        stroke: '#2563eb',
+      },
+    },
+  ],
+};
+export const Example = () => <Layout ir={ir} compile={{ patterns: [checkerboardPatternDefinition] }} />;
+```
+
+</DocTab>
+<DocTab value="vanilla-api" label="Vanilla API">
+
+```ts
+import { checkerboardPatternDefinition } from '@retikz/extension';
+import { compileToScene, node, renderToSvg, scene } from '@retikz/vanilla';
+
+const input = scene({
+  children: [
+    node({
+      position: [0, 0],
+      layout: { minimumSize: { width: 120, height: 56 } },
+      style: {
+        fill: { kind: 'pattern', shape: 'checkerboard', size: 10, color: '#93c5fd', background: '#eff6ff' },
+        stroke: '#2563eb',
+      },
+    }),
+  ],
+});
+const compileResult = compileToScene(input, { compile: { patterns: [checkerboardPatternDefinition] } });
+const svg = renderToSvg(compileResult.scene);
+console.log(svg);
+```
+
+</DocTab>
+<DocTab value="vanilla-ir" label="Vanilla + IR">
+
+```ts
+import type { IRScene } from '@retikz/core';
+import { checkerboardPatternDefinition } from '@retikz/extension';
+import { compileToScene, renderToSvg } from '@retikz/vanilla';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [
+    {
+      type: 'node',
+      position: [0, 0],
+      layout: { minimumSize: { width: 120, height: 56 } },
+      style: {
+        fill: { kind: 'pattern', shape: 'checkerboard', size: 10, color: '#93c5fd', background: '#eff6ff' },
+        stroke: '#2563eb',
+      },
+    },
+  ],
+};
+const compileResult = compileToScene(ir, { compile: { patterns: [checkerboardPatternDefinition] } });
+const svg = renderToSvg(compileResult.scene);
+console.log(svg);
+```
+
+</DocTab>
+</DocTabs>
+
+## 图案一览
+
+<ComponentPreview files="pattern-gallery" size="lg" />
+
+| 名称            | 导出 Definition                  | 默认 `size` | 重复周期 `tileSize` | 主要响应通道与说明                                                                        |
+| --------------- | -------------------------------- | ----------- | ------------------- | ----------------------------------------------------------------------------------------- |
+| `checkerboard`  | `checkerboardPatternDefinition`  | `8`         | `size * 2`          | `fill ?? color`、`background`；2×2 交替填充棋盘格，`size` 为单格边长                      |
+| `bricks`        | `bricksPatternDefinition`        | `8`         | `size * 2`          | `stroke ?? color`、`strokeWidth`；单砖 2:1 错行砌砖线框                                   |
+| `staggeredDots` | `staggeredDotsPatternDefinition` | `10`        | `size`              | `fill ?? color`、`radius`（默认 `size / 8`）；45° 错位点阵                                |
+| `stars`         | `starsPatternDefinition`         | `12`        | `size`              | `fill ?? color`、`radius`（默认 `size * 0.34`）；居中五角星平铺                           |
+| `honeycomb`     | `honeycombPatternDefinition`     | `12`        | `size`              | `stroke ?? color`、`strokeWidth`；正方形 tile 无缝蜂窝六边形网格                          |
+| `waves`         | `wavesPatternDefinition`         | `12`        | `size`              | `stroke ?? color`、`strokeWidth`、`dashPattern`；首尾切线连续的正弦波浪纹                 |
+| `chevron`       | `chevronPatternDefinition`       | `10`        | `size`              | `stroke ?? color`、`strokeWidth`；水平与垂直无缝衔接的锯齿折线纹                          |
+| `triangles`     | `trianglesPatternDefinition`     | `10`        | `size`              | `stroke ?? color`、`strokeWidth`；六线共点的无缝三角网格                                  |
+| `crosses`       | `crossesPatternDefinition`       | `10`        | `size`              | `stroke ?? color`、`strokeWidth`、`radius`（半臂长）；配合 `rotation: 45` 可表达 `×` 平铺 |
+
+## 参数调整
+
+全部 9 种图案共享 Core 的 `IRPatternPaint` 通道。切换图案类型并调整基准尺寸、旋转角度、描边宽度、半径与配色（仅当前图案支持的通道会显示对应控件）。
+
+<ComponentPreview
+  files="pattern-playground"
+  size="sm"
+  caption="在右侧面板切换图案类型并调整尺寸、旋转与颜色；描边宽度仅在线框类图案下显示，半径/臂长仅在错位点阵、五角星与十字下显示。"
+/>
+
+## 补充说明
+
+- **正方形重复周期**：Core 图案资源使用单一 `tileSize`，其中 `checkerboard` 与 `bricks` 将最终周期设为 `round(size) * 2` 以保持单个方格或单层砖高与 `size` 一致；其余图案周期等于 `size`。
+- **正交设计**：水平/垂直/斜线以及斜交网格可直接由 Core 内置 `lines` / `grid` 配合 `rotation` 表达，不在 Extension 重复提供；`crosses` 配合 `rotation: 45` 即可得到 `×` 平铺效果。
+
+## 相关属性
+
+以下成员统一从 `@retikz/extension` 根入口导入；图案绘制通道完整规格见[内核图案专题](/kernel/visual/style/pattern)。
+
+<ComponentProps
+  items={[
+    {
+      name: 'BuiltinExtensionPatternName',
+      kind: 'constant',
+      type: 'Readonly<Record<string, BuiltinExtensionPatternName>>',
+      description:
+        "9 种扩展图案的稳定名称常量：`Checkerboard`（`'checkerboard'`）、`Bricks`（`'bricks'`）、`StaggeredDots`（`'staggeredDots'`）、`Stars`（`'stars'`）、`Honeycomb`（`'honeycomb'`）、`Waves`（`'waves'`）、`Chevron`（`'chevron'`）、`Triangles`（`'triangles'`）、`Crosses`（`'crosses'`）。",
+    },
+    {
+      name: 'extensionPatternDefinitions',
+      kind: 'constant',
+      type: 'ReadonlyArray<PatternDefinition>',
+      description: '包含本页全部 9 个图案定义的数组，可直接传入 `Layout.compile.patterns` 或 `compile.patterns`。',
+    },
+    {
+      name: 'extensionPatternProviders',
+      kind: 'constant',
+      type: 'ReadonlyArray<CoreDependencyProvider>',
+      description:
+        '与 `extensionPatternDefinitions` 一一对应的静态 Core provider 列表，供 provider dependency graph 汇总装配。',
+    },
+    {
+      name: '<name>PatternDefinition / <name>PatternProvider',
+      kind: 'constant',
+      type: 'PatternDefinition | CoreDependencyProvider',
+      description:
+        '按需导入的单项定义与静态 provider（例如 `checkerboardPatternDefinition`、`honeycombPatternProvider`），与上方「图案一览」表一一对应。',
+    },
+  ]}
+/>
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    {
+      title: 'pattern · 图案（内核）',
+      description: '了解内置 lines / grid / dots 与 rotation、background、lineStyleCycle 规则',
+      url: '/kernel/visual/style/pattern',
+    },
+    {
+      title: '自定义图案',
+      description: '使用 definePattern 编写并注册自定义填充图案',
+      url: '/kernel/visual/style/custom-pattern',
+    },
+  ]}
+/>

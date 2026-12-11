@@ -1,4 +1,4 @@
-import type { InputFlexLayoutItemConfig } from '@retikz/layout';
+import type { IRFlexLayoutItem } from '@retikz/layout';
 import { createFlexLayout, flexLayoutProvider } from '@retikz/layout';
 import { embed } from '@retikz/vanilla';
 import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
@@ -14,7 +14,7 @@ export const flexLayoutInputEmbedAdapter: InputEmbedAdapter<FlexLayoutOptions> =
   kind: flexLayoutEmbedKind,
   lower: (props, context) => {
     const { children, guides, ...input } = props;
-    const normalized = normalizeLayoutItems<InputFlexLayoutItemConfig>(children, context, guides);
+    const normalized = normalizeLayoutItems<IRFlexLayoutItem>(children, context, guides);
 
     return {
       runtimeInputs: normalized.runtimeInputs,

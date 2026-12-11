@@ -27,6 +27,9 @@ export const LayoutAxisProposalKind = {
   Exact: 'exact',
 } as const;
 
+/** 单轴 layout proposal 的判别值 */
+export type LayoutAxisProposalKind = ValueOf<typeof LayoutAxisProposalKind>;
+
 /** 内在尺寸提案的查询模式 */
 export const LayoutIntrinsicMode = {
   /** 最小合法尺寸贡献 */
@@ -34,6 +37,9 @@ export const LayoutIntrinsicMode = {
   /** 自然尺寸贡献 */
   Natural: 'natural',
 } as const;
+
+/** intrinsic contribution 查询模式 */
+export type LayoutIntrinsicMode = ValueOf<typeof LayoutIntrinsicMode>;
 
 /** 对齐参考线所属的一维坐标轴 */
 export const LayoutAlignmentGuideDimension = {
@@ -43,6 +49,9 @@ export const LayoutAlignmentGuideDimension = {
   Y: 'y',
 } as const;
 
+/** alignment guide 所属维度的判别值 */
+export type LayoutAlignmentGuideDimension = ValueOf<typeof LayoutAlignmentGuideDimension>;
+
 /** Core 提供的稳定对齐参考线名称 */
 export const BuiltinLayoutAlignmentGuideName = {
   /** 首行基线 */
@@ -50,6 +59,9 @@ export const BuiltinLayoutAlignmentGuideName = {
   /** 末行基线 */
   LastBaseline: 'last-baseline',
 } as const;
+
+/** Core 内置 alignment guide 的稳定名称 */
+export type BuiltinLayoutAlignmentGuideName = ValueOf<typeof BuiltinLayoutAlignmentGuideName>;
 
 /** 子节点探测结果的判别值 */
 export const LayoutChildProbeKind = {
@@ -59,8 +71,8 @@ export const LayoutChildProbeKind = {
   Failed: 'failed',
 } as const;
 
-/** intrinsic contribution 查询模式 */
-export type LayoutIntrinsicMode = ValueOf<typeof LayoutIntrinsicMode>;
+/** child probe 的结果判别值 */
+export type LayoutChildProbeKind = ValueOf<typeof LayoutChildProbeKind>;
 
 /** 父布局传给子项的单轴尺寸提案 */
 export type LayoutAxisProposal =
@@ -92,30 +104,6 @@ export type LayoutProposal = Readonly<{
   /** 垂直轴尺寸提案 */
   y: LayoutAxisProposal;
 }>;
-
-/** 根布局感知复合节点使用的深冻结自然尺寸提案 */
-export const naturalLayoutProposal = Object.freeze({
-  x: Object.freeze({
-    kind: LayoutAxisProposalKind.Intrinsic,
-    mode: LayoutIntrinsicMode.Natural,
-  }),
-  y: Object.freeze({
-    kind: LayoutAxisProposalKind.Intrinsic,
-    mode: LayoutIntrinsicMode.Natural,
-  }),
-}) satisfies LayoutProposal;
-
-/** 单轴 layout proposal 的判别值 */
-export type LayoutAxisProposalKind = ValueOf<typeof LayoutAxisProposalKind>;
-
-/** alignment guide 所属维度的判别值 */
-export type LayoutAlignmentGuideDimension = ValueOf<typeof LayoutAlignmentGuideDimension>;
-
-/** Core 内置 alignment guide 的稳定名称 */
-export type BuiltinLayoutAlignmentGuideName = ValueOf<typeof BuiltinLayoutAlignmentGuideName>;
-
-/** child probe 的结果判别值 */
-export type LayoutChildProbeKind = ValueOf<typeof LayoutChildProbeKind>;
 
 /** 子项局部布局坐标中的一维对齐参考线 */
 export type LayoutAlignmentGuide = Readonly<{
@@ -385,3 +373,15 @@ export type CompositeCompileContext = CompositeRuntimeInputContext &
       children: ReadonlyArray<CompositeOutputChild>,
     ) => CompositeCompileChild;
   }>;
+
+/** 根布局感知复合节点使用的深冻结自然尺寸提案 */
+export const naturalLayoutProposal = Object.freeze({
+  x: Object.freeze({
+    kind: LayoutAxisProposalKind.Intrinsic,
+    mode: LayoutIntrinsicMode.Natural,
+  }),
+  y: Object.freeze({
+    kind: LayoutAxisProposalKind.Intrinsic,
+    mode: LayoutIntrinsicMode.Natural,
+  }),
+}) satisfies LayoutProposal;

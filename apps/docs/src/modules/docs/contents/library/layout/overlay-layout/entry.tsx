@@ -1,3 +1,4 @@
+import { layoutGuides } from '@retikz/layout';
 import { OverlayLayout, OverlayLayoutItem } from '@retikz/layout-react';
 import { Layout, Node } from '@retikz/react';
 import type { FC } from 'react';
@@ -10,12 +11,13 @@ import { entryI18n } from './entry.i18n';
 export type EntryProps = { lang?: Lang };
 
 /** 展示居中内容与独立定位的前景徽标 */
-const renderPreview = (inspecting: boolean, lang: Lang = 'zh') => {
+const renderPreview = (lang: Lang = 'zh') => {
   const text = entryI18n[lang];
 
   return (
     <Layout viewBox={{ x: -20, y: -20, width: 400, height: 184 }}>
       <OverlayLayout
+        guides={layoutGuides}
         size={{ x: { kind: 'fixed', value: 360 }, y: { kind: 'fixed', value: 144 } }}
         padding={16}
         justifyItems="center"
@@ -46,8 +48,8 @@ const renderPreview = (inspecting: boolean, lang: Lang = 'zh') => {
   );
 };
 
-export const previewSource = createLayoutPreviewSource(lang => renderPreview(false, lang));
+export const previewSource = createLayoutPreviewSource(lang => renderPreview(lang));
 
-const Example: FC<EntryProps> = props => renderPreview(true, props.lang);
+const Example: FC<EntryProps> = props => renderPreview(props.lang);
 
 export default Example;

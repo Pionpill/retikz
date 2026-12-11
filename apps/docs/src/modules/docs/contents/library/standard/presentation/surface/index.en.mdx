@@ -126,23 +126,31 @@ Padding and cornerRadius default to 0; background and border are absent by defau
 
 <ComponentPreview files="surface-overflow" size="sm" />
 
+### Interactive padding, radius, and clipping
+
+With a fixed viewport, adjust `padding`, `cornerRadius`, `overflow`, background, and border to see how the overlapping blue circle behaves under `visible` vs `clip`:
+
+<ComponentPreview
+  files={['surface-playground', 'surface-playground.preview.tsx']}
+  defaultSourceFile="surface-playground.preview.tsx"
+  size="sm"
+/>
+
 ## Errors and limitations
 
 Normalization must produce exactly one child. Padding and radius must be nonnegative. If a finite range or exact parent size is smaller than total padding on that axis, Surface fails before probing the child. Direct IR with overflow: 'clip' also requires pathClipDefinition; React and Vanilla adapters contribute it automatically.
 
 ## Implementation
 
-<ComponentAlert type="tip">
-
-This section explains internal layout and lowering. Skip to the API reference if you only need to use the component.
-
-</ComponentAlert>
+<ComponentAlert
+  type="tip"
+  title="Optional"
+  description="This section explains internal implementation. If you only need to use the component, skip to the API reference below."
+/>
 
 `surfaceDefinition` translates the parent proposal for the padded content, probes the single child, replays it, and emits a background Path, content Scope, and border Path. The overflow clip belongs only to the content Scope; an authored Core `clip` on Surface still covers the complete outer group.
 
-```text
-standard.surface → surfaceDefinition → Core Scope(Path + child replay + Path)
-```
+<ComponentPreview files="surface-lowering" mode="simple" type="flow" />
 
 Persisted `standard.surface` IR without `surfaceDefinition` produces `COMPOSITE_NOT_REGISTERED`. React and Vanilla contribute the complete `surfaceProvider → pathClipProvider` dependency chain; nested Tier 2 providers follow it in authored order and enter the same Core resolver. When compiling handwritten IR with `compileToScene`, `overflow: 'clip'` requires the complete `pathClipDefinition` through `clips`, alongside `surfaceDefinition`.
 

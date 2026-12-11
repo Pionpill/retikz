@@ -1,6 +1,6 @@
 import type { IRRegressionChart } from '@retikz/chart/point';
 
-import { chartSourceOf, normalizeChartPartitionEncodings } from '../../authoring';
+import { chartSourceOf, normalizeChartPartitionEncodings } from '../../_authoring';
 import type { InputRegressionChart } from './types';
 
 /** 将 Regression Chart Vanilla Input 组装为精确 Source IR */

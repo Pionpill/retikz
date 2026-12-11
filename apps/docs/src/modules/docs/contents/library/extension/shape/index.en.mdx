@@ -1,20 +1,13 @@
 ---
-title: Node shapes
-description: Import optional node shapes on demand from @retikz/extension, then pass their Definitions through the React or Vanilla compile entry point.
+title: shape · Shapes
+description: Opt-in node shapes from @retikz/extension, passed explicitly to React or Vanilla compile options.
 ---
 
-Node shape definitions provide crosses, sectors, stars, contours, trapezoids, parallelograms, hexagons, cylinders, and elliptic capsules. Set the node size, fill, and stroke after choosing its outline.
+This page provides 9 optional node shape definitions (`ShapeDefinition`): cross, trapezoid, parallelogram, elongated hexagon, cylinder, elliptic capsule, sector, star, and custom contour. Every shape supports normal node sizing, fill, stroke, and edge boundaries.
 
 ## Using this topic
 
-This page supports two import styles:
-
-- Import specific Definitions on demand, such as `crossShapeDefinition`, and pass only the official extensions used by the figure to `Layout` or `compile`
-- Use the complete official extension set through `extensionShapeDefinitions`, which includes every Extension Definition on this page; use `extensionShapeProviders` when assembling a Core provider graph (see [Composite implementation](/kernel/packages/core/composite))
-
-Both styles explicitly assemble capabilities for the current figure. Importing the package does not register shapes globally.
-
-All four entries draw the same cross. React passes the Definition through `Layout.compile.shapes`; Vanilla passes it through `compile.shapes`. The shape name and JSON parameters belong to the node data, while the Definition is configured for this rendering invocation.
+Import individual definitions (such as `crossShapeDefinition`) or the full `extensionShapeDefinitions` array from `@retikz/extension`; use `extensionShapeProviders` when assembling through Core's provider dependency graph. Pass definitions to `Layout.compile.shapes` in React or `compile.shapes` in Vanilla.
 
 <ComponentPreview files="entry" size="xs" hideCode />
 
@@ -108,11 +101,31 @@ console.log(svg);
 </DocTab>
 </DocTabs>
 
-Compilation fails explicitly when the Definition for the selected shape is not included; it does not substitute a similar shape.
+## Shape overview
 
-## Cross
+All 9 optional node shapes side by side; the table below summarizes each shape's definition, parameters, and special anchors.
 
-`cross` independently controls horizontal and vertical arm widths plus arm extents measured outward from the center in all four directions. When `width` or `height` is omitted, arm width defaults to `2/3` of the corresponding bounding axis and each arm extent defaults to the corresponding half-axis; when sizing around inner text, default bounds scale from 3× the content half-axes. It suits close marks, intersections, and asymmetric cross glyphs.
+<ComponentPreview files="shape-gallery" size="lg" />
+
+| Name              | Definition                       | Core parameters                                                         | Highlights & semantic anchors                                                                |
+| ----------------- | -------------------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `cross`           | `crossShapeDefinition`           | `width?`, `height?`                                                     | Independent horizontal/vertical arm widths and 4-way extensions                              |
+| `trapezoid`       | `trapezoidShapeDefinition`       | `shortSide?`, `shortSideRatio?`, `cornerRadius?`                        | Picks short side and taper ratio (`1` degenerates to rectangle)                              |
+| `parallelogram`   | `parallelogramShapeDefinition`   | `slantDirection?`, `slantAngle?`, `cornerRadius?`                       | Slanted parallelogram driven by direction and angle                                          |
+| `hexagon`         | `hexagonShapeDefinition`         | `shoulderDepth?`, `cornerRadius?`                                       | Elongated hexagon with fixed side shoulder depth for text labels                             |
+| `cylinder`        | `cylinderShapeDefinition`        | `axis?`, `capDepth?`                                                    | Closed silhouette plus stroked cap divider arc for database/storage nodes                    |
+| `ellipticCapsule` | `ellipticCapsuleShapeDefinition` | `axis?`, `capDepth?`                                                    | Closed stadium-like capsule with elliptic end caps                                           |
+| `sector`          | `sectorShapeDefinition`          | `innerRadius`, `outerRadius`, `startAngle`, `endAngle`, `cornerRadius?` | Solid wedge, annular sector, or open arc; adds 6 semantic anchors (`apex`, `centroid`, etc.) |
+| `star`            | `starShapeDefinition`            | `points`, `innerRadius`, `outerRadius`, `rotate?`, `cornerRadius?`      | Multi-point star; adds `tip-0..` and `notch-0..` semantic anchors                            |
+| `contour`         | `contourShapeDefinition`         | `points`, `cornerRadius?`                                               | Arbitrary closed polygon ring centered on its bounding box                                   |
+
+## Adjusting parameters
+
+Each of the 9 shapes defines its own parameter schema, demonstrated individually below.
+
+### Cross (`cross`)
+
+`cross` independently controls horizontal and vertical arm widths plus extensions along top, right, bottom, and left. Omitted widths default to `2/3` of the corresponding bounding axis; omitted extensions default to half the bounding axis.
 
 <ComponentPreview
   files={['cross-example', 'cross-example.preview.tsx']}
@@ -120,40 +133,51 @@ Compilation fails explicitly when the Definition for the selected shape is not i
   defaultSourceFile="cross-example.preview.tsx"
 />
 
-#### <ApiSourceLink label={"CrossShapeParams"} path={"packages/library/extension/src/node-shape/definitions/cross.ts"} startLine={44}>CrossShapeParams</ApiSourceLink> / <ApiSourceLink label={"CrossShapeParamsSchema"} path={"packages/library/extension/src/node-shape/definitions/cross.ts"} startLine={34}>CrossShapeParamsSchema</ApiSourceLink>
-
 <DocTabs defaultValue="members">
+<DocTab value="members" label="Fields">
 
-<DocTab value="members" label="Members">
+Use `shape={{ type: 'cross', params }}` with `crossShapeDefinition`. Object overrides resolve by priority: direction > axis > `default`.
 
-Use `shape={{ type: 'cross', params }}` and inject `crossShapeDefinition`. A scalar `width` or `height` applies to every matching value. Object forms resolve each value from the most specific field to the broadest fallback: side, axis, then `default`.
-
-| Field     | Type                                                                                                                                  | Description                                                                                          |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `width?`  | `number \| { default: number; horizontal?: number; vertical?: number }`                                                               | Horizontal and vertical arm widths; scalar applies to both, defaulting to `2/3` of the bounding axis |
-| `height?` | `number \| { default: number; horizontal?: number; vertical?: number; top?: number; right?: number; bottom?: number; left?: number }` | Four arm extents with axis and `default` fallbacks; omitted sides default to the bounding half-axis  |
+| Field     | Type                                                                                                                                  | Description                                                         |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `width?`  | `number \| { default: number; horizontal?: number; vertical?: number }`                                                               | Horizontal and vertical arm widths; defaults to `2/3` of outer axis |
+| `height?` | `number \| { default: number; horizontal?: number; vertical?: number; top?: number; right?: number; bottom?: number; left?: number }` | Extensions in four directions with axis and `default` fallbacks     |
 
 </DocTab>
-
-<DocTab value="definition" label="Type definition">
+<DocTab value="definition" label="Type">
 
 ```ts
 export type CrossShapeParams = ZodInfer<typeof CrossShapeParamsSchema>;
 ```
 
 </DocTab>
-
 <DocTab value="schema" label="Schema">
 
-<ZodSchema name="CrossShapeParamsSchema" expandNested />
+<ZodSchema
+  name="CrossShapeParamsSchema"
+  descriptions={{
+    '/field/"width"': 'Arm width as a positive number or per-axis object',
+    '/field/"width"/union/1/field/"default"': 'Default positive width',
+    '/field/"width"/union/1/field/"horizontal"': 'Horizontal arm width override',
+    '/field/"width"/union/1/field/"vertical"': 'Vertical arm width override',
+    '/field/"height"': 'Extensions from center in four directions',
+    '/field/"height"/union/1/field/"default"': 'Default positive extension length',
+    '/field/"height"/union/1/field/"horizontal"': 'Left/right extension override',
+    '/field/"height"/union/1/field/"vertical"': 'Top/bottom extension override',
+    '/field/"height"/union/1/field/"top"': 'Top extension override',
+    '/field/"height"/union/1/field/"right"': 'Right extension override',
+    '/field/"height"/union/1/field/"bottom"': 'Bottom extension override',
+    '/field/"height"/union/1/field/"left"': 'Left extension override',
+  }}
+  expandNested
+/>
 
 </DocTab>
-
 </DocTabs>
 
-## Trapezoid
+### Trapezoid (`trapezoid`)
 
-`trapezoid` selects its short side with `shortSide` and controls the taper through the short-to-opposite-side ratio. Content circumscription reserves room for slanted and rounded corners; ratio `1` degenerates to a rectangle.
+`trapezoid` picks `shortSide` and tapers it by `shortSideRatio` relative to the opposite edge (`1` degenerates to a rectangle).
 
 <ComponentPreview
   files={['trapezoid-example', 'trapezoid-example.preview.tsx']}
@@ -161,41 +185,42 @@ export type CrossShapeParams = ZodInfer<typeof CrossShapeParamsSchema>;
   defaultSourceFile="trapezoid-example.preview.tsx"
 />
 
-#### <ApiSourceLink label={"TrapezoidShapeParams"} path={"packages/library/extension/src/node-shape/definitions/trapezoid.ts"} startLine={24}>TrapezoidShapeParams</ApiSourceLink> / <ApiSourceLink label={"TrapezoidShapeParamsSchema"} path={"packages/library/extension/src/node-shape/definitions/trapezoid.ts"} startLine={17}>TrapezoidShapeParamsSchema</ApiSourceLink>
-
 <DocTabs defaultValue="members">
+<DocTab value="members" label="Fields">
 
-<DocTab value="members" label="Members">
+Mount `trapezoidShapeDefinition`, using `shape="trapezoid"` for defaults or `shape={{ type: 'trapezoid', params }}` to customize:
 
-Inject `trapezoidShapeDefinition`. Use `shape="trapezoid"` for defaults or `shape={{ type: 'trapezoid', params }}` with `TrapezoidShapeParams`:
-
-| Field             | Type                                     | Description                                               |
-| ----------------- | ---------------------------------------- | --------------------------------------------------------- |
-| `shortSide?`      | `'top' \| 'right' \| 'bottom' \| 'left'` | Short-side direction; defaults to `top`                   |
-| `shortSideRatio?` | `number`                                 | Short/opposite-side ratio in `(0, 1]`; defaults to `0.72` |
-| `cornerRadius?`   | `number`                                 | Non-negative corner radius; defaults to `0`               |
+| Field             | Type                                     | Description                                         |
+| ----------------- | ---------------------------------------- | --------------------------------------------------- |
+| `shortSide?`      | `'top' \| 'right' \| 'bottom' \| 'left'` | Short-edge direction; defaults to `'top'`           |
+| `shortSideRatio?` | `number`                                 | Short-to-long ratio in `(0, 1]`; defaults to `0.72` |
+| `cornerRadius?`   | `number`                                 | Non-negative corner radius; defaults to `0`         |
 
 </DocTab>
-
-<DocTab value="definition" label="Type definition">
+<DocTab value="definition" label="Type">
 
 ```ts
 export type TrapezoidShapeParams = ZodInfer<typeof TrapezoidShapeParamsSchema>;
 ```
 
 </DocTab>
-
 <DocTab value="schema" label="Schema">
 
-<ZodSchema name="TrapezoidShapeParamsSchema" />
+<ZodSchema
+  name="TrapezoidShapeParamsSchema"
+  descriptions={{
+    shortSide: 'Direction of the shorter parallel side; defaults to top',
+    shortSideRatio: 'Ratio of short side to opposite side in (0, 1]; defaults to 0.72',
+    cornerRadius: 'Non-negative corner radius; defaults to 0',
+  }}
+/>
 
 </DocTab>
-
 </DocTabs>
 
-## Parallelogram
+### Parallelogram (`parallelogram`)
 
-`parallelogram` controls horizontal offset through a slant direction and angle. The angle is measured between a slanted side and a horizontal edge; `90` degrees degenerates to a rectangle. Use Node rotation for a vertical form.
+`parallelogram` controls horizontal skew via `slantDirection` and `slantAngle` (`90°` degenerates to a rectangle).
 
 <ComponentPreview
   files={['parallelogram-example', 'parallelogram-example.preview.tsx']}
@@ -203,41 +228,42 @@ export type TrapezoidShapeParams = ZodInfer<typeof TrapezoidShapeParamsSchema>;
   defaultSourceFile="parallelogram-example.preview.tsx"
 />
 
-#### <ApiSourceLink label={"ParallelogramShapeParams"} path={"packages/library/extension/src/node-shape/definitions/parallelogram.ts"} startLine={25}>ParallelogramShapeParams</ApiSourceLink> / <ApiSourceLink label={"ParallelogramShapeParamsSchema"} path={"packages/library/extension/src/node-shape/definitions/parallelogram.ts"} startLine={18}>ParallelogramShapeParamsSchema</ApiSourceLink>
-
 <DocTabs defaultValue="members">
+<DocTab value="members" label="Fields">
 
-<DocTab value="members" label="Members">
+Mount `parallelogramShapeDefinition`, using `shape="parallelogram"` for defaults or `shape={{ type: 'parallelogram', params }}`:
 
-Inject `parallelogramShapeDefinition`. Use `shape="parallelogram"` for defaults or `shape={{ type: 'parallelogram', params }}` with `ParallelogramShapeParams`:
-
-| Field             | Type                | Description                                    |
-| ----------------- | ------------------- | ---------------------------------------------- |
-| `slantDirection?` | `'left' \| 'right'` | Top-edge offset direction; defaults to `right` |
-| `slantAngle?`     | `number`            | Side angle in `(0, 90]`; defaults to `70`      |
-| `cornerRadius?`   | `number`            | Non-negative corner radius; defaults to `0`    |
+| Field             | Type                | Description                                        |
+| ----------------- | ------------------- | -------------------------------------------------- |
+| `slantDirection?` | `'left' \| 'right'` | Top-edge slant direction; defaults to `'right'`    |
+| `slantAngle?`     | `number`            | Slant angle in `(0, 90]` degrees; defaults to `70` |
+| `cornerRadius?`   | `number`            | Non-negative corner radius; defaults to `0`        |
 
 </DocTab>
-
-<DocTab value="definition" label="Type definition">
+<DocTab value="definition" label="Type">
 
 ```ts
 export type ParallelogramShapeParams = ZodInfer<typeof ParallelogramShapeParamsSchema>;
 ```
 
 </DocTab>
-
 <DocTab value="schema" label="Schema">
 
-<ZodSchema name="ParallelogramShapeParamsSchema" />
+<ZodSchema
+  name="ParallelogramShapeParamsSchema"
+  descriptions={{
+    slantDirection: 'Top-edge horizontal slant direction; defaults to right',
+    slantAngle: 'Angle between slanted and horizontal edges in (0, 90] degrees; defaults to 70',
+    cornerRadius: 'Non-negative corner radius; defaults to 0',
+  }}
+/>
 
 </DocTab>
-
 </DocTabs>
 
-## Elongated hexagon
+### Elongated hexagon (`hexagon`)
 
-`hexagon` is an elongated hexagon whose width and height scale independently: the top and bottom edges stay horizontal while each side keeps a pointed vertex. Because `shoulderDepth` uses a fixed user-unit length, longer content extends only the flat middle edges while keeping both side points uniform.
+`hexagon` keeps top and bottom edges horizontal with fixed-depth side points (`shoulderDepth`), letting text width expand without distorting the side tips.
 
 <ComponentPreview
   files={['hexagon-example', 'hexagon-example.preview.tsx']}
@@ -245,40 +271,40 @@ export type ParallelogramShapeParams = ZodInfer<typeof ParallelogramShapeParamsS
   defaultSourceFile="hexagon-example.preview.tsx"
 />
 
-#### <ApiSourceLink label={"HexagonShapeParams"} path={"packages/library/extension/src/node-shape/definitions/hexagon.ts"} startLine={23}>HexagonShapeParams</ApiSourceLink> / <ApiSourceLink label={"HexagonShapeParamsSchema"} path={"packages/library/extension/src/node-shape/definitions/hexagon.ts"} startLine={17}>HexagonShapeParamsSchema</ApiSourceLink>
-
 <DocTabs defaultValue="members">
+<DocTab value="members" label="Fields">
 
-<DocTab value="members" label="Members">
+Mount `hexagonShapeDefinition`, using `shape="hexagon"` for defaults or `shape={{ type: 'hexagon', params }}`:
 
-Inject `hexagonShapeDefinition`. Use `shape="hexagon"` for defaults or `shape={{ type: 'hexagon', params }}` with `HexagonShapeParams`:
-
-| Field            | Type     | Description                                                                          |
-| ---------------- | -------- | ------------------------------------------------------------------------------------ |
-| `shoulderDepth?` | `number` | Fixed horizontal depth of each shoulder in non-negative user units; defaults to `12` |
-| `cornerRadius?`  | `number` | Non-negative corner radius; defaults to `0`                                          |
+| Field            | Type     | Description                                                      |
+| ---------------- | -------- | ---------------------------------------------------------------- |
+| `shoulderDepth?` | `number` | Non-negative side shoulder depth in user units; defaults to `12` |
+| `cornerRadius?`  | `number` | Non-negative corner radius; defaults to `0`                      |
 
 </DocTab>
-
-<DocTab value="definition" label="Type definition">
+<DocTab value="definition" label="Type">
 
 ```ts
 export type HexagonShapeParams = ZodInfer<typeof HexagonShapeParamsSchema>;
 ```
 
 </DocTab>
-
 <DocTab value="schema" label="Schema">
 
-<ZodSchema name="HexagonShapeParamsSchema" />
+<ZodSchema
+  name="HexagonShapeParamsSchema"
+  descriptions={{
+    shoulderDepth: 'Non-negative horizontal shoulder depth; defaults to 12',
+    cornerRadius: 'Non-negative corner radius; defaults to 0',
+  }}
+/>
 
 </DocTab>
-
 </DocTabs>
 
-## Cylinder
+### Cylinder (`cylinder`)
 
-`cylinder` pairs one closed outer contour with a stroke-only cap-divider arc, suited for database or storage nodes. `capDepth` reserves room for the elliptic caps at both ends while the shape remains a single node for fill and connection-boundary calculations.
+`cylinder` pairs a closed outline with a stroked cap divider arc for database and storage nodes.
 
 <ComponentPreview
   files={['cylinder-example', 'cylinder-example.preview.tsx']}
@@ -286,22 +312,18 @@ export type HexagonShapeParams = ZodInfer<typeof HexagonShapeParamsSchema>;
   defaultSourceFile="cylinder-example.preview.tsx"
 />
 
-#### <ApiSourceLink label={"CylinderShapeParams"} path={"packages/library/extension/src/node-shape/definitions/cylinder.ts"} startLine={23}>CylinderShapeParams</ApiSourceLink> / <ApiSourceLink label={"EllipticCapShapeParams"} path={"packages/library/extension/src/node-shape/definitions/elliptic-cap.ts"} startLine={15}>EllipticCapShapeParams</ApiSourceLink> / <ApiSourceLink label={"EllipticCapShapeParamsSchema"} path={"packages/library/extension/src/node-shape/definitions/elliptic-cap.ts"} startLine={9}>EllipticCapShapeParamsSchema</ApiSourceLink>
-
 <DocTabs defaultValue="members">
+<DocTab value="members" label="Fields">
 
-<DocTab value="members" label="Members">
+Mount `cylinderShapeDefinition`, using `shape="cylinder"` for defaults or `shape={{ type: 'cylinder', params }}`:
 
-Inject `cylinderShapeDefinition`. Use `shape="cylinder"` for defaults or `shape={{ type: 'cylinder', params }}` with `CylinderShapeParams`:
-
-| Field       | Type                         | Description                             |
-| ----------- | ---------------------------- | --------------------------------------- |
-| `axis?`     | `'vertical' \| 'horizontal'` | Main axis; defaults to `vertical`       |
-| `capDepth?` | `number`                     | Non-negative cap depth; defaults to `8` |
+| Field       | Type                         | Description                                     |
+| ----------- | ---------------------------- | ----------------------------------------------- |
+| `axis?`     | `'vertical' \| 'horizontal'` | Primary axis; defaults to `'vertical'`          |
+| `capDepth?` | `number`                     | Non-negative cap depth per end; defaults to `8` |
 
 </DocTab>
-
-<DocTab value="definition" label="Type definition">
+<DocTab value="definition" label="Type">
 
 ```ts
 export type EllipticCapShapeParams = ZodInfer<typeof EllipticCapShapeParamsSchema>;
@@ -310,18 +332,22 @@ export type CylinderShapeParams = EllipticCapShapeParams;
 ```
 
 </DocTab>
-
 <DocTab value="schema" label="Schema">
 
-<ZodSchema name="EllipticCapShapeParamsSchema" />
+<ZodSchema
+  name="EllipticCapShapeParamsSchema"
+  descriptions={{
+    axis: 'Primary axis for elliptic caps; defaults to vertical',
+    capDepth: 'Non-negative cap depth per end; defaults to 8',
+  }}
+/>
 
 </DocTab>
-
 </DocTabs>
 
-## Elliptic capsule
+### Elliptic capsule (`ellipticCapsule`)
 
-`ellipticCapsule` joins two elliptic caps with straight sides into one closed outer contour. It shares end geometry with `cylinder` without the inner divider arc; compared with a rounded-rectangle capsule, `capDepth` independently controls end depth while each half-ellipse spans the full cross-section.
+`ellipticCapsule` shares the elliptic end-cap geometry of `cylinder` while rendering only the closed outer contour.
 
 <ComponentPreview
   files={['elliptic-capsule-example', 'elliptic-capsule-example.preview.tsx']}
@@ -329,22 +355,18 @@ export type CylinderShapeParams = EllipticCapShapeParams;
   defaultSourceFile="elliptic-capsule-example.preview.tsx"
 />
 
-#### <ApiSourceLink label={"EllipticCapsuleShapeParams"} path={"packages/library/extension/src/node-shape/definitions/elliptic-capsule.ts"} startLine={23}>EllipticCapsuleShapeParams</ApiSourceLink> / <ApiSourceLink label={"EllipticCapShapeParams"} path={"packages/library/extension/src/node-shape/definitions/elliptic-cap.ts"} startLine={15}>EllipticCapShapeParams</ApiSourceLink> / <ApiSourceLink label={"EllipticCapShapeParamsSchema"} path={"packages/library/extension/src/node-shape/definitions/elliptic-cap.ts"} startLine={9}>EllipticCapShapeParamsSchema</ApiSourceLink>
-
 <DocTabs defaultValue="members">
+<DocTab value="members" label="Fields">
 
-<DocTab value="members" label="Members">
+Mount `ellipticCapsuleShapeDefinition`, using `shape="ellipticCapsule"` for defaults or `shape={{ type: 'ellipticCapsule', params }}`:
 
-Inject `ellipticCapsuleShapeDefinition`. Use `shape="ellipticCapsule"` for defaults or `shape={{ type: 'ellipticCapsule', params }}` with `EllipticCapsuleShapeParams`:
-
-| Field       | Type                         | Description                             |
-| ----------- | ---------------------------- | --------------------------------------- |
-| `axis?`     | `'vertical' \| 'horizontal'` | Main axis; defaults to `vertical`       |
-| `capDepth?` | `number`                     | Non-negative cap depth; defaults to `8` |
+| Field       | Type                         | Description                                     |
+| ----------- | ---------------------------- | ----------------------------------------------- |
+| `axis?`     | `'vertical' \| 'horizontal'` | Primary axis; defaults to `'vertical'`          |
+| `capDepth?` | `number`                     | Non-negative end depth per end; defaults to `8` |
 
 </DocTab>
-
-<DocTab value="definition" label="Type definition">
+<DocTab value="definition" label="Type">
 
 ```ts
 export type EllipticCapShapeParams = ZodInfer<typeof EllipticCapShapeParamsSchema>;
@@ -353,18 +375,22 @@ export type EllipticCapsuleShapeParams = EllipticCapShapeParams;
 ```
 
 </DocTab>
-
 <DocTab value="schema" label="Schema">
 
-<ZodSchema name="EllipticCapShapeParamsSchema" />
+<ZodSchema
+  name="EllipticCapShapeParamsSchema"
+  descriptions={{
+    axis: 'Primary axis for elliptic caps; defaults to vertical',
+    capDepth: 'Non-negative end depth per end; defaults to 8',
+  }}
+/>
 
 </DocTab>
-
 </DocTabs>
 
-## Sector
+### Sector (`sector`)
 
-`sector` combines inner/outer radii with an angle range to form a pie slice, ring wedge, or open arc. Set `innerRadius` equal to `outerRadius` to create a connectable open arc; `cornerRadius` rounds radial corners on closed sectors (`outerRadius > innerRadius`). `sector` also exposes 6 named anchors: `apex` (aliased as `center`), `centroid`, `outer-arc-mid`, `inner-arc-mid`, `start-edge-mid`, and `end-edge-mid`.
+`sector` builds solid wedges, annular rings, or open arcs (`innerRadius === outerRadius`) and exposes 6 semantic anchors: `apex`, `centroid`, `outer-arc-mid`, `inner-arc-mid`, `start-edge-mid`, and `end-edge-mid`.
 
 <ComponentPreview
   files={['sector-example', 'sector-example.preview.tsx']}
@@ -372,43 +398,46 @@ export type EllipticCapsuleShapeParams = EllipticCapShapeParams;
   defaultSourceFile="sector-example.preview.tsx"
 />
 
-#### <ApiSourceLink label={"SectorShapeParams"} path={"packages/library/extension/src/node-shape/definitions/sector.ts"} startLine={52}>SectorShapeParams</ApiSourceLink> / <ApiSourceLink label={"SectorShapeParamsSchema"} path={"packages/library/extension/src/node-shape/definitions/sector.ts"} startLine={33}>SectorShapeParamsSchema</ApiSourceLink>
-
 <DocTabs defaultValue="members">
+<DocTab value="members" label="Fields">
 
-<DocTab value="members" label="Members">
+Use `shape={{ type: 'sector', params }}` with `sectorShapeDefinition`:
 
-Use `shape={{ type: 'sector', params }}` and inject `sectorShapeDefinition`. The `params` object has type `SectorShapeParams`:
-
-| Field           | Type     | Description                                                                                |
-| --------------- | -------- | ------------------------------------------------------------------------------------------ |
-| `innerRadius`   | `number` | Non-negative inner radius; `0` creates a solid pie slice                                   |
-| `outerRadius`   | `number` | Positive outer radius; must be at least `innerRadius` (equality creates an open arc)       |
-| `startAngle`    | `number` | Start angle in degrees; `0°` points right and `90°` points down in screen coordinates      |
-| `endAngle`      | `number` | End angle in degrees, swept clockwise in screen space from `startAngle`                    |
-| `cornerRadius?` | `number` | Corner radius for closed sectors (`outerRadius > innerRadius`); omitted or `0` stays sharp |
+| Field           | Type     | Description                                                                |
+| --------------- | -------- | -------------------------------------------------------------------------- |
+| `innerRadius`   | `number` | Non-negative inner radius (`0` for a solid wedge)                          |
+| `outerRadius`   | `number` | Positive outer radius `>= innerRadius` (equal yields an open arc)          |
+| `startAngle`    | `number` | Start angle in degrees (`0°` right, `90°` down in screen coordinates)      |
+| `endAngle`      | `number` | End angle in degrees sweeping clockwise from `startAngle`                  |
+| `cornerRadius?` | `number` | Corner radius for positive-thickness sectors (`outerRadius > innerRadius`) |
 
 </DocTab>
-
-<DocTab value="definition" label="Type definition">
+<DocTab value="definition" label="Type">
 
 ```ts
 export type SectorShapeParams = ZodInfer<typeof SectorShapeParamsSchema>;
 ```
 
 </DocTab>
-
 <DocTab value="schema" label="Schema">
 
-<ZodSchema name="SectorShapeParamsSchema" />
+<ZodSchema
+  name="SectorShapeParamsSchema"
+  descriptions={{
+    innerRadius: 'Non-negative inner radius; 0 for solid wedge, equal to outerRadius for open arc',
+    outerRadius: 'Positive outer radius >= innerRadius',
+    startAngle: 'Start angle in degrees (0 right, 90 down)',
+    endAngle: 'End angle in degrees sweeping clockwise',
+    cornerRadius: 'Non-negative corner radius for positive-thickness sectors',
+  }}
+/>
 
 </DocTab>
-
 </DocTabs>
 
-## Star
+### Star (`star`)
 
-`star` builds a star from point count, inner/outer radii, rotation, and corner radius, exposing 0-based clockwise anchors `tip-0` … `tip-(points-1)` and `notch-0` … `notch-(points-1)` (at the default `rotate: 0`, `tip-0` points straight up and `notch-0` sits between `tip-0` and `tip-1`). It suits emphasis, ratings, and nodes that need semantic anchors.
+`star` generates a multi-pointed star with clockwise semantic anchors `tip-0` … `tip-(points-1)` and `notch-0` … `notch-(points-1)`.
 
 <ComponentPreview
   files={['star-example', 'star-example.preview.tsx']}
@@ -416,43 +445,46 @@ export type SectorShapeParams = ZodInfer<typeof SectorShapeParamsSchema>;
   defaultSourceFile="star-example.preview.tsx"
 />
 
-#### <ApiSourceLink label={"StarShapeParams"} path={"packages/library/extension/src/node-shape/definitions/star.ts"} startLine={41}>StarShapeParams</ApiSourceLink> / <ApiSourceLink label={"StarShapeParamsSchema"} path={"packages/library/extension/src/node-shape/definitions/star.ts"} startLine={20}>StarShapeParamsSchema</ApiSourceLink>
-
 <DocTabs defaultValue="members">
+<DocTab value="members" label="Fields">
 
-<DocTab value="members" label="Members">
+Use `shape={{ type: 'star', params }}` with `starShapeDefinition`:
 
-Use `shape={{ type: 'star', params }}` and inject `starShapeDefinition`. The `params` object has type `StarShapeParams`:
-
-| Field           | Type     | Description                                                                                     |
-| --------------- | -------- | ----------------------------------------------------------------------------------------------- |
-| `points`        | `number` | Integer from 3 to 1024                                                                          |
-| `innerRadius`   | `number` | Positive inner radius                                                                           |
-| `outerRadius`   | `number` | Positive outer radius; must exceed `innerRadius`                                                |
-| `rotate?`       | `number` | Shape self-rotation in degrees; defaults to `0` (`tip-0` points up, positive rotates clockwise) |
-| `cornerRadius?` | `number` | Per-vertex corner radius                                                                        |
+| Field           | Type     | Description                                               |
+| --------------- | -------- | --------------------------------------------------------- |
+| `points`        | `number` | Integer point count in `3..1024`                          |
+| `innerRadius`   | `number` | Positive inner radius                                     |
+| `outerRadius`   | `number` | Positive outer radius strictly greater than `innerRadius` |
+| `rotate?`       | `number` | Rotation in degrees (`0` points `tip-0` straight up)      |
+| `cornerRadius?` | `number` | Non-negative vertex corner radius                         |
 
 </DocTab>
-
-<DocTab value="definition" label="Type definition">
+<DocTab value="definition" label="Type">
 
 ```ts
 export type StarShapeParams = ZodInfer<typeof StarShapeParamsSchema>;
 ```
 
 </DocTab>
-
 <DocTab value="schema" label="Schema">
 
-<ZodSchema name="StarShapeParamsSchema" />
+<ZodSchema
+  name="StarShapeParamsSchema"
+  descriptions={{
+    points: 'Integer star tip count in 3..1024',
+    innerRadius: 'Positive inner radius',
+    outerRadius: 'Positive outer radius > innerRadius',
+    rotate: 'Rotation angle of the first outer tip in degrees',
+    cornerRadius: 'Non-negative corner radius per vertex',
+  }}
+/>
 
 </DocTab>
-
 </DocTabs>
 
-## Custom contours
+### Contour (`contour`)
 
-`contour` accepts a closed vertex ring and aligns the Node position to its bounding-box center. `cornerRadius` applies feasible rounding at each corner. The interactive demo below provides preset vertex sets for tag, shield, and notched outlines.
+`contour` accepts an arbitrary closed vertex ring aligned by its bounding-box center, with optional per-corner `cornerRadius`.
 
 <ComponentPreview
   files={['contour-example', 'contour-example.preview.tsx']}
@@ -460,49 +492,96 @@ export type StarShapeParams = ZodInfer<typeof StarShapeParamsSchema>;
   defaultSourceFile="contour-example.preview.tsx"
 />
 
-#### <ApiSourceLink label={"ContourShapeParams"} path={"packages/library/extension/src/node-shape/definitions/contour.ts"} startLine={29}>ContourShapeParams</ApiSourceLink> / <ApiSourceLink label={"ContourShapeParamsSchema"} path={"packages/library/extension/src/node-shape/definitions/contour.ts"} startLine={19}>ContourShapeParamsSchema</ApiSourceLink>
-
 <DocTabs defaultValue="members">
+<DocTab value="members" label="Fields">
 
-<DocTab value="members" label="Members">
+Use `shape={{ type: 'contour', params }}` with `contourShapeDefinition`:
 
-Use `shape={{ type: 'contour', params }}` and inject `contourShapeDefinition`. The `params` object has type `ContourShapeParams`:
-
-| Field           | Type                      | Description                                                                                         |
-| --------------- | ------------------------- | --------------------------------------------------------------------------------------------------- |
-| `points`        | `Array<[number, number]>` | At least 3 vertices in a closed ring; Node aligns its position to the vertices' bounding-box center |
-| `cornerRadius?` | `number`                  | Per-corner radius; omitted or `0` keeps corners sharp                                               |
+| Field           | Type                      | Description                                                                |
+| --------------- | ------------------------- | -------------------------------------------------------------------------- |
+| `points`        | `Array<[number, number]>` | At least 3 ordered vertices forming a closed ring centered by bounding box |
+| `cornerRadius?` | `number`                  | Non-negative corner radius per corner; defaults to sharp corners           |
 
 </DocTab>
-
-<DocTab value="definition" label="Type definition">
+<DocTab value="definition" label="Type">
 
 ```ts
 export type ContourShapeParams = ZodInfer<typeof ContourShapeParamsSchema>;
 ```
 
 </DocTab>
-
 <DocTab value="schema" label="Schema">
 
-<ZodSchema name="ContourShapeParamsSchema" />
+<ZodSchema
+  name="ContourShapeParamsSchema"
+  descriptions={{
+    points: 'At least three ordered 2D vertices forming a closed ring',
+    cornerRadius: 'Non-negative corner radius per vertex',
+  }}
+/>
 
 </DocTab>
-
 </DocTabs>
+
+## Additional notes
+
+- **Explicit mounting without fallback**: Importing a shape definition never registers it globally; referencing an unmounted shape throws an explicit compile error instead of falling back to a nearby built-in shape.
+- **Semantic anchors**: Beyond standard compass anchors, `sector` and `star` expose `apex`, `centroid`, `tip-*`, and `notch-*` anchors that `Path` and `Draw` can reference directly.
+
+## Related props
+
+All exports below load from the `@retikz/extension` root; see [Node Shapes & Boundaries (Kernel)](/kernel/components/node/shape) for shared sizing and boundary rules.
+
+<ComponentProps
+  items={[
+    {
+      name: 'BuiltinExtensionShapeName',
+      kind: 'constant',
+      type: 'Readonly<Record<string, BuiltinExtensionShapeName>>',
+      description:
+        'Stable name constants for all 9 extension shapes: `Cross`, `Trapezoid`, `Parallelogram`, `Hexagon`, `Cylinder`, `EllipticCapsule`, `Sector`, `Star`, and `Contour`.',
+    },
+    {
+      name: 'extensionShapeDefinitions',
+      kind: 'constant',
+      type: 'ReadonlyArray<ShapeDefinition>',
+      description: 'Array of all 9 shape definitions for `Layout.compile.shapes` or `compile.shapes`.',
+    },
+    {
+      name: 'extensionShapeProviders',
+      kind: 'constant',
+      type: 'ReadonlyArray<CoreDependencyProvider>',
+      description: 'Static Core providers matching `extensionShapeDefinitions` for provider dependency graphs.',
+    },
+    {
+      name: '<name>ShapeDefinition / <name>ShapeProvider',
+      kind: 'constant',
+      type: 'ShapeDefinition | CoreDependencyProvider',
+      description:
+        'Individual definitions and static providers (such as `crossShapeDefinition` and `starShapeProvider`) matching the overview table above.',
+    },
+    {
+      name: '<Name>ShapeParams / <Name>ShapeParamsSchema',
+      kind: 'type',
+      type: 'ZodObject | ZodInfer',
+      description:
+        'Parameter types and strict Zod schemas for each shape (`cylinder` and `ellipticCapsule` share `EllipticCapShapeParamsSchema`).',
+    },
+  ]}
+/>
 
 ## Further reading
 
 <LinkedSections
   items={[
     {
-      title: 'Node shapes (Kernel)',
-      description: 'Learn the shared rules for node outlines and connection boundaries',
+      title: 'Node Shapes & Boundaries (Kernel)',
+      description: 'Learn shared node shape sizing and edge-boundary rules',
       url: '/kernel/components/node/shape',
     },
     {
-      title: 'Custom shapes',
-      description: 'Define and register your own node shape Definition',
+      title: 'Custom Shapes (Kernel)',
+      description: 'Author and register custom node shapes with defineShape',
       url: '/kernel/components/node/custom-shape',
     },
   ]}

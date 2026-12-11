@@ -30,13 +30,13 @@ import {
   enrichLayoutProbeError,
   orderCompileArtifacts,
 } from '../../shared';
+import { resolveStructuralAlignmentGuides, PATH_PLACEHOLDER } from '../_shared';
+import type { InternalScenePrimitive, TreeOutputState } from '../_shared';
 import type { CompositeMemoSlot } from '../composite';
 import { compileComposite } from '../composite';
 import { visitCoordinate, visitNode, queuePathChild, flushPendingPathEmissions } from '../leaf';
 import { visitScope } from '../scope';
 import type { ScopeExecutionOptions } from '../scope';
-import { resolveStructuralAlignmentGuides, PATH_PLACEHOLDER } from '../shared';
-import type { InternalScenePrimitive, TreeOutputState } from '../shared';
 import type {
   SubtreeCompileRuntime,
   SubtreeCompileState,

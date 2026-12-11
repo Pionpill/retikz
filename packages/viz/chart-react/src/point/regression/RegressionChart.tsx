@@ -2,8 +2,8 @@ import type { RegressionChartOptions } from '@retikz/chart-vanilla/point';
 import { regressionChartInputEmbedAdapter } from '@retikz/chart-vanilla/point';
 import type { IRRegressionChart } from '@retikz/chart/point';
 
-import type { TypedChartCommonProps } from '../../authoring';
-import { createTypedChartComponent, createTypedChartInput } from '../../authoring';
+import type { TypedChartCommonProps } from '../../_authoring';
+import { createTypedChartComponent, createTypedChartInput } from '../../_authoring';
 import { ChartDisplayName } from '../../display-name';
 import { collectRegressionChartDeclarations } from './declaration-collection';
 

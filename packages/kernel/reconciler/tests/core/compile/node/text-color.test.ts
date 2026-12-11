@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { BuiltinCompileWarningCode } from '../../../../../core/src';
-import type { CompileWarning } from '../../../../../core/src/compile/shared';
+import type { CompileWarning } from '../../../../../core/src/compile/_shared';
 import type { TextPrimitive } from '../../../../../core/src/contract';
 import type { IRNode, IRNodeStyle, IRScene } from '../../../../../core/src/schemas';
 import { compileTestResult } from '../../../helpers/compilation';

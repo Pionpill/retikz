@@ -4,7 +4,7 @@ import { BuiltinPlotMark } from '@retikz/plot';
 
 import type { ChartMarkDefinition, ChartMarkResolveContext } from '../../_chart/contract';
 import { defineChartMark } from '../../_chart/contract';
-import { markOpacityOf, mergeMarkProperties, requiredFieldOf } from '../shared';
+import { markOpacityOf, mergeMarkProperties, requiredFieldOf } from '../_shared';
 import type {
   IRRangedDotChartProperties,
   IRRangedDotMark,

@@ -61,6 +61,7 @@
     "lint": "oxlint .",
     "test": "vitest",
     "test:run": "vitest run",
+    "eval:check": "vitest run --config vitest.eval.config.ts",
     "test:changed": "vitest run --changed --passWithNoTests"
   },
   "dependencies": {

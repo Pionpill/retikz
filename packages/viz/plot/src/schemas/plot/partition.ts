@@ -1,5 +1,6 @@
 import { TextBlockSchema } from '@retikz/core';
 import { NonBlankStringSchema } from '@retikz/foundation';
+import type { infer as ZodInfer } from 'zod';
 import { array, boolean, null as zodNull, number, strictObject, string, union } from 'zod';
 
 /** 校验分区顺序与分面身份使用的有限 JSON 标量 */
@@ -28,3 +29,9 @@ export const PlotPartitionDimensionsSchema = union([
   PlotPartitionDimensionSchema,
   array(PlotPartitionDimensionSchema).min(1),
 ]).describe('One or more Plot partition dimensions');
+
+/** facet使用的有限JSON partition scalar */
+export type PlotPartitionScalar = ZodInfer<typeof PlotPartitionScalarSchema>;
+
+/** Plot partition字段、顺序与label声明 */
+export type IRPlotPartitionDimension = ZodInfer<typeof PlotPartitionDimensionSchema>;

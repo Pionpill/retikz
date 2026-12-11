@@ -1,7 +1,7 @@
 import type { Lang } from '@/i18n';
 
 /** 功能面板的双语文案 */
-export const demoI18n = {
+export const overlayOffsetI18n = {
   zh: {
     title: '放置后偏移',
     x: '水平偏移',

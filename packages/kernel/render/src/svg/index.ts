@@ -16,5 +16,5 @@ export * from './transform-builder';
 export * from './view-box';
 
 export type { CubicBezier, EasingFn } from '../animation';
-export { RenderTracePhase, RenderTraceUnit } from '../shared';
+export { RenderTracePhase, RenderTraceUnit } from '../_shared';
 export * from './animation';

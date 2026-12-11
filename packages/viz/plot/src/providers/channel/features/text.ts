@@ -3,7 +3,7 @@ import type { IRNodeLabel } from '@retikz/core';
 import type { MarkChannelDefinition, LabelResolver } from '../../../contract';
 import { ChannelDefinitionKind, labelEntries } from '../../../contract';
 import type { IRPlotMark } from '../../../schemas';
-import { labelOf } from '../shared';
+import { labelOf } from '../_shared';
 
 /** 内置文本通道 definition 的按名称索引类型 */
 type BuiltinTextChannels = {

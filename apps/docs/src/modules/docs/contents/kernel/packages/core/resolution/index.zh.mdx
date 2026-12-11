@@ -96,7 +96,7 @@ resolveTheme(parentLightTheme, { mode: 'dark' }, 'scope.theme'); // 新的 dark 
 
 ### 值简写展开
 
-预设名与局部覆盖对象在解析期全部展开为规范结构。以阴影（<ApiSourceLink label="resolveDropShadow" path="packages/kernel/core/src/resolve/style/drawable.ts" startLine={14}>`resolveDropShadow`</ApiSourceLink> → <ApiSourceLink label="CanonicalDropShadow" path="packages/kernel/core/src/schemas/style/effects.ts" startLine={70}>`CanonicalDropShadow`</ApiSourceLink>）为例，输出中不再保留 `preset` 字段：
+预设名与局部覆盖对象在解析期全部展开为规范结构。以阴影（<ApiSourceLink label="resolveDropShadow" path="packages/kernel/core/src/resolve/style/drawable.ts" startLine={27}>`resolveDropShadow`</ApiSourceLink> → <ApiSourceLink label="CanonicalDropShadow" path="packages/kernel/core/src/contract/scene/base.ts" startLine={14}>`CanonicalDropShadow`</ApiSourceLink>）为例，输出中不再保留 `preset` 字段：
 
 ```ts
 // 预设名展开

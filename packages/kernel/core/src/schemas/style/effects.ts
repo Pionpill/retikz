@@ -65,20 +65,3 @@ export const DropShadowSchema = strictObject({
 
 /** IR shadow 对象分支（可带 preset 与显式字段覆盖） */
 export type IRDropShadow = ZodInfer<typeof DropShadowSchema>;
-
-/** 解析后的投影对象（preset 已展开，offset / color 已补齐，不再携带 preset） */
-export type CanonicalDropShadow = Omit<IRDropShadow, 'preset'> &
-  Required<Pick<IRDropShadow, 'offsetX' | 'offsetY' | 'color'>>;
-
-/**
- * 阴影预设档位到标准投影对象的映射表
- * @description 编译阶段通过本表将预设展开为具体投影参数；`'none'` 映射为 `null`（不生成阴影）
- */
-export const SHADOW_PRESETS: Record<ShadowPreset, CanonicalDropShadow | null> = {
-  none: null,
-  sm: { offsetX: 0, offsetY: 1, blur: 2, color: 'rgba(0,0,0,0.10)' },
-  md: { offsetX: 0, offsetY: 3, blur: 6, color: 'rgba(0,0,0,0.12)' },
-  lg: { offsetX: 0, offsetY: 8, blur: 15, color: 'rgba(0,0,0,0.12)' },
-  xl: { offsetX: 0, offsetY: 12, blur: 25, color: 'rgba(0,0,0,0.12)' },
-  '2xl': { offsetX: 0, offsetY: 20, blur: 40, color: 'rgba(0,0,0,0.18)' },
-};

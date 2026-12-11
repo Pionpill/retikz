@@ -1,10 +1,9 @@
 import type { JsonObject, PropertyPath } from '@retikz/foundation';
 import type { BoundsInsets } from '@retikz/math';
 
-import type { BoundaryDefinition, PatternDefinition, ShapeDefinition } from '../../contract';
+import type { BoundaryDefinition, CanonicalDropShadow, PatternDefinition, ShapeDefinition } from '../../contract';
 import type { ProviderRegistry } from '../../providers';
 import type {
-  CanonicalDropShadow,
   IRBoundary,
   IRNode,
   IRNodeLabel,

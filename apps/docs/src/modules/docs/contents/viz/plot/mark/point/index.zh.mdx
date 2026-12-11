@@ -195,6 +195,8 @@ document.getElementById('plot')!.innerHTML = renderPlot(spec, { rows }, { layout
 
 使用常量指定固定的数据位置，或用范围边界定位到坐标范围的起点、终点；两者都可以与字段混合使用。下面调整常量位置，观察节点在不同坐标系中的变化。
 
+如果点的位置及外观都不依赖字段，即使没有数据行，每个坐标视图也会绘制一个点。形状点可以设置固定 `properties.shape`，文本点可以设置固定 `properties.font.size`；如果绑定了字段而结果为空，则不绘制点。
+
 <ComponentPreview
   mode="showcase"
   files={['reference-point', 'reference-point.preview.tsx', '/viz/plot/mark/shared/reference-coordinate.ts']}

@@ -1,7 +1,11 @@
 import type { IRPath, IRTarget } from '@retikz/core';
+import { pickDefined } from '@retikz/foundation';
 
-import { ShapeClosedSchema, ShapeFitSchema, shapeAngles, shapeBoxGeometry, shapePathProperties } from '../shared';
-import type { IRCircle } from './types';
+import { DEFAULT_SHAPE_CLOSED, SHAPE_PATH_KEYS, shapeAngles, shapeBoxGeometry } from '../_shared';
+import { CircleFitSchema } from './schema';
+import type { IRCircle } from './schema';
+
+const DEFAULT_CIRCLE_FIT = CircleFitSchema.parse(undefined);
 
 /** 将圆形意图下沉为单一 Core Path */
 export const lowerCircle = (source: IRCircle): IRPath => {
@@ -20,7 +24,7 @@ export const lowerCircle = (source: IRCircle): IRPath => {
     const box = shapeBoxGeometry(source);
     center = box.center;
     radius =
-      ((source.fit ?? ShapeFitSchema.parse(undefined)) === 'cover'
+      ((source.fit ?? DEFAULT_CIRCLE_FIT) === 'cover'
         ? Math.max(box.width, box.height)
         : Math.min(box.width, box.height)) / 2;
   }
@@ -28,7 +32,7 @@ export const lowerCircle = (source: IRCircle): IRPath => {
   const angles = shapeAngles(source);
 
   return {
-    ...shapePathProperties(source),
+    ...pickDefined(source, SHAPE_PATH_KEYS),
     type: 'path',
     children: [
       { type: 'step', kind: 'move', to: center },
@@ -36,7 +40,7 @@ export const lowerCircle = (source: IRCircle): IRPath => {
         type: 'step',
         kind: 'circlePath',
         radius,
-        ...(angles ? { ...angles, closed: source.closed ?? ShapeClosedSchema.parse(undefined) } : {}),
+        ...(angles ? { ...angles, closed: source.closed ?? DEFAULT_SHAPE_CLOSED } : {}),
       },
     ],
   };

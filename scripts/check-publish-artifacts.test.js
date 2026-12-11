@@ -63,6 +63,9 @@ test('打包文件使用 pnpm 包相对路径', () => {
   const diagnostics = validatePackedFiles('@retikz/example', [
     { path: 'dist/index.js' },
     { path: 'dist/types/index.d.ts' },
+    { path: 'bin/retikz.js' },
+    { path: 'skills/retikz-example/SKILL.md' },
+    { path: 'skills/retikz-example/examples/sample.json' },
     { path: 'LICENSE' },
     { path: 'README.md' },
     { path: 'package.json' },
@@ -146,6 +149,26 @@ test('打包清单字段和每个导出目标必须匹配 publishConfig', () => 
     validatePackedManifestContract({ sourceManifest, packedManifest, packedFiles: missingTypeTarget }).some(
       diagnostic => diagnostic.includes('dist/types/index.d.ts'),
     ),
+  );
+
+  const manifestWithBin = {
+    ...packedManifest,
+    bin: { retikz: './bin/retikz.js' },
+  };
+  assert.deepEqual(
+    validatePackedManifestContract({
+      sourceManifest,
+      packedManifest: manifestWithBin,
+      packedFiles: [...packedFiles, { path: 'bin/retikz.js' }],
+    }),
+    [],
+  );
+  assert.ok(
+    validatePackedManifestContract({
+      sourceManifest,
+      packedManifest: manifestWithBin,
+      packedFiles,
+    }).some(diagnostic => diagnostic.includes('packed bin target')),
   );
 
   const inconsistentCases = [

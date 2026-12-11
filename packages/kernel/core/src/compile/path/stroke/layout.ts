@@ -1,7 +1,7 @@
 import type { WithRequiredProperties } from '@retikz/foundation';
 
 import type { StrokePathResolution } from '../../../resolve';
-import { hasPreparedOverall } from '../../shared';
+import { hasPreparedOverall } from '../../_shared';
 import { lowerStrokeBody } from './body';
 import {
   calculateStrokeEndpointContact,

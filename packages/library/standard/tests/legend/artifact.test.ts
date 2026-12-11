@@ -10,24 +10,17 @@ import {
 
 const rect = { x: 0, y: 0, width: 10, height: 8 } as const;
 
-const geometry = { allocationBounds: rect, visualBounds: rect, visibleBounds: rect } as const;
+const geometry = { allocationBounds: rect, visualBounds: rect } as const;
 
 const placed = {
   ...geometry,
   slotBounds: rect,
   translation: { x: 0, y: 0 },
-  overflow: {
-    allocation: { x: false, y: false },
-    visual: { x: false, y: false },
-    clipped: false,
-  },
 } as const;
 
 const container = {
   allocationBounds: rect,
   contentBounds: rect,
-  visualBounds: rect,
-  visibleBounds: rect,
 } as const;
 
 const itemsArtifact = {
@@ -51,15 +44,9 @@ describe('Legend 产物 schema', () => {
     expect(LegendPlacedChildArtifactSchema.safeParse({ ...placed, key: 'private' }).success).toBe(false);
     expect(LegendPlacedChildArtifactSchema.safeParse({ ...placed, sourceIndex: 0 }).success).toBe(false);
     expect(LegendPlacedChildArtifactSchema.safeParse({ ...placed, marginBounds: rect }).success).toBe(false);
-    expect(
-      LegendPlacedChildArtifactSchema.safeParse({
-        ...placed,
-        alignmentGuide: { name: 'first-baseline', position: 4, fallback: false },
-      }).success,
-    ).toBe(false);
   });
 
-  it('将项目标识保留在可重用子几何体之外，并保留可为空的可见边界', () => {
+  it('将项目标识保留在可重用子几何体之外', () => {
     const parsed = LegendItemsArtifactSchema.parse({
       ...itemsArtifact,
       bodyBounds: rect,
@@ -67,16 +54,16 @@ describe('Legend 产物 schema', () => {
         {
           key: 'item',
           sourceIndex: 0,
-          geometry: { ...geometry, visibleBounds: null },
-          sample: { ...placed, visibleBounds: null },
+          geometry,
+          sample: placed,
           label: null,
         },
       ],
     });
 
     expect(parsed.items[0]?.key).toBe('item');
-    expect(parsed.items[0]?.geometry.visibleBounds).toBeNull();
-    expect(parsed.items[0]?.sample.visibleBounds).toBeNull();
+    expect(parsed.items[0]?.geometry).toEqual(geometry);
+    expect(parsed.items[0]?.sample).toEqual(placed);
     expect(parsed.items[0]?.label).toBeNull();
   });
 

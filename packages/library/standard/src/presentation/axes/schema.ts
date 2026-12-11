@@ -6,13 +6,14 @@ import {
   ScopePropsSchema,
   TextBlockSchema,
 } from '@retikz/core';
+import type { IRScopeProps } from '@retikz/core';
 import { NonNegativeNumberSchema, PositiveNumberSchema } from '@retikz/foundation';
-import type { infer as ZodInfer, RefinementCtx } from 'zod';
 import { array, discriminatedUnion, enum as zodEnum, literal, number, strictObject, union } from 'zod';
+import type { infer as ZodInfer, RefinementCtx, input as ZodInput } from 'zod';
 
-import { STANDARD_NAMESPACE } from '../../shared';
-import { StandardPathStrokeStyleSchema } from '../../shared/schemas';
-import { getLatticeRangeError } from '../shared/lattice';
+import { STANDARD_NAMESPACE } from '../../_shared';
+import { getLatticeRangeError } from '../_shared/lattice';
+import { StandardPathStrokeStyleSchema } from '../_shared/path-style';
 import { AxesArrowMode, AxesLabelEnd, AxesTickExtent, AxesTickSide, AxesTickSourceKind } from './constants';
 import { axesTickRangeOf, enumerateAxesTickValues, resolveAxesExtent } from './ticks';
 
@@ -257,3 +258,6 @@ const refineAxes = (axes: InputAxesRefinement, ctx: RefinementCtx): void => {
 
 /** 校验坐标轴、刻度与网格配置，并检查跨字段的坐标范围约束 */
 export const AxesSchema = AxesBaseSchema.superRefine(refineAxes);
+
+/** 持久化的 Standard Axes composite */
+export type IRAxes = Omit<ZodInput<typeof AxesSchema>, keyof IRScopeProps> & IRScopeProps;

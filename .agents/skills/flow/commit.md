@@ -6,11 +6,11 @@
 可选 body：为什么改、行为/API/兼容性/测试文档同步。
 
 Refs: <有值的 module、packages、version、adr 字段，按此顺序用分号分隔>
-Control: <human-directed|llm-autonomous>[; llm=<厂家名>-<版本号>-<模型名>[,...]]
+Control: <human-directed|llm-autonomous>[; llm=<模型 id>[,...]]
 ```
 
 - `Refs:` 字段用 `key=value`；没有内容就省略该字段（如无关联 ADR 时不写 `adr`），不使用占位值。没有任何字段时省略整行。
-- 在 `Control:` 末尾用 `llm=` 标记实际参与设计、实现或评审且可确认的模型，统一写作 `<厂家名>-<版本号>-<模型名>`，如 `openai-6.2-sol`。主模型在前，逗号分隔并去重；无可确认模型时省略该字段。模型不写入 `Co-Authored-By:`。
+- 在 `Control:` 末尾用 `llm=` 标记实际参与设计、实现或评审且可确认的模型，统一写作模型 id，如 `gpt-6.2-astra`、`gemini-4-neon`。主模型在前，逗号分隔并去重；无可确认模型时省略该字段。模型不写入 `Co-Authored-By:`。
 - subject 只写改动内容，不写版本号、ADR 编号或“按 ADR 实现”；追溯信息放 footer。release / tag commit 可写版本。
 - `scope` 用包或分组名，不带 `@retikz/`：`core` / `render` / `react` / `vanilla` / `tex` / `plot` / `docs`。
 

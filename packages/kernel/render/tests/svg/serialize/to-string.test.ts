@@ -1,7 +1,7 @@
 import type { RectPrimitive, Scene, ScenePrimitive } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import { renderToSvgString } from '../../../src/svg/serialize/to-string';
+import { renderToSvgString } from '../../../src/svg/serialize';
 
 const sceneOf = (primitives: Scene['primitives'], resources?: Scene['resources']): Scene => ({
   animations: [],

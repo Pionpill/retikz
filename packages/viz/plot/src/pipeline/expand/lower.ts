@@ -7,10 +7,8 @@ import {
   resolveDefaultCoreThemeColors,
   ThemeMode,
 } from '@retikz/core';
-import type { ScaleDefinition } from '@retikz/data';
-import { assertFieldOrders, resolveCategoryDomain } from '@retikz/data';
-import type { DataLineageOptions, DataLineageRun, DataView, ExternalDatasets } from '@retikz/data';
-import { createDataView } from '@retikz/data';
+import type { DataLineageOptions, DataLineageRun, DataView, ExternalDatasets, ScaleDefinition } from '@retikz/data';
+import { assertFieldOrders, createDataView, resolveCategoryDomain } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
 import type { BoundsRect } from '@retikz/math';
 import { legendDefinition } from '@retikz/standard/presentation';
@@ -72,10 +70,10 @@ import type { CoordinateFrameResolution, CoordinateResolveContext } from '../../
 import { resolveCoordinateFrame } from '../../resolve/coordinate';
 import { resolveGuideTicks, resolveVisibleGuideTicks } from '../../resolve/guide';
 import { resolveMarkOperation } from '../../resolve/mark';
-import { resolveAttributeMapping } from '../../resolve/scale';
 import {
   createMarkPaddingContext,
   markDomainPaddingOf,
+  resolveAttributeMapping,
   resolveChannelScale,
   resolvePositionScaleContinuity,
 } from '../../resolve/scale';
@@ -101,17 +99,60 @@ import {
   PlotLayerZIndex,
   PlotSchema,
 } from '../../schemas';
-import { createPlotTextMeasurer } from '../../shared';
-import { DEFAULT_FONT_SIZE, DEFAULT_PLOT_HEIGHT, DEFAULT_PLOT_WIDTH } from '../../shared';
+import { createPlotTextMeasurer, DEFAULT_FONT_SIZE, DEFAULT_PLOT_HEIGHT, DEFAULT_PLOT_WIDTH } from '../../shared';
 import { createAnchorRegistry } from '../anchors';
 import { lowerCustomAxis, lowerGuide } from '../guide';
 import { resolveMarkPlacement, resolveMarkPlacementRangeOverrides } from '../placement';
 import { createDatumIdRegistrar } from '../provenance';
-import { withEnabledAxisGrid, withoutAxisGrid, withScopeContext } from './composition';
+import { intersectContainmentRanges, withEnabledAxisGrid, withoutAxisGrid, withScopeContext } from './composition';
 import { resolvePlotDataScopes } from './data-scopes';
 import { resolveScopedFrames } from './frame';
 import { buildLegendLayers, collectChannelDescriptors, legendReserveOf, reserveLegendBands } from './legend';
 import type { PlotsLoweringOptions, PlotLayoutOptions, MarkDataView } from './types';
+
+type ScopedPlacementRanges = ReadonlyMap<string, Partial<Record<DimensionRole, readonly [number, number]>>>;
+
+const frameRoleRangesOf = (
+  frames: ReadonlyMap<string, CoordinateFrame>,
+): Map<string, Partial<Record<DimensionRole, readonly [number, number]>>> =>
+  new Map(
+    [...frames].map(([scopeId, frame]) => [
+      scopeId,
+      Object.fromEntries(
+        frame.roles.flatMap(role => {
+          const range = frame.roleScales?.[role]?.range();
+          return range === undefined ? [] : [[role, range]];
+        }),
+      ),
+    ]),
+  );
+
+const arePlacementRangesEqual = (left: ScopedPlacementRanges, right: ScopedPlacementRanges): boolean => {
+  if (left.size !== right.size) return false;
+
+  for (const [scopeId, leftByRole] of left) {
+    const rightByRole = right.get(scopeId);
+    if (rightByRole === undefined) return false;
+
+    const roles = Object.keys(leftByRole);
+    if (roles.length !== Object.keys(rightByRole).length) return false;
+
+    for (const role of roles) {
+      const leftRange = leftByRole[role];
+      const rightRange = rightByRole[role];
+      if (
+        leftRange === undefined ||
+        rightRange === undefined ||
+        Math.abs(leftRange[0] - rightRange[0]) > 1e-6 ||
+        Math.abs(leftRange[1] - rightRange[1]) > 1e-6
+      ) {
+        return false;
+      }
+    }
+  }
+
+  return true;
+};
 
 /** 判断坐标帧是否具有可承载背景与区域锚点的二维绘图区 */
 const supportsPlotArea = (frame: CoordinateFrame | undefined): boolean =>
@@ -266,7 +307,7 @@ const withFacetGuideContext = (
   plotId: string | undefined,
   panelId: string,
 ): IRScope => {
-  const scoped = withScopeContext(layer, context) as IRScope;
+  const scoped = withScopeContext(layer, context);
   if (plotId === undefined || scoped.id === undefined) return scoped;
 
   const plotPrefix = `${plotId}.`;
@@ -480,66 +521,6 @@ export const lowerPlotWithDataArtifact = (
     allGuidesWithCompositionGap,
   };
 
-  type ScopedPlacementRanges = ReadonlyMap<string, Partial<Record<DimensionRole, readonly [number, number]>>>;
-  const frameRoleRangesOf = (
-    frames: ReadonlyMap<string, CoordinateFrame>,
-  ): Map<string, Partial<Record<DimensionRole, readonly [number, number]>>> =>
-    new Map(
-      [...frames].map(([scopeId, frame]) => [
-        scopeId,
-        Object.fromEntries(
-          frame.roles.flatMap(role => {
-            const range = frame.roleScales?.[role]?.range();
-            return range === undefined ? [] : [[role, range]];
-          }),
-        ),
-      ]),
-    );
-
-  const intersectPlacementRanges = (
-    currentRange: readonly [number, number],
-    candidateRange: readonly [number, number],
-    role: DimensionRole,
-    scopeId: string,
-  ): readonly [number, number] => {
-    const low = Math.max(Math.min(...currentRange), Math.min(...candidateRange));
-    const high = Math.min(Math.max(...currentRange), Math.max(...candidateRange));
-    if (low >= high) {
-      throw new RetikzPlotError(
-        `plot: position adjustment containment leaves no drawable range for role "${role}" in coordinate view "${scopeId}"`,
-      );
-    }
-
-    return currentRange[0] <= currentRange[1] ? [low, high] : [high, low];
-  };
-
-  const arePlacementRangesEqual = (left: ScopedPlacementRanges, right: ScopedPlacementRanges): boolean => {
-    if (left.size !== right.size) return false;
-
-    for (const [scopeId, leftByRole] of left) {
-      const rightByRole = right.get(scopeId);
-      if (rightByRole === undefined) return false;
-
-      const roles = Object.keys(leftByRole);
-      if (roles.length !== Object.keys(rightByRole).length) return false;
-
-      for (const role of roles) {
-        const leftRange = leftByRole[role];
-        const rightRange = rightByRole[role];
-        if (
-          leftRange === undefined ||
-          rightRange === undefined ||
-          Math.abs(leftRange[0] - rightRange[0]) > 1e-6 ||
-          Math.abs(leftRange[1] - rightRange[1]) > 1e-6
-        ) {
-          return false;
-        }
-      }
-    }
-
-    return true;
-  };
-
   const resolveScopedPlacementRanges = (
     frames: ReadonlyMap<string, CoordinateFrame>,
     boundaryRangesByScope: ScopedPlacementRanges,
@@ -600,7 +581,7 @@ export const lowerPlotWithDataArtifact = (
         scopeRanges[role] =
           currentRange === undefined
             ? candidateRange
-            : intersectPlacementRanges(currentRange, candidateRange, role, scopeId);
+            : intersectContainmentRanges(currentRange, candidateRange, role, scopeId);
       }
 
       rangesByScope.set(scopeId, scopeRanges);
@@ -1135,7 +1116,7 @@ export const lowerPlotWithDataArtifact = (
             nextByRole[role] =
               currentRange === undefined
                 ? candidateRange
-                : intersectPlacementRanges(currentRange, candidateRange, role, panel.id);
+                : intersectContainmentRanges(currentRange, candidateRange, role, panel.id);
           }
         }
 

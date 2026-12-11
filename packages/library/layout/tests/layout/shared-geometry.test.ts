@@ -9,7 +9,7 @@ import {
   outsetLayoutRect,
   positionedLayoutSlotOf,
   resolveLayoutAxisSize,
-} from '../../src/shared/geometry';
+} from '../../src/_layout/geometry';
 
 describe('共享布局尺寸解析结果', () => {
   it('选择最小或自然的内容贡献并通过作者和父级范围进行限制', () => {

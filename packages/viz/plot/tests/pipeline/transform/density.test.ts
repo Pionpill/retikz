@@ -2,7 +2,7 @@ import { collectTransformFields, resolveTransformRegistry, TransformSchema } fro
 import { describe, expect, it } from 'vitest';
 
 import { collectSourceFields } from '../../../src/pipeline/source-fields';
-import { createFieldCollector } from '../../../src/providers/channel/shared';
+import { createFieldCollector } from '../../../src/providers/channel/_shared';
 import { PlotSchema } from '../../../src/schemas/plot';
 
 const densityOperation = (operation: unknown) => TransformSchema.parse(operation);

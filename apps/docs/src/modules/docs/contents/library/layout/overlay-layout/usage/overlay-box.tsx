@@ -1,3 +1,4 @@
+import { layoutGuides } from '@retikz/layout';
 import { OverlayLayout, OverlayLayoutItem } from '@retikz/layout-react';
 import { Layout, Node } from '@retikz/react';
 import type { FC } from 'react';
@@ -11,6 +12,7 @@ export const previewControls = previewControlContract.controls;
 const preview = defineOverlayPreview(previewControlContract, values => (
   <Layout>
     <OverlayLayout
+      guides={layoutGuides}
       size={{ x: { kind: 'fixed', value: values.width }, y: { kind: 'fixed', value: values.height } }}
       padding={values.padding}
     >

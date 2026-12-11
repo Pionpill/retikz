@@ -33,12 +33,17 @@
 
 ## Extension 并列组件页
 
-适用于 `@retikz/extension` 中多个并列内置组件、Definition 或预设共用一页（参考 `apps/docs/src/modules/docs/contents/library/extension/shape/index.zh.mdx`）：
+适用于 `@retikz/extension` 中多个并列内置 Definition、预设或扩展类型共用一页（如 `pattern`、`arrow`、`boundary`、`mark`、`clip`、`animation`、`shape`；独立复合组件如 `ribbon` 走普通多页结构）：
 
-1. 开篇一段话说明本页能力及可观察结果。
-2. **`## 接入方式` / `## Using this topic`**：导入与装配说明 → 无 controls、`hideCode` 最小预览 → 实际支持的 `DocTabs`。
-3. **每个并列能力单设 H2**（按功能命名，不套“例子”总节或压成 H3）：用途与区别 → 就地 controls `ComponentPreview` → 一组 `DocTabs`（API / Schema；无独立公开 Schema 时省略该 Tab）。API 栏用 H4 写参数类型或属性名 + 入口说明 + `字段 | 类型 | 说明` 表；Schema 栏用 H4 写 Schema 标识符 + `<ZodSchema>`。每节独立可读，不用“同上”。
-4. **`## 延伸阅读` / `## Further reading`**（有相关主题时）。
+1. 开篇一段话说明本页能力集合、分类及可观察结果。
+2. **`## 接入方式` / `## Using this topic`**：导入与装配说明 → 无 controls、`hideCode` 最小预览 → 实际支持的四栏 `DocTabs`（`react-jsx` / `react-ir` / `vanilla-api` / `vanilla-ir`）。
+3. **`## <能力>一览` / `## <Capability> overview`**：单一全景 gallery `ComponentPreview`（展示本页全部扩展项，配清晰标签与和谐低饱和配色）→ 紧接汇总对比表（名称、导出 Definition / 工厂、核心参数与特性说明）。
+4. **`## 参数调整` / `## Adjusting parameters`**：提供带 controls 的交互 `ComponentPreview`：
+   - 全部项共享同一参数面时（如 `pattern`、`arrow`），只给一个支持切换类型的统一 playground；仅部分项支持的控件用 `visibleWhen` 显隐，并在 `presets` 中覆盖对应模式。
+   - 各扩展项参数结构不同时（如 `boundary`、`mark`、`clip`、`animation`、`shape`），按参数家族或单项分设 H3 逐一提供 controls demo、字段表及（有公开独立 Schema 时）`DocTabs`（属性 / 类型定义 / `<ZodSchema>`）。
+5. **`## 补充说明` / `## Additional notes`**（仅在存在特殊约束、校验规则、周期/渲染边界等机制时保留，否则省略）。
+6. **`## 相关属性` / `## Related props`**：使用 `<ComponentProps items={[...]} />` 汇总本页从 `@retikz/extension` 根入口导出的常量、集合、Definition/Provider、工厂与 Schema/类型；beginner 页不使用 `<ApiSourceLink>`。
+7. **`## 延伸阅读` / `## Further reading`**：使用 `<LinkedSections>` 链接相关文档，优先指向对应 Kernel 基础组件与自定义扩展文档。
 
 ## Standard Composite 核对清单
 

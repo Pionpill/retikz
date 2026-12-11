@@ -2,11 +2,11 @@ import type { Lang } from '@/i18n';
 import type { PreviewControlContract } from '@/modules/docs/preview';
 import { definePreviewControls } from '@/modules/docs/preview';
 
-import { demoI18n } from './overlay-box.i18n';
+import { overlayBoxI18n } from './overlay-box.i18n';
 
 /** 同一场景的本地化控件与重置基线 */
 export const createPreviewControlContract = (lang: Lang) => {
-  const text = demoI18n[lang];
+  const text = overlayBoxI18n[lang];
   const controls = definePreviewControls({
     presentation: 'panel',
     title: text.title,

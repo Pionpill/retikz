@@ -13,8 +13,8 @@ import {
   resolveChartEncodingMappings,
 } from '../../_chart/resolve';
 import { RetikzChartError, RetikzChartErrorCode } from '../../error';
+import { pointPositionFieldConsumersOf, resolvePointScaleDefaults } from '../_shared';
 import { ChartType } from '../constants';
-import { pointPositionFieldConsumersOf, resolvePointScaleDefaults } from '../shared';
 import { connectedScatterMarkDefinition, resolveConnectedScatterMarkGroup } from './mark';
 import type { IRConnectedScatterChart } from './schema';
 import { ConnectedScatterChartSchema } from './schema';

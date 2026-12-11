@@ -3,6 +3,7 @@ import { LayoutAlignment } from '@retikz/layout';
 import { describe, expect, it } from 'vitest';
 
 import { createLegend } from '../../src/presentation/legend/composite';
+import type { InputLegendConfig } from '../../src/presentation/legend/composite';
 import {
   LegendContentKind,
   LegendDirection,
@@ -11,7 +12,6 @@ import {
 } from '../../src/presentation/legend/constants';
 import { resolveLegend } from '../../src/presentation/legend/resolve';
 import { LegendSchema } from '../../src/presentation/legend/schema';
-import type { InputLegendConfig } from '../../src/presentation/legend/types';
 import { fullScopeProps } from '../composites/presentation/scope-props';
 
 const sample: IRChild = { type: 'node', position: [0, 0], text: 'Sample' };

@@ -5,10 +5,10 @@ import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
 import type { CanonicalNodeBoundary, NodeBoundaryResolver } from '../../resolve';
 import type { IRBetweenPosition, IRNodeTarget, IRPosition } from '../../schemas';
 import { isAnchor } from '../../shared';
+import type { ComposedScopeTransform } from '../_shared';
+import { applyScopeTransform, composeScopeTransform, inverseScopeTransform } from '../_shared';
 import type { BoundaryStore, CompiledBoundaryGeometry } from '../boundary';
 import { createBoundaryStore } from '../boundary';
-import type { ComposedScopeTransform } from '../shared';
-import { applyScopeTransform, composeScopeTransform, inverseScopeTransform } from '../shared';
 import { evaluatePositionTarget } from './target';
 import type { PositionReferenceView, PositionTargetEvaluateContext, ReferenceReadKind } from './types';
 

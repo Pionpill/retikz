@@ -1,6 +1,7 @@
 import { expect } from 'vitest';
 import { literal } from 'zod';
 
+import { composeScopeTransform } from '../src/compile/_shared';
 import { createBoundaryStore } from '../src/compile/boundary';
 import { bindPathTargets, compilePath, createPathTargetResolver, samplePathRoute } from '../src/compile/path';
 import type { CompiledPath, PathCompileContext, PreparedPathCompilation } from '../src/compile/path';
@@ -10,7 +11,6 @@ import { pathTargetViewOf } from '../src/compile/path/target/view';
 import { createPositionEvaluateContext } from '../src/compile/reference';
 import type { PositionReferenceView } from '../src/compile/reference';
 import { createPaintRegistry } from '../src/compile/resource';
-import { composeScopeTransform } from '../src/compile/shared';
 import { definePath } from '../src/contract';
 import type { AnyPathDefinition, ScenePrimitive, Transform } from '../src/contract';
 import {

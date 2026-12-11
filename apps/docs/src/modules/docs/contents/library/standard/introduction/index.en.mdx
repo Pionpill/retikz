@@ -1,43 +1,76 @@
 ---
 title: Introduction
-description: Express common outlines, structured content, and visual explanations with ready-made components
+description: Understand Standard capabilities, package layout, design scope, and boundaries with adjacent layers.
 ---
 
-Standard is Retikz's standard component library. When you already know you need an array, reference axes, or a border around content, describe that object's parameters without calculating every path, text position, or outer dimension.
+Standard is Retikz's standard drawing component library. When your goal is already a familiar drawing object—a circle, a structured card, an array or tree snapshot, or a reference grid and legend—describe that object directly and let the component handle outlines, cell arrangement, or surrounding chrome.
 
-Use it for mathematical and algorithmic illustrations, structural diagrams, and general drawing interfaces. React and Vanilla share the same component semantics. Corresponding JSON IR lets you persist or transmit the drawing intent.
+The diagram below shows `@retikz/standard`'s upstream dependencies, four subpath entries, and representative sub-module exports:
 
-## Start with the content
+<ComponentPreview
+  files={['standard-package-overview', 'standard-package-overview.i18n.ts']}
+  mode="simple"
+  type="code"
+/>
 
-This Array expresses order through cells, with a Map inside one cell to represent a record. You specify which content belongs in each cell; the components handle their own arrangement and boundaries.
+Here **IR** is the JSON-serializable scene representation, a **Definition** expands a composite into Core primitives during compilation (lowering), and a **Provider** bundles a Definition together with its dependency graph. The React scene root `<Layout>` (from `@retikz/react`) handles compilation and rendering, distinct from the [Layout package](/library/layout) (`@retikz/layout`) for generic flex/grid arrangement.
+
+## Express common drawing tasks as components
+
+Standard organizes reusable drawing objects into four semantic families. Every component lowers to ordinary Core `Node`, `Path`, and `Scope` primitives, so they mix seamlessly with Kernel primitives in the same scene and share the same SVG / Canvas rendering pipeline:
+
+| Family       | Drawing task                                         | Members                                                              |
+| ------------ | ---------------------------------------------------- | -------------------------------------------------------------------- |
+| Shapes       | Independent outlines from center, size, or angles    | `Circle`, `Ellipse`, `Rectangle`, `Polygon`, `Star`, `Arc`, `Sector` |
+| Blocks       | Addressable cards with headers, sections, and fields | Base `Block` family and 8 code entity presets (`TypeBlock`, etc.)    |
+| Collections  | Sequential, keyed, 2D, LIFO/FIFO, or tree structures | `Array`, `Map`, `Matrix`, `Stack`, `Queue`, `Chain`, `Tree`          |
+| Presentation | Reference lines, borders, backgrounds, and legends   | `Grid`, `Axes`, `Frame`, `Surface`, `Legend`                         |
+
+This `Array` arranges sequential cells while embedding a `Map` inside one cell to represent a record. You declare the nesting relationship; each component computes its own layout and boundaries.
 
 <ComponentPreview files="/library/standard/collection/array/array-composition" size="sm" />
 
-You do not need to position each cell manually. Similarly, Frame updates a group border around Nodes, while Surface adds padding, appearance, and clipping around one child drawing. Shape components draw an outline directly when its center, radii, or angles are known.
+Likewise, `Block` exposes explicit `id` targets on sections and fields for external edges, `Frame` wraps content nodes automatically, `Surface` adds padding, appearance, and clipping around one child drawing, and shape components generate outlines directly from geometry parameters.
 
-## Choose the right capability
+## Layer boundaries and choosing the right tool
 
-| Task                                                      | Choose                | Why                                                          |
-| --------------------------------------------------------- | --------------------- | ------------------------------------------------------------ |
-| Draw an independent outline from geometry                 | Standard shapes       | Preserve rectangle, circle, star, and other geometric intent |
-| Display sequential or keyed content                       | Standard Array / Map  | Cells own content, identity, and nesting                     |
-| Add axes, a background, grouping, or a symbol explanation | Standard presentation | Add presentation information around an existing drawing      |
-| Arrange arbitrary child drawings                          | Layout                | Organize content using sizing and arrangement policies       |
-| Map values from data domains and generate data ticks      | Plot                  | Own data and scale semantics                                 |
-| Define arbitrary paths or node connections                | Kernel Node / Path    | Control drawing primitives directly                          |
+Standard focuses on **domain-neutral drawing expression**: `Axes` renders author-supplied ticks and labels, `Legend` arranges author-supplied samples, and `Array` / `Map` / `Tree` visualize structure snapshots. Keeping Standard domain-neutral allows both standalone authors and higher-level domain packages (Plot, Table, Graph) to reuse the same components.
 
-Standard does not infer domain meaning. You supply Axes tick labels and Legend samples; Array and Map visualize structures rather than implementing runtime collections. For data visualization, let a domain package process data before reusing these generic components.
+| Task                                                     | Choose                          | Why                                                                |
+| -------------------------------------------------------- | ------------------------------- | ------------------------------------------------------------------ |
+| Draw common shapes, structured blocks, collections, axes | Standard                        | Preserve object intent without hand-building paths and coordinates |
+| Customize outlines, arrows, clips, ribbons, or motion    | [Extension](/library/extension) | Extend existing `Node`, `Path`, and `Scope` drawing styles         |
+| Arrange arbitrary child drawings                         | [Layout](/library/layout)       | Organize any children with sizing proposals and layout solvers     |
+| Map data domains to visual channels and auto ticks       | [Plot](/viz/plot)               | Own data domains, scales, and chart coordinate systems             |
+| Build arbitrary custom paths, nodes, and connections     | Kernel `Node` / `Path`          | Control foundational primitives directly                           |
 
-## Choose a host syntax
+## Three packages and four equivalent forms
 
-React components come from family subpaths of `@retikz/standard-react`, Vanilla functions from `@retikz/standard-vanilla`, and JSON contracts and Definitions from `@retikz/standard`. All three expose `/shape`, `/collection`, and `/presentation`. Each component page provides four equivalent forms in its integration section.
+React bindings live in `@retikz/standard-react`, Vanilla factories in `@retikz/standard-vanilla`, and JSON-serializable contracts and `Definition` objects in `@retikz/standard`. All three packages expose the same four subpaths: `/shape`, `/block`, `/collection`, and `/presentation`.
 
-Start with the quick start for first use. Read basic usage and limitations for everyday configuration, or jump to API and Schema references for parameters. Save implementation details for diagnosis.
+- **React + JSX / Vanilla API**: components and factories automatically collect their required `Definition` and provider dependencies.
+- **React + IR / Vanilla + IR**: suited for persistence, transport, and codegen; pass the required `Definition` or `Provider` explicitly at compile time.
+
+<ComponentAlert
+  type="tip"
+  title="Self-contained reading"
+  description="Standard components are self-contained around their own concepts. Start with the quick start, use each component page's usage sections and API reference day to day, and save implementation sections for diagnosing lowering behavior."
+/>
 
 ## Further reading
 
 <LinkedSections
   items={[
+    {
+      title: 'Quick start',
+      description: 'Install and draw the first visible grid',
+      url: '/library/standard/get-start',
+    },
+    {
+      title: 'Blocks',
+      description: 'Compose cards, code entities, and field-level connections',
+      url: '/library/standard/block',
+    },
     {
       title: 'Array',
       description: 'Start with sequential content, cell control, and nested composition',
@@ -48,6 +81,5 @@ Start with the quick start for first use. Read basic usage and limitations for e
       description: 'Add padding, appearance, and clipping to an existing child drawing',
       url: '/library/standard/presentation/surface',
     },
-    { title: 'Layout', description: 'Choose layout capabilities for general arrangement', url: '/library/layout' },
   ]}
 />

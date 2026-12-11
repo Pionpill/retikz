@@ -5,7 +5,7 @@ import { isFinitePoint } from '@retikz/math';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../../../error';
 import type { PathResolution, CanonicalPathStep } from '../../../../resolve';
 import type { IRPosition } from '../../../../schemas';
-import { BuiltinCompileWarningCode } from '../../../shared';
+import { BuiltinCompileWarningCode } from '../../../_shared';
 import type { LoweredStrokePathGeometry, StrokePathCompileContext } from '../types';
 import { PathCommandEmitter } from './commands';
 import { StrokeCursor } from './cursor';

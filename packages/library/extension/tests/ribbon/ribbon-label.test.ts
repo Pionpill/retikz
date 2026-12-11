@@ -79,9 +79,10 @@ const textOf = (primitives: ReadonlyArray<ScenePrimitive>, text: string): TextPr
       primitive.type === 'text' && primitive.lines.some(line => line.text === text),
   );
 
-const visualBottom = (t: TextPrimitive): number => t.y + t.measuredHeight / 2;
+// 默认度量的单行 alphabetic 基线比行盒中心低 0.3 em（ADR-098）。
+const visualMiddle = (text: TextPrimitive): number => text.y - 0.3 * text.fontSize;
 
-const visualMiddle = (t: TextPrimitive): number => t.y;
+const visualBottom = (text: TextPrimitive): number => visualMiddle(text) + text.measuredHeight / 2;
 
 const slopedGroupOf = (primitives: ReadonlyArray<ScenePrimitive>, text: string): GroupPrimitive | undefined =>
   flatten(primitives).find(
