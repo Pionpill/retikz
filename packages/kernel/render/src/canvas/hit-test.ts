@@ -72,11 +72,12 @@ const hitPrim = (
     return true;
   if (prim.type === 'text' || prim.type === 'group') return false;
 
-  const hasStroke = prim.stroke !== undefined && prim.stroke !== 'none';
+  const hasStroke =
+    prim.stroke !== undefined && prim.stroke !== 'none' && (prim.strokeWidth === undefined || prim.strokeWidth > 0);
   if (!hasStroke) return false;
 
   const halfWidth = strokeTolerance ?? (prim.strokeWidth ?? ctx.lineWidth) / 2;
-  if (halfWidth <= 0) return false;
+  if (!(halfWidth > 0)) return false;
 
   ctx.save();
   ctx.lineWidth = 2 * halfWidth;
@@ -137,28 +138,31 @@ export const hitTest = (scene: Scene, point: HitPoint, options: HitTestOptions):
     }
 
     if (prim.type === 'path') {
-      for (const [spec, end] of [
-        [prim.arrowEnd, 'end'],
-        [prim.arrowStart, 'start'],
-      ] as const) {
-        if (!spec) continue;
-        const placement = getPathArrowPlacement(prim.commands, end);
-        if (!placement) continue;
-        ctx.save();
-        ctx.translate(placement.vertex[0], placement.vertex[1]);
-        ctx.rotate(placement.angle);
-        ctx.scale(
-          (spec.markerWidth * (prim.strokeWidth ?? 1)) / spec.baseSize,
-          (spec.markerHeight * (prim.strokeWidth ?? 1)) / spec.baseSize,
-        );
-        ctx.translate(-spec.refX, -spec.baseSize / 2);
-        let result: string | null = null;
-        for (let index = spec.marker.length - 1; index >= 0; index--) {
-          result = walk(spec.marker[index], selfId, true);
-          if (result !== null) break;
+      const arrowStrokeWidth = prim.strokeWidth ?? 1;
+      if (arrowStrokeWidth > 0) {
+        for (const [spec, end] of [
+          [prim.arrowEnd, 'end'],
+          [prim.arrowStart, 'start'],
+        ] as const) {
+          if (!spec) continue;
+          const placement = getPathArrowPlacement(prim.commands, end);
+          if (!placement) continue;
+          ctx.save();
+          ctx.translate(placement.vertex[0], placement.vertex[1]);
+          ctx.rotate(placement.angle);
+          ctx.scale(
+            (spec.markerWidth * arrowStrokeWidth) / spec.baseSize,
+            (spec.markerHeight * arrowStrokeWidth) / spec.baseSize,
+          );
+          ctx.translate(-spec.refX, -spec.baseSize / 2);
+          let result: string | null = null;
+          for (let index = spec.marker.length - 1; index >= 0; index--) {
+            result = walk(spec.marker[index], selfId, true);
+            if (result !== null) break;
+          }
+          ctx.restore();
+          if (result !== null) return result;
         }
-        ctx.restore();
-        if (result !== null) return result;
       }
     }
     return hitPrim(ctx, prim, point, strokeTolerance) ? (selfId ?? null) : null;

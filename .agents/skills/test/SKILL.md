@@ -1,6 +1,6 @@
 ---
 name: test
-description: Use for Retikz functional and regression tests, behavior contract matrices, adversarial cases, package performance benchmarks, Schema LLM evaluations, and read-only test suite reviews.
+description: Use for Retikz functional and regression tests, behavior contract matrices, adversarial cases, package performance benchmarks, Schema LLM evaluations, CLI agent task authoring and integration evaluations, and read-only test suite reviews.
 ---
 
 # 测试任务索引
@@ -12,6 +12,7 @@ description: Use for Retikz functional and regression tests, behavior contract m
 | 验证功能、补回归、用反例探查契约或设计 ADR 测试矩阵 | [功能测试](feature/SKILL.md)     |
 | 设计基准、测量性能、诊断瓶颈或执行获准的优化        | [性能测试](performance/SKILL.md) |
 | 评估模型对公开 Schema 的理解与生成结果              | [语义评测](eval/SKILL.md)        |
+| 从安装包盲测 agent、编写包级任务或诊断 CLI 调用轨迹 | [CLI 集成测评](task/SKILL.md)    |
 | 审查已有测试的断言、重复、时效与去留                | [测试资产评审](review/SKILL.md)  |
 
 “跑测试”默认只运行受影响的功能用例。性能、压力、基准和 LLM 评测按[根指南](../../../AGENTS.md)单独授权；获准测量不等于获准优化，测试资产评审也不自动修改用例。
