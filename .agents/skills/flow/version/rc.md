@@ -62,7 +62,7 @@ pnpm --filter @retikz/<pkg> exec tsc --noEmit
 pnpm --filter @retikz/<pkg> exec vitest run
 ```
 
-docs 改动按 apps/docs/AGENTS.md：check:static、适用类型检查与页面确认；生产构建/运行时巡检需明确授权。
+docs 改动按 apps/docs/AGENTS.md：check:static、适用类型检查与页面确认；生产构建/运行时巡检需明确授权。发版前在集成线集中清理全站 `check:static` 报出的 `<ApiSourceLink>` 路径/行号失配等文档细节漂移。
 
 packaging / rc 发布候选：
 
