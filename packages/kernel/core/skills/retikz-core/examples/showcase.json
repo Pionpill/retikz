@@ -6,16 +6,34 @@
       "type": "scope",
       "id": "exchange",
       "position": [40, 30],
+      "defaults": {
+        "node": {
+          "style": {
+            "fill": "#f2f4f5",
+            "stroke": "#71808a"
+          }
+        },
+        "path": {
+          "style": {
+            "stroke": "#486476"
+          },
+          "label": {
+            "positionMode": "length",
+            "position": 0.5,
+            "side": "top",
+            "distance": 5,
+            "font": {
+              "size": 12
+            }
+          }
+        }
+      },
       "children": [
         {
           "type": "node",
           "id": "client",
           "position": [0, 0],
-          "text": "Client",
-          "style": {
-            "fill": "#f2f4f5",
-            "stroke": "#71808a"
-          }
+          "text": "Client"
         },
         {
           "type": "node",
@@ -31,11 +49,7 @@
           "type": "node",
           "id": "service",
           "position": [330, 0],
-          "text": "Service",
-          "style": {
-            "fill": "#f2f4f5",
-            "stroke": "#71808a"
-          }
+          "text": "Service"
         },
         {
           "type": "coordinate",
@@ -45,23 +59,13 @@
         {
           "type": "path",
           "id": "request",
-          "style": {
-            "stroke": "#486476"
-          },
           "arrow": {
             "end": {
               "shape": "stealth"
             }
           },
           "label": {
-            "text": "request",
-            "positionMode": "length",
-            "position": 0.5,
-            "side": "top",
-            "distance": 5,
-            "font": {
-              "size": 12
-            }
+            "text": "request"
           },
           "children": [
             {
@@ -85,23 +89,13 @@
         {
           "type": "path",
           "id": "dispatch",
-          "style": {
-            "stroke": "#486476"
-          },
           "arrow": {
             "end": {
               "shape": "stealth"
             }
           },
           "label": {
-            "text": "dispatch",
-            "positionMode": "length",
-            "position": 0.5,
-            "side": "top",
-            "distance": 5,
-            "font": {
-              "size": 12
-            }
+            "text": "dispatch"
           },
           "children": [
             {
@@ -135,14 +129,7 @@
             }
           },
           "label": {
-            "text": "response",
-            "positionMode": "length",
-            "position": 0.5,
-            "side": "top",
-            "distance": 5,
-            "font": {
-              "size": 12
-            }
+            "text": "response"
           },
           "children": [
             {

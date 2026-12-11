@@ -3,7 +3,11 @@ name: retikz-core
 description: Draw a Kernel JSON scene with nodes, coordinates, paths and scopes, without a framework or diagram provider.
 ---
 
-Start with the [anchored connection example](examples/anchored-connection.json) for a minimal fixed-frame scene with styled text and a labeled arrow between two nodes.
+Start with the [anchored connection](examples/anchored-connection.json): both nodes inherit their layout and typeface; B only sets its different fill. For repeated elements, design the saved IR around the shared fields before generating the children:
+
+- Put the family inside a `scope` with `defaults.node` (style, layout, shape) or `defaults.path` (style, settings for existing labels and arrows). Keep connected nodes, waypoints and routes in the same reference context and preserve paint order.
+- Emit only the varying properties on each child. Spreading a common style into every child in a JS loop makes the script shorter, not the JSON. Inspect the serialized scene for repeated font, layout or stroke objects.
+- Keep distinct shapes and annotations. For repeated, independent strokes with the same paint, use subpaths starting with `move` in one path when they need no separate arrows, labels or targets.
 
 Scale the frame and layout in scene units; PNG at DPR 1 gives the frame's pixel dimensions. Built-in arrowhead length and width scale with the host path's stroke width: increasing the stroke already enlarges the head. For ordinary connectors leave the head dimensions unset initially. A label has its own `font` and `textColor`, not a node `style` object.
 
