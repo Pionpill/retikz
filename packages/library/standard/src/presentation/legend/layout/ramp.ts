@@ -6,46 +6,46 @@ import { RetikzStandardError, RetikzStandardErrorCode } from '../../../_shared/e
 import { LegendDirection } from '../constants';
 import type { CanonicalLegendRampContent } from '../resolve';
 
-/** 已取得 natural slot 的 ramp tick */
+/** 已完成自然尺寸测量的连续图例刻度 */
 type MeasuredLegendRampTick = Readonly<{
-  /** tick 的稳定 authored identity */
+  /** 刻度在图例内的唯一标识 */
   key: string;
-  /** tick 在 authored ticks 数组中的来源索引 */
+  /** 刻度在原始刻度数组中的零基索引 */
   sourceIndex: number;
-  /** tick 沿 sample 主轴的归一化位置 */
+  /** 刻度沿连续样本主轴的归一化位置，范围在 0 到 1 之间 */
   offset: number;
-  /** tick label 的 natural probe 结果 */
+  /** 刻度标签在自然尺寸提案下的测量结果 */
   label?: LayoutChildResult;
 }>;
 
-/** canonical ramp tick 的结构 anchor 与可选 label slot */
+/** 连续图例单个刻度的局部锚点与标签槽位 */
 type LegendRampTickStructure = Readonly<{
-  /** tick 的稳定 authored identity */
+  /** 刻度在图例内的唯一标识 */
   key: string;
-  /** tick 在 authored ticks 数组中的来源索引 */
+  /** 刻度在原始刻度数组中的零基索引 */
   sourceIndex: number;
-  /** tick 在 sample 边缘上的结构锚点 */
+  /** 刻度对应在连续样本边缘上的坐标锚点 */
   anchor: Readonly<{
-    /** 刻度结构锚点在图例正文局部坐标中的 x */
+    /** 锚点在图例正文局部坐标系中的横坐标 */
     x: number;
-    /** 刻度结构锚点在图例正文局部坐标中的 y */
+    /** 锚点在图例正文局部坐标系中的纵坐标 */
     y: number;
   }>;
-  /** tick label 的结构 slot，缺少 label 时为 null */
+  /** 刻度标签的布局槽位，未声明标签时为 `null` */
   labelSlot: LayoutRect | null;
 }>;
 
-/** ramp sample 与 tick labels 的 canonical body-local structure */
+/** 连续图例正文在局部坐标系中的样本与刻度布局结构 */
 type LegendRampStructure = Readonly<{
-  /** sample 与所有 tick label 的整体结构边界 */
+  /** 连续样本与所有刻度标签共同构成的整体包围矩形 */
   bounds: LayoutRect;
-  /** ramp sample 的结构 slot */
+  /** 连续样本的布局槽位 */
   sampleSlot: LayoutRect;
-  /** 按 authored order 保存的 tick 结构 */
+  /** 按原始声明顺序排列的刻度布局结构 */
   ticks: ReadonlyArray<LegendRampTickStructure>;
 }>;
 
-/** 使用 Overlay positioned 语义构造 ramp 的 body-local slot */
+/** 按左上角坐标和宽高构造局部坐标系中的定位槽位矩形 */
 const positionedSlot = (x: number, y: number, width: number, height: number): LayoutRect =>
   positionedLayoutSlotOf({
     content: { x: 0, y: 0, width: 0, height: 0 },
@@ -55,7 +55,17 @@ const positionedSlot = (x: number, y: number, width: number, height: number): La
     size: { width, height },
   });
 
-/** 建立 ramp provisional slots，并把负向端点 overhang 统一规范化到原点 */
+/**
+ * 根据连续样本与刻度标签的测量结果构建图例正文的局部布局结构
+ *
+ * 水平排列时，刻度锚点位于样本下边缘，标签水平居中于对应锚点并置于样本下方；垂直排列时，刻度锚点位于样本右边缘，标签垂直居中于对应锚点并置于样本右侧。若端点处的刻度标签向负坐标方向伸出样本边界，整体槽位与锚点会统一平移，使正文整体包围矩形的左上角对齐原点
+ *
+ * @param content 已补齐默认值的连续图例内容配置
+ * @param sample 连续样本在自然尺寸提案下的测量结果
+ * @param ticks 已完成标签测量的刻度列表，按声明顺序排列
+ * @returns 左上角对齐原点的连续图例局部布局结构
+ * @throws `RetikzStandardError` 当连续样本沿主轴方向的槽位尺寸小于或等于 0 时抛出
+ */
 export const createLegendRampStructure = (
   content: CanonicalLegendRampContent,
   sample: LayoutChildResult,
@@ -127,7 +137,13 @@ export const createLegendRampStructure = (
   });
 };
 
-/** 把 canonical ramp structure 整体平移到最终 body origin */
+/**
+ * 将连续图例局部布局结构整体平移到指定的正文起点坐标
+ *
+ * @param structure 待平移的连续图例局部布局结构
+ * @param origin 目标正文区域左上角在图例坐标系中的偏移坐标
+ * @returns 整体边界、样本槽位及各刻度锚点与标签槽位均已平移的新结构
+ */
 export const translateLegendRampStructure = (
   structure: LegendRampStructure,
   origin: Readonly<{ x: number; y: number }>,

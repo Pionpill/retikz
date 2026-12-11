@@ -12,71 +12,71 @@ type Origin = NonNullable<IRAxes['origin']>;
 
 type OriginLabel = Extract<Origin['label'], { text: unknown }>;
 
-/** 已确定默认值的刻度配置 */
+/** 补齐默认值后的单轴刻度配置 */
 export type CanonicalAxesTicks = Omit<Ticks, 'source' | 'labels' | 'side' | 'length' | 'endpointGap'> & {
-  /** 刻度位置来源；按间隔生成时已补齐全部必需参数 */
+  /** 刻度位置来源；采用步长模式时已补齐覆盖的半轴范围 */
   source: Exclude<Ticks['source'], TickSpacing> | Required<TickSpacing>;
-  /** 刻度线相对轴线的已解析侧向 */
+  /** 刻度短线相对坐标轴伸出的方向 */
   side: NonNullable<Ticks['side']>;
-  /** 刻度线在绘图坐标中的长度 */
+  /** 刻度短线的总长度 */
   length: number;
-  /** 刻度与轴端点之间保留的距离 */
+  /** 刻度与坐标轴两端之间保留的最小距离 */
   endpointGap: number;
-  /** 刻度标签配置；启用时已确定偏移，false 表示关闭 */
+  /** 刻度文本标签配置；为 `false` 或省略时隐藏标签，启用时已补齐间距 */
   labels?:
     | false
     | (Exclude<Ticks['labels'], false | undefined> & {
-        /** 刻度端点到标签中心的间距 */
+        /** 刻度线末端到标签中心的间距 */
         offset: number;
       });
 };
 
-/** 已展开轴长和标签简写的单轴配置 */
+/** 展开轴长与标签简写、并补齐默认值后的单轴配置 */
 export type CanonicalAxesAxis = Omit<Axis, 'extent' | 'line' | 'label' | 'ticks' | 'grid'> & {
-  /** 已将简写展开为明确范围的轴端点配置 */
+  /** 已展开为显式正负半轴长度的坐标轴范围 */
   extent: Exclude<Axis['extent'], number>;
-  /** 关闭轴线，或已补齐端点箭头的轴线配置 */
+  /** 坐标轴基线配置；为 `false` 时仅隐藏基线，启用时已补齐两端箭头模式 */
   line:
     | false
     | (Exclude<Axis['line'], false | undefined> & {
-        /** 轴线两端采用的箭头配置 */
+        /** 坐标轴两端的箭头放置模式 */
         arrows: NonNullable<Exclude<Axis['line'], false | undefined>['arrows']>;
       });
-  /** 关闭轴标题，或已确定所在端点及偏移的标题配置 */
+  /** 坐标轴名称标签配置；为 `false` 时隐藏，启用时已补齐轴端位置与外延距离 */
   label:
     | false
     | (AxisLabel & {
-        /** 轴标题放置的轴端 */
+        /** 名称标签所在的轴端方向 */
         end: NonNullable<AxisLabel['end']>;
-        /** 轴标题中心超出所选轴端的距离 */
+        /** 标签中心超出所选轴端的距离 */
         offset: number;
       });
-  /** 该轴的刻度配置；false 表示关闭 */
+  /** 当前轴的刻度与刻度标签配置；为 `false` 或省略时隐藏刻度 */
   ticks?: false | CanonicalAxesTicks;
-  /** 随该轴刻度生成的网格线配置；启用时已确定偏移 */
+  /** 垂直于当前轴投影的辅助网格线配置；为 `false` 或省略时不绘制网格 */
   grid?:
     | false
     | (Exclude<Axis['grid'], false | undefined> & {
-        /** 该轴局部数学坐标中的网格格点对齐原点 */
+        /** 当前轴局部数学坐标系中的网格格点对齐基准 */
         offset: number;
       });
 };
 
-/** 下沉所需的完整 Axes 配置 */
+/** 供坐标轴编译管线消费的完整规范化配置 */
 export type CanonicalAxes = Omit<IRAxes, 'x' | 'y' | 'origin'> & {
-  /** 横轴的已解析呈现配置 */
+  /** 横轴的规范化配置 */
   x: CanonicalAxesAxis;
-  /** 纵轴的已解析呈现配置 */
+  /** 纵轴的规范化配置 */
   y: CanonicalAxesAxis;
-  /** 已确定位置及原点标签偏移的原点配置 */
+  /** 已补齐坐标与原点标签配置的共享原点设置 */
   origin: Origin & {
-    /** 两个坐标轴交点的已确定位置 */
+    /** 横纵坐标轴交点在画布坐标系中的位置 */
     position: NonNullable<Origin['position']>;
-    /** 原点标签配置，false 表示关闭 */
+    /** 共享原点处的静态标签配置；为 `false` 时不显示 */
     label:
       | false
       | (OriginLabel & {
-          /** 原点标签中心相对原点的对角偏移量 */
+          /** 原点标签中心相对交点向左下偏移的对角距离 */
           offset: number;
         });
   };

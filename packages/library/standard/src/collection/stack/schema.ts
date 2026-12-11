@@ -15,17 +15,17 @@ import {
 } from '../_cell/schema';
 import type { IRCell } from '../_cell/schema';
 
-/** 栈底到栈顶的堆叠方向与间距 */
+/** 校验栈的堆叠布局配置，包含栈底到栈顶的方向（`direction` 默认 `'up'`）、是否对调操作箭头侧向（`reverseArrows` 默认 `false`）与相邻单元格间距（`gap` 默认 `8`） */
 export const StackLayoutSchema = strictObject({
   direction: zodEnum(['up', 'down', 'left', 'right']).default('up').describe('Direction from bottom to top.'),
   reverseArrows: boolean().default(false).describe('Swap operation arrow sides without changing flow or cell order.'),
   gap: NonNegativeNumberSchema.default(8).describe('Distance between adjacent cells.'),
 });
 
-/** 开放边框复用 Core Path 外观，不开放结构与身份字段 */
+/** 校验栈的三边封闭、栈顶开放边框的路径外观配置，复用核心路径样式属性并由栈自身控制边框几何形状 */
 export const StackBorderSchema = OpenBorderSchema;
 
-/** 栈的空格或符号格骨架，与一维集合共用输入契约 */
+/** 校验栈的骨架占位输入，支持指定空格数量（`count`）或格内符号文本数组（`labels`），两种方式互斥 */
 export const StackSkeletonSchema = LinearCellSkeletonSchema;
 
 const StackBaseSchema = CompositeBaseSchema.extend({
@@ -45,7 +45,7 @@ const StackBaseSchema = CompositeBaseSchema.extend({
   defaultCell: CellDefaultSchema.optional(),
 });
 
-/** 显式单元入口 */
+/** 栈的显式单元格输入分支 */
 const StackItemsSchema = StackBaseSchema.extend({
   items: array(union([string(), CellSchema])).describe('Cells ordered from bottom to top.'),
   data: never().optional(),
@@ -53,7 +53,7 @@ const StackItemsSchema = StackBaseSchema.extend({
   dataExpand: never().optional(),
 });
 
-/** JSON 数据入口 */
+/** 栈的 JSON 数据输入分支 */
 const StackDataSchema = StackBaseSchema.extend({
   data: array(JsonValueSchema).readonly().describe('JSON values ordered from bottom to top.'),
   items: never().optional(),
@@ -61,7 +61,7 @@ const StackDataSchema = StackBaseSchema.extend({
   dataExpand: DataExpandSchema,
 });
 
-/** 骨架入口 */
+/** 栈的骨架占位输入分支 */
 const StackSkeletonInputSchema = StackBaseSchema.extend({
   skeleton: StackSkeletonSchema,
   items: never().optional(),
@@ -69,7 +69,11 @@ const StackSkeletonInputSchema = StackBaseSchema.extend({
   dataExpand: never().optional(),
 });
 
-/** 有序单元、JSON 数据与骨架互斥的静态输入 */
+/**
+ * 校验栈（Stack）组件的完整声明输入，按栈底到栈顶顺序接收显式单元格（`items`）、JSON 数据（`data`）或骨架占位（`skeleton`）三种互斥数据源，最后一项位于开放的栈顶端
+ *
+ * 校验显式单元格的 `id` 在同一栈内不重复
+ */
 export const StackSchema: ZodUnion<
   readonly [typeof StackItemsSchema, typeof StackDataSchema, typeof StackSkeletonInputSchema]
 > = union([StackItemsSchema, StackDataSchema, StackSkeletonInputSchema])
@@ -84,11 +88,16 @@ export const StackSchema: ZodUnion<
   })
   .describe('Static stack presentation with the last input cell at the open end.');
 
+/** 栈的堆叠方向、操作箭头侧向与单元格间距的声明配置 */
 export type IRStackLayout = input<typeof StackLayoutSchema>;
+
+/** 栈的三边开放边框路径外观配置 */
 export type IRStackBorder = input<typeof StackBorderSchema>;
+
+/** 栈不含真实数据时的骨架占位配置，可按数量生成空白格或按文本生成符号格 */
 export type IRStackSkeleton = input<typeof StackSkeletonSchema>;
 
-/** 栈底到栈顶的稀疏 Source，三种输入互斥 */
+/** 栈（Stack）组件的声明式输入类型，单元格按栈底到栈顶顺序排列（最后一项位于开放端），支持 `items`、`data`、`skeleton` 三种互斥数据源并继承容器作用域属性 */
 export type IRStack = Omit<
   input<typeof StackSchema>,
   keyof IRScopeProps | 'items' | 'data' | 'skeleton' | 'dataExpand'
@@ -96,16 +105,29 @@ export type IRStack = Omit<
   IRScopeProps &
   (
     | {
-        /** 显式单格，最后一项为栈顶 */ items: Array<string | IRCell>;
+        /** 显式声明的单元格数组，按栈底到栈顶排列，最后一项为栈顶 */
+        items: Array<string | IRCell>;
         data?: never;
         skeleton?: never;
         dataExpand?: never;
       }
     | {
-        /** JSON 数据，按输入顺序堆叠 */ data: NonNullable<input<typeof StackSchema>['data']>;
+        /** 按栈底到栈顶排列的 JSON 数据数组，嵌套结构按 `dataExpand` 决定是否展开 */
+        data: NonNullable<input<typeof StackSchema>['data']>;
         items?: never;
         skeleton?: never;
-        /** 嵌套数据展开选择 */ dataExpand?: input<typeof StackSchema>['dataExpand'];
+        /**
+         * 控制单元格内嵌套 JSON 对象与数组的展开方式，为 `true` 时展开全部非空嵌套结构，为 `false` 时保持文本形式，也可传数组仅展开指定类型
+         *
+         * @default true
+         */
+        dataExpand?: input<typeof StackSchema>['dataExpand'];
       }
-    | { /** 无真实数据的单格骨架 */ skeleton: IRStackSkeleton; items?: never; data?: never; dataExpand?: never }
+    | {
+        /** 不含真实数据的栈骨架配置，用于生成空白格或符号占位格 */
+        skeleton: IRStackSkeleton;
+        items?: never;
+        data?: never;
+        dataExpand?: never;
+      }
   );

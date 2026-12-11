@@ -5,56 +5,62 @@ import type { BoundsInsets } from '@retikz/math';
 import type { IRSurface } from '../../../presentation/surface';
 import type { IRCell, IRCellLayout, IRCellStyle } from '../schema';
 
-/** 共享解析器接受 Array 额外的宽度值，Map Source 仍由其自身 schema 限定 */
+/** 单元格解析器接收的单格输入，在通用 `IRCell` 基础上额外允许按内容宽度自适应的布局策略 */
 export type CellResolveSource = Omit<IRCell, 'layout'> & {
-  /** 单格布局输入；共享解析入口额外接受 Array 的 content 宽度策略 */
+  /** 单元格布局覆写，支持数组专属的 `'content'` 宽度策略 */
   layout?: Omit<IRCellLayout, 'width'> & {
-    /** 单元格固定宽度或自动、内容驱动的宽度策略 */
+    /** 单元格宽度；支持固定数值、随集合规则计算的 `'auto'`，或仅由内容决定的 `'content'` */
     width?: number | 'auto' | 'content';
   };
 };
 
-/** 单元格解析使用的继承配置与角色 */
+/** 解析单个单元格时传入的继承配置、角色标记与源码位置信息 */
 export type CellResolveContext = {
-  /** 显式 drawable 在作者 Source 中的位置；文本与生成内容不绑定 */
+  /** 显式绘图内容在作者输入中的属性路径，供编译测量阶段关联原始子节点 */
   contentPath?: PropertyPath;
-  /** 集合整体样式 */
+  /** 所属集合的全局单元格样式配置，优先级低于角色样式与单格样式 */
   overallStyle?: IRCellStyle;
-  /** 集合整体布局 */
+  /** 所属集合的全局单元格布局配置，优先级低于角色布局与单格布局 */
   overallLayout?: CellResolveSource['layout'];
-  /** Map 键或值的样式覆盖 */
+  /** 单元格在结构中承担特定角色（如 Map 键或值）时的样式覆写 */
   roleStyle?: IRCellStyle;
-  /** Map 键或值的布局覆盖 */
+  /** 单元格在结构中承担特定角色（如 Map 键或值）时的布局覆写 */
   roleLayout?: IRCellLayout;
-  /** Map 键使用专属的最低优先级默认样式 */
+  /**
+   * 标记当前单元格是否为 Map 的键单元格
+   *
+   * 为 `true` 且未显式指定填充不透明度时，回退采用 `KeyCellDefaultsSchema` 的默认填充不透明度
+   *
+   * @default false
+   */
   isKey?: boolean;
 };
 
-/** 继承合并后的单元格，文本已展开且 padding 已确定为四边值，Source 保持稀疏 */
+/** 已完成样式继承、文本展开与默认值补全的规范化单元格，供测量与排布阶段直接消费 */
 export type CanonicalCell = Omit<CellResolveSource, 'content' | 'style' | 'layout'> & {
-  /** 与主 id 指向同一单元格的显式名称 */
+  /** 除主 `id` 外指向同一单元格的附加引用标识列表 */
   aliasIds?: Array<string>;
-  /** 显式 drawable 在作者 Source 中的位置；文本与生成内容不绑定 */
+  /** 显式绘图内容在作者输入中的属性路径，仅在内容为绘图对象且提供路径时保留 */
   contentPath?: PropertyPath;
 
-  /** 已将字符串展开为绘图子项的内容；空格可不包含内容 */
+  /** 单元格内的绘图子项；原始字符串输入已展开为文本节点，省略时表示空格 */
   content?: IRChild;
-  /** 完成集合、角色与单格覆盖后，并补齐基础默认值的视觉样式 */
+  /** 合并集合整体、角色、单格覆写及基础默认值后的最终单元格视觉样式 */
   style: NonNullable<IRCell['style']> & {
-    /** 完成继承与默认值补全的单元格填充 */
+    /** 最终生效的单元格背景填充 */
     fill: NonNullable<NonNullable<IRCell['style']>['fill']>;
-    /** 完成继承与默认值补全的填充不透明度 */
+    /** 最终生效的不透明度配置，保证包含填充不透明度 `fill`，按需保留整体与描边不透明度 */
     opacity: { overall?: number; fill: number; stroke?: number };
-    /** 完成继承与默认值补全的边框绘制样式 */
+    /** 最终生效的单元格边框描边样式 */
     stroke: NonNullable<NonNullable<IRCell['style']>['stroke']>;
-    /** 已确定的单元格圆角半径 */
+    /** 最终生效的单元格圆角半径 */
     cornerRadius: number;
   };
-  /** 已补齐内边距与溢出策略的布局，内边距统一为四边数值 */
+  /** 合并继承配置并补齐四边内边距与溢出策略后的最终单元格布局 */
   layout: Omit<NonNullable<CellResolveSource['layout']>, 'padding' | 'overflow'> & {
-    /** 内容与单元格表面之间的四边内边距 */
+    /** 内容与单元格边框之间的四边内边距数值 */
     padding: BoundsInsets;
-    /** 内容超出单元格时的可见或裁剪策略 */
+    /** 内容超出单元格边界时的可见或裁剪策略 */
     overflow: NonNullable<IRSurface['overflow']>;
   };
 };

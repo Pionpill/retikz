@@ -47,7 +47,7 @@ type FlexOptions = Omit<IRFlexLayout, 'type' | 'namespace' | 'children'>;
 
 type FlexItem<TChild> = Omit<IRFlexLayoutItem, 'child'> & { child: TChild };
 
-/** 生成的布局树及作者子项在其中的位置，用于重放第三方组件的运行时输入 */
+/** 展开后的布局子节点以及原输入子项在新树中的槽位映射，用于保留嵌套第三方组件的运行时上下文 */
 type Lowered = { node: IRChild; slots: Array<CompositeSlotTransfer> };
 
 const nested = (child: Lowered, path: PropertyPath) =>
@@ -236,7 +236,15 @@ const firstHardLine = (text: IRTextBlock): IRTextBlock => {
   return [{ ...line, segments }];
 };
 
-/** 用宿主相同的字形度量校准首行基线；不把基线当行中点，也不按字体比例估计 */
+/**
+ * 借助宿主文本测量结果计算单元格首行文字视觉中心相对节点参考系的纵坐标偏移
+ *
+ * 同时处理自动折行后的首条物理行以及节点旋转后的投影偏移，保证具名字段的 `in`/`out` 锚点精确落在首行中点
+ * @param context 当前复合组件编译上下文
+ * @param cell 待测量的文本单元格节点
+ * @param width 单元格分配到的槽位宽度
+ * @returns 首行文字视觉中心的纵坐标偏移值
+ */
 const firstLineCenter = (context: CompositeCompileContext, cell: IRNode, width: number): number => {
   const proposal: LayoutProposal = { x: { kind: 'exact', value: width }, y: naturalLayoutProposal.y };
   const id = cell.id ?? 'cell';
@@ -306,6 +314,14 @@ const firstLineCenter = (context: CompositeCompileContext, cell: IRNode, width: 
   );
 };
 
+/**
+ * 编译 `blockField` 节点为网格布局与表面容器的组合结果
+ *
+ * 当字段带有 `id` 时，额外依据每列最终槽位与首行视觉中心生成透明的 `standard.blockField` 引用节点以发布 `in`/`out` 锚点
+ * @param options 字段行配置项（不含 `namespace` 与 `type`）
+ * @param context 当前复合组件编译上下文
+ * @returns 对应评估阶段的尺寸贡献或布局回放结果
+ */
 const compileField = (options: BlockFieldOptions, context: CompositeCompileContext): CompositeEvaluationResult => {
   const { size, ...row } = options;
   if (size !== undefined) {
@@ -391,7 +407,7 @@ const compileField = (options: BlockFieldOptions, context: CompositeCompileConte
       return { bounds: result.allocationBounds, size: result.slotSize, children: [next.replay(result)] };
     }
 
-    // Grid 的产物给出每一列的最终槽位与平移，不向布局包引入字段语义
+    // 借助网格布局产物获取每列的最终槽位与平移量，用于计算具名字段首行锚点
     const handles = cells.map(node => next.bindChild(node, []));
     const result = compileGridLayout(grid, {
       ...next,
@@ -455,7 +471,15 @@ const layoutPart = (part: BlockPart<Lowered>, color: string, note?: string): Low
 
 const authoredSlot = (node: IRChild, from: PropertyPath): Lowered => ({ node, slots: [{ from, to: [] }] });
 
-/** 显式 Scope、Surface 和 Flex 容器不截断主题色；其他 composite 的字段由其 provider 解释 */
+/**
+ * 递归穿透显式 `scope`、`surface` 与 `flexLayout` 容器，将内部嵌套的非根 Block 部件一并展开并继续传递父级主题色
+ *
+ * 遇到嵌套的根 `block`（建立独立主题色作用域）或容器内部无任何非根 Block 部件需要展开时返回 `undefined`
+ * @param child 待检查的子节点
+ * @param from 当前子节点在原输入树中的属性路径
+ * @param color 从外层 `block` 继承的主题强调色
+ * @returns 展开后的布局结果与槽位映射；无需展开时返回 `undefined`
+ */
 const lowerWrapped = (child: IRChild, from: PropertyPath, color: string): Lowered | undefined => {
   if (isBlockPart(child)) {
     // 嵌套外框建立自己的颜色作用域，交给注册的 Block definition 编译
@@ -498,6 +522,14 @@ const lowerWrapped = (child: IRChild, from: PropertyPath, color: string): Lowere
   return undefined;
 };
 
+/**
+ * 将非字段类的 Block 部件递归展开为 Surface 与 Flex 布局树，并向下传递主题色、副标题附注及分区对直接子字段的默认配置
+ * @param source 待展开的 Block IR 节点
+ * @param path 当前节点在原输入树中的属性路径
+ * @param inherited 从外层继承的主题强调色
+ * @param note 从直接父级 `block` 传递到主标题旁的附注文本
+ * @returns 展开后的底层布局节点与槽位映射
+ */
 const lowerBlock = (source: IRBlock, path: PropertyPath, inherited: string, note?: string): Lowered => {
   const { namespace: _namespace, ...part } = source;
   void _namespace;
@@ -534,7 +566,15 @@ const lowerBlock = (source: IRBlock, path: PropertyPath, inherited: string, note
   return layoutPart(mapped, color, note);
 };
 
-/** 在当前尺寸提案下编译语义结构，并返回实际分配包络 */
+/**
+ * 在当前复合组件编译上下文中编译任意 Standard Block 部件
+ *
+ * `blockField` 会直接走网格与表面编译路径并在具名时发布首行 `in`/`out` 锚点；其余部件先展开为 Surface 与 Flex 布局树，
+ * 再按当前评估阶段执行尺寸贡献查询或正式布局回放
+ * @param source 待编译的 Block IR 节点
+ * @param context 当前复合组件编译上下文
+ * @returns 对应评估阶段的尺寸贡献或布局回放结果
+ */
 export const compileBlock = (source: IRBlock, context: CompositeCompileContext): CompositeEvaluationResult => {
   if (source.type === 'blockField') {
     const { namespace: _namespace, type: _type, ...props } = source;

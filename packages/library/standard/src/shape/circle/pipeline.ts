@@ -7,7 +7,12 @@ import type { IRCircle } from './schema';
 
 const DEFAULT_CIRCLE_FIT = CircleFitSchema.parse(undefined);
 
-/** 将圆形意图下沉为单一 Core Path */
+/**
+ * 将圆形 IR 下沉为单一 Core Path
+ * @description 根据几何分支解析圆心与半径（边界盒分支缺省按 `'contain'` 拟合），输出由 `move` 与 `circlePath` 组成的路径；若输入提供了角度对，则附带展开后的起止角与闭合策略（缺省为 `'chord'`）
+ * @param source 圆形的持久化 IR 输入
+ * @returns 等价的 Core `IRPath`
+ */
 export const lowerCircle = (source: IRCircle): IRPath => {
   let center: IRTarget;
   let radius: number;

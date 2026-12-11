@@ -8,7 +8,15 @@ import type { CanonicalChainItem } from './resolve';
 import type { IRChain } from './schema';
 import type { MeasuredChainItem } from './types';
 
-/** 测量内容后排布串并联结构，连接仍由 Core Path 编译 */
+/**
+ * 将链式复合组件编译为包含单元格、定位引用节点与自动连接路径的核心绘图结果
+ *
+ * 先规范化三类输入并按深度优先顺序一次性测量所有单元格，再在主轴坐标系中完成串并联排布，最后将坐标映射回画布坐标系，在局部命名空间内为相邻单元和并行分支生成核心路径连接
+ *
+ * @param source 待编译的链式复合组件 IR 节点
+ * @param context 核心复合组件编译上下文，用于测量内容、创建局部作用域与构建下沉图元
+ * @returns 包含全部单元格、连接路径、外框装饰与整体占用尺寸的编译结果
+ */
 export const compileChain = (source: IRChain, context: CompositeCompileContext): CompositeCompileResult => {
   const resolved = resolveChain(source);
   const {
@@ -34,7 +42,7 @@ export const compileChain = (source: IRChain, context: CompositeCompileContext):
   void _type;
   const down = resolved.direction === 'down';
 
-  // 测量保持深度优先 occurrence 顺序，不在此阶段放置或生成路径
+  // 按深度优先出现顺序统一测量所有单元格，排布与连线生成在后续阶段完成
   const measureItems = (items: Array<CanonicalChainItem>): Array<MeasuredChainItem> =>
     items.map(item =>
       item.kind === 'cell'
@@ -44,7 +52,7 @@ export const compileChain = (source: IRChain, context: CompositeCompileContext):
   const measured = measureItems(resolved.items);
   const block = layoutChainItems(measured, resolved.layout, resolved.connection, down);
 
-  // 只在布局完成后转回绘图坐标，引用节点与内容共享同一分配边界
+  // 布局完成后将主轴坐标映射回画布坐标，并为每个单元格生成共享同一分配边界的引用节点供连线寻址
   const targets = new Map(block.cells.map((cell, index) => [cell, { id: `cell-${index}` }]));
   const cells: Array<CellPlacement> = block.cells.map(cell => ({
     measured: cell.measured,

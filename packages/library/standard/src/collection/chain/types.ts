@@ -1,62 +1,62 @@
 import type { MeasuredCell } from '../_cell';
 import type { CanonicalChainItem, CanonicalChainConnection, CanonicalChainLayout } from './resolve';
 
-/** 保持输入层次的测量结果，不包含布局坐标 */
+/** 链式结构完成内容测量后的树形中间结果，保持原有串并联层次且尚未分配排布坐标 */
 export type MeasuredChainItem =
   | {
-      /** 单格测量叶节点 */
+      /** 节点判别字段，标识单个已测量单元格 */
       kind: 'cell';
-      /** 供布局与最终回放共享的测量结果 */
+      /** 供后续排布计算与最终渲染回放复用的单元格测量结果 */
       measured: MeasuredCell;
     }
   | (Omit<Extract<CanonicalChainItem, { kind: 'parallel' }>, 'branches'> & {
-      /** 保留原有分支与步骤顺序的测量子树 */
+      /** 保留原有分支顺序与步骤顺序的已测量子树 */
       branches: Array<Array<MeasuredChainItem>>;
     });
 
-/** 主轴坐标中的单元位置 */
+/** 单元格在链主轴坐标系中的排布位置与占用尺寸，尚未根据向下方向做坐标轴互换 */
 export type ChainCellPlacement = {
   /** 用于最终内容回放的单格测量结果 */
   measured: MeasuredCell;
-  /** 格子左上角沿链主轴的坐标 */
+  /** 单元格左上角沿链主轴方向的坐标 */
   x: number;
-  /** 格子左上角沿链交叉轴的坐标 */
+  /** 单元格左上角沿链交叉轴方向的坐标 */
   y: number;
-  /** 格子沿链主轴占用的尺寸 */
+  /** 单元格沿链主轴方向占用的尺寸 */
   width: number;
-  /** 格子沿链交叉轴占用的尺寸 */
+  /** 单元格沿链交叉轴方向占用的尺寸 */
   height: number;
 };
 
-/** 已确定端点与自动通道比例的连接，几何路径由 Core 生成 */
+/** 已确定起止单元格与自动通道折点比例的连接记录，具体几何路径在编译阶段交由核心路径节点生成 */
 type ChainConnectionPlacement = {
-  /** 前一块的出口格子 */
+  /** 起点所在的前置出口单元格 */
   from: ChainCellPlacement;
-  /** 后一块的入口格子 */
+  /** 终点所在的后继入口单元格 */
   to: ChainCellPlacement;
-  /** 已解析的连接参数 */
+  /** 该条连接生效的规范化路由与路径样式参数 */
   options: CanonicalChainConnection;
-  /** 自动通道在两格中心间的主轴比例；省略时自动路由为直线 */
+  /** 自动路由在分支汇合通道处的主轴折点比例；未提供时自动路由退化为直线连接 */
   autoFraction?: number;
 };
 
-/** 保留主轴基线的完整布局块 */
+/** 链式结构在主轴坐标系中的递归布局块，记录外框尺寸、对齐基线、内部元素与对外接入口 */
 export type ChainBlock = {
-  /** 布局块沿主轴占用的总尺寸 */
+  /** 布局块沿链主轴方向的总尺寸 */
   width: number;
-  /** 布局块沿交叉轴占用的总尺寸 */
+  /** 布局块沿链交叉轴方向的总尺寸 */
   height: number;
-  /** 块顶边到主轴对齐基线的交叉轴偏移 */
+  /** 布局块顶边到主轴对齐基线的交叉轴偏移量 */
   baseline: number;
-  /** 块内已放置的格子，端点列表引用其中的同一对象 */
+  /** 块内所有已定位的单元格列表，入口、出口与连接端点均引用其中的同一对象实例 */
   cells: Array<ChainCellPlacement>;
-  /** 块内连接关系，端点与 cells 共享对象 */
+  /** 块内所有相邻步骤及分支之间的连接记录，其端点引用 `cells` 中的单元格对象 */
   connections: Array<ChainConnectionPlacement>;
-  /** 供前一串行块连接的入口格子 */
+  /** 供前一块连接接入的入口单元格集合 */
   entries: Array<ChainCellPlacement>;
-  /** 供后一串行块连接的出口格子 */
+  /** 供后一块继续连出的出口单元格集合 */
   exits: Array<ChainCellPlacement>;
-  /** 并行块自身的布局与连接配置；普通格子或序列块不设置 */
+  /** 仅并行分支块携带的自身排布与连接配置，供相邻序列在分叉与汇合处优先采用 */
   parallel?: {
     /** 当前并行块已解析的分支排布参数 */
     layout: CanonicalChainLayout;

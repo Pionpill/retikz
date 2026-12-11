@@ -13,22 +13,34 @@ import type { CanonicalTreeItem } from './resolve';
 import { resolveTree } from './resolve';
 import type { IRTree } from './schema';
 
-/** 测量后的节点与所属子树包络 */
+/** 单个树节点及其整棵子树的测量与排布度量信息 */
 type MeasuredTreeItem = {
+  /** 对应的规范化树节点；为 `null` 时表示用于维持兄弟对齐的空占位槽 */
   item: CanonicalTreeItem | null;
+  /** 核心布局引擎对该节点的自然尺寸测量结果 */
   result: LayoutChildResult;
+  /** 测量后的有序子节点列表 */
   children: Array<MeasuredTreeItem>;
+  /** 当前节点所在层级深度，根节点为 `0` */
   depth: number;
-  /** 指向实际节点的引用，匿名节点仅在内部命名空间可见 */
+  /** 供父子连线引用的节点标识；匿名节点使用内部生成的无冲突临时标识 */
   targetId: string;
+  /** 以当前节点为根的子树在交叉轴方向占用的总跨度 */
   span: number;
-  /** 当前节点中心在子树包络内的交叉轴位置 */
+  /** 当前节点中心在自身子树包络交叉轴上的相对位置 */
   cross: number;
-  /** 直属子树整体在当前包络内的起点 */
+  /** 直属子节点整体在当前子树包络交叉轴上的起始偏移 */
   childStart: number;
 };
 
-/** 自然测量后组合有序子树，连接复用真实形状的 Core 引用 */
+/**
+ * 将树声明编译为按层级与子树包络排布的有序树图元，保留显式节点的外部可引用标识，并在局部命名空间中连接父子节点
+ *
+ * @param source 树组件的声明对象
+ * @param context 复合组件编译上下文，提供布局测量、结果回放与作用域创建能力
+ * @returns 包含树整体边界尺寸与编译后子图元的复合编译结果
+ * @throws 当外部给定的布局分配空间小于树节点与间距所需的自然尺寸时抛出 `RetikzStandardError`
+ */
 export const compileTree = (source: IRTree, context: CompositeCompileContext): CompositeCompileResult => {
   const { root, emptyNode, scope, label, layout } = resolveTree(source);
   const horizontal = layout.direction === 'right' || layout.direction === 'left';

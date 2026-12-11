@@ -4,7 +4,12 @@ import { pickDefined } from '@retikz/foundation';
 import { SHAPE_PATH_KEYS } from '../_shared';
 import type { IRRectangle } from './schema';
 
-/** 将 Rectangle 意图下沉为单一 Core Path */
+/**
+ * 将矩形 IR 下沉为单一 Core Path
+ * @description 按几何分支解析矩形的对角顶点 `from` 与 `to`，输出由 `move` 与 `rectangle` 步骤组成的路径；若指定了 `cornerRadius`，则将其从宿主路径移至 `rectangle` 步骤上生效
+ * @param source 矩形或正方形的持久化 IR 输入
+ * @returns 等价的 Core `IRPath`
+ */
 export const lowerRectangle = (source: IRRectangle): IRPath => {
   const { cornerRadius: _cornerRadius, ...pathProperties } = pickDefined(source, SHAPE_PATH_KEYS);
   void _cornerRadius;

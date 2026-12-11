@@ -11,7 +11,13 @@ import { measureCollectionIndex } from '../_index';
 import { resolveMatrix } from './resolve';
 import type { IRMatrix } from './schema';
 
-/** 共享行列轨道的矩形布局；测量一次后复用单格与索引 */
+/**
+ * 将矩阵声明编译为共享行列轨道的矩形网格布局，并生成可选的行列外侧索引与整体标签装饰
+ *
+ * @param node 矩阵组件的声明对象
+ * @param context 复合组件编译上下文，提供布局测量、结果回放与作用域创建能力
+ * @returns 包含矩阵整体边界尺寸与编译后子图元的复合编译结果
+ */
 export const compileMatrix = (node: IRMatrix, context: CompositeCompileContext): CompositeCompileResult => {
   const {
     namespace: _namespace,
@@ -30,7 +36,7 @@ export const compileMatrix = (node: IRMatrix, context: CompositeCompileContext):
   if (rows === 0 || columns === 0)
     return compileCells([], { width: 0, height: 0, scope, decoration: { label, style: defaultCell?.style } }, context);
 
-  /** 每格只测量一次，以各列最大宽度、各行最大高度确定共享轨道，保留测量结果供后续放置复用 */
+  // 每个单元格只测量一次，取各列最大宽度与各行最大高度作为共享轨道尺寸，并复用测量结果
   const widths = Array<number>(columns).fill(0),
     heights = Array<number>(rows).fill(0);
   const measured: Array<Array<MeasuredCell>> = [];
@@ -48,7 +54,7 @@ export const compileMatrix = (node: IRMatrix, context: CompositeCompileContext):
     measured.push(row);
   }
 
-  /** 测量行列索引并预留侧边空间；空标签保留索引位置，仅有可见标签时计入索引与网格之间的间距 */
+  // 测量行列索引并计算侧边预留宽度或高度；空标签保留占位，仅存在可见标签时追加索引与网格的间距
   const axisResults: { row: Array<LayoutChildResult | undefined>; column: Array<LayoutChildResult | undefined> } = {
     row: [],
     column: [],
@@ -76,7 +82,7 @@ export const compileMatrix = (node: IRMatrix, context: CompositeCompileContext):
     if (visible) strips[axis] += axis === 'row' ? layout.gap.column : layout.gap.row;
   }
 
-  /** 汇总轨道与内部间距得到网格尺寸；前置索引占用的空间转为网格起点偏移 */
+  // 汇总轨道与间距得到网格本体尺寸；前置索引预留空间转为网格起始偏移
   const gridWidth = widths.reduce((sum, value) => sum + value, 0) + (columns - 1) * layout.gap.column;
   const gridHeight = heights.reduce((sum, value) => sum + value, 0) + (rows - 1) * layout.gap.row;
   const xOffset = index.row && index.row.position === 'before' ? strips.row : 0;
@@ -85,7 +91,7 @@ export const compileMatrix = (node: IRMatrix, context: CompositeCompileContext):
     extra: Array<CompositeCompileChild> = [];
   let y = yOffset;
 
-  /** 按共享轨道推进坐标；显式指定宽高的单元格保留测量尺寸，其余单元格填满对应轨道 */
+  // 按共享轨道排布单元格；显式指定宽高的单元格保留自身测量尺寸，其余单元格铺满所在轨道
   for (let r = 0; r < rows; r++) {
     let x = xOffset;
 
@@ -105,7 +111,7 @@ export const compileMatrix = (node: IRMatrix, context: CompositeCompileContext):
     y += heights[r] + layout.gap.row;
   }
 
-  /** 将索引居中放入对应轨道及侧边空间，扣除测量边界原点偏移后回放，避免重复编译 */
+  // 将行列索引居中对齐到对应轨道的侧边区域，扣除测量边界偏移后直接回放结果
   for (const axis of ['row', 'column'] as const) {
     const options = index[axis];
     if (!options) continue;
@@ -142,7 +148,7 @@ export const compileMatrix = (node: IRMatrix, context: CompositeCompileContext):
     }
   }
 
-  /** 合并单元格、索引及整体装饰，矩阵总尺寸包含两类索引各自预留的空间 */
+  // 汇总单元格、索引与整体标签装饰，矩阵总尺寸包含两轴索引预留区域
   return compileCells(
     cells,
     {

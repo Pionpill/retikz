@@ -2,28 +2,28 @@ import type { CanonicalCell } from '../../_cell/resolve';
 import type { CanonicalCollectionIndex } from '../../_index';
 import type { IRMatrix } from '../schema';
 
-/** 已解析的矩形格与独立行列索引 */
+/** 解析后的规范化矩阵模型，已完成数据源展开、单元格样式继承与默认布局间距补齐，供矩阵编译管线消费 */
 export type CanonicalMatrix = Omit<
   IRMatrix,
   'items' | 'data' | 'skeleton' | 'dataExpand' | 'cellIdMode' | 'layout' | 'index'
 > & {
-  /** 保持原行列顺序、已完成继承的二维格子 */
+  /** 按原始行列顺序排列的规范化二维单元格数组，已合并 `defaultCell` 的样式与布局继承 */
   items: Array<Array<CanonicalCell>>;
-  /** 已将间距统一为行间距和列间距的矩阵布局 */
+  /** 已展开为明确行间距与列间距的矩阵布局配置 */
   layout: NonNullable<IRMatrix['layout']> & {
-    /** 矩阵行列间距的完整数值形式 */
+    /** 行间距与列间距的数值配置 */
     gap: {
-      /** 相邻单元格行之间的净间距 */
+      /** 相邻两行单元格之间的间距 */
       row: number;
-      /** 相邻单元格列之间的净间距 */
+      /** 相邻两列单元格之间的间距 */
       column: number;
     };
   };
-  /** 分别解析的行索引与列索引，任一轴可独立关闭 */
+  /** 规范化后的行索引与列索引配置，任一轴为 `false` 表示不显示该轴索引 */
   index: {
-    /** 已解析的行索引，false 表示关闭 */
+    /** 行索引配置，`false` 表示隐藏行索引 */
     row: CanonicalCollectionIndex;
-    /** 已解析的列索引，false 表示关闭 */
+    /** 列索引配置，`false` 表示隐藏列索引 */
     column: CanonicalCollectionIndex;
   };
 };

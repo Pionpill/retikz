@@ -7,19 +7,24 @@ import { expandLinearCells, resolveCell } from '../_cell/resolve';
 import type { IRQueue } from './schema';
 import { QueueBorderSchema, QueueLayoutSchema, QueueSchema } from './schema';
 
-/** 供布局消费的单一队列结构，位置与首尾不重复存储 */
+/** 解析后的规范化队列模型，已完成数据源展开、单元格样式继承与边框默认外观补齐，供队列编译管线消费 */
 type CanonicalQueue = Omit<IRQueue, 'items' | 'data' | 'skeleton' | 'dataExpand' | 'layout' | 'padding' | 'border'> & {
-  /** 已展开并完成逐格继承的输入序列 */
+  /** 按队首到队尾顺序展开并完成 `defaultCell` 样式与布局继承的规范化单元格列表 */
   items: Array<CanonicalCell>;
-  /** 确定的物理方向与间距 */
+  /** 补齐默认值后的队列排列方向与单元格间距 */
   layout: output<typeof QueueLayoutSchema>;
-  /** 独立于边框可见性的容器留白 */
+  /** 解析为四边数值的容器内边距，边框隐藏时依然保留 */
   padding: ReturnType<typeof resolveBoxSpacing>;
-  /** 开放边框的非结构属性；缺失时隐藏 */
+  /** 补齐默认描边与填充后的两端开放边框路径属性；为 `undefined` 时隐藏边框 */
   border?: Omit<IRPath, 'type' | 'id' | 'children' | 'kind' | 'kindOptions'>;
 };
 
-/** 展开三入口，合并单格继承并物化框的静态默认 */
+/**
+ * 将队列声明解析为规范化队列模型，展开显式单元格、JSON 数据或骨架输入，合并单元格默认样式并补齐布局、内边距与边框默认值
+ *
+ * @param source 队列组件的声明对象
+ * @returns 规范化后的队列模型，原始输入对象保持不变
+ */
 export const resolveQueue = (source: IRQueue): CanonicalQueue => {
   const { items, data, dataExpand, skeleton, layout, border, padding, ...common } = source;
   const { defaultCell } = common;

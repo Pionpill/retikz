@@ -13,38 +13,43 @@ import { RetikzStandardError, RetikzStandardErrorCode } from '../../_shared/erro
 import { roundedRectClip, roundedRectPath } from '../../_shared/geometry';
 import type { CanonicalCell } from './resolve';
 
-/** 内容一次自然测量的结果与含 padding 的需求 */
+/** 单元格经过自然尺寸测量后的中间结果，记录规范化单元格、内容探测结果及含内边距的所需宽高 */
 export type MeasuredCell = {
-  /** 已完成样式与布局继承的单元格 */
+  /** 已完成样式与布局继承的规范化单元格 */
   cell: CanonicalCell;
 
-  /** 内容的自然尺寸探测结果；无内容时省略 */
+  /** 格内绘图内容的自然布局探测结果；无内容时为 `undefined` */
   result?: LayoutChildResult;
 
-  /** 格子所需宽度；显式宽度优先，否则为内容宽度加左右内边距 */
+  /** 单元格所需总宽度；显式指定数值宽度时直接采用，否则为内容宽度加上左右内边距 */
   width: number;
 
-  /** 格子所需高度；显式高度优先，否则为内容高度加上下内边距 */
+  /** 单元格所需总高度；显式指定数值高度时直接采用，否则为内容高度加上上下内边距 */
   height: number;
 };
 
-/** 确定的单格边框位置及引用角色 */
+/** 单个单元格在集合局部坐标系中的最终放置位置、边框尺寸与角色标识 */
 export type CellPlacement = {
-  /** 此次放置复用的单格测量结果 */
+  /** 该单元格对应的自然测量结果 */
   measured: MeasuredCell;
-  /** 格子左上角在集合局部坐标中的横坐标 */
+  /** 单元格左上角在集合局部坐标系中的横坐标 */
   x: number;
-  /** 格子左上角在集合局部坐标中的纵坐标 */
+  /** 单元格左上角在集合局部坐标系中的纵坐标 */
   y: number;
-  /** 分配给格子边框区域的最终宽度 */
+  /** 分配给单元格边框区域的最终宽度 */
   width: number;
-  /** 分配给格子边框区域的最终高度 */
+  /** 分配给单元格边框区域的最终高度 */
   height: number;
-  /** 空间引用中标识格子所属集合及键值角色的类别 */
+  /** 标识该单元格所属集合类型及键值角色的类别 */
   role: 'queue-cell' | 'stack-cell' | 'chain-cell' | 'array-cell' | 'matrix-cell' | 'map-key' | 'map-value';
 };
 
-/** 单格文字与绘图样式在试算和实际回放中使用同一作用域 */
+/**
+ * 提取单元格的文字与颜色样式作为作用域默认配置，使内容在测量探测与最终回放两个阶段保持一致的继承样式
+ *
+ * @param cell 已规范化的单元格
+ * @returns 供单元格内容作用域使用的 `defaults` 配置
+ */
 const cellContentDefaults = (cell: CanonicalCell): NonNullable<CompositeCompileScopeProps['defaults']> => {
   const { font, textColor, color } = cell.style;
   const textStyle = { ...(font === undefined ? {} : { font }), ...(textColor === undefined ? {} : { textColor }) };
@@ -55,7 +60,14 @@ const cellContentDefaults = (cell: CanonicalCell): NonNullable<CompositeCompileS
   };
 };
 
-/** 仅测量内容，不为单格构造布局 composite */
+/**
+ * 对单个规范化单元格的内容执行自然尺寸探测，并结合显式尺寸与内边距计算所需宽高
+ *
+ * @param cell 已完成样式与布局继承的规范化单元格
+ * @param context 复合组件编译上下文
+ * @param scope 单元格内容测量所继承的父级作用域配置
+ * @returns 包含内容探测结果与单元格所需总宽高的测量对象
+ */
 export const measureCell = (
   cell: CanonicalCell,
   context: CompositeCompileContext,
@@ -79,7 +91,14 @@ export const measureCell = (
   };
 };
 
-/** 固定槽位引用载体只提供边界，不输出可见几何 */
+/**
+ * 根据单元格边框区域生成不可见的占位参考节点，用于在场景中以标识名暴露单元格几何边界供连线或定位引用
+ *
+ * @param id 单元格的主引用标识
+ * @param bounds 单元格在集合局部坐标系中的边框矩形
+ * @param aliasIds 指向同一单元格的附加别名列表
+ * @returns 透明且无描边的矩形参考节点 `IRNode`
+ */
 export const cellReferenceNode = (
   id: string,
   bounds: { x: number; y: number; width: number; height: number },
@@ -94,7 +113,13 @@ export const cellReferenceNode = (
   layout: { minimumSize: { width: bounds.width, height: bounds.height }, padding: 0, margin: 0 },
 });
 
-/** 将已测内容居中放进真实单格，并复用 Surface 的边框与裁切几何 */
+/**
+ * 将已定位并测量的单个单元格编译为作用域子项，按背景填充、居中内容（按需圆角裁剪）与边框描边三层顺序输出
+ *
+ * @param placed 单元格的最终放置位置、边框尺寸与测量结果
+ * @param context 复合组件编译上下文
+ * @returns 表示该单元格完整视觉层次的编译子项
+ */
 const emitCell = (placed: CellPlacement, context: CompositeCompileContext): CompositeCompileChild => {
   const {
     measured: { cell, result },
@@ -154,21 +179,37 @@ const emitCell = (placed: CellPlacement, context: CompositeCompileContext): Comp
   );
 };
 
-/** 已排布单元格的整体输出配置 */
+/** 编译一组已排布单元格时的容器尺寸、作用域与附加内容配置 */
 type CompileCellsOptions = {
-  /** 集合排布需要的宽度 */
+  /** 集合排布内容所需的自然宽度 */
   width: number;
-  /** 集合排布需要的高度 */
+  /** 集合排布内容所需的自然高度 */
   height: number;
-  /** 集合整体作用域配置 */
+  /** 包裹整个集合输出的作用域配置 */
   scope: CompositeCompileScopeProps;
-  /** 单元格之外的额外编译子项 */
+  /**
+   * 除单元格之外一并输出的额外编译子项（如开口边框、索引标签、操作箭头）
+   *
+   * @default []
+   */
   extra?: Array<CompositeCompileChild>;
-  /** 集合整体标签及其样式 */
+  /**
+   * 集合整体的外部标签及其文本样式配置
+   *
+   * @default {}
+   */
   decoration?: Pick<IRNode, 'label' | 'style'>;
 };
 
-/** 简单排布只解析一次父级尺寸，直接发布单格与引用结果 */
+/**
+ * 解析集合最终分配边界，并将已排布单元格、附加子项、集合级装饰标签及带标识单元格的参考节点汇总输出为复合编译结果
+ *
+ * @param cells 已确定位置与尺寸的单元格放置列表
+ * @param options 集合自然宽高、外层作用域、附加子项与装饰标签配置
+ * @param context 复合组件编译上下文
+ * @returns 包含最终分配边界与顶层作用域子项的复合编译结果
+ * @throws {RetikzStandardError} 当父级布局分配的宽度或高度小于集合所需自然尺寸（容差 `1e-8`）时抛出 `RetikzStandardErrorCode.PipelineInvariant` 错误
+ */
 export const compileCells = (
   cells: Array<CellPlacement>,
   options: CompileCellsOptions,

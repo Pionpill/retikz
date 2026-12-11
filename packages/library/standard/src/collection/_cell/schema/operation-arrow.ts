@@ -3,7 +3,14 @@ import { boolean, strictObject, union } from 'zod';
 
 import { OpenBorderSchema } from './open-border';
 
-/** 线性集合进出箭头的外观，路径几何由集合负责 */
+/**
+ * 校验线性集合单个进出操作指示箭头的显示开关与外观配置
+ *
+ * 路径几何由集合根据布局自动生成。传入 `true` 以默认样式显示箭头，传入 `false` 隐藏箭头；
+ * 传入对象时可自定义路径 `style` 与末端箭头样式 `arrowDetail`
+ *
+ * @default false
+ */
 export const OperationArrowSchema = union([
   boolean(),
   OpenBorderSchema.pick({ style: true }).extend({
@@ -15,7 +22,14 @@ export const OperationArrowSchema = union([
   .default(false)
   .describe('Operation arrow; true uses the default appearance and false hides it.');
 
-/** 线性集合的成对操作箭头，布尔值统一控制两侧 */
+/**
+ * 校验线性集合首尾成对操作指示箭头的配置
+ *
+ * 传入布尔值时统一控制入向（`input`）与出向（`output`）两侧箭头的显隐；
+ * 传入对象时分别独立配置两侧，未指定的侧默认隐藏
+ *
+ * @default false
+ */
 export const CollectionArrowSchema = union([
   boolean(),
   strictObject({

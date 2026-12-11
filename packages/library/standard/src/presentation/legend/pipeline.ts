@@ -30,14 +30,16 @@ import type { CanonicalLegend, CanonicalLegendItemsContent } from './resolve';
 import { resolveLegend } from './resolve';
 import type { IRLegend, IRLegendItem, LegendArtifact, LegendRampArtifact } from './schema';
 
-/** 把已度量 item 与最终 probe 所需 handle 组合 */
+/** 在已测量的离散图例项基础上附带子元素句柄，用于最终放置与重放 */
 type CompileMeasuredItem = MeasuredLegendItem &
   Readonly<{
+    /** 视觉样本对应的子元素句柄 */
     sampleHandle: LayoutProbeChild;
+    /** 说明标签对应的子元素句柄 */
     labelHandle?: LayoutProbeChild;
   }>;
 
-/** 从 Legend items 语义生成共享 paired flow 的纯 layout 输入 */
+/** 根据规范化离散图例配置与测量条目构造共享成对流式布局的输入参数 */
 const pairedFlowOptionsOf = (content: CanonicalLegendItemsContent, items: ReadonlyArray<PairedFlowItem>) => ({
   direction: content.direction,
   wrap: content.wrap,
@@ -49,7 +51,7 @@ const pairedFlowOptionsOf = (content: CanonicalLegendItemsContent, items: Readon
   items,
 });
 
-/** 读取 paired flow plan 在指定物理轴上的 minimum/natural profile */
+/** 从成对流式布局方案中读取指定物理坐标轴上的最小尺寸与自然尺寸 */
 const pairedFlowAxisProfileOf = (
   plan: PairedFlowPlan,
   direction: CanonicalLegendItemsContent['direction'],
@@ -61,7 +63,7 @@ const pairedFlowAxisProfileOf = (
     : { minimum: plan.minimumCrossSize, natural: plan.naturalCrossSize };
 };
 
-/** 调用共享 paired flow plan，并只在需要时提供最终内容预算 */
+/** 计算离散图例的成对流式布局方案，在提供主轴可用空间时按预算执行折行或折列 */
 const pairedFlowPlanOf = (
   content: CanonicalLegendItemsContent,
   items: ReadonlyArray<PairedFlowItem>,
@@ -72,7 +74,14 @@ const pairedFlowPlanOf = (
     ...(options.availableMainSize === undefined ? {} : { availableMainSize: options.availableMainSize }),
   });
 
-/** 编译 Standard Legend ramp form 的 normalization、placement、replay 与 typed artifact */
+/**
+ * 编译连续色带形态的图例，完成样本与刻度测量、坐标归一化、最终放置及产物构建
+ *
+ * @param node 已解析默认值的连续图例配置
+ * @param context 当前图例复合节点的编译上下文
+ * @returns 包含已重放子节点、整体分配边界与连续图例产物的编译结果
+ * @throws `RetikzStandardError` 当传入节点的 `content.kind` 不是 `LegendContentKind.Ramp` 时抛出
+ */
 const compileLegendRamp = (
   node: CanonicalLegend,
   context: CompositeCompileContext,
@@ -165,7 +174,15 @@ const compileLegendRamp = (
   };
 };
 
-/** 编译 Standard Legend items form 的 probe、布局、placement、replay 与 typed artifact */
+/**
+ * 编译标准图例复合节点，按内容形态分发并生成最终渲染子树与布局观测产物
+ *
+ * 先补齐容器盒模型与内容布局默认值，再根据 `content.kind` 执行对应流程：连续色带形态委托给连续图例编译分支；离散条目形态则依次测量标题与各图例项、按水平或垂直主轴协商容器宽高并执行成对流式排版，最后统一放置标题与正文并输出图例产物
+ *
+ * @param sourceLegend 待编译的图例 IR 配置
+ * @param context 复合节点编译上下文
+ * @returns 包含最终子节点列表、分配边界以及离散或连续图例产物的编译结果
+ */
 export const compileLegend = (
   sourceLegend: IRLegend,
   context: CompositeCompileContext,
