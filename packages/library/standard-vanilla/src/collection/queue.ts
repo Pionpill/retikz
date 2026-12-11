@@ -9,28 +9,33 @@ import type { InputCell } from './cell';
 import { dataCellDependencies, createCellCollector } from './cell';
 
 /**
- * Queue 的 Vanilla authoring 输入
- * @description items、data 与 skeleton 三选一；dataExpand 仅用于 data 入口。其余字段沿用 IRQueue，namespace 与 type 由 adapter 补齐
+ * 队列（Queue）组件的 Vanilla 输入类型，沿用 `IRQueue` 的全部配置并省略由适配器补齐的 `namespace` 与 `type`
+ *
+ * 单元格按队首到队尾顺序排列。内容入口需在显式单元格列表（`items`）、JSON 数组（`data`）与示意骨架（`skeleton`）中三选一；
+ * 仅 `data` 分支可配置 `dataExpand`，`items` 分支允许在单元格内嵌入 Vanilla 绘制节点
  */
 export type InputQueue = Omit<IRQueue, 'namespace' | 'type' | 'items' | 'data' | 'dataExpand' | 'skeleton'> &
   (
     | {
-        /** 按顺序提供的文本或单元格，与数据和骨架入口互斥 */
+        /** 按队首到队尾顺序声明的文本或单元格列表，与 `data`、`skeleton` 互斥 */
         items: Array<string | InputCell<IRCell>>;
         data?: never;
         skeleton?: never;
         dataExpand?: never;
       }
     | {
-        /** 用于展开单元格的数据，与显式单元格和骨架入口互斥 */
+        /** 按队首到队尾顺序排列的 JSON 数据数组，与 `items`、`skeleton` 互斥 */
         data: NonNullable<IRQueue['data']>;
         skeleton?: never;
         items?: never;
-        /** 仅用于数据入口的展开策略 */
+        /**
+         * 嵌套对象与数组的递归展开策略，仅在 `data` 入口下生效
+         * @default true
+         */
         dataExpand?: IRQueue['dataExpand'];
       }
     | {
-        /** 用于构造空单元格的结构声明，与其它内容入口互斥 */
+        /** 不含真实数据的队列示意骨架，与 `items`、`data` 互斥 */
         skeleton: NonNullable<IRQueue['skeleton']>;
         items?: never;
         data?: never;
@@ -38,7 +43,13 @@ export type InputQueue = Omit<IRQueue, 'namespace' | 'type' | 'items' | 'data' |
       }
   );
 
-/** 将 Queue 输入与嵌套内容交给根级 traversal */
+/**
+ * 将队列（`InputQueue`）输入下沉为 Standard `queue` 复合节点的 Vanilla 嵌入适配器
+ *
+ * `skeleton` 分支装配队列与路径裁剪 provider 依赖；`data` 分支额外装配嵌套数据展开所需的数组与键值表 provider 依赖；
+ * `items` 分支会委托 `context.normalizeChildren` 逐格归一化嵌入的 Vanilla 绘制节点，合并嵌套依赖并将运行时输入路径重映射到各单元格位置。
+ * 当 `items` 分支缺少 `context.normalizeChildren` 或单元格绘制内容未恰好生成一个子节点时，会抛出 `AuthoringInvalid` 类型的 `RetikzStandardError`
+ */
 export const queueInputEmbedAdapter: InputEmbedAdapter<InputQueue> = {
   kind: standardQueueEmbedKind,
   lower: (props, context) => {
@@ -75,9 +86,11 @@ export const queueInputEmbedAdapter: InputEmbedAdapter<InputQueue> = {
 };
 
 /**
- * 创建 Queue embed；显式 input.id 同时用作领域与 embed 身份
- * @param input 使用显式单元格、JSON 数组或示意骨架的 Queue 输入
- * @returns 持有原始 input 引用的 embed；内容归一与校验在后续 adapter 和编译阶段执行
+ * 创建队列（Queue）组件的 Vanilla 嵌入节点，按队首到队尾顺序展示带开放端边框的线性单元格
+ *
+ * 若传入 `input.id`，该标识会同时用作外层嵌入节点与编译后队列节点的身份标识
+ * @param input 使用显式单元格（`items`）、JSON 数组（`data`）或示意骨架（`skeleton`）的队列配置
+ * @returns 绑定 `queueInputEmbedAdapter` 的嵌入节点，并保留对 `input` 的引用；单元格内容归一化与校验在场景归一化与编译阶段执行
  */
 export const queue = (input: InputQueue): InputEmbed<InputQueue> =>
   embed({

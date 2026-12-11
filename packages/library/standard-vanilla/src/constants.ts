@@ -1,35 +1,35 @@
-/** Standard Axes embed 的稳定 kind */
+/** Standard 坐标轴（Axes）Vanilla 嵌入适配器的稳定类型标识 */
 export const standardAxesEmbedKind = 'standard.axes';
 
-/** Standard Frame embed 的稳定 kind */
+/** Standard 边框容器（Frame）Vanilla 嵌入适配器的稳定类型标识 */
 export const standardFrameEmbedKind = 'standard.frame';
 
-/** Standard Grid embed 的稳定 kind */
+/** Standard 网格（Grid）Vanilla 嵌入适配器的稳定类型标识 */
 export const standardGridEmbedKind = 'standard.grid';
 
-/** Standard Legend embed 的稳定 kind */
+/** Standard 图例（Legend）Vanilla 嵌入适配器的稳定类型标识 */
 export const standardLegendEmbedKind = 'standard.legend';
 
-/** Standard Surface embed 的稳定 kind */
+/** Standard 表面容器（Surface）Vanilla 嵌入适配器的稳定类型标识 */
 export const standardSurfaceEmbedKind = 'standard.surface';
 
-/** Standard Array embed 的稳定 kind */
+/** Standard 数组（Array）Vanilla 嵌入适配器的稳定类型标识 */
 export const standardArrayEmbedKind = 'standard.array';
 
-/** Standard Map embed 的稳定 kind */
+/** Standard 键值表（Map）Vanilla 嵌入适配器的稳定类型标识 */
 export const standardMapEmbedKind = 'standard.map';
 
-/** Standard Matrix embed 的稳定 kind */
+/** Standard 矩阵（Matrix）Vanilla 嵌入适配器的稳定类型标识 */
 export const standardMatrixEmbedKind = 'standard.matrix';
 
-/** Standard Chain embed 的稳定 kind */
+/** Standard 链（Chain）Vanilla 嵌入适配器的稳定类型标识 */
 export const standardChainEmbedKind = 'standard.chain';
 
-/** Standard Stack embed 的稳定 kind */
+/** Standard 栈（Stack）Vanilla 嵌入适配器的稳定类型标识 */
 export const standardStackEmbedKind = 'standard.stack';
 
-/** Queue authoring embed 标识 */
+/** Standard 队列（Queue）Vanilla 嵌入适配器的稳定类型标识 */
 export const standardQueueEmbedKind = 'standard.queue';
 
-/** Tree authoring embed 判别 */
+/** Standard 树（Tree）Vanilla 嵌入适配器的稳定类型标识 */
 export const standardTreeEmbedKind = 'standard.tree';

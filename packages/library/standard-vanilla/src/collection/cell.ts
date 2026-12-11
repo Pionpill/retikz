@@ -5,26 +5,42 @@ import { arrayProvider, mapProvider, RetikzStandardError, RetikzStandardErrorCod
 import type { InputChild, InputEmbedAuthoringSite, InputEmbedContext } from '@retikz/vanilla';
 
 /**
- * 单元格接受纯文本或根 Scene 的统一 authoring 输入；字符串保留到 Standard IR
- * @template TCell 原始单元格类型，除 content 外的字段保持不变；默认使用 IRCell
+ * 集合单元格的 Vanilla 输入类型，将单元格 `content` 扩展为支持纯文本或任意 Vanilla 绘制节点
+ *
+ * 纯文本会直接保留到 Standard IR 中；Vanilla 绘制节点会在场景归一化阶段转换为 Core IR
+ * @template TCell 基础单元格类型，除 `content` 外的其余字段保持不变，默认使用 `IRCell`
  */
 export type InputCell<
   TCell extends {
-    /** 单元格的文本或单个可归一化绘制子内容 */
+    /** 单元格显示的纯文本或单个 Core IR 绘制节点 */
     content?: string | IRChild;
   } = IRCell,
 > = Omit<TCell, 'content'> & {
-  /** 单元格的文本或单个可归一化绘制子内容 */
+  /** 单元格显示的纯文本或单个 Vanilla 绘制节点 */
   content?: string | InputChild;
 };
 
-/** JSON 数据可交替嵌套两种结构，根入口装配依赖而不使 provider 相互依赖 */
+/**
+ * 数据展开模式（`data`）共用的基础 provider 依赖集合
+ *
+ * JSON 数据展开时可能交替嵌套数组与键值表结构，因此在集合适配器入口统一装配 `arrayProvider`、`mapProvider` 与 `pathClipProvider`
+ */
 export const dataCellDependencies = {
   roots: [arrayProvider.key, mapProvider.key],
   providers: [arrayProvider, mapProvider, pathClipProvider],
 };
 
-/** 在实际作者槽位归一化单格；只收集需要交回宿主的运行时信息 */
+/**
+ * 创建集合单元格归一化收集器，将各单元格中嵌入的 Vanilla 子图元转换为 Core IR 并汇总宿主依赖
+ *
+ * 收集器内置所属集合的 `provider` 与 `pathClipProvider`，在逐格归一化时自动合并嵌套 provider 依赖、
+ * 作者位置信息，并将嵌套运行时输入路径重映射到单元格的 `[...path, 'content', ...]` 位置。
+ * 若单元格的绘制内容归一化后未恰好产生一个子节点，对应归一化方法会抛出 `AuthoringInvalid` 类型的 `RetikzStandardError`
+ * @param context 宿主场景归一化上下文，必须提供 `normalizeChildren`
+ * @param provider 当前集合组件对应的 Core 依赖 provider
+ * @returns 包含单元格归一化方法（`normalize`、`normalizeObject`）及累计依赖与运行时信息的收集器对象
+ * @throws 当 `context.normalizeChildren` 未提供时抛出 `RetikzStandardError`（错误码 `AuthoringInvalid`）
+ */
 export const createCellCollector = (context: InputEmbedContext, provider: AnyCoreDependencyProvider) => {
   const roots: Array<CoreProviderKey> = [provider.key];
   const providers: Array<AnyCoreDependencyProvider> = [provider, pathClipProvider];
