@@ -20,6 +20,7 @@ import { ExamplePrompt } from './example-prompt';
 import { LinkedCard } from './linked-card';
 import { LinkedSections } from './linked-sections';
 import { PackageManagerInstall } from './package-manager-install';
+import { PackageSkillFile } from './package-skill';
 import { ApiSourceLink } from './source-links';
 import { StaticCssColorCatalog } from './static-css-color-catalog';
 
@@ -226,6 +227,7 @@ export const mdxComponents: MDXComponents = {
   Sparkles,
   LinkedSections,
   PackageManagerInstall,
+  PackageSkillFile,
   StaticCssColorCatalog,
   ShowcaseGallery: props => (
     <Suspense fallback={null}>

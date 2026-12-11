@@ -618,6 +618,20 @@ export const kernelSection: Array<Section> = [
     ],
   },
   {
+    id: 'tooling',
+    label: 'kernel.tooling',
+    navigationDescription: 'kernel.toolingNavigationDescription',
+    pages: [
+      {
+        id: 'skill',
+        label: 'kernel.skill',
+        sidebarGroup: 'kernel.tooling',
+        difficulty: DocDifficulty.Beginner,
+        meta: { pageType: 'guide', audience: 'user', sourceOfTruth: 'runtime' },
+      },
+    ],
+  },
+  {
     id: 'packages',
     label: 'kernel.packages',
     navigationDescription: 'kernel.packagesNavigationDescription',
