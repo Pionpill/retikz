@@ -7,7 +7,7 @@ import type {
   ScenePrimitive,
 } from '@retikz/core';
 
-import { firstLineDy } from '../../shared';
+import { firstLineDy } from '../../_shared';
 import { buildPathD } from '../path-d-builder';
 import { buildTransform } from '../transform-builder';
 import type { SvgNode, SvgStyle } from '../types';

@@ -1,5 +1,6 @@
 import { ClipFillRuleSchema, ClipSchema, PositionSchema } from '@retikz/core';
 import { PositiveNumberSchema } from '@retikz/foundation';
+import type { infer as ZodInfer } from 'zod';
 import { array, literal, number, strictObject } from 'zod';
 
 import { PathClipCommandSchema } from './command-schema';
@@ -52,3 +53,13 @@ export const CompoundClipSchema = strictObject({
     fillRule: ClipFillRuleSchema.optional().describe('Fill rule for the accumulated compound clip path.'),
   }).describe('Parameters owned by this clip kind.'),
 }).describe('Compound clip region.');
+
+export type IRCircleClip = ZodInfer<typeof CircleClipSchema>;
+
+export type IREllipseClip = ZodInfer<typeof EllipseClipSchema>;
+
+export type IRPolygonClip = ZodInfer<typeof PolygonClipSchema>;
+
+export type IRPathClip = ZodInfer<typeof PathClipSchema>;
+
+export type IRCompoundClip = ZodInfer<typeof CompoundClipSchema>;

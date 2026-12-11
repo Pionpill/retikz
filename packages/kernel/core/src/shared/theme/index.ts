@@ -1,3 +1,3 @@
 export * from './color';
-export { ThemeMode } from './constants';
+export { ThemeMode } from './types';
 export type * from './types';

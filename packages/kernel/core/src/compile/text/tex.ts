@@ -1,7 +1,7 @@
 import type { GroupPrimitive, PathCommand, PathPrimitive } from '../../contract';
 import { combineOpacity, guardProviderOutput, createContractViolationError } from '../../resolve';
 import type { IRTexContent } from '../../schemas';
-import { assertProviderOutputNonNegative, BuiltinCompileWarningCode, snapshotProviderOutputJson } from '../shared';
+import { assertProviderOutputNonNegative, BuiltinCompileWarningCode, snapshotProviderOutputJson } from '../_shared';
 import type { TextLinePaint, TextLayoutContext } from './types';
 
 /** TeX 字形路径的绘制通道 */

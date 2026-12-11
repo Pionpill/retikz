@@ -5,8 +5,7 @@ import type {
   IRDataModel,
   IRDataTransformDeclaration,
 } from '@retikz/data';
-import type { RequireExactlyOne } from '@retikz/foundation';
-import type { AssertEqual } from '@retikz/foundation';
+import type { AssertEqual, RequireExactlyOne } from '@retikz/foundation';
 import { readPreparedPlotLineage, preparePlotLineageData } from '@retikz/plot';
 import type {
   IRPlot,

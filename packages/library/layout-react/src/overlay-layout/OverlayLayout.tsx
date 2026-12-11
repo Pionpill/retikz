@@ -4,9 +4,9 @@ import { overlayLayoutInputEmbedAdapter } from '@retikz/layout-vanilla';
 import type { ReactInputEmbedContext } from '@retikz/react';
 import type { FC, ReactNode } from 'react';
 
+import type { LayoutEmbeddableComponent } from '../_shared';
+import { createInputLayoutItems } from '../_shared';
 import { LayoutDisplayName } from '../display-name';
-import type { LayoutEmbeddableComponent } from '../shared';
-import { createInputLayoutItems } from '../shared';
 
 /** Overlay 布局的 React 属性 */
 export type OverlayLayoutProps = Omit<OverlayLayoutOptions, 'children'> &

@@ -2,7 +2,7 @@ import type { LayoutChildResult } from '@retikz/core';
 import type { LayoutRect } from '@retikz/layout';
 import { positionedLayoutSlotOf, unionLayoutArtifactRects } from '@retikz/layout';
 
-import { RetikzStandardError, RetikzStandardErrorCode } from '../../../shared/errors';
+import { RetikzStandardError, RetikzStandardErrorCode } from '../../../_shared/errors';
 import { LegendDirection } from '../constants';
 import type { CanonicalLegendRampContent } from '../resolve';
 

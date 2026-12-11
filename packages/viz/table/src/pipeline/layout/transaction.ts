@@ -12,8 +12,7 @@ import type { JsonObject } from '@retikz/foundation';
 import { mergeBoundsRects } from '@retikz/math';
 import type { BoundsRect } from '@retikz/math';
 
-import type { PreparedTableData } from '../../contract';
-import type { PresentedTableModel, SemanticTableCell } from '../../contract';
+import type { PreparedTableData, PresentedTableModel, SemanticTableCell } from '../../contract';
 import { RetikzTableError, RetikzTableErrorCode } from '../../error';
 import { mergeTableDefaults, resolveTableThemeDefaults } from '../../providers/style';
 import type { IRTable, IRTableBorder, IRTableCellBorders, IRTableDefaults, IRTableLayout } from '../../schemas';
@@ -128,12 +127,12 @@ const tableTransactionStageError = (
 };
 
 /** 给选中 failure 的同一错误对象补充 Table 阶段上下文，保留 Core identity brand */
-const runTableTransactionStage = <T>(
+const runTableTransactionStage = <TResult>(
   stage: TableTransactionStage,
   tableId: string | undefined,
   cellLocator: TableTransactionCellLocator | undefined,
-  run: () => T,
-): T => {
+  run: () => TResult,
+): TResult => {
   try {
     return run();
   } catch (error) {

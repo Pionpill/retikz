@@ -1,7 +1,7 @@
 export type { SceneRuntimeSnapshot } from './scene-frame';
 export type { SceneIdentity } from '@retikz/reconciler';
 export * from '../error';
-export { computeDisplaySize, RenderTracePhase, RenderTraceUnit } from '../shared';
+export { computeDisplaySize, RenderTracePhase, RenderTraceUnit } from '../_shared';
 export * from './config';
 export type {
   CanvasRenderer,

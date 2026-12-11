@@ -15,7 +15,7 @@ import {
   resolveGeometryMarkLabels,
   DEFAULT_FILL,
   LINE_STROKE_WIDTH,
-} from '../shared';
+} from '../_shared';
 import { lowerPathSteps } from './path-steps';
 
 /** 按实例生成完整步骤或端点连接，共享路径宿主外观与追溯 */

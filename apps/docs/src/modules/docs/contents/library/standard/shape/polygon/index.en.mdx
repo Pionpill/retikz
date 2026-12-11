@@ -77,17 +77,7 @@ console.log(svg);
 
 ## Basic usage
 
-`<Polygon>` draws an equal-sided polygon at a position, expanding to an underlying `<Path>`.
-
-```tsx
-import { Polygon } from '@retikz/standard-react/shape';
-```
-
-```tsx
-<Polygon center={[0, 0]} radius={36} sides={6} />
-```
-
-`<Polygon>` uses either a circumradius or a side length. `sides` must be at least `3`, and `rotate` changes the overall orientation.
+`Polygon` uses either a circumradius or a side length and expands into a closed `Path`. `sides` must be at least `3`, and `rotate` adjusts overall orientation.
 
 | Form                            | Best for           |
 | ------------------------------- | ------------------ |
@@ -109,17 +99,17 @@ Choose either radius or sideLength, with a finite nonnegative value. sides must 
 
 ## Implementation
 
-<ComponentAlert type="tip">
-
-This section explains internal implementation. If you only need to use the component, skip to the API reference below.
-
-</ComponentAlert>
+<ComponentAlert
+  type="tip"
+  title="Optional"
+  description="This section explains internal implementation. If you only need to use the component, skip to the API reference below."
+/>
 
 ### Regular polygon vertex expansion
 
 The radius and side-length inputs converge on one vertex ring before the single main path expands it into a Path:
 
-<ComponentPreview files="polygon-lowering-flow" size="md" hideCode type="illustration" />
+<ComponentPreview files="polygon-lowering-flow" mode="simple" type="flow" />
 
 `radius` is already the circumradius. For side length $s$ and side count $n$, the radius is $R = s / (2\sin(\pi/n))$. Vertex $k$ uses the angle $\theta_k = \mathrm{rotate} + 360k/n$ in degrees. Rotation is included in the vertex coordinates and is not applied again as a path transform.
 

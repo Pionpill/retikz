@@ -1,7 +1,7 @@
+import { composeScopeTransform } from '../src/compile/_shared';
 import { createBoundaryStore } from '../src/compile/boundary';
 import { createPositionEvaluateContext } from '../src/compile/reference';
 import type { EvaluablePosition, PositionReferenceView } from '../src/compile/reference';
-import { composeScopeTransform } from '../src/compile/shared';
 import { BUILTIN_BOUNDARIES } from '../src/providers/boundary';
 import { BUILTIN_SHAPES } from '../src/providers/shape/shape';
 import { resolveNodeBoundary } from '../src/resolve';

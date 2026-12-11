@@ -1,7 +1,8 @@
 import type { IRPath, IRTarget } from '@retikz/core';
+import { pickDefined } from '@retikz/foundation';
 
-import { shapePathProperties, shapeAngles, shapeBoxGeometry, ShapeClosedSchema } from '../shared';
-import type { IREllipse } from './types';
+import { DEFAULT_SHAPE_CLOSED, SHAPE_PATH_KEYS, shapeAngles, shapeBoxGeometry } from '../_shared';
+import type { IREllipse } from './schema';
 
 /** 将 Ellipse 意图下沉为单一 Core Path */
 export const lowerEllipse = (source: IREllipse): IRPath => {
@@ -22,7 +23,7 @@ export const lowerEllipse = (source: IREllipse): IRPath => {
   const angles = shapeAngles(source);
 
   return {
-    ...shapePathProperties(source),
+    ...pickDefined(source, SHAPE_PATH_KEYS),
     type: 'path',
     children: [
       { type: 'step', kind: 'move', to: center },
@@ -30,7 +31,7 @@ export const lowerEllipse = (source: IREllipse): IRPath => {
         type: 'step',
         kind: 'ellipsePath',
         radius,
-        ...(angles ? { ...angles, closed: source.closed ?? ShapeClosedSchema.parse(undefined) } : {}),
+        ...(angles ? { ...angles, closed: source.closed ?? DEFAULT_SHAPE_CLOSED } : {}),
       },
     ],
   };

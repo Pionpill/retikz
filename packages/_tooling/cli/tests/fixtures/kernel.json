@@ -1,0 +1,8 @@
+{
+  "type": "scene",
+  "version": 1,
+  "children": [
+    { "type": "node", "id": "input", "position": [0, 0], "text": "输入 Input" },
+    { "type": "node", "id": "output", "position": [140, 0], "text": "输出 Output" }
+  ]
+}

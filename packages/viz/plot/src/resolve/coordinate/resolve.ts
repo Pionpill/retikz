@@ -52,8 +52,6 @@ export const resolveCoordinateDefinition = (
   return definition;
 };
 
-/** 非位置 encoding key：这些键有专属语义，不参与 CoordinateDefinition.roles 校验 */
-
 /**
  * 校验内置 mark 的 encoding key 是否属于当前坐标系角色
  * @description schema 允许未知 key 承载自定义坐标系位置角色；lowering 必须按 active CoordinateDefinition.roles
@@ -282,14 +280,17 @@ export const resolveCoordinateFrame = (
         (explicit.kind === 'ratio' ||
           explicit.kind === 'mark' ||
           (explicit.lower !== undefined && explicit.upper !== undefined)))
-    )
+    ) {
       return operation;
+    }
+
     const rawRange = 'range' in operation ? operation.range : undefined;
     const cartesian = coordinateOperation.type === 'cartesian2D' || coordinateOperation.type === 'cartesian1D';
     const increasing =
       Array.isArray(rawRange) && typeof rawRange[0] === 'number' && typeof rawRange[1] === 'number'
         ? rawRange[1] >= rawRange[0]
         : !(cartesian && role === 'y');
+
     const automatic = resolvePointPadding(
       markDataViewsForRole(role),
       node.scales,
@@ -304,6 +305,7 @@ export const resolveCoordinateFrame = (
       context.markPadding?.maximumRadiusOf,
     );
     automaticPadding.set(role, automatic);
+
     const scaleDefinition = resolvePositionScalePolicy(operation.type, {
       registry: scaleRegistry,
       channels: context.channels,
@@ -314,7 +316,7 @@ export const resolveCoordinateFrame = (
       ((automatic.minimum.lower > 0 || automatic.minimum.upper > 0) &&
         coordinateDefinition.domainPadding?.roles.includes(role) &&
         scaleDefinition !== undefined)
-    )
+    ) {
       return {
         ...operation,
         domainPadding: {
@@ -324,7 +326,10 @@ export const resolveCoordinateFrame = (
           ...(explicit?.upper === undefined ? {} : { upper: explicit.upper }),
         },
       };
+    }
+
     if (automatic.minimum.lower === 0 && automatic.minimum.upper === 0) return operation;
+
     return {
       ...operation,
       domainPadding: {
@@ -333,6 +338,18 @@ export const resolveCoordinateFrame = (
         upper: explicit?.upper ?? automatic.minimum.upper,
       },
     };
+  };
+
+  // 由 coordinateDefinition.resolve 产出后回填，供惰性 domainPadding samples() 在求值期读取
+  const paddingFrameRef: { current?: CoordinateFrame } = {};
+  const requirePaddingFrame = (): CoordinateFrame => {
+    if (paddingFrameRef.current === undefined) {
+      throw new RetikzPlotError(
+        `plot: coordinate "${coordinateOperation.type}" sampled domainPadding before its frame was resolved`,
+      );
+    }
+
+    return paddingFrameRef.current;
   };
 
   const resolveScaleForDefinitionRole = (
@@ -428,6 +445,7 @@ export const resolveCoordinateFrame = (
     const group = markPadding.groupOf(operation.name, role, markDataViewsForRole(role));
 
     const samples = () => {
+      const paddingFrame = requirePaddingFrame();
       const constraints = [];
       const clearance = {
         lower: (typeof padding.clearance === 'object' ? padding.clearance.lower : padding.clearance) ?? 0,
@@ -583,7 +601,7 @@ export const resolveCoordinateFrame = (
     marks: node.marks,
   });
 
-  const paddingFrame: CoordinateFrame = resolution.frame;
+  paddingFrameRef.current = resolution.frame;
   if (resolution.frame.type !== coordinateOperation.type) {
     throw new RetikzPlotError(
       `plot: coordinate definition "${coordinateOperation.type}" returned frame type "${resolution.frame.type}"; frame type must match the registered coordinate type`,

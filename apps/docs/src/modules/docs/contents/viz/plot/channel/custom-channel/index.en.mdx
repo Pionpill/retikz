@@ -89,7 +89,9 @@ export const intensityChannel = defineNodeChannel<number>({
 });
 ```
 
-`resolve` reads the current mark’s `intensity` binding. In field mode, it maps the data minimum and maximum to `[0.3, 1]`; in constant mode, it clamps the number to that range. The returned `resolver` supplies opacity for each row. Field mode also returns a `descriptor` that tells the legend the data and visual ranges. `output.range` and `output.clamp` declare metadata only; this definition performs the mapping and clamping.
+`resolve` reads the mark’s `intensity` field binding and maps the data minimum and maximum to `[0.3, 1]`. Its `resolver` supplies opacity for each row, and its `descriptor` supplies the data and visual ranges for the legend. `output.range` and `output.clamp` declare metadata only; the definition handles mapping and clamping. The demo's constant mode sets `properties.opacity` directly.
+
+A Node channel's per-row `resolver` receives only real data rows. When `deliver` applies a fixed property to a standalone point with no data row, `context.row` is `undefined`.
 
 Finally, `deliver` writes the resolved opacity to the node style.
 

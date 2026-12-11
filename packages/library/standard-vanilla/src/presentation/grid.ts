@@ -3,7 +3,7 @@ import { createGrid, gridProvider } from '@retikz/standard/presentation';
 import { embed } from '@retikz/vanilla';
 import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 
-import { standardGridEmbedKind } from '../shared/constants';
+import { standardGridEmbedKind } from '../constants';
 
 /** Standard Grid 的 InputEmbed adapter */
 export const gridInputEmbedAdapter: InputEmbedAdapter<InputGrid> = {

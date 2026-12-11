@@ -2,13 +2,13 @@
 
 **Component declarations**
 
-#### <ApiSourceLink label={"Frame"} path={"packages/library/standard-react/src/presentation/frame/Frame.tsx"} startLine={142}>Frame</ApiSourceLink> / <ApiSourceLink label={"FrameProps"} path={"packages/library/standard-react/src/presentation/frame/Frame.tsx"} startLine={14}>FrameProps</ApiSourceLink>
+#### <ApiSourceLink label={"Frame"} path={"packages/library/standard-react/src/presentation/frame/Frame.tsx"} startLine={157}>Frame</ApiSourceLink> / <ApiSourceLink label={"FrameProps"} path={"packages/library/standard-react/src/presentation/frame/Frame.tsx"} startLine={14}>FrameProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
 <DocTab value="members" label="Direct members">
 
-The remaining members are inherited from `InputFrameConfig`, with `'children'`, `'title'`, `'description'` removed. See “Type definition” for the complete composition.
+The remaining members are inherited from `InputFrameConfig`, with `'children'` removed. See “Type definition” for the complete composition.
 
 <ApiTable>
 
@@ -27,7 +27,7 @@ export declare const Frame: {
   (props: FrameProps, context?: any): ReactNode;
 };
 
-export type FrameProps = Omit<InputFrameConfig, 'children' | 'title' | 'description'> & {
+export type FrameProps = Omit<InputFrameConfig, 'children'> & {
   children: ReactNode;
 };
 ```
@@ -36,28 +36,29 @@ export type FrameProps = Omit<InputFrameConfig, 'children' | 'title' | 'descript
 
 </DocTabs>
 
-#### <ApiSourceLink label={"FrameTitle"} path={"packages/library/standard-react/src/presentation/frame/Frame.tsx"} startLine={150}>FrameTitle</ApiSourceLink> / <ApiSourceLink label={"FrameTitleProps"} path={"packages/library/standard-react/src/presentation/frame/Frame.tsx"} startLine={25}>FrameTitleProps</ApiSourceLink>
+#### <ApiSourceLink label={"FrameTitle"} path={"packages/library/standard-react/src/presentation/frame/Frame.tsx"} startLine={65}>FrameTitle</ApiSourceLink> / <ApiSourceLink label={"FrameTitleProps"} path={"packages/library/standard-react/src/presentation/frame/Frame.tsx"} startLine={26}>FrameTitleProps</ApiSourceLink>
 
 **Common members**
 
 <ApiTable>
 
-| Member          | Type                                                                                             | Default | Description                                                                             |
-| --------------- | ------------------------------------------------------------------------------------------------ | ------- | --------------------------------------------------------------------------------------- |
-| `aliasIds?`     | `Array<string>`                                                                                  | —       | Aliases for the same node. They require id and must differ from it and from each other. |
-| `animations?`   | `FrameTitleProps["animations"]`                                                                  | —       | Carried into Scene primitives without affecting layout. Not inherited across scopes.    |
-| `authoring?`    | `unknown`                                                                                        | —       | Authoring metadata retained during normalization; excluded from Core IR                 |
-| `boundary?`     | `FrameTitleProps["boundary"]`                                                                    | —       | Default connection surface; individual path endpoints can override it.                  |
-| `cornerRadius?` | `number`                                                                                         | —       | Rectangle corner radius in user units. shape.params.cornerRadius takes precedence.      |
-| `id?`           | `string`                                                                                         | —       | Unique ID for referencing this node.                                                    |
-| `label?`        | `FrameTitleProps["label"]`                                                                       | —       | Border annotations. Set text layout and styling on each label itself.                   |
-| `layout?`       | `FrameTitleProps["layout"]`                                                                      | —       | —                                                                                       |
-| `meta?`         | `Record<string, JsonValue>`                                                                      | —       | Copied unchanged to Scene primitives; does not affect compilation.                      |
-| `rotate?`       | `number`                                                                                         | —       | Rotation in degrees around the node center; positive is visually clockwise.             |
-| `scale?`        | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; }` | —       | Scales the node and its path attachment positions.                                      |
-| `shape?`        | `FrameTitleProps["shape"]`                                                                       | —       | Defaults to rectangle.                                                                  |
-| `style?`        | `FrameTitleProps["style"]`                                                                       | —       | Node visual overrides; fields independently override inherited defaults.                |
-| `zIndex?`       | `number`                                                                                         | —       | Higher values draw above siblings; ties keep source order.                              |
+| Member           | Type                                                                                             | Default | Description                                                                          |
+| ---------------- | ------------------------------------------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------ |
+| `animations?`    | `FrameTitleProps["animations"]`                                                                  | —       | Carried into Scene primitives without affecting layout. Not inherited across scopes. |
+| `authoring?`     | `unknown`                                                                                        | —       | Authoring metadata retained during normalization; excluded from Core IR              |
+| `boundary?`      | `FrameTitleProps["boundary"]`                                                                    | —       | Default connection surface; individual path endpoints can override it.               |
+| `cornerRadius?`  | `number`                                                                                         | —       | Rectangle corner radius in user units. shape.params.cornerRadius takes precedence.   |
+| `id?`            | `string`                                                                                         | —       | Unique ID for referencing this node.                                                 |
+| `label?`         | `FrameTitleProps["label"]`                                                                       | —       | Border annotations. Set text layout and styling on each label itself.                |
+| `layout?`        | `FrameTitleProps["layout"]`                                                                      | —       | —                                                                                    |
+| `meta?`          | `Record<string, JsonValue>`                                                                      | —       | Copied unchanged to Scene primitives; does not affect compilation.                   |
+| `paintOnly?`     | `true`                                                                                           | —       | Draw without publishing names or layout contributions.                               |
+| `pointerEvents?` | `"none"`                                                                                         | —       | Disable pointer targeting without changing layout.                                   |
+| `rotate?`        | `number`                                                                                         | —       | Rotation in degrees around the node center; positive is visually clockwise.          |
+| `scale?`         | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; }` | —       | Scales the node and its path attachment positions.                                   |
+| `shape?`         | `FrameTitleProps["shape"]`                                                                       | —       | Defaults to rectangle.                                                               |
+| `style?`         | `FrameTitleProps["style"]`                                                                       | —       | Node visual overrides; fields independently override inherited defaults.             |
+| `zIndex?`        | `number`                                                                                         | —       | Higher values draw above siblings; ties keep source order.                           |
 
 </ApiTable>
 
@@ -72,7 +73,7 @@ Common members apply to every branch; a value must also satisfy at least one bra
 | Member      | Type                                          | Default | Description |
 | ----------- | --------------------------------------------- | ------- | ----------- |
 | `children?` | `ReactElement \| ReadonlyArray<ReactElement>` | —       | —           |
-| `text`      | `NonNullable<NodeOptions['text']>`            | —       | —           |
+| `text`      | `IRTextBlock`                                 | —       | —           |
 
 </ApiTable>
 
@@ -82,10 +83,10 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member      | Type        | Default | Description                                                                                                    |
-| ----------- | ----------- | ------- | -------------------------------------------------------------------------------------------------------------- |
-| `children?` | `ReactNode` | —       | Node text or styled Text children, optionally mixed with NodeLabel elements. Omit for a node without body text |
-| `text?`     | `never`     | —       | —                                                                                                              |
+| Member     | Type                                 | Default | Description                                                                                                    |
+| ---------- | ------------------------------------ | ------- | -------------------------------------------------------------------------------------------------------------- |
+| `children` | `ReactNode & NonNullable<ReactNode>` | —       | Node text or styled Text children, optionally mixed with NodeLabel elements. Omit for a node without body text |
+| `text?`    | `never`                              | —       | —                                                                                                              |
 
 </ApiTable>
 
@@ -103,28 +104,29 @@ export type FrameTitleProps = FrameHeaderProps<NodeProps>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"FrameDescription"} path={"packages/library/standard-react/src/presentation/frame/Frame.tsx"} startLine={161}>FrameDescription</ApiSourceLink> / <ApiSourceLink label={"FrameDescriptionProps"} path={"packages/library/standard-react/src/presentation/frame/Frame.tsx"} startLine={28}>FrameDescriptionProps</ApiSourceLink>
+#### <ApiSourceLink label={"FrameDescription"} path={"packages/library/standard-react/src/presentation/frame/Frame.tsx"} startLine={74}>FrameDescription</ApiSourceLink> / <ApiSourceLink label={"FrameDescriptionProps"} path={"packages/library/standard-react/src/presentation/frame/Frame.tsx"} startLine={29}>FrameDescriptionProps</ApiSourceLink>
 
 **Common members**
 
 <ApiTable>
 
-| Member          | Type                                                                                             | Default | Description                                                                             |
-| --------------- | ------------------------------------------------------------------------------------------------ | ------- | --------------------------------------------------------------------------------------- |
-| `aliasIds?`     | `Array<string>`                                                                                  | —       | Aliases for the same node. They require id and must differ from it and from each other. |
-| `animations?`   | `FrameDescriptionProps["animations"]`                                                            | —       | Carried into Scene primitives without affecting layout. Not inherited across scopes.    |
-| `authoring?`    | `unknown`                                                                                        | —       | Authoring metadata retained during normalization; excluded from Core IR                 |
-| `boundary?`     | `FrameDescriptionProps["boundary"]`                                                              | —       | Default connection surface; individual path endpoints can override it.                  |
-| `cornerRadius?` | `number`                                                                                         | —       | Rectangle corner radius in user units. shape.params.cornerRadius takes precedence.      |
-| `id?`           | `string`                                                                                         | —       | Unique ID for referencing this node.                                                    |
-| `label?`        | `FrameDescriptionProps["label"]`                                                                 | —       | Border annotations. Set text layout and styling on each label itself.                   |
-| `layout?`       | `FrameDescriptionProps["layout"]`                                                                | —       | —                                                                                       |
-| `meta?`         | `Record<string, JsonValue>`                                                                      | —       | Copied unchanged to Scene primitives; does not affect compilation.                      |
-| `rotate?`       | `number`                                                                                         | —       | Rotation in degrees around the node center; positive is visually clockwise.             |
-| `scale?`        | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; }` | —       | Scales the node and its path attachment positions.                                      |
-| `shape?`        | `FrameDescriptionProps["shape"]`                                                                 | —       | Defaults to rectangle.                                                                  |
-| `style?`        | `FrameDescriptionProps["style"]`                                                                 | —       | Node visual overrides; fields independently override inherited defaults.                |
-| `zIndex?`       | `number`                                                                                         | —       | Higher values draw above siblings; ties keep source order.                              |
+| Member           | Type                                                                                             | Default | Description                                                                          |
+| ---------------- | ------------------------------------------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------ |
+| `animations?`    | `FrameDescriptionProps["animations"]`                                                            | —       | Carried into Scene primitives without affecting layout. Not inherited across scopes. |
+| `authoring?`     | `unknown`                                                                                        | —       | Authoring metadata retained during normalization; excluded from Core IR              |
+| `boundary?`      | `FrameDescriptionProps["boundary"]`                                                              | —       | Default connection surface; individual path endpoints can override it.               |
+| `cornerRadius?`  | `number`                                                                                         | —       | Rectangle corner radius in user units. shape.params.cornerRadius takes precedence.   |
+| `id?`            | `string`                                                                                         | —       | Unique ID for referencing this node.                                                 |
+| `label?`         | `FrameDescriptionProps["label"]`                                                                 | —       | Border annotations. Set text layout and styling on each label itself.                |
+| `layout?`        | `FrameDescriptionProps["layout"]`                                                                | —       | —                                                                                    |
+| `meta?`          | `Record<string, JsonValue>`                                                                      | —       | Copied unchanged to Scene primitives; does not affect compilation.                   |
+| `paintOnly?`     | `true`                                                                                           | —       | Draw without publishing names or layout contributions.                               |
+| `pointerEvents?` | `"none"`                                                                                         | —       | Disable pointer targeting without changing layout.                                   |
+| `rotate?`        | `number`                                                                                         | —       | Rotation in degrees around the node center; positive is visually clockwise.          |
+| `scale?`         | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; }` | —       | Scales the node and its path attachment positions.                                   |
+| `shape?`         | `FrameDescriptionProps["shape"]`                                                                 | —       | Defaults to rectangle.                                                               |
+| `style?`         | `FrameDescriptionProps["style"]`                                                                 | —       | Node visual overrides; fields independently override inherited defaults.             |
+| `zIndex?`        | `number`                                                                                         | —       | Higher values draw above siblings; ties keep source order.                           |
 
 </ApiTable>
 
@@ -139,7 +141,7 @@ Common members apply to every branch; a value must also satisfy at least one bra
 | Member      | Type                                          | Default | Description |
 | ----------- | --------------------------------------------- | ------- | ----------- |
 | `children?` | `ReactElement \| ReadonlyArray<ReactElement>` | —       | —           |
-| `text`      | `NonNullable<NodeOptions['text']>`            | —       | —           |
+| `text`      | `IRTextBlock`                                 | —       | —           |
 
 </ApiTable>
 
@@ -149,10 +151,10 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member      | Type        | Default | Description                                                                                                    |
-| ----------- | ----------- | ------- | -------------------------------------------------------------------------------------------------------------- |
-| `children?` | `ReactNode` | —       | Node text or styled Text children, optionally mixed with NodeLabel elements. Omit for a node without body text |
-| `text?`     | `never`     | —       | —                                                                                                              |
+| Member     | Type                                 | Default | Description                                                                                                    |
+| ---------- | ------------------------------------ | ------- | -------------------------------------------------------------------------------------------------------------- |
+| `children` | `ReactNode & NonNullable<ReactNode>` | —       | Node text or styled Text children, optionally mixed with NodeLabel elements. Omit for a node without body text |
+| `text?`    | `never`                              | —       | —                                                                                                              |
 
 </ApiTable>
 
@@ -172,21 +174,21 @@ export type FrameDescriptionProps = FrameHeaderProps<NodeProps>;
 
 **Direct calls**
 
-#### <ApiSourceLink label={"InputFrame"} path={"packages/library/standard-vanilla/src/presentation/frame.ts"} startLine={28}>InputFrame</ApiSourceLink>
+#### <ApiSourceLink label={"InputFrame"} path={"packages/library/standard-vanilla/src/presentation/frame.ts"} startLine={19}>InputFrame</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
 <DocTab value="members" label="Direct members">
 
-The remaining members are inherited from `InputFrameConfig`, with `'id'`, `'children'` removed. See “Type definition” for the complete composition.
+The remaining members are inherited from `InputFrameConfig`, with `'children'`, `'title'`, `'description'` removed. See “Type definition” for the complete composition.
 
 <ApiTable>
 
-| Member     | Type                        | Default | Description                                                                 |
-| ---------- | --------------------------- | ------- | --------------------------------------------------------------------------- |
-| `children` | `ReadonlyArray<InputChild>` | —       | Frame body children normalized during root Scene traversal                  |
-| `headers?` | `InputFrameHeaders`         | —       | Header input supplied by React markers and normalized in the same traversal |
-| `id?`      | `string`                    | —       | Explicit identity to persist in Frame IR                                    |
+| Member         | Type                                         | Default | Description |
+| -------------- | -------------------------------------------- | ------- | ----------- |
+| `children`     | `ReadonlyArray<InputChild>`                  | —       | —           |
+| `description?` | `IRFrameDescription \| InputFrameHeaderNode` | —       | —           |
+| `title?`       | `IRFrameTitle \| InputFrameHeaderNode`       | —       | —           |
 
 </ApiTable>
 
@@ -195,10 +197,10 @@ The remaining members are inherited from `InputFrameConfig`, with `'id'`, `'chil
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type InputFrame = Omit<InputFrameConfig, 'id' | 'children'> & {
-  id?: string;
+export type InputFrame = Omit<InputFrameConfig, 'children' | 'title' | 'description'> & {
   children: ReadonlyArray<InputChild>;
-  headers?: InputFrameHeaders;
+  title?: IRFrameTitle | InputFrameHeaderNode;
+  description?: IRFrameDescription | InputFrameHeaderNode;
 };
 ```
 
@@ -206,7 +208,7 @@ export type InputFrame = Omit<InputFrameConfig, 'id' | 'children'> & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"frameInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/presentation/frame.ts"} startLine={49}>frameInputEmbedAdapter</ApiSourceLink>
+#### <ApiSourceLink label={"frameInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/presentation/frame.ts"} startLine={37}>frameInputEmbedAdapter</ApiSourceLink>
 
 ```ts
 export declare const frameInputEmbedAdapter: InputEmbedAdapter<InputFrame>;
@@ -214,7 +216,7 @@ export declare const frameInputEmbedAdapter: InputEmbedAdapter<InputFrame>;
 
 **Execution and supporting contracts**
 
-#### <ApiSourceLink label={"frame"} path={"packages/library/standard-vanilla/src/presentation/frame.ts"} startLine={130}>frame</ApiSourceLink>
+#### <ApiSourceLink label={"frame"} path={"packages/library/standard-vanilla/src/presentation/frame.ts"} startLine={99}>frame</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -241,7 +243,7 @@ export declare const frame: (input: InputFrame) => InputEmbed<InputFrame>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"frameDescription"} path={"packages/library/standard-vanilla/src/presentation/frame.ts"} startLine={46}>frameDescription</ApiSourceLink>
+#### <ApiSourceLink label={"frameDescription"} path={"packages/library/standard-vanilla/src/presentation/frame.ts"} startLine={34}>frameDescription</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -249,10 +251,10 @@ export declare const frame: (input: InputFrame) => InputEmbed<InputFrame>;
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature        | Description |
-| ---------- | ------- | ----------------------- | ----------- |
-| Parameters | `input` | `InputFrameDescription` | —           |
-| Returns    | —       | `IRFrameDescription`    | —           |
+| Category   | Name    | Type / signature     | Description |
+| ---------- | ------- | -------------------- | ----------- |
+| Parameters | `input` | `IRFrameDescription` | —           |
+| Returns    | —       | `IRFrameDescription` | —           |
 
 </ApiTable>
 
@@ -261,14 +263,14 @@ export declare const frame: (input: InputFrame) => InputEmbed<InputFrame>;
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const frameDescription: (input: InputFrameDescription) => IRFrameDescription;
+export declare const frameDescription: (input: IRFrameDescription) => IRFrameDescription;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"frameTitle"} path={"packages/library/standard-vanilla/src/presentation/frame.ts"} startLine={43}>frameTitle</ApiSourceLink>
+#### <ApiSourceLink label={"frameTitle"} path={"packages/library/standard-vanilla/src/presentation/frame.ts"} startLine={31}>frameTitle</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -276,10 +278,10 @@ export declare const frameDescription: (input: InputFrameDescription) => IRFrame
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature  | Description |
-| ---------- | ------- | ----------------- | ----------- |
-| Parameters | `input` | `InputFrameTitle` | —           |
-| Returns    | —       | `IRFrameTitle`    | —           |
+| Category   | Name    | Type / signature | Description |
+| ---------- | ------- | ---------------- | ----------- |
+| Parameters | `input` | `IRFrameTitle`   | —           |
+| Returns    | —       | `IRFrameTitle`   | —           |
 
 </ApiTable>
 
@@ -288,14 +290,14 @@ export declare const frameDescription: (input: InputFrameDescription) => IRFrame
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const frameTitle: (input: InputFrameTitle) => IRFrameTitle;
+export declare const frameTitle: (input: IRFrameTitle) => IRFrameTitle;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputFrameDescription"} path={"packages/library/standard/src/presentation/frame/types.ts"} startLine={16}>InputFrameDescription</ApiSourceLink> / <ApiSourceLink label={"FrameDescriptionSchema"} path={"packages/library/standard/src/presentation/frame/schema.ts"} startLine={27}>FrameDescriptionSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRFrameDescription"} path={"packages/library/standard/src/presentation/frame/schema.ts"} startLine={112}>IRFrameDescription</ApiSourceLink> / <ApiSourceLink label={"FrameDescriptionSchema"} path={"packages/library/standard/src/presentation/frame/schema.ts"} startLine={37}>FrameDescriptionSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -303,21 +305,24 @@ export declare const frameTitle: (input: InputFrameTitle) => IRFrameTitle;
 
 <ApiTable>
 
-| Member          | Type                                                                                             | Default | Description                                                                          |
-| --------------- | ------------------------------------------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------ |
-| `animations?`   | `ZodInfer<typeof FrameDescriptionSchema.shape["animations"]>`                                    | —       | Carried into Scene primitives without affecting layout. Not inherited across scopes. |
-| `boundary?`     | `ZodInfer<typeof FrameDescriptionSchema.shape["boundary"]>`                                      | —       | Default connection surface; individual path endpoints can override it.               |
-| `cornerRadius?` | `number`                                                                                         | —       | Rectangle corner radius in user units. shape.params.cornerRadius takes precedence.   |
-| `id?`           | `string`                                                                                         | —       | Unique ID for referencing this node.                                                 |
-| `label?`        | `ZodInfer<typeof FrameDescriptionSchema.shape["label"]>`                                         | —       | Border annotations. Set text layout and styling on each label itself.                |
-| `layout?`       | `ZodInfer<typeof FrameDescriptionSchema.shape["layout"]>`                                        | —       | —                                                                                    |
-| `meta?`         | `Record<string, JsonValue>`                                                                      | —       | Copied unchanged to Scene primitives; does not affect compilation.                   |
-| `rotate?`       | `number`                                                                                         | —       | Rotation in degrees around the node center; positive is visually clockwise.          |
-| `scale?`        | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; }` | —       | Scales the node and its path attachment positions.                                   |
-| `shape?`        | `ZodInfer<typeof FrameDescriptionSchema.shape["shape"]>`                                         | —       | Defaults to rectangle.                                                               |
-| `style?`        | `ZodInfer<typeof FrameDescriptionSchema.shape["style"]>`                                         | —       | Node visual overrides; fields independently override inherited defaults.             |
-| `text`          | `ZodInfer<typeof FrameDescriptionSchema.shape["text"]>`                                          | —       | Required Core Node text rendered as Frame header content.                            |
-| `zIndex?`       | `number`                                                                                         | —       | Higher values draw above siblings; ties keep source order.                           |
+| Member           | Type                                                                                             | Default | Description                                                                          |
+| ---------------- | ------------------------------------------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------ |
+| `animations?`    | `ZodInfer<typeof FrameDescriptionSchema.shape["animations"]>`                                    | —       | Carried into Scene primitives without affecting layout. Not inherited across scopes. |
+| `boundary?`      | `ZodInfer<typeof FrameDescriptionSchema.shape["boundary"]>`                                      | —       | Default connection surface; individual path endpoints can override it.               |
+| `cornerRadius?`  | `number`                                                                                         | —       | Rectangle corner radius in user units. shape.params.cornerRadius takes precedence.   |
+| `id?`            | `string`                                                                                         | —       | Unique ID for referencing this node.                                                 |
+| `key?`           | `string`                                                                                         | —       | Sibling identity for reconciliation, defaulting to the string index.                 |
+| `label?`         | `ZodInfer<typeof FrameDescriptionSchema.shape["label"]>`                                         | —       | Border annotations. Set text layout and styling on each label itself.                |
+| `layout?`        | `ZodInfer<typeof FrameDescriptionSchema.shape["layout"]>`                                        | —       | —                                                                                    |
+| `meta?`          | `Record<string, JsonValue>`                                                                      | —       | Copied unchanged to Scene primitives; does not affect compilation.                   |
+| `paintOnly?`     | `true`                                                                                           | —       | Draw without publishing names or layout contributions.                               |
+| `pointerEvents?` | `"none"`                                                                                         | —       | Disable pointer targeting without changing layout.                                   |
+| `rotate?`        | `number`                                                                                         | —       | Rotation in degrees around the node center; positive is visually clockwise.          |
+| `scale?`         | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; }` | —       | Scales the node and its path attachment positions.                                   |
+| `shape?`         | `ZodInfer<typeof FrameDescriptionSchema.shape["shape"]>`                                         | —       | Defaults to rectangle.                                                               |
+| `style?`         | `ZodInfer<typeof FrameDescriptionSchema.shape["style"]>`                                         | —       | Node visual overrides; fields independently override inherited defaults.             |
+| `text`           | `ZodInfer<typeof FrameDescriptionSchema.shape["text"]>`                                          | —       | Required Core Node text rendered as Frame header content.                            |
+| `zIndex?`        | `number`                                                                                         | —       | Higher values draw above siblings; ties keep source order.                           |
 
 </ApiTable>
 
@@ -326,7 +331,7 @@ export declare const frameTitle: (input: InputFrameTitle) => IRFrameTitle;
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type InputFrameDescription = ZodInfer<typeof FrameDescriptionSchema>;
+export type IRFrameDescription = ZodInfer<typeof FrameDescriptionSchema>;
 ```
 
 </DocTab>
@@ -339,13 +344,13 @@ export type InputFrameDescription = ZodInfer<typeof FrameDescriptionSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputFrameConfig"} path={"packages/library/standard/src/presentation/frame/types.ts"} startLine={27}>InputFrameConfig</ApiSourceLink>
+#### <ApiSourceLink label={"InputFrameConfig"} path={"packages/library/standard/src/presentation/frame/composite.ts"} startLine={10}>InputFrameConfig</ApiSourceLink>
 
 ```ts
 export type InputFrameConfig = Omit<IRFrame, 'namespace' | 'type'>;
 ```
 
-#### <ApiSourceLink label={"InputFrameTitle"} path={"packages/library/standard/src/presentation/frame/types.ts"} startLine={10}>InputFrameTitle</ApiSourceLink> / <ApiSourceLink label={"FrameTitleSchema"} path={"packages/library/standard/src/presentation/frame/schema.ts"} startLine={22}>FrameTitleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRFrameTitle"} path={"packages/library/standard/src/presentation/frame/schema.ts"} startLine={109}>IRFrameTitle</ApiSourceLink> / <ApiSourceLink label={"FrameTitleSchema"} path={"packages/library/standard/src/presentation/frame/schema.ts"} startLine={32}>FrameTitleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -353,21 +358,24 @@ export type InputFrameConfig = Omit<IRFrame, 'namespace' | 'type'>;
 
 <ApiTable>
 
-| Member          | Type                                                                                             | Default | Description                                                                          |
-| --------------- | ------------------------------------------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------ |
-| `animations?`   | `ZodInfer<typeof FrameTitleSchema.shape["animations"]>`                                          | —       | Carried into Scene primitives without affecting layout. Not inherited across scopes. |
-| `boundary?`     | `ZodInfer<typeof FrameTitleSchema.shape["boundary"]>`                                            | —       | Default connection surface; individual path endpoints can override it.               |
-| `cornerRadius?` | `number`                                                                                         | —       | Rectangle corner radius in user units. shape.params.cornerRadius takes precedence.   |
-| `id?`           | `string`                                                                                         | —       | Unique ID for referencing this node.                                                 |
-| `label?`        | `ZodInfer<typeof FrameTitleSchema.shape["label"]>`                                               | —       | Border annotations. Set text layout and styling on each label itself.                |
-| `layout?`       | `ZodInfer<typeof FrameTitleSchema.shape["layout"]>`                                              | —       | —                                                                                    |
-| `meta?`         | `Record<string, JsonValue>`                                                                      | —       | Copied unchanged to Scene primitives; does not affect compilation.                   |
-| `rotate?`       | `number`                                                                                         | —       | Rotation in degrees around the node center; positive is visually clockwise.          |
-| `scale?`        | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; }` | —       | Scales the node and its path attachment positions.                                   |
-| `shape?`        | `ZodInfer<typeof FrameTitleSchema.shape["shape"]>`                                               | —       | Defaults to rectangle.                                                               |
-| `style?`        | `ZodInfer<typeof FrameTitleSchema.shape["style"]>`                                               | —       | Node visual overrides; fields independently override inherited defaults.             |
-| `text`          | `ZodInfer<typeof FrameTitleSchema.shape["text"]>`                                                | —       | Required Core Node text rendered as Frame header content.                            |
-| `zIndex?`       | `number`                                                                                         | —       | Higher values draw above siblings; ties keep source order.                           |
+| Member           | Type                                                                                             | Default | Description                                                                          |
+| ---------------- | ------------------------------------------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------ |
+| `animations?`    | `ZodInfer<typeof FrameTitleSchema.shape["animations"]>`                                          | —       | Carried into Scene primitives without affecting layout. Not inherited across scopes. |
+| `boundary?`      | `ZodInfer<typeof FrameTitleSchema.shape["boundary"]>`                                            | —       | Default connection surface; individual path endpoints can override it.               |
+| `cornerRadius?`  | `number`                                                                                         | —       | Rectangle corner radius in user units. shape.params.cornerRadius takes precedence.   |
+| `id?`            | `string`                                                                                         | —       | Unique ID for referencing this node.                                                 |
+| `key?`           | `string`                                                                                         | —       | Sibling identity for reconciliation, defaulting to the string index.                 |
+| `label?`         | `ZodInfer<typeof FrameTitleSchema.shape["label"]>`                                               | —       | Border annotations. Set text layout and styling on each label itself.                |
+| `layout?`        | `ZodInfer<typeof FrameTitleSchema.shape["layout"]>`                                              | —       | —                                                                                    |
+| `meta?`          | `Record<string, JsonValue>`                                                                      | —       | Copied unchanged to Scene primitives; does not affect compilation.                   |
+| `paintOnly?`     | `true`                                                                                           | —       | Draw without publishing names or layout contributions.                               |
+| `pointerEvents?` | `"none"`                                                                                         | —       | Disable pointer targeting without changing layout.                                   |
+| `rotate?`        | `number`                                                                                         | —       | Rotation in degrees around the node center; positive is visually clockwise.          |
+| `scale?`         | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; }` | —       | Scales the node and its path attachment positions.                                   |
+| `shape?`         | `ZodInfer<typeof FrameTitleSchema.shape["shape"]>`                                               | —       | Defaults to rectangle.                                                               |
+| `style?`         | `ZodInfer<typeof FrameTitleSchema.shape["style"]>`                                               | —       | Node visual overrides; fields independently override inherited defaults.             |
+| `text`           | `ZodInfer<typeof FrameTitleSchema.shape["text"]>`                                                | —       | Required Core Node text rendered as Frame header content.                            |
+| `zIndex?`        | `number`                                                                                         | —       | Higher values draw above siblings; ties keep source order.                           |
 
 </ApiTable>
 
@@ -376,7 +384,7 @@ export type InputFrameConfig = Omit<IRFrame, 'namespace' | 'type'>;
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type InputFrameTitle = ZodInfer<typeof FrameTitleSchema>;
+export type IRFrameTitle = ZodInfer<typeof FrameTitleSchema>;
 ```
 
 </DocTab>
@@ -389,7 +397,7 @@ export type InputFrameTitle = ZodInfer<typeof FrameTitleSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createFrame"} path={"packages/library/standard/src/presentation/frame/composite.ts"} startLine={18}>createFrame</ApiSourceLink>
+#### <ApiSourceLink label={"createFrame"} path={"packages/library/standard/src/presentation/frame/composite.ts"} startLine={25}>createFrame</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -418,7 +426,7 @@ export declare const createFrame: (input: InputFrameConfig) => IRFrame;
 
 **Persistent configuration**
 
-#### <ApiSourceLink label={"IRFrame"} path={"packages/library/standard/src/presentation/frame/types.ts"} startLine={19}>IRFrame</ApiSourceLink>
+#### <ApiSourceLink label={"IRFrame"} path={"packages/library/standard/src/presentation/frame/schema.ts"} startLine={115}>IRFrame</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -450,20 +458,24 @@ export type IRFrame = Omit<ZodInput<typeof FrameSchema>, keyof IRScopeProps | 'c
 
 </DocTabs>
 
-#### <ApiSourceLink label={"FrameSchema"} path={"packages/library/standard/src/presentation/frame/schema.ts"} startLine={96}>FrameSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FrameSchema"} path={"packages/library/standard/src/presentation/frame/schema.ts"} startLine={106}>FrameSchema</ApiSourceLink>
 
 <ZodSchema name="FrameSchema" />
 
-#### <ApiSourceLink label={"FrameBorderSchema"} path={"packages/library/standard/src/presentation/frame/schema.ts"} startLine={32}>FrameBorderSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FrameBorderSchema"} path={"packages/library/standard/src/presentation/frame/schema.ts"} startLine={42}>FrameBorderSchema</ApiSourceLink>
 
 <ZodSchema name="FrameBorderSchema" />
 
 **Extension definitions and registration**
 
-#### <ApiSourceLink label={"frameDefinition"} path={"packages/library/standard/src/presentation/frame/composite.ts"} startLine={10}>frameDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"frameDefinition"} path={"packages/library/standard/src/presentation/frame/composite.ts"} startLine={13}>frameDefinition</ApiSourceLink>
 
 ```ts
-export const frameDefinition: CompositeDefinition<IRFrame, typeof STANDARD_NAMESPACE, 'frame'> = defineComposite({
+export const frameDefinition: CompositeDefinition<IRFrame, typeof STANDARD_NAMESPACE, 'frame'> = defineComposite<
+  typeof STANDARD_NAMESPACE,
+  'frame',
+  IRFrame
+>({
   namespace: STANDARD_NAMESPACE,
   type: 'frame',
   schema: FrameSchema,
@@ -471,7 +483,7 @@ export const frameDefinition: CompositeDefinition<IRFrame, typeof STANDARD_NAMES
 });
 ```
 
-#### <ApiSourceLink label={"frameProvider"} path={"packages/library/standard/src/presentation/frame/composite.ts"} startLine={25}>frameProvider</ApiSourceLink>
+#### <ApiSourceLink label={"frameProvider"} path={"packages/library/standard/src/presentation/frame/composite.ts"} startLine={32}>frameProvider</ApiSourceLink>
 
 ```ts
 export const frameProvider: CoreDependencyProvider = Object.freeze({

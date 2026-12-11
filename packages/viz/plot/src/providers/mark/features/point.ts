@@ -11,7 +11,7 @@ import { markProperty, unencodedMarkProperties, markInstances, markInstanceKey }
 import { RetikzPlotError } from '../../../error';
 import type { IRPlotMark, IRPlotPointMark } from '../../../schemas';
 import { BuiltinPlotMark, PointMarkSchema } from '../../../schemas';
-import type { MarkPaint } from '../shared';
+import type { MarkPaint } from '../_shared';
 import {
   attachMarkAnchor,
   attachDatumLabel,
@@ -30,7 +30,7 @@ import {
   roleValue,
   fixedRoleValue,
   resolveNodeMarkLabels,
-} from '../shared';
+} from '../_shared';
 import type { MarkDefinition } from '../types';
 import { pointGlyphStyle } from './point-glyph';
 import { POINT_DEFAULT_RADIUS } from './point-glyph';
@@ -109,7 +109,7 @@ export const lowerPoint = (
     const transformedIndex = instance.kind === 'row' ? instance.transformedIndex : undefined;
     const key = markInstanceKey(instance);
     const resolveChannelDeliveries = () =>
-      row === undefined ? [] : (channels.nodeDeliveries ?? []).map(entry => ({ entry, value: entry.resolver(row) }));
+      (channels.nodeDeliveries ?? []).map(entry => ({ entry, value: entry.resolver(row) }));
 
     const applyChannelDeliveries = (
       node: IRNode,
@@ -125,7 +125,7 @@ export const lowerPoint = (
       if (constantZIndex !== undefined) node.zIndex = constantZIndex;
 
       for (const { entry, value } of deliveries) {
-        if (value !== undefined && row !== undefined) entry.deliver(node, value, { mark, row, nodeKind });
+        if (value !== undefined) entry.deliver(node, value, { mark, row, nodeKind });
       }
       if (orientation?.kind === 'coordinate') {
         const mapped = ctx?.positions

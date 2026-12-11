@@ -4,7 +4,7 @@ import { createQueue, queueProvider } from '@retikz/standard/collection';
 import { embed } from '@retikz/vanilla';
 import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 
-import { standardQueueEmbedKind } from '../shared/constants';
+import { standardQueueEmbedKind } from '../constants';
 import type { InputCell } from './cell';
 import { dataCellDependencies, createCellCollector } from './cell';
 

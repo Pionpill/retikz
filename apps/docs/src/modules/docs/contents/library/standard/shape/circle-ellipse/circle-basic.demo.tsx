@@ -20,7 +20,7 @@ const Demo: FC = () => (
     </Node>
 
     <Circle
-      box={{ origin: [300, 24], width: 52, height: 52 }}
+      box={{ x: 300, y: 24, width: 52, height: 52 }}
       fit="cover"
       startAngle={210}
       endAngle={330}

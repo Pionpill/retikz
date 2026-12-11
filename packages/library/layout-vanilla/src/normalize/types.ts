@@ -1,11 +1,11 @@
 import type {
   InputFlexLayoutConfig,
-  InputFlexLayoutItemConfig,
+  IRFlexLayoutItem,
   LayoutGuideInput,
   InputGridLayoutConfig,
-  InputGridLayoutItemConfig,
+  IRGridLayoutItem,
   InputOverlayLayoutConfig,
-  InputOverlayLayoutItemConfig,
+  IROverlayLayoutItem,
 } from '@retikz/layout';
 import type { InputChild } from '@retikz/vanilla';
 
@@ -18,13 +18,13 @@ type InputLayoutItem<TItem> = TItem extends unknown
   : never;
 
 /** Vanilla FlexLayout item 输入 */
-export type InputFlexLayoutItem = InputLayoutItem<InputFlexLayoutItemConfig>;
+export type InputFlexLayoutItem = InputLayoutItem<IRFlexLayoutItem>;
 
 /** Vanilla GridLayout item 输入 */
-export type InputGridLayoutItem = InputLayoutItem<InputGridLayoutItemConfig>;
+export type InputGridLayoutItem = InputLayoutItem<IRGridLayoutItem>;
 
 /** Vanilla OverlayLayout item 输入 */
-export type InputOverlayLayoutItem = InputLayoutItem<InputOverlayLayoutItemConfig>;
+export type InputOverlayLayoutItem = InputLayoutItem<IROverlayLayoutItem>;
 
 /** Vanilla FlexLayout authoring 输入 */
 export type FlexLayoutOptions = Omit<InputFlexLayoutConfig, 'children'> & {

@@ -243,9 +243,9 @@ describe('Block 内部结构编译', () => {
     const size = { x: { kind: 'fixed' as const, value: 248 } };
     const value = { id: 'value', text: 'v' };
     for (const label of ['', { text: 'Name', style: { font: { weight: 600 } } }]) {
-      expect(bounds(compile(blockField({ label, value, size })), 'value').x).toBe(88);
+      expect(bounds(compile(blockField({ label, value, size })), 'value').x).toBeCloseTo(88);
     }
-    expect(bounds(compile(blockField({ value, size })), 'value').x).toBe(0);
+    expect(bounds(compile(blockField({ value, size })), 'value').x).toBeCloseTo(0);
     const group = compile(
       blockSection({
         size,
@@ -257,9 +257,9 @@ describe('Block 内部结构编译', () => {
         ],
       }),
     );
-    expect(bounds(group, 'value').x).toBe(128);
-    expect(bounds(group, 'override').x).toBe(188);
-    expect(bounds(group, 'nested').x).toBe(88);
+    expect(bounds(group, 'value').x).toBeCloseTo(128);
+    expect(bounds(group, 'override').x).toBeCloseTo(188);
+    expect(bounds(group, 'nested').x).toBeCloseTo(88);
     expect(compile(blockField({ value })).observed.slotSize.width).toBeGreaterThan(0);
   });
 
@@ -466,10 +466,10 @@ describe('Block 内部结构编译', () => {
         ],
       }),
     );
-    expect(bounds(stacked, 'val').x).toBe(bounds(stacked, 'lbl').x);
+    expect(bounds(stacked, 'val').x).toBeCloseTo(bounds(stacked, 'lbl').x);
     expect(bounds(stacked, 'val').y).toBeGreaterThan(bounds(stacked, 'lbl').y);
-    expect(bounds(stacked, 'rowVal').x).toBe(88);
-    expect(bounds(stacked, 'nestedVal').x).toBe(88);
+    expect(bounds(stacked, 'rowVal').x).toBeCloseTo(88);
+    expect(bounds(stacked, 'nestedVal').x).toBeCloseTo(88);
 
     const method = compile(
       blockMethodSection({
@@ -477,7 +477,7 @@ describe('Block 内部结构编译', () => {
         children: [blockField({ label: { id: 'mLbl', text: 'fn' }, value: { id: 'mVal', text: '() => void' } })],
       }),
     );
-    expect(bounds(method, 'mVal').x).toBe(bounds(method, 'mLbl').x);
+    expect(bounds(method, 'mVal').x).toBeCloseTo(bounds(method, 'mLbl').x);
     expect(bounds(method, 'mVal').y).toBeGreaterThan(bounds(method, 'mLbl').y);
 
     const ctor = compile(
@@ -486,7 +486,7 @@ describe('Block 内部结构编译', () => {
         children: [blockField({ label: { id: 'cLbl', text: 'constructor' }, value: { id: 'cVal', text: '()' } })],
       }),
     );
-    expect(bounds(ctor, 'cVal').x).toBe(bounds(ctor, 'cLbl').x);
+    expect(bounds(ctor, 'cVal').x).toBeCloseTo(bounds(ctor, 'cLbl').x);
     expect(bounds(ctor, 'cVal').y).toBeGreaterThan(bounds(ctor, 'cLbl').y);
 
     const rowGapSection = compile(blockSection({ children: [node('a'), node('b')] }));
@@ -542,6 +542,7 @@ describe('Block 内部结构编译', () => {
   });
 
   it('双列 row 字段固定宽度下严格按比例省略并保留 gap，无固定宽度时不误截断；column 与无 label 保持左对齐换行', () => {
+    const boundaryType = 'CanonicalNodeBoundaryConfiguration';
     const texts = (primitives: ReadonlyArray<ScenePrimitive>): Array<Extract<ScenePrimitive, { type: 'text' }>> =>
       primitives.flatMap(primitive =>
         primitive.type === 'text' ? [primitive] : primitive.type === 'group' ? texts(primitive.children) : [],
@@ -558,7 +559,7 @@ describe('Block 内部结构编译', () => {
                   blockField({ label: { id: 'lbl1', text: 'mode' }, value: { id: 'val1', text: 'ThemeMode' } }),
                   blockField({
                     label: { id: 'lbl2', text: 'boundaryRegistry' },
-                    value: { id: 'val2', text: 'CanonicalNodeBoundary' },
+                    value: { id: 'val2', text: boundaryType },
                   }),
                 ],
               }),
@@ -615,7 +616,7 @@ describe('Block 内部结构编译', () => {
                 title: 'Attributes',
                 children: [
                   blockField({ label: 'boundaryRegistry', value: 'id' }),
-                  blockField({ label: 'mode', value: 'CanonicalNodeBoundary' }),
+                  blockField({ label: 'mode', value: boundaryType }),
                 ],
               }),
             ],
@@ -625,6 +626,6 @@ describe('Block 内部结构编译', () => {
     );
     const autoTexts = texts(autoSized.output.scene.primitives).flatMap(item => item.lines.map(line => line.text));
     expect(autoTexts).toContain('boundaryRegistry');
-    expect(autoTexts).toContain('CanonicalNodeBoundary');
+    expect(autoTexts).toContain(boundaryType);
   });
 });

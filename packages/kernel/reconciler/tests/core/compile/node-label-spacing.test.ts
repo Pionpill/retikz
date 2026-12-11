@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { BuiltinCompileWarningCode } from '../../../../core/src/compile/shared';
-import type { CompileWarning } from '../../../../core/src/compile/shared';
+import { BuiltinCompileWarningCode } from '../../../../core/src/compile/_shared';
+import type { CompileWarning } from '../../../../core/src/compile/_shared';
 import type { TexLowerer } from '../../../../core/src/compile/text';
 import type {
   TextMeasurer,

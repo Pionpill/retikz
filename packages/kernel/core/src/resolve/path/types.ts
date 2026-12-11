@@ -1,9 +1,14 @@
 import type { PropertyPath, JsonObject } from '@retikz/foundation';
 
-import type { AnyPathDefinition, ArrowDefinition, MarkDefinition, PatternDefinition } from '../../contract';
+import type {
+  AnyPathDefinition,
+  ArrowDefinition,
+  CanonicalDropShadow,
+  MarkDefinition,
+  PatternDefinition,
+} from '../../contract';
 import type { ProviderRegistry } from '../../providers';
 import type {
-  CanonicalDropShadow,
   IRArrowStyle,
   IRMarkStyle,
   IRPaint,

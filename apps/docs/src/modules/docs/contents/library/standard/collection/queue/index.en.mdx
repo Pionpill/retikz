@@ -5,26 +5,45 @@ description: Display text, empty cells and drawings from front to back, with con
 
 `Queue` displays a snapshot ordered from front to back. The first item is the front and the last is the back; the default direction is rightward. Use it for task queues, algorithm illustrations and before/after states.
 
-## Getting started
+## Using this topic
 
 After [installation and first render](/library/standard/get-start), import from the collection entry.
 
-<ComponentPreview files="queue-basic" size="sm" />
+<ComponentPreview files="queue-basic" hideCode size="sm" />
 
-<DocTabs defaultValue="react">
-<DocTab value="react" label="React + JSX">
+<DocTabs defaultValue="react-jsx">
+<DocTab value="react-jsx" label="React + JSX">
 
 ```tsx
 import { Layout } from '@retikz/react';
 import { Queue } from '@retikz/standard-react/collection';
 
-<Layout>
-  <Queue items={['A', 'B', 'C']} />
-</Layout>;
+export const Example = () => (
+  <Layout>
+    <Queue items={['A', 'B', 'C']} />
+  </Layout>
+);
 ```
 
 </DocTab>
-<DocTab value="vanilla" label="Vanilla API">
+<DocTab value="react-ir" label="React + IR">
+
+```tsx
+import type { IRScene } from '@retikz/core';
+import { pathClipDefinition } from '@retikz/extension';
+import { Layout } from '@retikz/react';
+import { queueDefinition } from '@retikz/standard/collection';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [{ namespace: 'standard', type: 'queue', items: ['A', 'B', 'C'] }],
+};
+export const Example = () => <Layout ir={ir} composites={[queueDefinition]} clips={[pathClipDefinition]} />;
+```
+
+</DocTab>
+<DocTab value="vanilla-api" label="Vanilla API">
 
 ```ts
 import { queue } from '@retikz/standard-vanilla/collection';
@@ -32,19 +51,32 @@ import { compileToScene, scene, renderToSvg } from '@retikz/vanilla';
 
 const compileResult = compileToScene(scene({ children: [queue({ items: ['A', 'B', 'C'] })] }));
 const svg = renderToSvg(compileResult.scene);
+console.log(svg);
 ```
 
 </DocTab>
-<DocTab value="ir" label="Source IR">
+<DocTab value="vanilla-ir" label="Vanilla + IR">
 
-```json
-{ "namespace": "standard", "type": "queue", "items": ["A", "B", "C"] }
+```ts
+import type { IRScene } from '@retikz/core';
+import { pathClipDefinition } from '@retikz/extension';
+import { queueDefinition } from '@retikz/standard/collection';
+import { compileToScene, renderToSvg } from '@retikz/vanilla';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [{ namespace: 'standard', type: 'queue', items: ['A', 'B', 'C'] }],
+};
+const compileResult = compileToScene(ir, { compile: { composites: [queueDefinition], clips: [pathClipDefinition] } });
+const svg = renderToSvg(compileResult.scene);
+console.log(svg);
 ```
-
-For direct IR, register queueProvider and pathClipProvider. Data expansion also requires arrayProvider and mapProvider; explicit nested content supplies its own dependencies.
 
 </DocTab>
 </DocTabs>
+
+Expanded `data` also requires `arrayDefinition` and `mapDefinition` (or passing the corresponding `*Provider` values via `compile.providers`); explicit nested drawings supply their own dependencies.
 
 ## Basic usage
 
@@ -106,7 +138,7 @@ Queue
 
 QueueItem accepts either text or one drawable child; omitting both creates an empty cell. Nested collections omit the outer cell fill and padding by default, while ordinary text retains its light gray background. Cell style and layout override overall defaults, including dashes, no fill and dimensions. Fixed dimensions clip content by default; explicit overflow overrides that behavior.
 
-Set a cell id to reference its actual border from an external Draw. Queue does not generate index ids, maintain enqueue/dequeue state or route complex connections. Compose additional operation annotations, curves and multiple snapshots with existing drawing and layout features. This example names the back cell selected and connects to it externally.
+Set a cell id to reference its actual border from an external path (such as `Draw` or `Path`). Queue does not generate index ids, maintain enqueue/dequeue state or route complex connections. Compose additional operation annotations, curves and multiple snapshots with existing drawing and layout features. This example names the back cell selected and connects to it externally.
 
 <ComponentPreview
   files={['queue-composition', 'queue-composition.preview.tsx']}
@@ -116,6 +148,29 @@ Set a cell id to reference its actual border from an external Draw. Queue does n
 
 See [Collection internals](/library/standard/collection/mechanism) for shared measurement, clipping, compilation and spatial references.
 
+## Errors and limitations
+
+- `items`, `data`, `skeleton`, and JSX `QueueItem` children are mutually exclusive; within `QueueItem`, `text` and a single drawable child are mutually exclusive.
+- Explicit cell IDs must be unique within a container; compilation fails if parent allocation is smaller than the queue's natural requirement.
+- `Queue` renders snapshots without auto-generated index IDs or runtime enqueue/dequeue state.
+
 ## API reference
 
 {/* @include library/standard/collection/queue/generated */}
+
+## Further reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Stack',
+      description: 'Visualize LIFO stacks with three-sided borders and operation arrows',
+      url: '/library/standard/collection/stack',
+    },
+    {
+      title: 'Implementation',
+      description: 'Understand shared cell measurement, allocation, and replay',
+      url: '/library/standard/collection/mechanism',
+    },
+  ]}
+/>

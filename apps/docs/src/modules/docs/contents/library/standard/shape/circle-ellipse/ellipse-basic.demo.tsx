@@ -20,7 +20,7 @@ const Demo: FC = () => (
     </Node>
 
     <Ellipse
-      box={{ origin: [304, 27], width: 56, height: 46 }}
+      box={{ x: 304, y: 27, width: 56, height: 46 }}
       startAngle={210}
       endAngle={330}
       closed="sector"

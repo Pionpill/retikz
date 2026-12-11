@@ -4,8 +4,8 @@ import {
   distributeWeightedLayoutSizes,
   layoutEpsilon,
   resolveSpaceDistribution,
-} from '../shared';
-import type { IRGridTrack } from './types';
+} from '../_layout';
+import type { IRGridTrack } from './schema';
 
 /** 同一 Grid track span 的 minimum 与 natural contribution */
 export type GridTrackConstraint = {

@@ -36,8 +36,6 @@ const addContainerDescriptions = (target: DescriptionMap, path: ReadonlyArray<Sc
   setDescription(target, path, '求解后的 Legend 容器几何');
   addRectDescriptions(target, childPath(path, 'allocationBounds'), '容器最终的分配矩形');
   addRectDescriptions(target, childPath(path, 'contentBounds'), '扣除内边距后的内容矩形');
-  addRectDescriptions(target, childPath(path, 'visualBounds'), '所有已放置子项视觉边界的并集');
-  setDescription(target, childPath(path, 'visibleBounds'), '应用溢出策略后仍可见的视觉并集；无正面积时为 null');
 };
 
 const addPlacedChildDescriptions = (
@@ -49,29 +47,16 @@ const addPlacedChildDescriptions = (
   addRectDescriptions(target, childPath(path, 'slotBounds'), '父级分配且不含外边距的区域');
   addRectDescriptions(target, childPath(path, 'allocationBounds'), '子图形接受或拒绝 slot 后的真实布局占用');
   addRectDescriptions(target, childPath(path, 'visualBounds'), '包含描边与标签等效果的保守视觉包络');
-  setDescription(target, childPath(path, 'visibleBounds'), '裁切后仍可见的视觉区域；无可见面积时为 null');
   const translation = childPath(path, 'translation');
   setDescription(target, translation, 'replay 前应用到子图形的最终平移');
   setDescription(target, childPath(translation, 'x'), '容器局部坐标中的水平平移');
   setDescription(target, childPath(translation, 'y'), '容器局部坐标中的垂直平移');
-  const overflow = childPath(path, 'overflow');
-  setDescription(target, overflow, '相对 slot 与容器裁切的可观察溢出状态');
-  const allocation = childPath(overflow, 'allocation');
-  setDescription(target, allocation, '真实分配边界相对 slot 的轴向溢出');
-  setDescription(target, childPath(allocation, 'x'), '真实分配边界是否在 x 轴超出 slot');
-  setDescription(target, childPath(allocation, 'y'), '真实分配边界是否在 y 轴超出 slot');
-  const visual = childPath(overflow, 'visual');
-  setDescription(target, visual, '视觉边界相对 slot 的轴向溢出');
-  setDescription(target, childPath(visual, 'x'), '视觉边界是否在 x 轴超出 slot');
-  setDescription(target, childPath(visual, 'y'), '视觉边界是否在 y 轴超出 slot');
-  setDescription(target, childPath(overflow, 'clipped'), '容器裁切是否移除了部分视觉边界');
 };
 
 const addGeometryDescriptions = (target: DescriptionMap, path: ReadonlyArray<SchemaPathSegment>): void => {
   setDescription(target, path, '样本与可选标签合并后的区域几何');
   addRectDescriptions(target, childPath(path, 'allocationBounds'), '已平移真实子图形分配边界的并集');
   addRectDescriptions(target, childPath(path, 'visualBounds'), '已平移保守视觉边界的并集');
-  setDescription(target, childPath(path, 'visibleBounds'), 'Legend 溢出策略下仍可见的视觉并集；无正面积时为 null');
 };
 
 const addCompositeChildDescriptions = (target: DescriptionMap, path: ReadonlyArray<SchemaPathSegment>): void => {

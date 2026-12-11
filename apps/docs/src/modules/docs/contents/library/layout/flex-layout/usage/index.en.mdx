@@ -1,6 +1,6 @@
 ---
-title: Basic usage
-description: Declare the container and items, then control size, spacing, and alignment
+title: Usage
+description: Declare FlexLayout containers and items to control direction, sizing, spacing, allocation, wrapping, alignment, clipping, and layout guides
 ---
 
 `FlexLayout` arranges arbitrary graphical children along one main axis. It distributes free space, shrinks or wraps when space is tight, keeps fixed geometry at its real size, and lets text reflow against its allocated width.
@@ -73,7 +73,7 @@ export const Example = () => <Layout ir={ir} compile={{ composites: [flexLayoutD
 <DocTab value="vanilla-api" label="Vanilla API">
 
 ```ts
-import { compileToScene, scene, renderToSvg } from '@retikz/vanilla';
+import { compileToScene, node, renderToSvg, scene } from '@retikz/vanilla';
 import { flexLayout } from '@retikz/layout-vanilla';
 
 const input = scene({
@@ -81,8 +81,8 @@ const input = scene({
     flexLayout({
       gap: 12,
       children: [
-        { kind: 'flex', child: { type: 'node', text: 'A' } },
-        { kind: 'flex', child: { type: 'node', text: 'B' } },
+        { kind: 'flex', child: node({ text: 'A' }) },
+        { kind: 'flex', child: node({ text: 'B' }) },
       ],
     }),
   ],
@@ -122,18 +122,19 @@ console.log(renderToSvg(compileToScene(ir, { compile: { composites: [flexLayoutD
 </DocTab>
 </DocTabs>
 
-## Setting direction, size, and spacing
+## Direction, sizing, and spacing
 
-Direction chooses a horizontal or vertical arrangement, size determines the available space, and padding and gaps provide spacing. These are container properties.
+Direction chooses a horizontal or vertical main axis, sizing policies determine how much space the container has, and padding, margins, and gaps control whitespace.
 
-| Property          | Available values                                                      | Explanation                                                                                          |
-| ----------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `direction`       | `row`, `row-reverse`, `column`, `column-reverse`                      | Choose a horizontal or vertical main axis; reverse modes change placement, not paint order           |
-| `size.x / size.y` | `{ kind: "content" }`, `{ kind: "fixed", value }`, `{ kind: "fill" }` | Physical container width and height: size to content, use a fixed value, or fill finite parent space |
-| `padding`         | Non-negative number, or an object with `x` / `y` / per-side values    | Inset the container on each side to form the content box                                             |
-| `gap`             | Non-negative number, or `{ column, row }` with non-negative values    | Fixed spacing between adjacent items, deducted before distributing free space                        |
+| Property    | Owner     | Available values                                                               | Explanation                                                                                            |
+| ----------- | --------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| `direction` | Container | `row`, `row-reverse`, `column`, `column-reverse`                               | Horizontal or vertical main axis; reverse modes change placement, not paint order                      |
+| `size`      | Container | `{ x?, y? }` with `content`, `{ kind: 'fixed', value }`, or `fill` per axis    | Physical width (`x`) and height (`y`): size to content, use a fixed value, or fill finite parent space |
+| `padding`   | Container | Non-negative number, or an object with `default` / `x` / `y` / per-side values | Inset the container on each side to form the content box                                               |
+| `gap`       | Container | Non-negative number, or `{ column, row }` with non-negative values             | Fixed spacing between adjacent items or lines, deducted before distributing free space                 |
+| `margin`    | Item      | Non-negative number, or an object with `default` / `x` / `y` / per-side values | Outer spacing around one item's slot, reserved alongside `gap` as fixed space                          |
 
-In the demo, switch direction and size policy, then adjust padding and gaps. `size.x` / `size.y` always mean physical width and height, so a vertical arrangement needs space on the y axis. Start with content sizing on both axes, or fix only x for a specific row width. `fill` requires finite parent space.
+In the demo, switch direction and size policy, then adjust padding and gaps. `size.x` / `size.y` always mean physical width and height, so a vertical arrangement needs space on the `y` axis. Start with content sizing on both axes, or fix only `x` for a specific row width; `{ kind: 'fill' }` requires finite parent space.
 
 <ComponentPreview
   files="flex-geometry"
@@ -142,9 +143,13 @@ In the demo, switch direction and size policy, then adjust padding and gaps. `si
   caption="Switch direction and sizing policies, then change padding and gaps. Dimension controls appear only for fixed axes."
 />
 
-## Allocating item space
+## Main-axis allocation and size limits
 
-Items start from a base size, then grow or shrink to fit the container. Set these properties on each item.
+Within each line, items start from a base size and then grow or shrink according to their weights. When an item hits an authored `min` or `max` bound, it freezes at that limit and other flexible items absorb the remaining adjustment.
+
+### Basis, grow, and shrink
+
+Set allocation weights on each item (container width comes from `size.x`):
 
 | Property | Available values                   | Explanation                                                                                            |
 | -------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------ |
@@ -153,25 +158,45 @@ Items start from a base size, then grow or shrink to fit the container. Set thes
 | `shrink` | Non-negative number                | Item shrink weight; `0` disables shrinking. Effective weight also includes the unconstrained base size |
 | `size.x` | `{ kind: "fixed", value }`         | Fixed container width; `value` is non-negative                                                         |
 
-The demo gives all three items the same base size and a minimum allocation of 32. Reduce the base size and adjust the first item’s `grow` to compare extra space; then increase the base size or narrow the container and adjust the second item’s `shrink`. The third item keeps `grow=1` and `shrink=1` as a reference. Fixed geometry does not automatically scale to its slot.
+The demo gives all three items the same base size and a minimum allocation of 32. Reduce the base size and adjust the first item's `grow` to compare how surplus space is shared; then increase the base size or narrow the container and adjust the second item's `shrink` to compare shrinkage. The third item keeps `grow=1` and `shrink=1` as a reference. Fixed geometry does not automatically scale to its slot.
 
 <ComponentPreview
   files="flex-allocation"
   size="md"
-  caption="Reduce the basis to observe growth, then increase it or reduce container width to observe shrinkage. Dashed boxes show slots."
+  caption="Reduce the basis to observe growth, then increase it or reduce container width to observe shrinkage."
 />
 
-## Aligning the container and items
+### Minimum and maximum bounds
 
-Alignment determines where free space goes and where items sit on the other axis. An item can override the container default.
+You can clamp an item's main-axis slot with hard lower and upper bounds:
+
+| Property | Available values      | Explanation                                                                                                           |
+| -------- | --------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `min`    | Optional non-negative | Hard lower limit for the item's main-axis slot; defaults to measured minimum without forcing fixed geometry to shrink |
+| `max`    | Optional non-negative | Hard upper limit for the item's main-axis slot; must satisfy `min ≤ max` when both are set                            |
+
+The demo changes only the first item's flex settings and limits while the second stays flexible. Increase `grow` and then lower `max` to see where the first item stops growing and leaves remaining space to the second; narrow the container and raise `min` to see where shrinking stops. Content can still overflow once minimums are reached.
+
+<ComponentPreview
+  files="flex-limits"
+  size="md"
+  controlPanelDefaultSize={50}
+  caption="Minimum allocation ranges from 30–70 and maximum allocation from 80–160, so min ≤ max always holds. Change one parameter at a time and compare both items."
+/>
+
+## Wrapping and alignment
+
+Alignment within a line controls where free space goes and how items sit on the cross axis. When wrapping is enabled, items split into multiple lines whose cross-axis distribution is controlled independently. Horizontal main axes also support text baseline alignment.
+
+### Main-axis distribution and cross-axis alignment
 
 | Property         | Available values                                                                 | Explanation                                                                                     |
 | ---------------- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `justifyContent` | `start`, `center`, `end`, `space-between`, `space-around`, `space-evenly`        | Container property: distribute remaining space on each line’s main axis                         |
+| `justifyContent` | `start`, `center`, `end`, `space-between`, `space-around`, `space-evenly`        | Container property: distribute remaining space on each line's main axis                         |
 | `alignItems`     | `start`, `center`, `end`, `stretch`, `first-baseline`, `last-baseline`           | Container property: default cross-axis alignment; baseline modes require a horizontal main axis |
 | `alignSelf`      | `start`, `center`, `end`, `stretch`, `first-baseline`, `last-baseline`; optional | Item property: override `alignItems`, or inherit it when omitted                                |
 
-The demo uses a horizontal arrangement with growth disabled. Change main-axis distribution, switch default cross-axis alignment from center to start, then override the second item. `gap` remains fixed; distribution may have no visible effect if growth has consumed all free space. `stretch` supplies a size constraint but does not guarantee that fixed geometry deforms.
+The demo uses a horizontal arrangement with growth disabled. Change main-axis distribution, switch default cross-axis alignment from center to start, then override the second item. `gap` remains fixed; distribution has no extra space to place if growth has consumed the line. `stretch` supplies a size constraint without forcing fixed geometry to deform.
 
 <ComponentPreview
   files="flex-alignment"
@@ -179,46 +204,212 @@ The demo uses a horizontal arrangement with growth disabled. Change main-axis di
   caption="Change main-axis distribution, then compare default alignment with the override for B. Items do not grow, leaving visible free space."
 />
 
+### Wrapping and multi-line distribution
+
+| Property         | Available values                                                                     | Explanation                                                                                    |
+| ---------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| `wrap`           | `nowrap`, `wrap`, `wrap-reverse`                                                     | Keep one line, wrap, or reverse line placement without changing authored item order            |
+| `alignContent`   | `start`, `center`, `end`, `stretch`, `space-between`, `space-around`, `space-evenly` | Distribute lines across the cross axis; requires multiple lines and available cross-axis space |
+| `justifyContent` | `start`, `center`, `end`, `space-between`, `space-around`, `space-evenly`            | Distribute remaining main-axis space independently within each line                            |
+| `size.x`         | `{ kind: "fixed", value }`                                                           | Set horizontal space, affecting how many items fit on a line                                   |
+
+The demo keeps a horizontal main axis. Switch wrapping and adjust the base size or container width until at least two lines appear, then change `alignContent` and `justifyContent` separately to compare spacing between lines and between items. `wrap-reverse` reverses line placement on the cross axis; `direction` controls main-axis reversal.
+
+<ComponentPreview
+  files="flex-wrapping"
+  size="lg"
+  caption="Compare no wrap, wrap, and reverse wrap; form at least two lines before comparing line distribution."
+/>
+
+### Baseline alignment
+
+Centering borders does not necessarily align text with different font sizes or line counts. Baseline alignment lines up the first or last text baseline instead.
+
+| Property               | Available values                                                  | Explanation                                                                                        |
+| ---------------------- | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `alignItems`           | This section compares `center`, `first-baseline`, `last-baseline` | Default container alignment; first and last baseline modes require a horizontal main axis          |
+| `alignSelf`            | Omit, or use an alignment value                                   | Override one item, or inherit the container when omitted                                           |
+| `Node.style.font.size` | `number`                                                          | Node font size, controlled separately for each item to compare baselines at different text heights |
+
+The first item has two explicit lines; the second wraps to its available width. Change both font sizes and compare center, first-baseline, and last-baseline alignment. The second item inherits the default only when its override is unset. A child without the requested baseline falls back to edge alignment; vertical main axes must use ordinary edge alignment.
+
+<ComponentPreview
+  files="flex-baseline"
+  size="md"
+  caption="Change both font sizes and compare first and last baselines. The second item uses the container setting only when its override is Inherit."
+/>
+
+## Overflow clipping and layout guides
+
+When content exceeds its slot or container bounds, `overflow` decides whether the excess remains visible or gets clipped, while `guides` overlays the resolved lines, slots, and spacing segments for inspection.
+
+### Overflow and clipping
+
+When content does not fit, it can remain visible or be clipped. Clipping affects visibility without changing space allocation.
+
+| Property                        | Available values           | Explanation                                                                       |
+| ------------------------------- | -------------------------- | --------------------------------------------------------------------------------- |
+| `overflow`                      | `visible`, `clip`          | Keep overflow visible or clip to the container allocation; neither reruns layout  |
+| `size.x`                        | `{ kind: "fixed", value }` | Fixed container width, which determines the clipping region width                 |
+| `basis`                         | Non-negative number        | Item slot size; this demo applies the same value to `min` and `max` to lock width |
+| `Node.layout.minimumSize.width` | Non-negative number        | The node's own minimum width, which can exceed its slot                           |
+
+Narrow the container or increase the node minimum width until it extends beyond the boundary, then switch between `visible` and `clip`. Changing the base size changes slot width without forcing the node to shrink. To make content fit, adjust sizing, wrapping, or item constraints; choose clipping when external overflow should be hidden.
+
+<ComponentPreview files="flex-clipping" size="md" />
+
+### Layout guides
+
+Pass `guides` to `FlexLayout` to overlay the container's resolved geometry as diagnostic graphics. Passing `layoutGuides` enables all default layers (`bounds`, `padding`, `margin`, flex `lines`, item `slots`, fixed `gap`, and `distributed` space). Use `createLayoutGuides` to enable only the layers you need and color them individually—for example, separating fixed `gap` segments (−45° hatching) from `justifyContent` / `alignContent` distributed free space (dashed outlines without fill).
+
+<DocTabs defaultValue="react">
+<DocTab value="react" label="React">
+
+```tsx
+import { createLayoutGuides } from '@retikz/layout';
+import { FlexLayout, FlexLayoutItem } from '@retikz/layout-react';
+import { Layout, Node } from '@retikz/react';
+
+const spacingGuides = createLayoutGuides({
+  base: 'none',
+  layers: {
+    lines: true,
+    gap: { color: '#0284c7' },
+    distributed: { color: '#f59e0b' },
+  },
+});
+
+export const Example = () => (
+  <Layout>
+    <FlexLayout
+      size={{ x: { kind: 'fixed', value: 320 }, y: { kind: 'content' } }}
+      gap={12}
+      justifyContent="space-between"
+      guides={spacingGuides}
+    >
+      <FlexLayoutItem>
+        <Node text="A" />
+      </FlexLayoutItem>
+      <FlexLayoutItem>
+        <Node text="B" />
+      </FlexLayoutItem>
+    </FlexLayout>
+  </Layout>
+);
+```
+
+</DocTab>
+<DocTab value="vanilla" label="Vanilla">
+
+```ts
+import { createLayoutGuides } from '@retikz/layout';
+import { flexLayout } from '@retikz/layout-vanilla';
+import { compileToScene, renderToSvg, scene } from '@retikz/vanilla';
+
+const spacingGuides = createLayoutGuides({
+  base: 'none',
+  layers: {
+    lines: true,
+    gap: { color: '#0284c7' },
+    distributed: { color: '#f59e0b' },
+  },
+});
+
+const input = scene({
+  children: [
+    flexLayout({
+      size: { x: { kind: 'fixed', value: 320 }, y: { kind: 'content' } },
+      gap: 12,
+      justifyContent: 'space-between',
+      guides: spacingGuides,
+      children: [
+        { kind: 'flex', child: { type: 'node', text: 'A' } },
+        { kind: 'flex', child: { type: 'node', text: 'B' } },
+      ],
+    }),
+  ],
+});
+
+console.log(renderToSvg(compileToScene(input).scene));
+```
+
+</DocTab>
+</DocTabs>
+
+`guides` is a host-level runtime option and is never persisted into Source IR. Pass `{ draw: spacingGuides, scope: 'subtree' }` to apply the same guide drawing to nested descendant layouts. See [Inspecting layout with guides](/library/layout/introduction#inspecting-layout-with-guides) in the Layout introduction for layer styling, scope rules, and custom projection functions.
+
+## Errors and limitations
+
+`FlexLayout` rejects invalid declarations during normalization, schema validation, and solving. Runtime errors throw `RetikzLayoutError` with a `RetikzLayoutErrorCode`.
+
+| Error type / code          | Trigger condition                                                                                                                                   |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `LAYOUT_AUTHORING_INVALID` | A direct child of React `FlexLayout` is not `FlexLayoutItem`, or `FlexLayoutItem` is rendered outside `FlexLayout`                                  |
+| `LAYOUT_AUTHORING_INVALID` | A `FlexLayoutItem` or Vanilla item does not normalize to exactly one drawable child (empty, multiple children, or missing both `children` and `ir`) |
+| `LAYOUT_GEOMETRY_INVALID`  | A container axis uses `{ kind: 'fill' }` without a finite parent allocation (for example, directly in an unbounded root scene)                      |
+| `LAYOUT_GEOMETRY_INVALID`  | Gaps, dimensions, weights, or layout sums produce non-finite values (`NaN` / `Infinity`) or numeric overflow                                        |
+| Schema validation error    | `min > max` on a flex item or on container `size` (`content` / `fill`) policies                                                                     |
+| Schema validation error    | Baseline alignment (`first-baseline` / `last-baseline`) is used on `alignItems` or `alignSelf` when `direction` is `column` or `column-reverse`     |
+| Schema validation error    | Duplicate explicit `key` (`itemKey` in React) or blank key strings in one container, negative numeric fields, or unknown keys                       |
+
+Beyond those errors, keep these behavioral boundaries in mind:
+
+- `row-reverse`, `column-reverse`, and `wrap-reverse` reverse geometric placement only; paint order always follows authored `children` order.
+- `stretch` passes a cross-axis stretch proposal without forcing fixed-size graphics to deform; `first-baseline` / `last-baseline` falls back to edge alignment when a child exposes no baseline guide.
+- `overflow: 'clip'` clips overflowing visuals to the container allocation without reallocating slots or triggering line wraps.
+- A custom `guides` callback must return an array of `IRChild` elements; otherwise compilation throws a contract violation error.
+
 ## Related props
 
-These properties cover this page's integration, sizing, spacing, single-line allocation, and ordinary alignment. See [Extended usage's related props](/library/layout/flex-layout/extended#related-props) for constraints, wrapping, baselines, and clipping options. See [API reference](/library/layout/flex-layout/reference) for complete signatures and [API Reference](/library/layout/flex-layout/reference) for persistent fields and defaults.
+The tables below summarize the container and item props covered on this page. See the [API Reference](/library/layout/flex-layout/reference) for full type signatures, defaults, and schema definitions.
+
+Container props:
 
 <ComponentProps
   items={[
     {
+      name: 'direction',
+      kind: 'property',
+      type: "'row' | 'row-reverse' | 'column' | 'column-reverse'",
+      description: 'Main axis and forward or reverse placement order; reverse modes do not alter paint order.',
+      defaultValue: "'row'",
+    },
+    {
       name: 'size',
       kind: 'property',
-      type: '{ x?: InputLayoutAxisSize; y?: InputLayoutAxisSize }',
+      type: '{ x?: IRLayoutAxisSize; y?: IRLayoutAxisSize }',
       description:
-        'This page uses `{ kind: "content" }` for content sizing and `{ kind: "fixed", value }` for fixed sizing. x / y are physical width and height. Nested layouts can use `{ kind: "fill" }` to accept finite parent space.',
-      defaultValue: 'content / content',
+        'Physical width (`x`) and height (`y`) policies supporting `{ kind: "content" }`, `{ kind: "fixed", value }`, and `{ kind: "fill" }`. Both `content` and `fill` accept optional `min` / `max` (`min ≤ max`); `fill` requires finite parent space.',
+      defaultValue: "{ x: { kind: 'content' }, y: { kind: 'content' } }",
     },
     {
       name: 'padding',
       kind: 'property',
       type: 'number | { default?: number; x?: number; y?: number; top?: number; right?: number; bottom?: number; left?: number }',
-      description: 'Insets from the allocation box to the content box',
+      description: 'Insets from the container allocation box to the content box; all values must be non-negative.',
       defaultValue: '0',
-    },
-    {
-      name: 'direction',
-      kind: 'property',
-      type: "'row' | 'row-reverse' | 'column' | 'column-reverse'",
-      description: 'Main axis and forward or reverse traversal',
-      defaultValue: "'row'",
     },
     {
       name: 'gap',
       kind: 'property',
-      type: 'number or { column: number; row: number }',
-      description: 'A number applies to both physical axes; the object sets column and row gaps independently',
-      defaultValue: '0 → { column: 0, row: 0 }',
+      type: 'number | { column: number; row: number }',
+      description:
+        'Fixed physical gap between adjacent items and lines; a number applies to both axes, while an object sets `column` and `row` independently.',
+      defaultValue: '0',
+    },
+    {
+      name: 'wrap',
+      kind: 'property',
+      type: "'nowrap' | 'wrap' | 'wrap-reverse'",
+      description:
+        '`nowrap` keeps one line; `wrap` allows line breaks; `wrap-reverse` reverses cross-axis line placement.',
+      defaultValue: "'nowrap'",
     },
     {
       name: 'justifyContent',
       kind: 'property',
       type: "'start' | 'center' | 'end' | 'space-between' | 'space-around' | 'space-evenly'",
-      description: 'Main-axis free-space distribution within each line',
+      description: 'Distribution of remaining main-axis space within each layout line.',
       defaultValue: "'start'",
     },
     {
@@ -226,49 +417,105 @@ These properties cover this page's integration, sizing, spacing, single-line all
       kind: 'property',
       type: "'start' | 'center' | 'end' | 'stretch' | 'first-baseline' | 'last-baseline'",
       description:
-        'This page uses start / center / end / stretch to align to the start, center, end, or pass a cross-axis stretch proposal. Fixed geometry need not stretch. See Extended usage for baselines',
+        'Default cross-axis alignment for items. `stretch` sends a stretch proposal without guaranteeing fixed geometry deforms; `first-baseline` / `last-baseline` require a horizontal main axis.',
       defaultValue: "'stretch'",
+    },
+    {
+      name: 'alignContent',
+      kind: 'property',
+      type: "'start' | 'center' | 'end' | 'stretch' | 'space-between' | 'space-around' | 'space-evenly'",
+      description:
+        'Cross-axis distribution of wrapped lines; takes effect when multiple lines and free cross-axis space exist.',
+      defaultValue: "'start'",
+    },
+    {
+      name: 'overflow',
+      kind: 'property',
+      type: "'visible' | 'clip'",
+      description:
+        '`visible` preserves overflowing content; `clip` clips to container allocation. Neither reallocates slots.',
+      defaultValue: "'visible'",
+    },
+    {
+      name: 'guides',
+      kind: 'property',
+      type: 'LayoutGuideInput',
+      description:
+        'Host-only (React / Vanilla) diagnostic guide overlay accepting `layoutGuides`, `createLayoutGuides(...)`, a custom function, or `{ draw, scope }`; never written into Source IR.',
     },
     {
       name: 'children',
       kind: 'property',
-      type: 'Array<InputFlexLayoutItemConfig>',
-      description: 'Authored items; explicit keys must be unique within this container',
+      type: 'Array<IRFlexLayoutItem>',
+      description:
+        'Authored direct items (`FlexLayoutItem` elements in React); explicit keys must be unique within the container.',
       defaultValue: '[]',
     },
   ]}
 />
 
+Item props (`FlexLayoutItem` in React, or `children` entries in Vanilla / IR):
+
 <ComponentProps
   items={[
+    {
+      name: 'key',
+      kind: 'property',
+      type: 'string',
+      description:
+        'Optional container-local stable item identity (`itemKey` in React). Generated internally by position when omitted; must be non-blank and unique within the container when set.',
+    },
     {
       name: 'basis',
       kind: 'property',
       type: "'content' | number",
-      description: 'Natural main contribution or finite non-negative authored base slot',
+      description:
+        'Item main-axis base size; `content` uses intrinsic natural measurement, or pass a finite non-negative number.',
       defaultValue: "'content'",
     },
     {
       name: 'grow',
       kind: 'property',
       type: 'number',
-      description: 'Finite non-negative factor for receiving positive free space',
+      description:
+        'Non-negative weight for receiving positive free space; `0` disables growth, and excess after `max` passes to other items.',
       defaultValue: '0',
     },
     {
       name: 'shrink',
       kind: 'property',
       type: 'number',
-      description: 'Factor multiplied by unclamped basis when reclaiming negative free space',
+      description:
+        'Non-negative factor for reclaiming negative free space; effective weight is `shrink × unclamped basis`, and `0` disables shrinking.',
       defaultValue: '1',
+    },
+    {
+      name: 'min',
+      kind: 'property',
+      type: 'number',
+      description:
+        'Non-negative hard minimum main-axis slot; must satisfy `min ≤ max` when both are set, and does not force fixed geometry to shrink.',
+    },
+    {
+      name: 'max',
+      kind: 'property',
+      type: 'number',
+      description: 'Non-negative hard maximum main-axis slot; growth stops once this bound is reached.',
     },
     {
       name: 'alignSelf',
       kind: 'property',
       type: "'start' | 'center' | 'end' | 'stretch' | 'first-baseline' | 'last-baseline'",
       description:
-        'Use start / center / end / stretch to override cross alignment for this item; omission inherits alignItems. See Extended usage for baselines',
+        'Overrides cross-axis alignment for this item; inherits `alignItems` when omitted. Baseline modes are invalid on vertical main axes.',
       defaultValue: 'alignItems',
+    },
+    {
+      name: 'margin',
+      kind: 'property',
+      type: 'number | { default?: number; x?: number; y?: number; top?: number; right?: number; bottom?: number; left?: number }',
+      description: 'Outer spacing around the item slot on each side; all values must be non-negative.',
+      defaultValue: '0',
     },
   ]}
 />
@@ -278,18 +525,13 @@ These properties cover this page's integration, sizing, spacing, single-line all
 <LinkedSections
   items={[
     {
-      title: 'Extended usage',
-      description: 'Combine constraints and clipping',
-      url: '/library/layout/flex-layout/extended',
-    },
-    {
       title: 'Implementation',
       description: 'Understand measurement and placement',
       url: '/library/layout/flex-layout/mechanism',
     },
     {
-      title: 'API reference',
-      description: 'Look up public functions, types, and props',
+      title: 'API Reference',
+      description: 'Look up public functions, types, props, and schemas',
       url: '/library/layout/flex-layout/reference',
     },
   ]}

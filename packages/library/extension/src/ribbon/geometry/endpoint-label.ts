@@ -2,7 +2,7 @@ import type { InputPathBoundaryLabel } from '@retikz/core';
 import { curve } from '@retikz/math';
 
 import { RetikzExtensionError, RetikzExtensionErrorCode } from '../../errors';
-import type { CanonicalRibbonEndpoint } from '../types';
+import type { CanonicalRibbonEndpoint } from '../resolve';
 import type { RibbonEndpointGeometry } from './caps';
 import { commandsToSegmentInputs, segmentInputToCurve } from './centerline';
 

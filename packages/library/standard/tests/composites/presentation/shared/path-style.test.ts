@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { StandardPathBorderStyleSchema, StandardPathStrokeStyleSchema } from '../../../../src/shared/schemas';
+import {
+  StandardPathBorderStyleSchema,
+  StandardPathStrokeStyleSchema,
+} from '../../../../src/presentation/_shared/path-style';
 
 describe('Standard 呈现路径样式片段', () => {
   it('保留现有描边样式字段集和约束', () => {

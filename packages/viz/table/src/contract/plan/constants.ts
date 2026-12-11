@@ -56,6 +56,8 @@ export const TableCellAppearanceTracePath = {
   ContentNodeDefaultColor: '/content/defaults/node/style/color',
   /** Node 默认填充 */
   ContentNodeDefaultFill: '/content/defaults/node/style/fill',
+  /** Node 默认填充规则 */
+  ContentNodeDefaultFillRule: '/content/defaults/node/style/fillRule',
   /** Node 默认填充不透明度 */
   ContentNodeDefaultFillOpacity: '/content/defaults/node/style/opacity/fill',
   /** Node 默认描边 */
@@ -82,6 +84,10 @@ export const TableCellAppearanceTracePath = {
   ContentNodeDefaultLineHeight: '/content/defaults/node/layout/lineHeight',
   /** Node 默认文本最大宽度 */
   ContentNodeDefaultMaxTextWidth: '/content/defaults/node/layout/maxTextWidth',
+  /** Node 默认文本换行策略 */
+  ContentNodeDefaultTextWrap: '/content/defaults/node/layout/textWrap',
+  /** Node 默认文本溢出策略 */
+  ContentNodeDefaultTextOverflow: '/content/defaults/node/layout/textOverflow',
   /** Node 默认精确边框宽度 */
   ContentNodeDefaultWidth: '/content/defaults/node/layout/width',
   /** Node 默认虚线开关 */
@@ -156,6 +162,10 @@ export const TableCellAppearanceTracePath = {
   ContentNodeLabelDefaultLineHeight: '/content/defaults/node/label/lineHeight',
   /** node 标签默认折行宽度 */
   ContentNodeLabelDefaultMaxTextWidth: '/content/defaults/node/label/maxTextWidth',
+  /** Node 标签默认文本换行策略 */
+  ContentNodeLabelDefaultTextWrap: '/content/defaults/node/label/textWrap',
+  /** Node 标签默认文本溢出策略 */
+  ContentNodeLabelDefaultTextOverflow: '/content/defaults/node/label/textOverflow',
   /** node 标签默认 opacity */
   ContentNodeLabelDefaultOpacity: '/content/defaults/node/label/opacity',
   /** node 标签默认 position */
@@ -190,6 +200,10 @@ export const TableCellAppearanceTracePath = {
   ContentPathLabelDefaultLineHeight: '/content/defaults/path/label/lineHeight',
   /** path 标签默认折行宽度 */
   ContentPathLabelDefaultMaxTextWidth: '/content/defaults/path/label/maxTextWidth',
+  /** Path 标签默认文本换行策略 */
+  ContentPathLabelDefaultTextWrap: '/content/defaults/path/label/textWrap',
+  /** Path 标签默认文本溢出策略 */
+  ContentPathLabelDefaultTextOverflow: '/content/defaults/path/label/textOverflow',
   /** path 标签默认 opacity */
   ContentPathLabelDefaultOpacity: '/content/defaults/path/label/opacity',
   /** path 标签默认 position */
@@ -230,6 +244,12 @@ export const TableCellAppearanceTracePath = {
   ContentPathArrowDefaultParams: '/content/defaults/path/arrow/params',
   /** 路径箭头默认 fill */
   ContentPathArrowDefaultFill: '/content/defaults/path/arrow/fill',
+  /** 路径箭头默认填充规则 */
+  ContentPathArrowDefaultFillRule: '/content/defaults/path/arrow/fillRule',
+  /** 路径箭头默认混合模式 */
+  ContentPathArrowDefaultBlendMode: '/content/defaults/path/arrow/blendMode',
+  /** 路径箭头默认阴影 */
+  ContentPathArrowDefaultShadow: '/content/defaults/path/arrow/shadow',
   /** 路径箭头默认 opacity */
   ContentPathArrowDefaultOpacity: '/content/defaults/path/arrow/opacity',
   /** 路径箭头默认 strokeWidth */

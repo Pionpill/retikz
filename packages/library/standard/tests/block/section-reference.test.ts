@@ -168,7 +168,7 @@ it('同一作者行内的大号片段换行后不改变首行锚点', () => {
           id: 'field',
           value: {
             id: 'body',
-            text: [{ segments: [{ text: 'foo ' }, { text: 'BIG', font: { size: 30 } }] }],
+            text: [{ segments: [{ text: 'foo ' }, { text: 'XL', font: { size: 30 } }] }],
             layout: { maxTextWidth: 44, lineHeight: 20 },
           },
         }),

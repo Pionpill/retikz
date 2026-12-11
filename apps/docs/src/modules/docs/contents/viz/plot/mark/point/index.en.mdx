@@ -195,6 +195,8 @@ Switch the x/y fields and coordinate system to observe positions for the same da
 
 Use a constant for a fixed data position, or a range edge for the start or end of the coordinate range. Both can be mixed with fields. Adjust the constant positions below to see how nodes move in different coordinate systems.
 
+When neither position nor appearance depends on a field, each coordinate view draws one point even if there are no data rows. A glyph can use a fixed `properties.shape`, and a text point can use a fixed `properties.font.size`. A point with a field binding draws nothing if its data result is empty.
+
 <ComponentPreview
   mode="showcase"
   files={['reference-point', 'reference-point.preview.tsx', '/viz/plot/mark/shared/reference-coordinate.ts']}

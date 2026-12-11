@@ -34,7 +34,7 @@ import {
   naturalLayoutProposal,
   PathSchema,
 } from '../../../../core/src';
-import { createCompileInvariantError, snapshotProviderPosition } from '../../../../core/src/compile/shared';
+import { createCompileInvariantError, snapshotProviderPosition } from '../../../../core/src/compile/_shared';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../../../core/src/error';
 import { BUILTIN_SHAPES } from '../../../../core/src/providers/shape/shape';
 import { isLayoutProbeRecoverableError } from '../../../../core/src/resolve';

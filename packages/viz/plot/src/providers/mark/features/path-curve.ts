@@ -1,7 +1,7 @@
 import type { IRStep } from '@retikz/core';
 
 import { PathCurve } from '../../../schemas';
-import { pointsToSteps } from '../shared';
+import { pointsToSteps } from '../_shared';
 
 // PathMark 的 curve 是图表层连接方式；这里统一下沉为 core Path 已支持的 step 序列
 const cubicStep = (

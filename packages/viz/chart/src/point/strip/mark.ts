@@ -4,7 +4,7 @@ import { BuiltinPlotPositionAdjustment } from '@retikz/plot';
 
 import type { ChartMarkDefinition } from '../../_chart/contract';
 import { defineChartMark } from '../../_chart/contract';
-import { markSlotsOf, resolvePointMark } from '../shared';
+import { markSlotsOf, resolvePointMark } from '../_shared';
 import type { IRStripChartJitter } from './schema';
 import { StripChartMarkSchema } from './schema';
 

@@ -1,10 +1,10 @@
+import { composeScopeTransform } from '../src/compile/_shared';
 import { createBoundaryStore } from '../src/compile/boundary';
 import type { CompiledBoundaryGeometry } from '../src/compile/boundary';
 import { compileNode } from '../src/compile/node';
 import type { CompiledNode, NodeCompileContext, PreparedNodeCompilation } from '../src/compile/node';
 import { createPositionEvaluateContext } from '../src/compile/reference';
 import { createPaintRegistry } from '../src/compile/resource';
-import { composeScopeTransform } from '../src/compile/shared';
 import type { LayoutAxisProposal } from '../src/contract';
 import { LayoutAxisProposalKind } from '../src/contract';
 import { resolveBoundaryRegistry, resolvePatternRegistry, resolveShapeRegistry } from '../src/providers';

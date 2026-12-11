@@ -7,13 +7,13 @@ import { LogicFigureEntityKind, logicFigureGraphProps } from '@/modules/docs/com
 
 import { pipelineFigureI18n } from './pipeline-figure.i18n';
 
-/** 图示属性 */
 export type PipelineFigureProps = { lang?: Lang };
 
-/** 展示当前小节的集合处理机制 */
+/** 展示 Matrix 集合从 IRMatrix 经 MeasuredCell[][] 与 CellPlacement[] 到编译输出的主链 */
 const PipelineFigure: FC<PipelineFigureProps> = props => {
   const { lang = 'zh' } = props;
   const t = pipelineFigureI18n[lang];
+
   return (
     <PreviewFlowDiagram
       layout={{ direction: 'down' }}
@@ -24,20 +24,19 @@ const PipelineFigure: FC<PipelineFigureProps> = props => {
         {[0, 3, 6].map(start => (
           <FlowLayout key={start} id={`row-${start}`} kind="linear" direction="right" itemWidth="fill">
             <FlowEntities
-              items={t.slice(start, start + 3).map((text, offset) => ({
-                id: `p${start + offset}`,
-                text: text.split('\n').map((line, n) => ({
-                  text: line,
-                  font: { size: n === 0 ? 14 : 12 },
-                  ...(n === 0 ? {} : { fill: 'gray' }),
-                })),
-                role: [0, 4, 6, 8].includes(start + offset) ? 'state' : 'activity',
-                ...([4, 6].includes(start + offset)
-                  ? { kind: LogicFigureEntityKind.ImportantData }
-                  : [3, 5, 7].includes(start + offset)
-                    ? { kind: LogicFigureEntityKind.Important }
-                    : {}),
-              }))}
+              items={t.slice(start, start + 3).map((text, offset) => {
+                const index = start + offset;
+                return {
+                  id: `p${index}`,
+                  role: 'activity',
+                  text: text.split('\n').map((line, n) => ({
+                    text: line,
+                    font: { size: n === 0 ? 13 : 11 },
+                    ...(n === 0 ? {} : { fill: 'gray' }),
+                  })),
+                  ...(index === 4 || index === 6 ? { kind: LogicFigureEntityKind.Important } : {}),
+                };
+              })}
             />
           </FlowLayout>
         ))}

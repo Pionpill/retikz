@@ -77,17 +77,7 @@ console.log(svg);
 
 ## 基础用法
 
-`<Polygon>` 在指定位置画一个等边多边形，展开成底层 `<Path>`。
-
-```tsx
-import { Polygon } from '@retikz/standard-react/shape';
-```
-
-```tsx
-<Polygon center={[0, 0]} radius={36} sides={6} />
-```
-
-`<Polygon>` 用外接半径或边长确定大小。`sides` 至少为 `3`，`rotate` 可以调整整体朝向。
+`Polygon` 用外接半径或边长确定大小，编译时展开为闭合 `Path`。`sides` 至少为 `3`，`rotate` 调整整体朝向。
 
 | 写法                            | 适合         |
 | ------------------------------- | ------------ |
@@ -109,17 +99,13 @@ import { Polygon } from '@retikz/standard-react/shape';
 
 ## 实现原理
 
-<ComponentAlert type="tip">
-
-本节解释内部实现，仅使用组件时可跳过，直接查阅后面的 API 参考。
-
-</ComponentAlert>
+<ComponentAlert type="tip" title="选读" description="本节解释内部实现，仅使用组件时可跳过，直接查阅后面的 API 参考。" />
 
 ### 正多边形的顶点展开
 
 图中的半径与边长输入先收敛为同一个顶点环，再由唯一的主链展开成 Path：
 
-<ComponentPreview files="polygon-lowering-flow" size="md" hideCode type="illustration" />
+<ComponentPreview files="polygon-lowering-flow" mode="simple" type="flow" />
 
 `radius` 可以直接作为外接半径；边长为 $s$、边数为 $n$ 时，半径为 $R = s / (2\sin(\pi/n))$。第 $k$ 个顶点的角度为 $\theta_k = \mathrm{rotate} + 360k/n$（度）；旋转直接计入顶点坐标，不会再作为路径变换应用一次。
 

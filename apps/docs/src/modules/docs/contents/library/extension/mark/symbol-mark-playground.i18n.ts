@@ -1,0 +1,38 @@
+import type { Lang } from '@/i18n';
+
+export const symbolMarkPlaygroundI18n = {
+  zh: {
+    title: '符号标记参数',
+    shape: '标记类型',
+    scale: '缩放倍数 (scale)',
+    color: '标记颜色',
+    filled: '填充底圆 (filled)',
+    rays: '射线数量 (rays)',
+    rays6: '6 条射线',
+    rays8: '8 条射线',
+    side: '填充半边 (side)',
+    left: '左侧 (left)',
+    right: '右侧 (right)',
+    top: '上侧 (top)',
+    bottom: '下侧 (bottom)',
+    presetAsterisk: '八向米字星',
+    presetHalfCircle: '半圆环',
+  },
+  en: {
+    title: 'Symbol mark parameters',
+    shape: 'Mark shape',
+    scale: 'Scale (scale)',
+    color: 'Mark color',
+    filled: 'Fill backdrop circle (filled)',
+    rays: 'Ray count (rays)',
+    rays6: '6 rays',
+    rays8: '8 rays',
+    side: 'Filled half (side)',
+    left: 'Left',
+    right: 'Right',
+    top: 'Top',
+    bottom: 'Bottom',
+    presetAsterisk: '8-ray asterisk',
+    presetHalfCircle: 'Half circle',
+  },
+} satisfies Record<Lang, Record<string, string>>;

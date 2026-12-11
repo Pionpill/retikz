@@ -7,8 +7,9 @@ import {
   resolveDropShadow,
   resolveScopeDefaults,
 } from '../../src/resolve/style';
+import { SHADOW_PRESETS } from '../../src/resolve/style';
 import type { IRPathBase, IRScopeDefaults } from '../../src/schemas';
-import { NodeSchema, PathLabelSchema, PathSchema, SHADOW_PRESETS } from '../../src/schemas';
+import { NodeSchema, PathLabelSchema, PathSchema } from '../../src/schemas';
 
 const pathOf = (properties: Partial<IRPathBase> = {}): IRPathBase =>
   PathSchema.parse({

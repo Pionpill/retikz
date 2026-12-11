@@ -1,0 +1,216 @@
+---
+title: Class / Instance · 类与实例
+description: 用 ClassBlock 表达类定义、访问控制、静态成员与构造重载，用 InstanceBlock 表达具体实例状态。
+---
+
+`ClassBlock` 与 `InstanceBlock` 采用绿色主题（`#15803d`），分别用于展示类声明（含访问修饰符、构造函数重载与静态成员）和运行期实例快照。
+
+## 接入方式
+
+完成[安装与首次渲染](/library/standard/get-start)后，从 `/block` 子入口导入（下方预览为四种等价写法的共同效果）。React 与 Vanilla 自动装配依赖；直接编译 IR 时安装 `@retikz/standard` 并注册 `codeEntityContribution.providers`（`IRScene` 类型注解来自可选的 `@retikz/core`）。
+
+<ComponentPreview files="class-instance-entry" hideCode size="sm" />
+
+<DocTabs defaultValue="react-jsx">
+<DocTab value="react-jsx" label="React + JSX">
+
+```tsx
+import { Layout } from '@retikz/react';
+import { ClassBlock, InstanceBlock } from '@retikz/standard-react/block';
+
+export const Example = () => (
+  <Layout>
+    <ClassBlock
+      name="Counter"
+      attributes={[{ name: 'count', type: 'number', visibility: 'private' }]}
+      methods={[{ name: 'inc', returns: 'number', visibility: 'public' }]}
+    />
+    <InstanceBlock position={[240, 0]} name="hits" className="Counter" attributes={[{ name: 'count', value: 12 }]} />
+  </Layout>
+);
+```
+
+</DocTab>
+<DocTab value="react-ir" label="React + IR">
+
+```tsx
+import type { IRScene } from '@retikz/core';
+import { Layout } from '@retikz/react';
+import { codeEntityContribution, createClassBlock, createInstanceBlock } from '@retikz/standard/block';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [
+    createClassBlock({
+      name: 'Counter',
+      attributes: [{ name: 'count', type: 'number', visibility: 'private' }],
+      methods: [{ name: 'inc', returns: 'number', visibility: 'public' }],
+    }),
+    createInstanceBlock({
+      position: [240, 0],
+      name: 'hits',
+      className: 'Counter',
+      attributes: [{ name: 'count', value: 12 }],
+    }),
+  ],
+};
+
+export const Example = () => <Layout ir={ir} compile={{ providers: codeEntityContribution.providers }} />;
+```
+
+</DocTab>
+<DocTab value="vanilla-api" label="Vanilla API">
+
+```ts
+import { classBlock, instanceBlock } from '@retikz/standard-vanilla/block';
+import { compileToScene, renderToSvg, scene } from '@retikz/vanilla';
+
+const input = scene({
+  children: [
+    classBlock({
+      name: 'Counter',
+      attributes: [{ name: 'count', type: 'number', visibility: 'private' }],
+      methods: [{ name: 'inc', returns: 'number', visibility: 'public' }],
+    }),
+    instanceBlock({
+      position: [240, 0],
+      name: 'hits',
+      className: 'Counter',
+      attributes: [{ name: 'count', value: 12 }],
+    }),
+  ],
+});
+const compileResult = compileToScene(input);
+const svg = renderToSvg(compileResult.scene);
+console.log(svg);
+```
+
+</DocTab>
+<DocTab value="vanilla-ir" label="Vanilla + IR">
+
+```ts
+import type { IRScene } from '@retikz/core';
+import { codeEntityContribution, createClassBlock, createInstanceBlock } from '@retikz/standard/block';
+import { compileToScene, renderToSvg } from '@retikz/vanilla';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [
+    createClassBlock({
+      name: 'Counter',
+      attributes: [{ name: 'count', type: 'number', visibility: 'private' }],
+      methods: [{ name: 'inc', returns: 'number', visibility: 'public' }],
+    }),
+    createInstanceBlock({
+      position: [240, 0],
+      name: 'hits',
+      className: 'Counter',
+      attributes: [{ name: 'count', value: 12 }],
+    }),
+  ],
+};
+const compileResult = compileToScene(ir, { compile: { providers: codeEntityContribution.providers } });
+const svg = renderToSvg(compileResult.scene);
+console.log(svg);
+```
+
+</DocTab>
+</DocTabs>
+
+## 基础用法
+
+### 对比 ClassBlock 与 InstanceBlock
+
+| 组件            | 默认后缀   | 可选分区（默认顺序）                                                                     | 专属字段                                                    |
+| --------------- | ---------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `ClassBlock`    | `Class`    | `templates`、`attributes`、`staticAttributes`、`constructor`、`methods`、`staticMethods` | `staticAttributes`、`staticMethods`、`constructor`          |
+| `InstanceBlock` | `Instance` | `templates`、`attributes`、`constructors`、`methods`                                     | `className`（标题显示为 `name: className`）、`constructors` |
+
+- **构造函数**：`ClassBlock` 的 `constructor` 支持多条重载，每个重载独占一行，默认隐藏分区标题（可在 `hiddenSectionTitles={false}` 中显式展开）；也可以把 `{ name: 'constructor', params: [...] }` 放进 `methods` 当作普通方法显示。
+- **静态成员**：`staticAttributes` 与 `staticMethods` 与实例成员使用同一套输入格式、可见性与 `id` 连线规则，展示在独立分区中。
+- **可见性标记**：成员的 `visibility` 默认为 `'public'`。所有成员都为 `public` 时默认省略前缀；只要任一成员为 `private` 或 `protected`，就会自动为全部成员分别加上 `-`、`#`、`+` 前缀。通过 `showVisibility={true | false}` 可强制开启或关闭。
+
+在下方交互面板中切换可见性模式、静态成员开关、方法排布方向和实例所属类名：
+
+<ComponentPreview
+  files={['class-instance-playground', 'class-instance-playground.preview.tsx']}
+  defaultSourceFile="class-instance-playground.preview.tsx"
+  size="lg"
+/>
+
+## 扩展用法
+
+### 分区方向与字段级连线
+
+`methods`、`staticMethods`、`constructor` 和 `constructors` 默认使用上下排布（名称与访问前缀在上，签名在下）；需要紧凑横排时可通过 `sectionFieldDirections={{ methods: 'row' }}` 覆盖。
+
+为任意属性、静态属性、构造重载或方法设置 `id` 后，外部连线即可通过 `anchor: 'in'` / `'out'` 对准该成员首行；使用 `sectionIds` 可直接指向整个成员分区。
+
+## 错误与限制
+
+- `ClassBlock` 的构造分区键名为单数 `constructor`，`InstanceBlock` 为复数 `constructors`。
+- 在 JSON 或普通 JS 对象中未传入 `ClassBlock.constructor` 时，Schema 不会误把原型链上的 `Object.prototype.constructor` 当作配置。
+- `ClassBlock` 省略 `hiddenSectionTitles` 时，默认同时隐藏 `templates` 与 `constructor` 两个分区标题；`InstanceBlock` 默认仅隐藏 `templates`。
+
+## 相关属性
+
+完整签名与 Schema 见 [Block API 参考](/library/standard/block/reference)。
+
+<ComponentProps
+  items={[
+    {
+      name: 'className',
+      kind: 'property',
+      type: 'string',
+      description: '仅 InstanceBlock 支持；存在时主标题渲染为 name: className。',
+    },
+    {
+      name: 'showVisibility',
+      kind: 'property',
+      type: 'boolean',
+      description: '强制显示或隐藏 +/-/# 可见性标记；省略时仅在存在非 public 成员时自动显示。',
+    },
+    {
+      name: 'constructor / constructors',
+      kind: 'property',
+      type: "Array<string | { id?: string; params?: Array<string | { name: string; optional?: boolean; type?: string; defaultValue?: string | number | boolean | null }>; visibility?: 'private' | 'protected' | 'public' }>",
+      description: '构造函数重载列表；ClassBlock 用 constructor，InstanceBlock 用 constructors。',
+    },
+    {
+      name: 'staticAttributes / staticMethods',
+      kind: 'property',
+      type: 'Array<string | AttributeMember | MethodMember>',
+      description: '仅 ClassBlock 支持；独立分区展示静态属性与静态方法，结构与 attributes / methods 一致。',
+    },
+    {
+      name: 'sectionFieldDirections',
+      kind: 'property',
+      type: "Partial<Record<SectionKey, 'row' | 'column'>>",
+      description: '按分区覆盖字段排布方向；方法与构造分区默认 column，属性默认 row。',
+    },
+  ]}
+/>
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    {
+      title: 'Object / Type · 对象与类型',
+      description: '表达对象值与类型契约',
+      url: '/library/standard/block/object-type',
+    },
+    {
+      title: 'Function / Logic · 函数与逻辑',
+      description: '配合 LogicBlock 表达类关联的状态机与规则',
+      url: '/library/standard/block/function-logic',
+    },
+    {
+      title: 'API 参考',
+      description: '查询完整 ClassBlockSchema 与 InstanceBlockSchema',
+      url: '/library/standard/block/reference',
+    },
+  ]}
+/>

@@ -12,22 +12,8 @@ export * from './profile-types';
 export * from './provider';
 export * from './schema';
 export type {
-  IRRibbonDirection,
-  IRRibbonWidthStop,
-  IRFixedRibbonWidth,
-  IRTaperRibbonWidth,
-  IRStopsRibbonWidth,
-  IRProfileRibbonWidth,
-  IRRibbonWidth,
-  IRRibbonArcCap,
-  IRRibbonCap,
-  IRRibbonEndpoint,
-  IRRibbonSampling,
-  IRRibbonPathOptions,
-  IRRibbonLabel,
-  IRRibbonPath,
   CanonicalRibbonEndpoint,
   CanonicalRibbonWidth,
   CanonicalRibbonSampling,
   CanonicalRibbonOptions,
-} from './types';
+} from './resolve';

@@ -1,7 +1,7 @@
 import type { LayoutChildResult } from '@retikz/core';
 import type { PairedFlowItem } from '@retikz/layout';
 
-import type { IRLegendItem } from '../types';
+import type { IRLegendItem } from '../schema';
 
 /** Legend child 在 minimum 与 natural probe 下的结构结果 */
 export type MeasuredLegendChild = Readonly<{

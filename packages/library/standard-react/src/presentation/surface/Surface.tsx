@@ -2,15 +2,15 @@ import type { ReactInputEmbedContext } from '@retikz/react';
 import { convertReactToInputScene } from '@retikz/react';
 import type { InputSurface } from '@retikz/standard-vanilla/presentation';
 import { surfaceInputEmbedAdapter } from '@retikz/standard-vanilla/presentation';
-import type { InputSurfaceConfig } from '@retikz/standard/presentation';
+import type { IRSurface } from '@retikz/standard/presentation';
 import { RetikzStandardError, RetikzStandardErrorCode } from '@retikz/standard/presentation';
 import type { FC, ReactNode } from 'react';
 
 import { StandardDisplayName } from '../../display-name';
-import type { StandardEmbeddableComponent } from '../../shared';
+import type { StandardEmbeddableComponent } from '../../embeddable-component';
 
 /** React Surface 组件接受的 Standard authoring 输入 */
-export type SurfaceProps = Omit<InputSurfaceConfig, 'namespace' | 'type' | 'child'> & {
+export type SurfaceProps = Omit<IRSurface, 'namespace' | 'type' | 'child'> & {
   /** 恰好一个可转换为 Core IR 的 Kernel、Sugar 或 Tier 2 child */
   children: ReactNode;
 };

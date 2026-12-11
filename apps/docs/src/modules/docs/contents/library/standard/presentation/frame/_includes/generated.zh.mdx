@@ -2,13 +2,13 @@
 
 **组件声明**
 
-#### <ApiSourceLink label={"Frame"} path={"packages/library/standard-react/src/presentation/frame/Frame.tsx"} startLine={142}>Frame</ApiSourceLink> / <ApiSourceLink label={"FrameProps"} path={"packages/library/standard-react/src/presentation/frame/Frame.tsx"} startLine={14}>FrameProps</ApiSourceLink>
+#### <ApiSourceLink label={"Frame"} path={"packages/library/standard-react/src/presentation/frame/Frame.tsx"} startLine={157}>Frame</ApiSourceLink> / <ApiSourceLink label={"FrameProps"} path={"packages/library/standard-react/src/presentation/frame/Frame.tsx"} startLine={14}>FrameProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
 <DocTab value="members" label="直接属性">
 
-其余属性继承自 `InputFrameConfig`，并移除 `'children'`、`'title'`、`'description'`。完整组合关系见“类型定义”
+其余属性继承自 `InputFrameConfig`，并移除 `'children'`。完整组合关系见“类型定义”
 
 <ApiTable>
 
@@ -27,7 +27,7 @@ export declare const Frame: {
   (props: FrameProps, context?: any): ReactNode;
 };
 
-export type FrameProps = Omit<InputFrameConfig, 'children' | 'title' | 'description'> & {
+export type FrameProps = Omit<InputFrameConfig, 'children'> & {
   children: ReactNode;
 };
 ```
@@ -36,28 +36,29 @@ export type FrameProps = Omit<InputFrameConfig, 'children' | 'title' | 'descript
 
 </DocTabs>
 
-#### <ApiSourceLink label={"FrameTitle"} path={"packages/library/standard-react/src/presentation/frame/Frame.tsx"} startLine={150}>FrameTitle</ApiSourceLink> / <ApiSourceLink label={"FrameTitleProps"} path={"packages/library/standard-react/src/presentation/frame/Frame.tsx"} startLine={25}>FrameTitleProps</ApiSourceLink>
+#### <ApiSourceLink label={"FrameTitle"} path={"packages/library/standard-react/src/presentation/frame/Frame.tsx"} startLine={65}>FrameTitle</ApiSourceLink> / <ApiSourceLink label={"FrameTitleProps"} path={"packages/library/standard-react/src/presentation/frame/Frame.tsx"} startLine={26}>FrameTitleProps</ApiSourceLink>
 
 **公共属性**
 
 <ApiTable>
 
-| 成员            | 类型                                                                                             | 默认值 | 说明                                                                                                             |
-| --------------- | ------------------------------------------------------------------------------------------------ | ------ | ---------------------------------------------------------------------------------------------------------------- |
-| `aliasIds?`     | `Array<string>`                                                                                  | —      | 同一节点的额外引用 id；要求主 id，别名非空白、互不重复且不同于主 id，不生成额外图元                              |
-| `animations?`   | `FrameTitleProps["animations"]`                                                                  | —      | 元素动画轨道，透传至输出图元，不参与布局且不跨 Scope 继承                                                        |
-| `authoring?`    | `unknown`                                                                                        | —      | 归一化时保留的作者元数据，不进入 Core IR                                                                         |
-| `boundary?`     | `FrameTitleProps["boundary"]`                                                                    | —      | 连线使用的连接面；可由单个路径端点覆盖，不改变节点外观                                                           |
-| `cornerRadius?` | `number`                                                                                         | —      | 仅 rectangle 使用的顶层圆角半径，单位为用户单位                                                                  |
-| `id?`           | `string`                                                                                         | —      | 可选引用标识，路径或其它节点通过它引用本节点                                                                     |
-| `label?`        | `FrameTitleProps["label"]`                                                                       | —      | 附着于节点的一个或多个标签                                                                                       |
-| `layout?`       | `FrameTitleProps["layout"]`                                                                      | —      | —                                                                                                                |
-| `meta?`         | `Record<string, JsonValue>`                                                                      | —      | 透传至输出图元的 JSON 元数据，不参与编译计算                                                                     |
-| `rotate?`       | `number`                                                                                         | —      | 绕节点中心的旋转角度，正值顺时针                                                                                 |
-| `scale?`        | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; }` | —      | 缩放节点，同时影响路径在节点上的附着位置                                                                         |
-| `shape?`        | `FrameTitleProps["shape"]`                                                                       | —      | 视觉形状名称或带参数引用；省略时继承 Scope.defaults.node.shape，无继承值时使用 rectangle，未注册名称在编译时失败 |
-| `style?`        | `FrameTitleProps["style"]`                                                                       | —      | 逐字段覆盖继承默认值的节点视觉配置                                                                               |
-| `zIndex?`       | `number`                                                                                         | —      | 同层元素栈序，大者在上，同值保持声明顺序                                                                         |
+| 成员             | 类型                                                                                             | 默认值 | 说明                                                                                                             |
+| ---------------- | ------------------------------------------------------------------------------------------------ | ------ | ---------------------------------------------------------------------------------------------------------------- |
+| `animations?`    | `FrameTitleProps["animations"]`                                                                  | —      | 元素动画轨道，透传至输出图元，不参与布局且不跨 Scope 继承                                                        |
+| `authoring?`     | `unknown`                                                                                        | —      | 归一化时保留的作者元数据，不进入 Core IR                                                                         |
+| `boundary?`      | `FrameTitleProps["boundary"]`                                                                    | —      | 连线使用的连接面；可由单个路径端点覆盖，不改变节点外观                                                           |
+| `cornerRadius?`  | `number`                                                                                         | —      | 仅 rectangle 使用的顶层圆角半径，单位为用户单位                                                                  |
+| `id?`            | `string`                                                                                         | —      | 可选引用标识，路径或其它节点通过它引用本节点                                                                     |
+| `label?`         | `FrameTitleProps["label"]`                                                                       | —      | 附着于节点的一个或多个标签                                                                                       |
+| `layout?`        | `FrameTitleProps["layout"]`                                                                      | —      | —                                                                                                                |
+| `meta?`          | `Record<string, JsonValue>`                                                                      | —      | 透传至输出图元的 JSON 元数据，不参与编译计算                                                                     |
+| `paintOnly?`     | `true`                                                                                           | —      | 不发布名称或布局贡献；绘制需要的几何仍可读取                                                                     |
+| `pointerEvents?` | `"none"`                                                                                         | —      | 设为 none 时禁用指针命中，不改变布局行为                                                                         |
+| `rotate?`        | `number`                                                                                         | —      | 绕节点中心的旋转角度，正值顺时针                                                                                 |
+| `scale?`         | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; }` | —      | 缩放节点，同时影响路径在节点上的附着位置                                                                         |
+| `shape?`         | `FrameTitleProps["shape"]`                                                                       | —      | 视觉形状名称或带参数引用；省略时继承 Scope.defaults.node.shape，无继承值时使用 rectangle，未注册名称在编译时失败 |
+| `style?`         | `FrameTitleProps["style"]`                                                                       | —      | 逐字段覆盖继承默认值的节点视觉配置                                                                               |
+| `zIndex?`        | `number`                                                                                         | —      | 同层元素栈序，大者在上，同值保持声明顺序                                                                         |
 
 </ApiTable>
 
@@ -72,7 +73,7 @@ export type FrameProps = Omit<InputFrameConfig, 'children' | 'title' | 'descript
 | 成员        | 类型                                          | 默认值 | 说明 |
 | ----------- | --------------------------------------------- | ------ | ---- |
 | `children?` | `ReactElement \| ReadonlyArray<ReactElement>` | —      | —    |
-| `text`      | `NonNullable<NodeOptions['text']>`            | —      | —    |
+| `text`      | `IRTextBlock`                                 | —      | —    |
 
 </ApiTable>
 
@@ -82,10 +83,10 @@ export type FrameProps = Omit<InputFrameConfig, 'children' | 'title' | 'descript
 
 <ApiTable>
 
-| 成员        | 类型        | 默认值 | 说明                                                             |
-| ----------- | ----------- | ------ | ---------------------------------------------------------------- |
-| `children?` | `ReactNode` | —      | 节点文字或带样式的 Text 子元素，可混排 NodeLabel；无正文时可省略 |
-| `text?`     | `never`     | —      | —                                                                |
+| 成员       | 类型                                 | 默认值 | 说明                                                             |
+| ---------- | ------------------------------------ | ------ | ---------------------------------------------------------------- |
+| `children` | `ReactNode & NonNullable<ReactNode>` | —      | 节点文字或带样式的 Text 子元素，可混排 NodeLabel；无正文时可省略 |
+| `text?`    | `never`                              | —      | —                                                                |
 
 </ApiTable>
 
@@ -103,28 +104,29 @@ export type FrameTitleProps = FrameHeaderProps<NodeProps>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"FrameDescription"} path={"packages/library/standard-react/src/presentation/frame/Frame.tsx"} startLine={161}>FrameDescription</ApiSourceLink> / <ApiSourceLink label={"FrameDescriptionProps"} path={"packages/library/standard-react/src/presentation/frame/Frame.tsx"} startLine={28}>FrameDescriptionProps</ApiSourceLink>
+#### <ApiSourceLink label={"FrameDescription"} path={"packages/library/standard-react/src/presentation/frame/Frame.tsx"} startLine={74}>FrameDescription</ApiSourceLink> / <ApiSourceLink label={"FrameDescriptionProps"} path={"packages/library/standard-react/src/presentation/frame/Frame.tsx"} startLine={29}>FrameDescriptionProps</ApiSourceLink>
 
 **公共属性**
 
 <ApiTable>
 
-| 成员            | 类型                                                                                             | 默认值 | 说明                                                                                                             |
-| --------------- | ------------------------------------------------------------------------------------------------ | ------ | ---------------------------------------------------------------------------------------------------------------- |
-| `aliasIds?`     | `Array<string>`                                                                                  | —      | 同一节点的额外引用 id；要求主 id，别名非空白、互不重复且不同于主 id，不生成额外图元                              |
-| `animations?`   | `FrameDescriptionProps["animations"]`                                                            | —      | 元素动画轨道，透传至输出图元，不参与布局且不跨 Scope 继承                                                        |
-| `authoring?`    | `unknown`                                                                                        | —      | 归一化时保留的作者元数据，不进入 Core IR                                                                         |
-| `boundary?`     | `FrameDescriptionProps["boundary"]`                                                              | —      | 连线使用的连接面；可由单个路径端点覆盖，不改变节点外观                                                           |
-| `cornerRadius?` | `number`                                                                                         | —      | 仅 rectangle 使用的顶层圆角半径，单位为用户单位                                                                  |
-| `id?`           | `string`                                                                                         | —      | 可选引用标识，路径或其它节点通过它引用本节点                                                                     |
-| `label?`        | `FrameDescriptionProps["label"]`                                                                 | —      | 附着于节点的一个或多个标签                                                                                       |
-| `layout?`       | `FrameDescriptionProps["layout"]`                                                                | —      | —                                                                                                                |
-| `meta?`         | `Record<string, JsonValue>`                                                                      | —      | 透传至输出图元的 JSON 元数据，不参与编译计算                                                                     |
-| `rotate?`       | `number`                                                                                         | —      | 绕节点中心的旋转角度，正值顺时针                                                                                 |
-| `scale?`        | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; }` | —      | 缩放节点，同时影响路径在节点上的附着位置                                                                         |
-| `shape?`        | `FrameDescriptionProps["shape"]`                                                                 | —      | 视觉形状名称或带参数引用；省略时继承 Scope.defaults.node.shape，无继承值时使用 rectangle，未注册名称在编译时失败 |
-| `style?`        | `FrameDescriptionProps["style"]`                                                                 | —      | 逐字段覆盖继承默认值的节点视觉配置                                                                               |
-| `zIndex?`       | `number`                                                                                         | —      | 同层元素栈序，大者在上，同值保持声明顺序                                                                         |
+| 成员             | 类型                                                                                             | 默认值 | 说明                                                                                                             |
+| ---------------- | ------------------------------------------------------------------------------------------------ | ------ | ---------------------------------------------------------------------------------------------------------------- |
+| `animations?`    | `FrameDescriptionProps["animations"]`                                                            | —      | 元素动画轨道，透传至输出图元，不参与布局且不跨 Scope 继承                                                        |
+| `authoring?`     | `unknown`                                                                                        | —      | 归一化时保留的作者元数据，不进入 Core IR                                                                         |
+| `boundary?`      | `FrameDescriptionProps["boundary"]`                                                              | —      | 连线使用的连接面；可由单个路径端点覆盖，不改变节点外观                                                           |
+| `cornerRadius?`  | `number`                                                                                         | —      | 仅 rectangle 使用的顶层圆角半径，单位为用户单位                                                                  |
+| `id?`            | `string`                                                                                         | —      | 可选引用标识，路径或其它节点通过它引用本节点                                                                     |
+| `label?`         | `FrameDescriptionProps["label"]`                                                                 | —      | 附着于节点的一个或多个标签                                                                                       |
+| `layout?`        | `FrameDescriptionProps["layout"]`                                                                | —      | —                                                                                                                |
+| `meta?`          | `Record<string, JsonValue>`                                                                      | —      | 透传至输出图元的 JSON 元数据，不参与编译计算                                                                     |
+| `paintOnly?`     | `true`                                                                                           | —      | 不发布名称或布局贡献；绘制需要的几何仍可读取                                                                     |
+| `pointerEvents?` | `"none"`                                                                                         | —      | 设为 none 时禁用指针命中，不改变布局行为                                                                         |
+| `rotate?`        | `number`                                                                                         | —      | 绕节点中心的旋转角度，正值顺时针                                                                                 |
+| `scale?`         | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; }` | —      | 缩放节点，同时影响路径在节点上的附着位置                                                                         |
+| `shape?`         | `FrameDescriptionProps["shape"]`                                                                 | —      | 视觉形状名称或带参数引用；省略时继承 Scope.defaults.node.shape，无继承值时使用 rectangle，未注册名称在编译时失败 |
+| `style?`         | `FrameDescriptionProps["style"]`                                                                 | —      | 逐字段覆盖继承默认值的节点视觉配置                                                                               |
+| `zIndex?`        | `number`                                                                                         | —      | 同层元素栈序，大者在上，同值保持声明顺序                                                                         |
 
 </ApiTable>
 
@@ -139,7 +141,7 @@ export type FrameTitleProps = FrameHeaderProps<NodeProps>;
 | 成员        | 类型                                          | 默认值 | 说明 |
 | ----------- | --------------------------------------------- | ------ | ---- |
 | `children?` | `ReactElement \| ReadonlyArray<ReactElement>` | —      | —    |
-| `text`      | `NonNullable<NodeOptions['text']>`            | —      | —    |
+| `text`      | `IRTextBlock`                                 | —      | —    |
 
 </ApiTable>
 
@@ -149,10 +151,10 @@ export type FrameTitleProps = FrameHeaderProps<NodeProps>;
 
 <ApiTable>
 
-| 成员        | 类型        | 默认值 | 说明                                                             |
-| ----------- | ----------- | ------ | ---------------------------------------------------------------- |
-| `children?` | `ReactNode` | —      | 节点文字或带样式的 Text 子元素，可混排 NodeLabel；无正文时可省略 |
-| `text?`     | `never`     | —      | —                                                                |
+| 成员       | 类型                                 | 默认值 | 说明                                                             |
+| ---------- | ------------------------------------ | ------ | ---------------------------------------------------------------- |
+| `children` | `ReactNode & NonNullable<ReactNode>` | —      | 节点文字或带样式的 Text 子元素，可混排 NodeLabel；无正文时可省略 |
+| `text?`    | `never`                              | —      | —                                                                |
 
 </ApiTable>
 
@@ -172,21 +174,21 @@ export type FrameDescriptionProps = FrameHeaderProps<NodeProps>;
 
 **直接调用**
 
-#### <ApiSourceLink label={"InputFrame"} path={"packages/library/standard-vanilla/src/presentation/frame.ts"} startLine={28}>InputFrame</ApiSourceLink>
+#### <ApiSourceLink label={"InputFrame"} path={"packages/library/standard-vanilla/src/presentation/frame.ts"} startLine={19}>InputFrame</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
 <DocTab value="members" label="直接属性">
 
-其余属性继承自 `InputFrameConfig`，并移除 `'id'`、`'children'`。完整组合关系见“类型定义”
+其余属性继承自 `InputFrameConfig`，并移除 `'children'`、`'title'`、`'description'`。完整组合关系见“类型定义”
 
 <ApiTable>
 
-| 成员       | 类型                        | 默认值 | 说明                                                       |
-| ---------- | --------------------------- | ------ | ---------------------------------------------------------- |
-| `children` | `ReadonlyArray<InputChild>` | —      | 在根 Scene traversal 中归一化的 Frame body children        |
-| `headers?` | `InputFrameHeaders`         | —      | React marker 提供、等待同次 traversal 归一化的 header 输入 |
-| `id?`      | `string`                    | —      | 要持久化到 Frame IR 的显式身份                             |
+| 成员           | 类型                                         | 默认值 | 说明 |
+| -------------- | -------------------------------------------- | ------ | ---- |
+| `children`     | `ReadonlyArray<InputChild>`                  | —      | —    |
+| `description?` | `IRFrameDescription \| InputFrameHeaderNode` | —      | —    |
+| `title?`       | `IRFrameTitle \| InputFrameHeaderNode`       | —      | —    |
 
 </ApiTable>
 
@@ -195,10 +197,10 @@ export type FrameDescriptionProps = FrameHeaderProps<NodeProps>;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type InputFrame = Omit<InputFrameConfig, 'id' | 'children'> & {
-  id?: string;
+export type InputFrame = Omit<InputFrameConfig, 'children' | 'title' | 'description'> & {
   children: ReadonlyArray<InputChild>;
-  headers?: InputFrameHeaders;
+  title?: IRFrameTitle | InputFrameHeaderNode;
+  description?: IRFrameDescription | InputFrameHeaderNode;
 };
 ```
 
@@ -206,7 +208,7 @@ export type InputFrame = Omit<InputFrameConfig, 'id' | 'children'> & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"frameInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/presentation/frame.ts"} startLine={49}>frameInputEmbedAdapter</ApiSourceLink>
+#### <ApiSourceLink label={"frameInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/presentation/frame.ts"} startLine={37}>frameInputEmbedAdapter</ApiSourceLink>
 
 ```ts
 export declare const frameInputEmbedAdapter: InputEmbedAdapter<InputFrame>;
@@ -214,7 +216,7 @@ export declare const frameInputEmbedAdapter: InputEmbedAdapter<InputFrame>;
 
 **执行与辅助契约**
 
-#### <ApiSourceLink label={"frame"} path={"packages/library/standard-vanilla/src/presentation/frame.ts"} startLine={130}>frame</ApiSourceLink>
+#### <ApiSourceLink label={"frame"} path={"packages/library/standard-vanilla/src/presentation/frame.ts"} startLine={99}>frame</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -241,7 +243,7 @@ export declare const frame: (input: InputFrame) => InputEmbed<InputFrame>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"frameDescription"} path={"packages/library/standard-vanilla/src/presentation/frame.ts"} startLine={46}>frameDescription</ApiSourceLink>
+#### <ApiSourceLink label={"frameDescription"} path={"packages/library/standard-vanilla/src/presentation/frame.ts"} startLine={34}>frameDescription</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -249,10 +251,10 @@ export declare const frame: (input: InputFrame) => InputEmbed<InputFrame>;
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名             | 说明 |
-| ------ | ------- | ----------------------- | ---- |
-| 参数   | `input` | `InputFrameDescription` | —    |
-| 返回值 | —       | `IRFrameDescription`    | —    |
+| 类别   | 名称    | 类型 / 签名          | 说明 |
+| ------ | ------- | -------------------- | ---- |
+| 参数   | `input` | `IRFrameDescription` | —    |
+| 返回值 | —       | `IRFrameDescription` | —    |
 
 </ApiTable>
 
@@ -261,14 +263,14 @@ export declare const frame: (input: InputFrame) => InputEmbed<InputFrame>;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const frameDescription: (input: InputFrameDescription) => IRFrameDescription;
+export declare const frameDescription: (input: IRFrameDescription) => IRFrameDescription;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"frameTitle"} path={"packages/library/standard-vanilla/src/presentation/frame.ts"} startLine={43}>frameTitle</ApiSourceLink>
+#### <ApiSourceLink label={"frameTitle"} path={"packages/library/standard-vanilla/src/presentation/frame.ts"} startLine={31}>frameTitle</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -276,10 +278,10 @@ export declare const frameDescription: (input: InputFrameDescription) => IRFrame
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名       | 说明 |
-| ------ | ------- | ----------------- | ---- |
-| 参数   | `input` | `InputFrameTitle` | —    |
-| 返回值 | —       | `IRFrameTitle`    | —    |
+| 类别   | 名称    | 类型 / 签名    | 说明 |
+| ------ | ------- | -------------- | ---- |
+| 参数   | `input` | `IRFrameTitle` | —    |
+| 返回值 | —       | `IRFrameTitle` | —    |
 
 </ApiTable>
 
@@ -288,14 +290,14 @@ export declare const frameDescription: (input: InputFrameDescription) => IRFrame
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const frameTitle: (input: InputFrameTitle) => IRFrameTitle;
+export declare const frameTitle: (input: IRFrameTitle) => IRFrameTitle;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputFrameDescription"} path={"packages/library/standard/src/presentation/frame/types.ts"} startLine={16}>InputFrameDescription</ApiSourceLink> / <ApiSourceLink label={"FrameDescriptionSchema"} path={"packages/library/standard/src/presentation/frame/schema.ts"} startLine={27}>FrameDescriptionSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRFrameDescription"} path={"packages/library/standard/src/presentation/frame/schema.ts"} startLine={112}>IRFrameDescription</ApiSourceLink> / <ApiSourceLink label={"FrameDescriptionSchema"} path={"packages/library/standard/src/presentation/frame/schema.ts"} startLine={37}>FrameDescriptionSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -303,21 +305,24 @@ export declare const frameTitle: (input: InputFrameTitle) => IRFrameTitle;
 
 <ApiTable>
 
-| 成员            | 类型                                                                                             | 默认值 | 说明                                     |
-| --------------- | ------------------------------------------------------------------------------------------------ | ------ | ---------------------------------------- |
-| `animations?`   | `ZodInfer<typeof FrameDescriptionSchema.shape["animations"]>`                                    | —      | 节点动画轨道，不参与布局或跨作用域继承   |
-| `boundary?`     | `ZodInfer<typeof FrameDescriptionSchema.shape["boundary"]>`                                      | —      | 路径连接此节点时使用的默认边界           |
-| `cornerRadius?` | `number`                                                                                         | —      | 矩形节点的圆角半径                       |
-| `id?`           | `string`                                                                                         | —      | 标题或说明节点的可选引用身份             |
-| `label?`        | `ZodInfer<typeof FrameDescriptionSchema.shape["label"]>`                                         | —      | 附着于节点边界的标签                     |
-| `layout?`       | `ZodInfer<typeof FrameDescriptionSchema.shape["layout"]>`                                        | —      | —                                        |
-| `meta?`         | `Record<string, JsonValue>`                                                                      | —      | 透传至 Scene 的 JSON 元数据              |
-| `rotate?`       | `number`                                                                                         | —      | 绕节点中心旋转的角度，正值在视觉上顺时针 |
-| `scale?`        | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; }` | —      | 节点的均匀或分轴缩放                     |
-| `shape?`        | `ZodInfer<typeof FrameDescriptionSchema.shape["shape"]>`                                         | —      | 节点外形，可使用内置或已注册形状         |
-| `style?`        | `ZodInfer<typeof FrameDescriptionSchema.shape["style"]>`                                         | —      | 节点视觉覆盖                             |
-| `text`          | `ZodInfer<typeof FrameDescriptionSchema.shape["text"]>`                                          | —      | 作为标题或辅助说明呈现的必填节点文字     |
-| `zIndex?`       | `number`                                                                                         | —      | 同级图元的绘制层级                       |
+| 成员             | 类型                                                                                             | 默认值 | 说明                                                         |
+| ---------------- | ------------------------------------------------------------------------------------------------ | ------ | ------------------------------------------------------------ |
+| `animations?`    | `ZodInfer<typeof FrameDescriptionSchema.shape["animations"]>`                                    | —      | 节点动画轨道，不参与布局或跨作用域继承                       |
+| `boundary?`      | `ZodInfer<typeof FrameDescriptionSchema.shape["boundary"]>`                                      | —      | 路径连接此节点时使用的默认边界                               |
+| `cornerRadius?`  | `number`                                                                                         | —      | 矩形节点的圆角半径                                           |
+| `id?`            | `string`                                                                                         | —      | 标题或说明节点的可选引用身份                                 |
+| `key?`           | `string`                                                                                         | —      | 同级子项的协调身份                                           |
+| `label?`         | `ZodInfer<typeof FrameDescriptionSchema.shape["label"]>`                                         | —      | 附着于节点边界的标签                                         |
+| `layout?`        | `ZodInfer<typeof FrameDescriptionSchema.shape["layout"]>`                                        | —      | —                                                            |
+| `meta?`          | `Record<string, JsonValue>`                                                                      | —      | 透传至 Scene 的 JSON 元数据                                  |
+| `paintOnly?`     | `true`                                                                                           | —      | 绘制此子树，但在布局测量中忽略它                             |
+| `pointerEvents?` | `"none"`                                                                                         | —      | 设为 none 可禁用该图元及其子树的指针命中；省略时保持正常命中 |
+| `rotate?`        | `number`                                                                                         | —      | 绕节点中心旋转的角度，正值在视觉上顺时针                     |
+| `scale?`         | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; }` | —      | 节点的均匀或分轴缩放                                         |
+| `shape?`         | `ZodInfer<typeof FrameDescriptionSchema.shape["shape"]>`                                         | —      | 节点外形，可使用内置或已注册形状                             |
+| `style?`         | `ZodInfer<typeof FrameDescriptionSchema.shape["style"]>`                                         | —      | 节点视觉覆盖                                                 |
+| `text`           | `ZodInfer<typeof FrameDescriptionSchema.shape["text"]>`                                          | —      | 作为标题或辅助说明呈现的必填节点文字                         |
+| `zIndex?`        | `number`                                                                                         | —      | 同级图元的绘制层级                                           |
 
 </ApiTable>
 
@@ -326,7 +331,7 @@ export declare const frameTitle: (input: InputFrameTitle) => IRFrameTitle;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type InputFrameDescription = ZodInfer<typeof FrameDescriptionSchema>;
+export type IRFrameDescription = ZodInfer<typeof FrameDescriptionSchema>;
 ```
 
 </DocTab>
@@ -339,13 +344,13 @@ export type InputFrameDescription = ZodInfer<typeof FrameDescriptionSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputFrameConfig"} path={"packages/library/standard/src/presentation/frame/types.ts"} startLine={27}>InputFrameConfig</ApiSourceLink>
+#### <ApiSourceLink label={"InputFrameConfig"} path={"packages/library/standard/src/presentation/frame/composite.ts"} startLine={10}>InputFrameConfig</ApiSourceLink>
 
 ```ts
 export type InputFrameConfig = Omit<IRFrame, 'namespace' | 'type'>;
 ```
 
-#### <ApiSourceLink label={"InputFrameTitle"} path={"packages/library/standard/src/presentation/frame/types.ts"} startLine={10}>InputFrameTitle</ApiSourceLink> / <ApiSourceLink label={"FrameTitleSchema"} path={"packages/library/standard/src/presentation/frame/schema.ts"} startLine={22}>FrameTitleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRFrameTitle"} path={"packages/library/standard/src/presentation/frame/schema.ts"} startLine={109}>IRFrameTitle</ApiSourceLink> / <ApiSourceLink label={"FrameTitleSchema"} path={"packages/library/standard/src/presentation/frame/schema.ts"} startLine={32}>FrameTitleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -353,21 +358,24 @@ export type InputFrameConfig = Omit<IRFrame, 'namespace' | 'type'>;
 
 <ApiTable>
 
-| 成员            | 类型                                                                                             | 默认值 | 说明                                     |
-| --------------- | ------------------------------------------------------------------------------------------------ | ------ | ---------------------------------------- |
-| `animations?`   | `ZodInfer<typeof FrameTitleSchema.shape["animations"]>`                                          | —      | 节点动画轨道，不参与布局或跨作用域继承   |
-| `boundary?`     | `ZodInfer<typeof FrameTitleSchema.shape["boundary"]>`                                            | —      | 路径连接此节点时使用的默认边界           |
-| `cornerRadius?` | `number`                                                                                         | —      | 矩形节点的圆角半径                       |
-| `id?`           | `string`                                                                                         | —      | 标题或说明节点的可选引用身份             |
-| `label?`        | `ZodInfer<typeof FrameTitleSchema.shape["label"]>`                                               | —      | 附着于节点边界的标签                     |
-| `layout?`       | `ZodInfer<typeof FrameTitleSchema.shape["layout"]>`                                              | —      | —                                        |
-| `meta?`         | `Record<string, JsonValue>`                                                                      | —      | 透传至 Scene 的 JSON 元数据              |
-| `rotate?`       | `number`                                                                                         | —      | 绕节点中心旋转的角度，正值在视觉上顺时针 |
-| `scale?`        | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; }` | —      | 节点的均匀或分轴缩放                     |
-| `shape?`        | `ZodInfer<typeof FrameTitleSchema.shape["shape"]>`                                               | —      | 节点外形，可使用内置或已注册形状         |
-| `style?`        | `ZodInfer<typeof FrameTitleSchema.shape["style"]>`                                               | —      | 节点视觉覆盖                             |
-| `text`          | `ZodInfer<typeof FrameTitleSchema.shape["text"]>`                                                | —      | 作为标题或辅助说明呈现的必填节点文字     |
-| `zIndex?`       | `number`                                                                                         | —      | 同级图元的绘制层级                       |
+| 成员             | 类型                                                                                             | 默认值 | 说明                                                         |
+| ---------------- | ------------------------------------------------------------------------------------------------ | ------ | ------------------------------------------------------------ |
+| `animations?`    | `ZodInfer<typeof FrameTitleSchema.shape["animations"]>`                                          | —      | 节点动画轨道，不参与布局或跨作用域继承                       |
+| `boundary?`      | `ZodInfer<typeof FrameTitleSchema.shape["boundary"]>`                                            | —      | 路径连接此节点时使用的默认边界                               |
+| `cornerRadius?`  | `number`                                                                                         | —      | 矩形节点的圆角半径                                           |
+| `id?`            | `string`                                                                                         | —      | 标题或说明节点的可选引用身份                                 |
+| `key?`           | `string`                                                                                         | —      | 同级子项的协调身份                                           |
+| `label?`         | `ZodInfer<typeof FrameTitleSchema.shape["label"]>`                                               | —      | 附着于节点边界的标签                                         |
+| `layout?`        | `ZodInfer<typeof FrameTitleSchema.shape["layout"]>`                                              | —      | —                                                            |
+| `meta?`          | `Record<string, JsonValue>`                                                                      | —      | 透传至 Scene 的 JSON 元数据                                  |
+| `paintOnly?`     | `true`                                                                                           | —      | 绘制此子树，但在布局测量中忽略它                             |
+| `pointerEvents?` | `"none"`                                                                                         | —      | 设为 none 可禁用该图元及其子树的指针命中；省略时保持正常命中 |
+| `rotate?`        | `number`                                                                                         | —      | 绕节点中心旋转的角度，正值在视觉上顺时针                     |
+| `scale?`         | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; }` | —      | 节点的均匀或分轴缩放                                         |
+| `shape?`         | `ZodInfer<typeof FrameTitleSchema.shape["shape"]>`                                               | —      | 节点外形，可使用内置或已注册形状                             |
+| `style?`         | `ZodInfer<typeof FrameTitleSchema.shape["style"]>`                                               | —      | 节点视觉覆盖                                                 |
+| `text`           | `ZodInfer<typeof FrameTitleSchema.shape["text"]>`                                                | —      | 作为标题或辅助说明呈现的必填节点文字                         |
+| `zIndex?`        | `number`                                                                                         | —      | 同级图元的绘制层级                                           |
 
 </ApiTable>
 
@@ -376,7 +384,7 @@ export type InputFrameConfig = Omit<IRFrame, 'namespace' | 'type'>;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type InputFrameTitle = ZodInfer<typeof FrameTitleSchema>;
+export type IRFrameTitle = ZodInfer<typeof FrameTitleSchema>;
 ```
 
 </DocTab>
@@ -389,7 +397,7 @@ export type InputFrameTitle = ZodInfer<typeof FrameTitleSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createFrame"} path={"packages/library/standard/src/presentation/frame/composite.ts"} startLine={18}>createFrame</ApiSourceLink>
+#### <ApiSourceLink label={"createFrame"} path={"packages/library/standard/src/presentation/frame/composite.ts"} startLine={25}>createFrame</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -418,7 +426,7 @@ export declare const createFrame: (input: InputFrameConfig) => IRFrame;
 
 **持久化配置**
 
-#### <ApiSourceLink label={"IRFrame"} path={"packages/library/standard/src/presentation/frame/types.ts"} startLine={19}>IRFrame</ApiSourceLink>
+#### <ApiSourceLink label={"IRFrame"} path={"packages/library/standard/src/presentation/frame/schema.ts"} startLine={115}>IRFrame</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -450,20 +458,24 @@ export type IRFrame = Omit<ZodInput<typeof FrameSchema>, keyof IRScopeProps | 'c
 
 </DocTabs>
 
-#### <ApiSourceLink label={"FrameSchema"} path={"packages/library/standard/src/presentation/frame/schema.ts"} startLine={96}>FrameSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FrameSchema"} path={"packages/library/standard/src/presentation/frame/schema.ts"} startLine={106}>FrameSchema</ApiSourceLink>
 
 <ZodSchema name="FrameSchema" />
 
-#### <ApiSourceLink label={"FrameBorderSchema"} path={"packages/library/standard/src/presentation/frame/schema.ts"} startLine={32}>FrameBorderSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FrameBorderSchema"} path={"packages/library/standard/src/presentation/frame/schema.ts"} startLine={42}>FrameBorderSchema</ApiSourceLink>
 
 <ZodSchema name="FrameBorderSchema" />
 
 **扩展定义与注册**
 
-#### <ApiSourceLink label={"frameDefinition"} path={"packages/library/standard/src/presentation/frame/composite.ts"} startLine={10}>frameDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"frameDefinition"} path={"packages/library/standard/src/presentation/frame/composite.ts"} startLine={13}>frameDefinition</ApiSourceLink>
 
 ```ts
-export const frameDefinition: CompositeDefinition<IRFrame, typeof STANDARD_NAMESPACE, 'frame'> = defineComposite({
+export const frameDefinition: CompositeDefinition<IRFrame, typeof STANDARD_NAMESPACE, 'frame'> = defineComposite<
+  typeof STANDARD_NAMESPACE,
+  'frame',
+  IRFrame
+>({
   namespace: STANDARD_NAMESPACE,
   type: 'frame',
   schema: FrameSchema,
@@ -471,7 +483,7 @@ export const frameDefinition: CompositeDefinition<IRFrame, typeof STANDARD_NAMES
 });
 ```
 
-#### <ApiSourceLink label={"frameProvider"} path={"packages/library/standard/src/presentation/frame/composite.ts"} startLine={25}>frameProvider</ApiSourceLink>
+#### <ApiSourceLink label={"frameProvider"} path={"packages/library/standard/src/presentation/frame/composite.ts"} startLine={32}>frameProvider</ApiSourceLink>
 
 ```ts
 export const frameProvider: CoreDependencyProvider = Object.freeze({

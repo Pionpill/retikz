@@ -15,8 +15,8 @@ import type { infer as ZodInfer } from 'zod';
 import { array, boolean, enum as zodEnum, literal, strictObject, union } from 'zod';
 
 import { ChartRecipeGuidesSchema, createChartSourceSchema } from '../../_chart/schemas';
+import { PointAutoPaddingSchema, PointPositionDomainPaddingSchema, PointPropertiesSchema } from '../_shared';
 import { ChartFamily, ChartType } from '../constants';
-import { PointAutoPaddingSchema, PointPositionDomainPaddingSchema, PointPropertiesSchema } from '../shared';
 import { ConnectedScatterChartEncodingsSchema } from './encoding-schema';
 
 /** 连接散点中不携带图层归属的点成员常量 */

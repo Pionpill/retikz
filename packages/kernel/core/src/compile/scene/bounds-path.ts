@@ -3,7 +3,7 @@ import { DEG_TO_RAD, boundsToRect, curve } from '@retikz/math';
 
 import type { PathCommand } from '../../contract';
 import { commandArcStart, commandEndpoint } from '../../contract';
-import { toPathCurveSegment } from '../shared';
+import { toPathCurveSegment } from '../_shared';
 
 /** 计算旋转椭圆的轴对齐边界 */
 export const calculateEllipseBounds = (

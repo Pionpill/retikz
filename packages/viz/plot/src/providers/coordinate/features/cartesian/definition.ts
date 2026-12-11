@@ -27,7 +27,7 @@ import {
   Cartesian1DSchema,
   Cartesian2DSchema,
 } from '../../../../schemas';
-import { assertUniqueAxisPlacement } from '../../shared';
+import { assertUniqueAxisPlacement } from '../../_shared';
 import { guideOverflowOf, addMarginReserve } from './guide-bounds';
 import { layoutPlotArea } from './layout';
 

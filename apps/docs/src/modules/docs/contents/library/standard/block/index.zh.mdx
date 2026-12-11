@@ -1,96 +1,79 @@
 ---
-title: Block · 结构块
-description: 自由组合卡片内容，按显式 id 连到某个分区。
+title: block · 结构块
+description: 自由组合卡片分区与字段，或直接用代码实体预设表达类型、类、函数、包与模块，并按显式 id 连线。
 ---
 
-Block 按声明顺序排列绘图，不要求先定义类或工作流模型。下面的橙色箭头指向 **Output 分区**，而不是 Webhook 卡片外框。
+`block` 提供结构化卡片与代码实体绘制能力。底层基础 `Block` 按声明顺序组合标题、分区、字段和任意绘图，允许直接按 `id` 连到某个分区或具体字段首行；在此之上抽象出 8 种常用代码实体块，只需传入成员、签名、逻辑正文或模块清单即可成图。
 
-<ComponentPreview files="webhook" size="xl" />
+## 职责一览
 
-要画对象、类型、类、实例、函数、包、模块或独立逻辑块，可直接用[代码实体预设](/library/standard/block#代码实体)。它们接收成员、签名、入口清单或逻辑正文，最终绘制为这里的基础 Block。
+| 章节                                                                    | 成员                                                                                           | 何时阅读                                 |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| [Block · 基础结构块](/library/standard/block/basic)                     | `Block`、`BlockHeader`、`BlockContent`、`BlockFooter`、`BlockSection`、`BlockField` 与语义分区 | 自由组合通用卡片、自定义分区或按字段连线 |
+| [Object / Type · 对象与类型](/library/standard/block/object-type)       | `ObjectBlock`、`TypeBlock`                                                                     | 绘制对象字面量、类型别名或接口结构       |
+| [Class / Instance · 类与实例](/library/standard/block/class-instance)   | `ClassBlock`、`InstanceBlock`                                                                  | 绘制类定义、可见性、静态成员与运行期实例 |
+| [Function / Logic · 函数与逻辑](/library/standard/block/function-logic) | `FunctionBlock`、`LogicBlock`                                                                  | 绘制函数签名、逻辑体或独立规则流转       |
+| [Package / Module · 包与模块](/library/standard/block/package-module)   | `PackageBlock`、`ModuleBlock`                                                                  | 绘制发布包依赖、子入口、导出与子模块结构 |
+| [自定义用法](/library/standard/block/custom)                            | `defineCodeBlock`、`CodeBlockPropsSchema`、`createCodeBlockContribution`                       | 封装领域专用卡片并复用主题与三种宿主入口 |
+| [API 参考](/library/standard/block/reference)                           | React / Vanilla / IR 公开声明                                                                  | 查阅完整属性类型、工厂与扩展契约         |
 
-## 组合内容
+## 从基础结构块到抽象代码实体
 
-在 Block 上设置 `note="extends Base"`，旁注会紧跟直属 Header 的标题并与其底部对齐，标题与旁注在受限宽度下均默认首部对齐单行省略；description 仍在下一行，默认首部对齐并自动换行。带标题的分区可通过 `hideTitle` 隐去标题而保留背景和内边距。
-
-Header 底部与 Content 顶部的默认内边距各为 6px，两者相邻时内容相隔 12px。
-
-Header 的 `prefix` 和 `suffix` 分别在主体前后放置绘图；省略时不占位。Header 默认将两个插槽与主体顶部对齐。前置插槽默认使用 14px 文字和 8px 圆角；后置标签默认使用 12px 文字和 4px 圆角，上下内边距各 2px，左右各 4px。两个插槽均无描边，文字采用 Block 的 `color`（默认蓝色 `#2563eb`），背景采用同色的 12% 不透明度。
-
-Content、Footer、Section 均可省略、重复或重排，也可以直接放入普通绘图。`BlockInputSection`、`BlockOutputSection`、`BlockLogicSection`、`BlockConstructorSection`、`BlockMethodSection`、`BlockPropertySection` 都是带默认标题的分区：用 `title` 改标题、`summary` 放同行摘要、children 放正文。BlockField 的 `label` 可选，`value` 必填。两者都接受字符串或至少含 `text` 的文字配置，例如 `{ text: 'POST', style: { font: { weight: 600 } } }`。只覆盖指定属性；用 `layout.maxTextWidth` 限制文本换行宽度，不传绘图节点。
-
-有标签时，扣除间距（`row` 默认 8px、`column` 默认 2px）后的可用宽度默认按 `1:2` 左右分配给标签和值（标签占三分之一、值占三分之二），标签与值在固定宽度下均默认首部对齐单行省略（可通过 `layout: { textWrap: 'wrap' }` 恢复自动换行）。设 `columnRatio={[1, 1]}` 可改为两列平分；设 `fieldDirection="column"`（或字段 `direction="column"`）可改为标签在上、值在下的上下布局，`BlockMethodSection` 与 `BlockConstructorSection` 默认使用上下布局，且 `fieldDirection="column"` 时分区子项默认间距由 4px 增至 6px（显式 `gap` 可覆盖）。上下布局和省略标签的单列字段均默认首部对齐并自动换行。设在分区上只影响直属字段，字段可以覆盖；没有外部宽度约束时按内容完整测量，不触发误截断。省略标签时值独占一行，不留标签列或列间距。
-
-BlockTitle 默认为 14px、600 字重。分区标题、字段名称与字符串值的默认字号均为 14px。分区标题和字段名称使用灰色（`gray`），默认不加粗。字段值保留自身颜色和样式。分区还可通过 `footnote` 在内容末尾附加一行 12px 灰色附注。
-
-## 连接到分区
-
-给分区设置可见作用域内唯一的 `id="payload"`，外部连线直接指定 `{ id: 'payload', anchor: 'right' }`。移动分区不需要改引用。要连整块则指定 `webhook`。显式局部命名空间中的 id 仍然只在内部可见，不需要端口声明，也不拼接点分路径。
-
-给字段设置 `id="payloadField"`，用 `{ id: 'payloadField', anchor: 'in' }` 或 `anchor: 'out'` 连到字段。直属分区的左、右 padding 分别计入两端：例如 padding 为 8px 时，入口比字段左边缘再向左 8px，出口比右边缘再向右 8px。独立字段默认不外移，也可用字段的 `anchorOutset={{ left: 4, right: 8 }}` 指定距离。图中的青色箭头对准标签、值各自排版后的首行中点；值折行不改变它们的含义。省略标签时两端都取值的首行。普通 `left` / `right` 仍在整行边缘中点。
-
-## 无 JSX 用法
-
-从 `@retikz/standard-vanilla/block` 导入小写构造函数，宿主会收集绘图依赖。从 `@retikz/standard/block` 导入同名函数可生成可序列化的 Block IR。每个组件用自己的 `type` 标识，例如外框是 `block`，分区是 `blockSection`。用有序的 `children` 数组表示嵌套，显式 id 保留在对应节点上；编译时才展开为 Surface、Flex、Grid 和 Node。直接编译需注册 `blockDefinitions` 中的定义，以及 `surfaceDefinition`、`gridLayoutDefinition`、`flexLayoutDefinition` 和 `pathClipDefinition`。具名字段的连线使用 Standard 的形状定义：直接编译时将 `blockFieldShape` 放入 `shapes`；Vanilla 和 React 自动注册。
-
-```ts
-import { block, blockInputSection, blockOutputSection } from '@retikz/standard-vanilla/block';
-
-const card = block({
-  id: 'webhook',
-  children: [blockInputSection({ summary: 'start_time' }), blockOutputSection({ id: 'payload', summary: 'JSON' })],
-});
-```
-
-上面的卡片保存为如下 JSON；输入、输出预设都是普通分区：
-
-```json
-{
-  "namespace": "standard",
-  "type": "block",
-  "id": "webhook",
-  "children": [
-    { "namespace": "standard", "type": "blockSection", "title": "Input", "summary": "start_time" },
-    { "namespace": "standard", "type": "blockSection", "id": "payload", "title": "Output", "summary": "JSON" }
-  ]
-}
-```
-
-## 代码实体
-
-要画具体对象、类型、类、实例、函数、包或模块时，不必手写 Header 和 Field。以下组件各有独立的 Standard schema；绘制时才映射到 [Standard Block](/library/standard/block)，没有额外的布局或端口系统。
+下面并排展示 `TypeBlock`、`ClassBlock` 与 `FunctionBlock`。这些抽象结构块各自拥有独立的可序列化 Schema，编译时展开为基础 `Block`、分区与字段行，因此共享同一套排版、主题色和 `in`/`out` 字段连线能力。
 
 <ComponentPreview files="code-entities" size="xl" />
 
-| 组件            | 适用场景                               | 可选分区（默认顺序）                                                         | 默认主题 |
-| --------------- | -------------------------------------- | ---------------------------------------------------------------------------- | -------- |
-| `ObjectBlock`   | 具体对象及属性值                       | templates、attributes、methods                                               | 蓝       |
-| `TypeBlock`     | 类型别名、联合类型或结构声明           | templates；definition 或 attributes、methods                                 | 蓝       |
-| `ClassBlock`    | 类的定义                               | templates、attributes、staticAttributes、constructor、methods、staticMethods | 绿       |
-| `InstanceBlock` | 实例当前状态；`className` 可标明所属类 | templates、attributes、constructors、methods                                 | 绿       |
-| `FunctionBlock` | 函数签名及逻辑                         | templates、params、body、returns                                             | 橙       |
-| `LogicBlock`    | 独立逻辑、规则、状态流转或分派过程     | body                                                                         | 紫       |
-| `PackageBlock`  | 完整发布包及其依赖、入口、子模块与导出 | dependencies、entries、modules、exports                                      | 紫       |
-| `ModuleBlock`   | 单个可导出子模块、文件夹或子入口       | imports、modules、exports、internals                                         | 紫       |
-
-类型块有两种写法：表达式写法如 `<TypeBlock name="UserId" definition="string" />`；结构写法则列出属性和方法。两种写法都支持泛型，但有 `definition` 时不能传任何结构字段，即使是空数组。
-
-`PackageBlock` 与 `ModuleBlock` 同属紫色系，通过 Header 后缀 `Package` 与 `Module` 区分粒度，且不带 `templates`（版本或层级可直接写在 `note` 上，如 `note="v0.1.0"`）。在 `PackageBlock` 中，`entries` 描述具体子路径入口或入口模块，`modules` 列出单个可导出子模块（需要展开子模块内部导出时可另建 `ModuleBlock`），`exports` 表示整个包的公开导出。两者的所有分区均接受字符串或 `{ id?, name, value?, direction? }` 行项：省略 `value` 时按单列纯文本展示，提供 `value` 时按两列 `BlockField` 展示；带 `id` 时同样支持首行 `anchor: 'in'` / `'out'` 连线。
-
-八种实体都支持基础 Block 的 `note`：例如 `note="extends Base"` 或 `note="v0.1.0"` 紧跟标题，底部对齐，不占用分区。用 `sectionTitles={{ body: '处理逻辑' }}` 可覆写任意分区的默认标题，用 `sectionFootnotes={{ body: '注: 源自内部辅助函数' }}` 可在分区末尾添加 12px 灰色附注；用 `hiddenSectionTitles={true}` 隐藏所有分区标题，或用 `hiddenSectionTitles={['templates']}` 只隐藏指定标题；省略时，符号级实体默认隐藏 Templates 标题，类还会隐藏 Constructor 标题，单分区 `LogicBlock` 在未设置 `sectionTitles.body` 时隐藏默认标题，显式 false 显示全部。分区内容、背景、内边距和显式 id 均保留。
-
-只需提供 `name`。空分区不占位；用 `sectionOrder={['methods', 'attributes']}` 等把指定分区提前，或用 `color` 改主题色。`templates` 是泛型参数或绑定；`FunctionBlock` 与 `LogicBlock` 的 `body` 不执行代码，支持三种形态：一段纯文本、按顺序混排的数组（元素可以是纯文本、`{ id?, label?, value, direction? }` 结构化键值行或嵌入式绘图——纯文本或省略 `label` 时只展示值，带 `id` 时可参与 `in`/`out` 连线），以及多逻辑分区 `body={{ sections: [{ id?, title?, hideTitle?, footnote?, fieldDirection?, items }] }}`（`sections` 与 `items` 均非空，在 `sectionOrder` 的 `'body'` 位展开为连续分区；各子分区自行声明 `id`/`title`/`footnote` 而不能同时使用 `sectionIds.body`/`sectionTitles.body`/`sectionFootnotes.body`，省略 `title` 时始终隐藏标题但保留分区底色与留白，写 `title` 时按 `section.hideTitle` 优先于 `hiddenSectionTitles` 判定，`fieldDirection` 省略时继承 `sectionFieldDirections.body`）。
-
-成员可直接写字符串，也可用对象描述：属性用 `{ name, type, value }`，方法用 `{ name, params, returns }`，构造函数用 `{ params }`。参数支持 `optional` 和 `defaultValue`。类和实例成员的 `visibility` 默认为 `public`。只含公开成员时不显示前缀；任一成员为 `private` 或 `protected` 时，分别用 `-`、`#`、`+` 标出私有、受保护和公开成员。用 `showVisibility={true}` 强制显示或用 `false` 隐藏。
-
-类的可选 `constructor={[{ params: ['seed'] }]}` 支持重载，每个重载独占一行：左列是访问标记和 constructor，右列是参数列表。也可省略此分区，将 `{ name: 'constructor', params: ['seed'] }` 放在 `methods` 中按普通方法显示。`staticAttributes` 和 `staticMethods` 与对应非静态成员的输入、访问标记和连线规则相同，只是独立分区。
-
-方法和构造分区（`methods`、`staticMethods`、`constructor`、`constructors`）默认采用上下布局：上行是名称（含访问标记），下行是完整参数列表及返回声明；属性与函数入参默认左右分列（如 `limit?` 和 `number = 20`），只有名字时右列留空。任一分区均可通过 `sectionFieldDirections={{ methods: 'row' }}` 手动切换 `'row'` 或 `'column'`。对象返回值写成 `returns={{ fields: [{ id: 'itemsField', name: 'items', type: 'T[]' }] }}`，每个字段独占一行，可按 id 连线；字符串和 `{ id, text }` 返回值保持整行展示。
-
-用 `sectionIds={{ attributes: 'state' }}` 指名分区，或给一行属性设置 `{ id: 'count', name: 'count', value: 0 }`，即可用 `{ id: 'count', anchor: 'out' }` 从该字段连线。重排不会改变显式 id。
-
-React 从 `@retikz/standard-react/block` 导入表中组件；Vanilla 从 `@retikz/standard-vanilla/block` 导入小写开头的同名工厂，例如 `classBlock`。Direct IR 使用 `@retikz/standard/block` 的 `createClassBlock` 等工厂，或按 `ClassBlockSchema` 等验证 JSON，再用 `codeEntityContribution` 注册定义。
-
-## 在 Graph 中连线
+所有结构块都可以直接放进普通 `Layout` 或 `Graph` 中连线：下图中左侧调用方连向整张 `User` 卡片的左缘，右侧校验方则直接连向内部 `email` 字段的 `out` 出口：
 
 <ComponentPreview files={['block-connection', 'block-connection.i18n.ts']} size="md" />
+
+卡片外框、分区边界和具名字段均通过普通 `id` 寻址，无需额外端口声明。
+
+## 选择与边界
+
+- **需要完全自由的卡片结构**（如 Webhook 节点、工作流卡片、带自定义插槽或页脚的面板）：使用[基础结构块](/library/standard/block/basic)。
+- **需要展示代码与架构契约**：直接选用对应代码实体分组（对象与类型、类与实例、函数与逻辑、包与模块），省去手写 `Header` 和 `Field`。
+- **需要沉淀领域专用卡片**：使用[自定义用法](/library/standard/block/custom)扩展专属 Schema 与 `Definition`。
+- 需要展示数组、映射、矩阵或树等数据结构快照时，阅读[集合](/library/standard/collection)；需要给已有单图加背景、圆角与裁剪时，阅读[Surface · 表面](/library/standard/presentation/surface)。
+
+## 章节内容
+
+<LinkedSections
+  items={[
+    {
+      title: 'Block · 基础结构块',
+      description: '组合标题、语义分区、字段排版与显式 id 连线',
+      url: '/library/standard/block/basic',
+    },
+    {
+      title: 'Object / Type · 对象与类型',
+      description: '表达对象值快照、类型别名与结构声明',
+      url: '/library/standard/block/object-type',
+    },
+    {
+      title: 'Class / Instance · 类与实例',
+      description: '表达类定义、访问控制、构造重载与实例状态',
+      url: '/library/standard/block/class-instance',
+    },
+    {
+      title: 'Function / Logic · 函数与逻辑',
+      description: '表达函数签名、对象返回值与多形态逻辑体',
+      url: '/library/standard/block/function-logic',
+    },
+    {
+      title: 'Package / Module · 包与模块',
+      description: '表达发布包入口、导出、依赖与子模块边界',
+      url: '/library/standard/block/package-module',
+    },
+    {
+      title: '自定义用法',
+      description: '基于 defineCodeBlock 扩展自定义结构块',
+      url: '/library/standard/block/custom',
+    },
+    {
+      title: 'API 参考',
+      description: '查询全部 Block 家族组件、工厂与契约声明',
+      url: '/library/standard/block/reference',
+    },
+  ]}
+/>

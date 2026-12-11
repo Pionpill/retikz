@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { parseHexColor } from '../../src/shared/paint';
+import { parseHexColor } from '../../src/_shared/paint';
 
 describe('parseHexColor', () => {
   it('将十六进制通道解析为字节', () => {

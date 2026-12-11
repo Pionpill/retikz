@@ -86,7 +86,7 @@ console.log(svg);
 - 中心形式的 `position` 是几何中心，支持 `Position` 或 `IRPolarPosition`；`width`、`height` 必须为非负数，IRPolarPosition 由 Core 解析，网格本身仍是笛卡尔网格
 - `line` 省略或设为 `true` 时启用两个方向，默认格距为 `10`；设为 `false` 时关闭全部格线，但仍可独立保留 `border`
 - 共享的 `line` 对象会同时配置两个方向；`{ vertical, horizontal }` 形式可以分别配置两个方向
-- 每个 `InputGridLine` 可以配置正数 `spacing`、可选的数值 `origin`、`includeBoundary`、普通线 `style` 和周期性的 `major`
+- 每个 `IRGridLine` 可以配置正数 `spacing`、可选的数值 `origin`、`includeBoundary`、普通线 `style` 和周期性的 `major`
 - 角点形式的 `origin` 使用场景坐标，中心形式使用中心局部坐标
 - `border` 可独立配置，即使 `line` 为 `false` 也仍然有效
 
@@ -133,7 +133,7 @@ Grid 的 IR 不直接成为新的渲染图元。角点形式先按两个轴独�
 
 下图从左到右展示这条确定性转换链。输出到达 `Core Path[]` 或带定位的 `Scope` 后，Grid 的职责就结束了
 
-<ComponentPreview files="grid-lowering" hideCode size="xs" />
+<ComponentPreview files="grid-lowering" mode="simple" type="flow" />
 
 每条网格线都会成为一条 `move + line` 路径，边框则成为闭合路径。后续仍由 Core 的既有 compile 与 renderer 消费，因此 renderer 不需要识别 Grid
 

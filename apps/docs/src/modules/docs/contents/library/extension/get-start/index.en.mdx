@@ -80,13 +80,16 @@ Both entries produce an 80 × 80 blue cross node. `shape: 'cross'` on the node s
 
 `<Layout compile={...}>` in React and `compileToScene(input, { compile: ... })` in Vanilla share the same `compile` options, with each drawing capability family passed through its matching property. The example above passes a single definition for tree-shaking and minimal setup; when a drawing needs an entire family, pass the corresponding collection array directly:
 
-| Capability family | `compile` property          | Single definition (example) | Full collection                                                                                            |
-| ----------------- | --------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Node shapes       | `compile.shapes`            | `[crossShapeDefinition]`    | `extensionShapeDefinitions`                                                                                |
-| Arrows            | `compile.arrows`            | `[diamondArrowDefinition]`  | `extensionArrowDefinitions`                                                                                |
-| Clips             | `compile.clips`             | `[circleClipDefinition]`    | `extensionClipDefinitions`                                                                                 |
-| Ribbons           | `compile.paths`             | `[ribbonPathDefinition]`    | `[ribbonPathDefinition]` (use `createRibbonPathDefinition(...)` when adding custom caps or width profiles) |
-| Animation presets | Not registered in `compile` | `animations={[pulse()]}`    | Call preset factories directly into the element's `animations` array                                       |
+| Capability family | `compile` property          | Single definition (example)       | Full collection                                                                                            |
+| ----------------- | --------------------------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Shapes            | `compile.shapes`            | `[crossShapeDefinition]`          | `extensionShapeDefinitions`                                                                                |
+| Boundaries        | `compile.boundaries`        | `[cardinalBoundaryDefinition]`    | `extensionBoundaryDefinitions`                                                                             |
+| Arrows            | `compile.arrows`            | `[diamondArrowDefinition]`        | `extensionArrowDefinitions`                                                                                |
+| Marks             | `compile.marks`             | `[oplusMarkDefinition]`           | `extensionMarkDefinitions`                                                                                 |
+| Clips             | `compile.clips`             | `[circleClipDefinition]`          | `extensionClipDefinitions`                                                                                 |
+| Ribbons           | `compile.paths`             | `[ribbonPathDefinition]`          | `[ribbonPathDefinition]` (use `createRibbonPathDefinition(...)` when adding custom caps or width profiles) |
+| Patterns          | `compile.patterns`          | `[checkerboardPatternDefinition]` | `extensionPatternDefinitions`                                                                              |
+| Animation         | Not registered in `compile` | `animations={[pulse()]}`          | Call preset factories directly into the element's `animations` array                                       |
 
 A single drawing can combine multiple `compile` properties and freely mix individual definitions with full collections:
 
@@ -115,7 +118,7 @@ import {
 <LinkedSections
   items={[
     {
-      title: 'Node shapes',
+      title: 'Shapes',
       description: 'Explore optional node outlines with parameters and interactive previews',
       url: '/library/extension/shape',
     },
@@ -126,7 +129,7 @@ import {
       url: '/library/extension/ribbon',
     },
     {
-      title: 'Animation presets',
+      title: 'Animation',
       description: 'Add motion tracks with pure preset factories',
       url: '/library/extension/animation',
     },

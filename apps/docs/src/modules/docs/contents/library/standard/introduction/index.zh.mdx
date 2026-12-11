@@ -1,53 +1,77 @@
 ---
 title: 简介
-description: 用现成组件表达常见几何轮廓、结构化内容与图形说明
+description: 了解 Standard 的能力范围、包结构、设计定位以及与相邻能力层的分工。
 ---
 
-Standard 是 Retikz 的标准组件库。已经知道要画“一个数组”“一组参考轴”或“包住内容的边框”时，可以直接描述这个对象的参数，无需逐条计算路径、文字位置和外围尺寸。
+Standard 是 Retikz 的标准绘图组件库。当绘图任务已经明确为“一个圆”“一张结构化卡片”“一组数组/树状态”或“参考网格与图例”时，直接用对应组件描述对象参数，组件负责计算轮廓、排布单元格或组织外围边界。
 
-它适合数学与算法插图、结构示意和通用图形界面。React 与 Vanilla 使用相同的组件语义；需要保存或传输绘图意图时，还可以使用对应的 JSON IR。
+下图概览 `@retikz/standard` 的上游依赖、四个能力子入口以及两个代表子模块的公开导出，右侧子模块展示其内部如何按契约分层：
 
-## 从内容意图开始
+<ComponentPreview
+  files={['standard-package-overview', 'standard-package-overview.i18n.ts']}
+  mode="simple"
+  type="code"
+/>
 
-下面的 Array 用单元格表达顺序，其中一个单元格嵌入 Map 表达记录。你控制“哪些内容属于哪一格”，组件负责各自的排布与边界。
+其中 **IR** 指 100% JSON 可序列化的场景描述，**Definition** 是组件在编译期下沉（展开）为 Core 基础图元的定义，**Provider** 则是附带依赖关系的打包注册单元。React 场景根容器 `<Layout>`（来自 `@retikz/react`）负责编译与渲染，与负责通用排版的 [Layout 布局包](/library/layout)（`@retikz/layout`）是不同层的概念。
+
+## 把常见绘图任务写成组件
+
+Standard 将高频绘图对象沉淀为四组独立语义组件，编译时全部下沉为 Core 的 `Node`、`Path` 和 `Scope`，因此可以直接与普通图元混排在同一张图中，并共用同一套 SVG / Canvas 输出：
+
+| 家族   | 解决的绘图任务                     | 组件成员                                                             |
+| ------ | ---------------------------------- | -------------------------------------------------------------------- |
+| 形状   | 已知中心、尺寸或角度，绘制独立轮廓 | `Circle`、`Ellipse`、`Rectangle`、`Polygon`、`Star`、`Arc`、`Sector` |
+| 结构块 | 组织带标题、分区与字段连线的卡片   | 基础 `Block` 家族及 8 种代码实体预设（`TypeBlock`、`ClassBlock` 等） |
+| 集合   | 展示顺序、键值、二维、进出或树结构 | `Array`、`Map`、`Matrix`、`Stack`、`Queue`、`Chain`、`Tree`          |
+| 展示   | 为已有图形补充参考线、外观与说明   | `Grid`、`Axes`、`Frame`、`Surface`、`Legend`                         |
+
+下面的 `Array` 用单元格表达顺序，其中一个单元格直接嵌入 `Map` 表达键值记录。作者只需声明嵌套关系，由各组件自行计算排布与边界。
 
 <ComponentPreview files="/library/standard/collection/array/array-composition" size="sm" />
 
-这类组合不需要你给每一格手动指定坐标。同样，Frame 会根据 Node 内容更新分组边框，Surface 为一个子图增加留白、背景与裁剪；已知中心、半径或角度时，形状组件则直接绘制对应轮廓。
+同样，`Block` 允许直接给分区或字段指定 `id` 供外部连线，`Frame` 按内容节点边界自动围合外框，`Surface` 为任意子图叠加留白、背景与裁剪，形状组件（`Circle`、`Rectangle` 等）按几何参数直接生成轮廓。
 
-## 选择合适的能力层
+## 分层边界与能力选择
 
-| 当前任务                         | 选择                  | 原因                             |
-| -------------------------------- | --------------------- | -------------------------------- |
-| 已知几何参数，绘制独立轮廓       | Standard 形状组件     | 直接保留矩形、圆、星形等几何意图 |
-| 展示顺序或键值关系               | Standard Array / Map  | 单元格承担内容、身份与嵌套关系   |
-| 添加参考轴、背景、分组或符号说明 | Standard 展示组件     | 围绕已有图形补充呈现信息         |
-| 给任意子图做通用排列             | Layout                | 用尺寸与排列策略组织内容         |
-| 根据数据域映射数值、生成数据刻度 | Plot                  | 拥有数据与 scale 语义            |
-| 自己定义任意路径或节点连接       | Kernel 的 Node / Path | 直接控制基础图元                 |
+Standard 专注**领域中立的通用绘图表达**：`Axes` 接收作者给定的刻度与文字，`Legend` 排列作者提供的样本，`Array` / `Map` / `Tree` 呈现数据结构快照。保持领域中立，使独立绘图作者和上层领域包（如 Plot、Table、Graph）都能复用同一套组件。
 
-Standard 不推断业务数据的含义。Axes 的刻度文字由你提供，Legend 的样本由你构造，Array 与 Map 展示结构而不实现运行时集合。需要数据可视化时，先由领域包处理数据，再复用这些通用组件。
+| 当前任务                                | 选择                            | 原因                                       |
+| --------------------------------------- | ------------------------------- | ------------------------------------------ |
+| 绘制常见轮廓、结构卡片、集合或参考说明  | Standard                        | 直接保留对象语义，省去逐段拼装路径与坐标   |
+| 给已有 `Node` / `Path` / `Scope` 换画法 | [Extension](/library/extension) | 丰富基础图元的轮廓、端点、裁剪、流带与动效 |
+| 对任意子图做通用弹性、网格或叠加排版    | [Layout](/library/layout)       | 以尺寸提案与约束策略组织任意子图           |
+| 根据数据域做视觉映射与自动刻度          | [Plot](/viz/plot)               | 拥有数据域、比例尺与坐标系语义             |
+| 自由构造自定义路径、节点与精确连线      | Kernel `Node` / `Path`          | 直接控制最底层基础图元                     |
 
-## 按宿主选择写法
+## 三个包与四种等价写法
 
-React 组件来自 `@retikz/standard-react` 的家族子入口，Vanilla 函数来自 `@retikz/standard-vanilla`；JSON 契约与 Definition 来自 `@retikz/standard`。三个包都按 `/shape`、`/collection`、`/presentation` 划分，具体组件页的“接入方式”会给出四种等价写法。
+React 入口在 `@retikz/standard-react`，Vanilla 入口在 `@retikz/standard-vanilla`，可序列化 JSON 契约与 `Definition` 在 `@retikz/standard`。三个包均按 `/shape`、`/block`、`/collection`、`/presentation` 划分能力子入口：
 
-首次使用先完成快速开始。日常配置先读基础用法与错误限制；需要查参数时跳到 API 或 Schema 参考，实现原理可以留到需要诊断时再读。
+- **React + JSX / Vanilla API**：组件与工厂自动收集所需 `Definition` 与依赖，开箱即用。
+- **React + IR / Vanilla + IR**：适合持久化、传输或工具链生成，编译时显式传入对应 `Definition` 或 `Provider`。
+
+<ComponentAlert
+  type="tip"
+  title="独立阅读与按需查阅"
+  description="Standard 组件以自身概念自洽。首次使用直接从快速开始入手，日常按组件页的基础用法与 API 参考查阅，实现原理留到需要排查下沉行为时再读。"
+/>
 
 ## 延伸阅读
 
 <LinkedSections
   items={[
+    { title: '快速开始', description: '安装并绘制第一个可见网格', url: '/library/standard/get-start' },
+    { title: 'block · 结构块', description: '组合卡片、代码实体并按字段连线', url: '/library/standard/block' },
     {
       title: 'Array · 数组',
-      description: '从顺序内容开始，学习单格控制与嵌套组合',
+      description: '从顺序内容开始，了解单格控制与嵌套组合',
       url: '/library/standard/collection/array',
     },
     {
       title: 'Surface · 表面',
-      description: '给一个已有子图增加留白、外观与裁剪',
+      description: '为已有子图增加留白、背景与裁剪',
       url: '/library/standard/presentation/surface',
     },
-    { title: 'Layout', description: '需要通用排列时选择布局能力', url: '/library/layout' },
   ]}
 />

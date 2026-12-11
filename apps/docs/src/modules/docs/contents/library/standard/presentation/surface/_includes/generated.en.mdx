@@ -2,13 +2,13 @@
 
 **Component declarations**
 
-#### <ApiSourceLink label={"Surface"} path={"packages/library/standard-react/src/presentation/surface/Surface.tsx"} startLine={41}>Surface</ApiSourceLink> / <ApiSourceLink label={"SurfaceProps"} path={"packages/library/standard-react/src/presentation/surface/Surface.tsx"} startLine={12}>SurfaceProps</ApiSourceLink>
+#### <ApiSourceLink label={"Surface"} path={"packages/library/standard-react/src/presentation/surface/Surface.tsx"} startLine={42}>Surface</ApiSourceLink> / <ApiSourceLink label={"SurfaceProps"} path={"packages/library/standard-react/src/presentation/surface/Surface.tsx"} startLine={13}>SurfaceProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
 <DocTab value="members" label="Direct members">
 
-The remaining members are inherited from `InputSurfaceConfig`, with `'namespace'`, `'type'`, `'child'` removed. See “Type definition” for the complete composition.
+The remaining members are inherited from `IRSurface`, with `'namespace'`, `'type'`, `'child'` removed. See “Type definition” for the complete composition.
 
 <ApiTable>
 
@@ -27,7 +27,7 @@ export declare const Surface: {
   (props: SurfaceProps, context?: any): ReactNode;
 };
 
-export type SurfaceProps = Omit<InputSurfaceConfig, 'namespace' | 'type' | 'child'> & {
+export type SurfaceProps = Omit<IRSurface, 'namespace' | 'type' | 'child'> & {
   children: ReactNode;
 };
 ```
@@ -44,7 +44,7 @@ export type SurfaceProps = Omit<InputSurfaceConfig, 'namespace' | 'type' | 'chil
 
 <DocTab value="members" label="Direct members">
 
-The remaining members are inherited from `InputSurfaceConfig`, with `'namespace'`, `'type'`, `'child'`, `'id'` removed. See “Type definition” for the complete composition.
+The remaining members are inherited from `IRSurface`, with `'namespace'`, `'type'`, `'child'`, `'id'` removed. See “Type definition” for the complete composition.
 
 <ApiTable>
 
@@ -60,7 +60,7 @@ The remaining members are inherited from `InputSurfaceConfig`, with `'namespace'
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type InputSurface = Omit<InputSurfaceConfig, 'namespace' | 'type' | 'child' | 'id'> & {
+export type InputSurface = Omit<IRSurface, 'namespace' | 'type' | 'child' | 'id'> & {
   id?: string;
   child: InputSurfaceChild;
 };
@@ -138,50 +138,6 @@ export declare const surfaceChild: (child: InputSurfaceChild) => InputSurfaceChi
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputSurfaceConfig"} path={"packages/library/standard/src/presentation/surface/types.ts"} startLine={7}>InputSurfaceConfig</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="Members">
-
-<ApiTable>
-
-| Member            | Type                                                                                                                                                                                                               | Default     | Description                                                                                                                                     |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `animations?`     | `IRSurface['animations']`                                                                                                                                                                                          | —           | Declarative animation tracks for this scope as a group. They do not affect layout and are not propagated to child elements.                     |
-| `background?`     | `IRSurface['background']`                                                                                                                                                                                          | —           | Optional fill appearance for the Surface allocation box.                                                                                        |
-| `border?`         | `IRSurface['border']`                                                                                                                                                                                              | —           | Optional stroke appearance drawn on the Surface allocation boundary.                                                                            |
-| `boundingShape?`  | `"rectangle" \| "circle"`                                                                                                                                                                                          | —           | Synthetic bounding envelope for this scope's id: rectangle or circle.                                                                           |
-| `child`           | `IRChild`                                                                                                                                                                                                          | —           | The one JSON-safe Core or Tier 2 child wrapped by this Surface.                                                                                 |
-| `clip?`           | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }`                                                                      | —           | Clip region for this scope in scope-local coordinates. Applies to clipped children through the emitted scope group.                             |
-| `cornerRadius?`   | `number`                                                                                                                                                                                                           | `0`         | Shared non-negative boundary radius in user units.                                                                                              |
-| `defaults?`       | `IRSurface['defaults']`                                                                                                                                                                                            | —           | Named descendant defaults and their inheritance barrier.                                                                                        |
-| `id?`             | `string`                                                                                                                                                                                                           | —           | Optional reference id for targeting the scope as a whole. Always registers in the parent namespace.                                             |
-| `localNamespace?` | `false \| true`                                                                                                                                                                                                    | —           | When true, child node, coordinate, and nested-scope ids stay local to this scope. The scope id itself still registers in the parent namespace.  |
-| `meta?`           | `Record<string, JsonValue>`                                                                                                                                                                                        | —           | Opaque JSON metadata carried by this scope. Preserved into emitted Scene primitives and ignored by the compiler.                                |
-| `namespace`       | `"standard"`                                                                                                                                                                                                       | —           | Composite namespace for Standard drawing capabilities.                                                                                          |
-| `overflow?`       | `"clip" \| "visible"`                                                                                                                                                                                              | `"visible"` | Whether child visual overflow remains visible or is clipped.                                                                                    |
-| `padding?`        | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`         | Padding between the Surface boundary and its child.                                                                                             |
-| `position?`       | `IRScopePosition`                                                                                                                                                                                                  | —           | Origin position in the parent frame or final anchor alignment; defaults to the origin                                                           |
-| `theme?`          | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                                                                                           | —           | Sparse Theme override inherited by this Scope descendants.                                                                                      |
-| `transforms?`     | `IRSurface['transforms']`                                                                                                                                                                                          | —           | Local transforms applied to all scope children. The last array item acts on local points first; translate variants are lowered at compile time. |
-| `type`            | `"surface"`                                                                                                                                                                                                        | —           | Composite type for a single arbitrary-child presentation surface.                                                                               |
-| `zIndex?`         | `number`                                                                                                                                                                                                           | —           | Stacking order of this scope among sibling IR children. Applies to the scope group as one unit, not to children inside it.                      |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="Type definition">
-
-```ts
-export type InputSurfaceConfig = IRSurface;
-```
-
-</DocTab>
-
-</DocTabs>
-
 #### <ApiSourceLink label={"createSurface"} path={"packages/library/standard/src/presentation/surface/composite.ts"} startLine={21}>createSurface</ApiSourceLink>
 
 <DocTabs defaultValue="members">
@@ -190,10 +146,10 @@ export type InputSurfaceConfig = IRSurface;
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature     | Description |
-| ---------- | ------- | -------------------- | ----------- |
-| Parameters | `input` | `InputSurfaceConfig` | —           |
-| Returns    | —       | `IRSurface`          | —           |
+| Category   | Name    | Type / signature | Description |
+| ---------- | ------- | ---------------- | ----------- |
+| Parameters | `input` | `IRSurface`      | —           |
+| Returns    | —       | `IRSurface`      | —           |
 
 </ApiTable>
 
@@ -202,7 +158,7 @@ export type InputSurfaceConfig = IRSurface;
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const createSurface: (input: InputSurfaceConfig) => IRSurface;
+export declare const createSurface: (input: IRSurface) => IRSurface;
 ```
 
 </DocTab>
@@ -211,7 +167,7 @@ export declare const createSurface: (input: InputSurfaceConfig) => IRSurface;
 
 **Persistent configuration**
 
-#### <ApiSourceLink label={"IRSurface"} path={"packages/library/standard/src/presentation/surface/types.ts"} startLine={10}>IRSurface</ApiSourceLink>
+#### <ApiSourceLink label={"IRSurface"} path={"packages/library/standard/src/presentation/surface/schema.ts"} startLine={51}>IRSurface</ApiSourceLink>
 
 ```ts
 export type IRSurface = Omit<ZodInput<typeof SurfaceSchema>, keyof IRScopeProps | 'child'> &
@@ -219,7 +175,7 @@ export type IRSurface = Omit<ZodInput<typeof SurfaceSchema>, keyof IRScopeProps 
   Pick<ZodInfer<typeof SurfaceSchema>, 'child'>;
 ```
 
-#### <ApiSourceLink label={"SurfaceSchema"} path={"packages/library/standard/src/presentation/surface/schema.ts"} startLine={32}>SurfaceSchema</ApiSourceLink>
+#### <ApiSourceLink label={"SurfaceSchema"} path={"packages/library/standard/src/presentation/surface/schema.ts"} startLine={36}>SurfaceSchema</ApiSourceLink>
 
 <ZodSchema name="SurfaceSchema" />
 
@@ -229,11 +185,11 @@ export type IRSurface = Omit<ZodInput<typeof SurfaceSchema>, keyof IRScopeProps 
 
 ```ts
 export const surfaceDefinition: CompositeDefinition<IRSurface, typeof STANDARD_NAMESPACE, typeof SURFACE_TYPE> =
-  defineComposite({
+  defineComposite<typeof STANDARD_NAMESPACE, 'surface', IRSurface>({
     namespace: STANDARD_NAMESPACE,
     type: SURFACE_TYPE,
     schema: SurfaceSchema,
-    compile: compileSurface,
+    compile: evaluateSurface,
   });
 ```
 

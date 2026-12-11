@@ -1,7 +1,7 @@
 import { resolveBoxSpacing } from '@retikz/core';
 
 import { FrameSchema } from '../schema';
-import type { IRFrame } from '../types';
+import type { IRFrame } from '../schema';
 import type { CanonicalFrame } from './types';
 
 /** 确定 Frame 默认并复用 Core 的 spacing 展开规则 */

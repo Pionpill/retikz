@@ -154,7 +154,7 @@ export declare const starInputEmbedAdapter: InputEmbedAdapter<InputStar & { id?:
 
 **Persistent configuration**
 
-#### <ApiSourceLink label={"IRStar"} path={"packages/library/standard/src/shape/star/types.ts"} startLine={7}>IRStar</ApiSourceLink>
+#### <ApiSourceLink label={"IRStar"} path={"packages/library/standard/src/shape/star/schema.ts"} startLine={32}>IRStar</ApiSourceLink>
 
 **Common members**
 
@@ -212,7 +212,7 @@ Common members apply to every branch; a value must also satisfy at least one bra
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type IRStar = ShapeSource<ZodInput<typeof StarSchema>>;
+export type IRStar = ZodInput<typeof StarSchema>;
 ```
 
 </DocTab>

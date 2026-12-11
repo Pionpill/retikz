@@ -2,7 +2,7 @@ import type { JsonValue } from '@retikz/foundation';
 import type { output } from 'zod';
 
 import type { IRCell } from '../schema';
-import { DataExpandComponent } from './constants';
+import { DataExpandComponent } from './schema';
 import type { DataExpandSchema } from './schema';
 
 /** 展开 JSON 数据单元格；仅沿自动生成的子树传递 Array 内容宽度，不赋予命名身份 */

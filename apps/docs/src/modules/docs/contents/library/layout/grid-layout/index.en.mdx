@@ -19,7 +19,7 @@ Serializable IR describes the container, item rules, and graphical content. Each
 
 The container's `children` hold item configurations, and each entry's `child` holds graphical IR. Layout rules and graphical content can therefore change independently: adjusting an item's allocation or placement does not require rewriting its graphic.
 
-React expresses these declarations through JSX composition; Vanilla uses functions and objects. IR can also be supplied directly. These entry points ultimately express the same layout contract. Basic usage compares their syntax, while this overview explains behavior through the shared contract.
+React expresses these declarations through JSX composition; Vanilla uses functions and objects. IR can also be supplied directly. These entry points ultimately express the same layout contract. [Usage](/library/layout/grid-layout/usage) compares their syntax, while this overview explains behavior through the shared contract.
 
 ## Understanding tracks and spanning
 
@@ -53,7 +53,7 @@ This page's columns are comparable to `grid-template-columns: 100px 1fr 2fr`, an
 
 Explicit placement uses different numbering: positive CSS grid lines start at 1, while GridLayout `start` begins at 0. For example, CSS `grid-column: 1 / span 2` maps to `column: { start: 0, span: 2 }`. CSS line numbers, negative indexes, and named areas cannot be copied directly.
 
-GridLayout uses drawing coordinate units and structured track configurations rather than CSS cascading or the full browser track-sizing algorithm. Content tracks use child graphics' minimum or natural size contributions, and fractional tracks require finite space. Explicit region overlap is rejected by default through `overlap: 'reject'`, unlike CSS Grid's allowance for overlapping items. Consult the API and Schema references for supported values.
+GridLayout uses drawing coordinate units and structured track configurations rather than CSS cascading or the full browser track-sizing algorithm. Content tracks use child graphics' minimum or natural size contributions, and fractional tracks require finite space. Explicit region overlap is rejected by default through `overlap: 'reject'`, unlike CSS Grid's allowance for overlapping items. Consult the [API Reference](/library/layout/grid-layout/reference) for supported values.
 
 </Comparison>
 
@@ -67,21 +67,16 @@ GridLayout uses drawing coordinate units and structured track configurations rat
 
 GridLayout arranges child graphics; it does not draw table borders or reference grid lines. For an independent reference grid graphic, use Standard's [Grid](/library/standard/presentation/grid).
 
-Start with basic usage to declare tracks and items. Extended usage combines intrinsic and bounded tracks, implicit tracks, and overlap. The API and Schema references provide interface and field details; implementation explains automatic placement and track solving.
+Start with [Usage](/library/layout/grid-layout/usage) to declare tracks, spanning, implicit tracks, alignment, overlap, and clipping. The [API Reference](/library/layout/grid-layout/reference) provides interface, field, and schema details; [Implementation](/library/layout/grid-layout/mechanism) explains automatic placement and track solving.
 
 ## Contents
 
 <LinkedSections
   items={[
     {
-      title: 'Basic usage',
-      description: 'Declare containers, items, and alignment',
+      title: 'Usage',
+      description: 'Declare containers and items, and combine tracks, spanning, alignment, and clipping',
       url: '/library/layout/grid-layout/usage',
-    },
-    {
-      title: 'Extended usage',
-      description: 'Combine constraints and clipping',
-      url: '/library/layout/grid-layout/extended',
     },
     {
       title: 'Implementation',
@@ -89,7 +84,7 @@ Start with basic usage to declare tracks and items. Extended usage combines intr
       url: '/library/layout/grid-layout/mechanism',
     },
     {
-      title: 'API reference',
+      title: 'API Reference',
       description: 'Look up public functions, types, and props',
       url: '/library/layout/grid-layout/reference',
     },

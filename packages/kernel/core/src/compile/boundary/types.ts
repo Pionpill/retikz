@@ -4,7 +4,7 @@ import type { BoundsInsets, CenteredBox, Position } from '@retikz/math';
 import type { BoundaryDefinition, ConnectionEnvelopeKind, ShapeDefinition } from '../../contract';
 import type { CanonicalNodeBoundary, CanonicalNodeShape } from '../../resolve';
 import type { IRAnchorRef, IRBoundary } from '../../schemas';
-import type { CompileWarningCode } from '../shared';
+import type { CompileWarningCode } from '../_shared';
 
 /** 边界查询直接消费的编译产物字段，不要求生成独立投影对象 */
 export type CompiledBoundaryGeometry = {

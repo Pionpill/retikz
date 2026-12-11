@@ -40,6 +40,7 @@ import {
   union,
   never,
 } from 'zod';
+import type { RefinementCtx, infer as ZodInfer } from 'zod';
 
 import {
   DIAGRAM_NAMESPACE,
@@ -368,7 +369,7 @@ const FlowLayoutBaseSchema = strictObject({
   children: array(NonBlankStringSchema).nonempty().describe('Non-empty ordered direct child identity references.'),
 });
 
-const FlowLinearLayoutFields = strictObject({
+const FlowLinearLayoutFieldsSchema = strictObject({
   containerHeight: literal('match-largest')
     .optional()
     .describe(
@@ -394,8 +395,8 @@ const FlowLinearLayoutFields = strictObject({
 }).describe('Invisible Flow Layout with author-controlled one-dimensional placement.');
 
 const FlowLinearLayoutSchema = discriminatedUnion('direction', [
-  FlowLinearLayoutFields.extend({ direction: literal(['left', 'right']), containerWidth: never().optional() }),
-  FlowLinearLayoutFields.extend({
+  FlowLinearLayoutFieldsSchema.extend({ direction: literal(['left', 'right']), containerWidth: never().optional() }),
+  FlowLinearLayoutFieldsSchema.extend({
     direction: literal(['up', 'down']),
     containerHeight: never().optional(),
     itemWidth: PositiveNumberSchema.or(literal('match-largest')).optional(),
@@ -442,107 +443,111 @@ const FlowGridLayoutSchema = strictObject({
   ),
 });
 
-/** 校验采用显式线性或网格排布的不可见 Flow 容器 */
-export const FlowLayoutSchema = discriminatedUnion('kind', [FlowLinearLayoutSchema, FlowGridLayoutSchema])
-  .superRefine((layout, context) => {
-    const excluded = new Set<string>();
+const FlowLayoutBaseUnionSchema = discriminatedUnion('kind', [FlowLinearLayoutSchema, FlowGridLayoutSchema]);
 
-    for (const [index, id] of (layout.excludeFromBounds ?? []).entries()) {
-      if (excluded.has(id) || !layout.children.includes(id)) {
-        context.addIssue({
-          code: 'custom',
-          path: ['excludeFromBounds', index],
-          message: 'Excluded ids must be unique direct children.',
-        });
-      }
+const refineFlowLayout = (layout: ZodInfer<typeof FlowLayoutBaseUnionSchema>, context: RefinementCtx): void => {
+  const excluded = new Set<string>();
 
-      excluded.add(id);
-    }
-
-    if (layout.children.every(id => excluded.has(id))) {
+  for (const [index, id] of (layout.excludeFromBounds ?? []).entries()) {
+    if (excluded.has(id) || !layout.children.includes(id)) {
       context.addIssue({
         code: 'custom',
-        path: ['excludeFromBounds'],
-        message: 'At least one direct child must contribute to Layout bounds.',
+        path: ['excludeFromBounds', index],
+        message: 'Excluded ids must be unique direct children.',
       });
     }
 
-    if (layout.kind !== FlowPlacementKind.Grid) return;
+    excluded.add(id);
+  }
 
-    const children = new Set(layout.children);
-    if (Array.isArray(layout.placements)) {
-      const placed = new Set<string>();
+  if (layout.children.every(id => excluded.has(id))) {
+    context.addIssue({
+      code: 'custom',
+      path: ['excludeFromBounds'],
+      message: 'At least one direct child must contribute to Layout bounds.',
+    });
+  }
 
-      for (const [row, cells] of layout.placements.entries()) {
-        for (const [column, child] of cells.entries()) {
-          if (child === null) continue;
-          if (!children.has(child)) {
-            context.addIssue({
-              code: 'custom',
-              path: ['placements', row, column],
-              message: 'Grid cell must reference a direct child.',
-            });
-          }
+  if (layout.kind !== FlowPlacementKind.Grid) return;
 
-          if (placed.has(child)) {
-            context.addIssue({
-              code: 'custom',
-              path: ['placements', row, column],
-              message: 'Grid child must appear in exactly one cell.',
-            });
-          }
+  const children = new Set(layout.children);
+  if (Array.isArray(layout.placements)) {
+    const placed = new Set<string>();
 
-          placed.add(child);
-        }
-      }
-
-      for (const child of children) {
-        if (!placed.has(child)) {
+    for (const [row, cells] of layout.placements.entries()) {
+      for (const [column, child] of cells.entries()) {
+        if (child === null) continue;
+        if (!children.has(child)) {
           context.addIssue({
             code: 'custom',
-            path: ['placements'],
-            message: `Direct child '${child}' requires a Grid cell.`,
+            path: ['placements', row, column],
+            message: 'Grid cell must reference a direct child.',
           });
         }
+
+        if (placed.has(child)) {
+          context.addIssue({
+            code: 'custom',
+            path: ['placements', row, column],
+            message: 'Grid child must appear in exactly one cell.',
+          });
+        }
+
+        placed.add(child);
       }
-
-      return;
-    }
-
-    const occupied = new Set<string>();
-
-    for (const [child, cell] of Object.entries(layout.placements)) {
-      if (!children.has(child)) {
-        context.addIssue({
-          code: 'custom',
-          path: ['placements', child],
-          message: 'Grid cell must reference a direct child.',
-        });
-      }
-
-      const coordinate = `${cell.row}:${cell.column}`;
-      if (occupied.has(coordinate)) {
-        context.addIssue({
-          code: 'custom',
-          path: ['placements', child],
-          message: 'Grid cells must not overlap.',
-        });
-      }
-
-      occupied.add(coordinate);
     }
 
     for (const child of children) {
-      if (!Object.hasOwn(layout.placements, child)) {
+      if (!placed.has(child)) {
         context.addIssue({
           code: 'custom',
-          path: ['placements', child],
-          message: 'Every direct child requires a placement.',
+          path: ['placements'],
+          message: `Direct child '${child}' requires a Grid cell.`,
         });
       }
     }
-  })
-  .describe('Invisible Flow Layout with explicit linear or grid placement.');
+
+    return;
+  }
+
+  const occupied = new Set<string>();
+
+  for (const [child, cell] of Object.entries(layout.placements)) {
+    if (!children.has(child)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['placements', child],
+        message: 'Grid cell must reference a direct child.',
+      });
+    }
+
+    const coordinate = `${cell.row}:${cell.column}`;
+    if (occupied.has(coordinate)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['placements', child],
+        message: 'Grid cells must not overlap.',
+      });
+    }
+
+    occupied.add(coordinate);
+  }
+
+  for (const child of children) {
+    if (!Object.hasOwn(layout.placements, child)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['placements', child],
+        message: 'Every direct child requires a placement.',
+      });
+    }
+  }
+};
+
+/** 校验采用显式线性或网格排布的不可见 Flow 容器 */
+export const FlowLayoutSchema = FlowLayoutBaseUnionSchema.superRefine(refineFlowLayout).describe(
+  'Invisible Flow Layout with explicit linear or grid placement.',
+);
 
 /** 校验根级有向端点关系及其标签、样式与路由覆盖 */
 export const FlowRelationSchema = strictObject({

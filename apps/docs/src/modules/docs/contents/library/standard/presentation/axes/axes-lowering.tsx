@@ -3,29 +3,31 @@ import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import { LogicFigureEntityKind, logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
 
 import { axesLoweringI18n } from './axes-lowering.i18n';
 
-/** 配图语言参数 */
 export type AxesLoweringProps = { lang?: Lang };
+
+const lines = (pair: readonly [string, string]) => [
+  { text: pair[0], font: { size: 13 } },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+];
 
 /** Axes IR 下沉为 Core 图元的流程 */
 const AxesLowering: FC<AxesLoweringProps> = props => {
   const { lang = 'zh' } = props;
   const labels = axesLoweringI18n[lang];
-  const text = (index: number) =>
-    labels[index].map((line, row) => ({ text: line, ...(row === 0 ? {} : { fill: 'gray', font: { size: 12 } }) }));
 
   return (
     <PreviewFlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
-      <FlowLayout id="lowering-flow" kind="linear" direction="right">
+      <FlowLayout id="lowering-flow" kind="linear" direction="right" align="center">
         <FlowEntities
           items={[
-            { id: 'ir', text: text(0), role: 'resource' },
-            { id: 'definition', text: text(1), role: 'activity' },
-            { id: 'lowering', text: text(2), role: 'activity', kind: 'docs.logic.important' },
-            { id: 'core-ir', text: text(3), role: 'resource' },
+            { id: 'ir', role: 'activity', text: lines(labels[0]) },
+            { id: 'definition', role: 'activity', text: lines(labels[1]) },
+            { id: 'lowering', role: 'activity', text: lines(labels[2]), kind: LogicFigureEntityKind.Important },
+            { id: 'core-ir', role: 'activity', text: lines(labels[3]) },
           ]}
         />
       </FlowLayout>

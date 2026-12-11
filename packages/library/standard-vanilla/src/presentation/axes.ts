@@ -3,7 +3,7 @@ import { axesProvider, createAxes } from '@retikz/standard/presentation';
 import { embed } from '@retikz/vanilla';
 import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 
-import { standardAxesEmbedKind } from '../shared/constants';
+import { standardAxesEmbedKind } from '../constants';
 
 /** Standard Axes 的 InputEmbed adapter */
 export const axesInputEmbedAdapter: InputEmbedAdapter<InputAxes> = {

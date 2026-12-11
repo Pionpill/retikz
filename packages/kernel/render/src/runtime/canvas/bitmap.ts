@@ -1,6 +1,6 @@
+import { computeDisplaySize } from '../../_shared';
 import { renderToCanvas } from '../../canvas/dom';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
-import { computeDisplaySize } from '../../shared';
 import type { InputRenderRuntimeConfig } from '../config';
 import type { CanvasRendererImmutableOptions } from '../renderer';
 import type { SceneRuntimeSnapshot } from '../scene-frame';

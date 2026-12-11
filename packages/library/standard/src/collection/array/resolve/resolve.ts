@@ -1,6 +1,6 @@
 import { expandLinearCells, resolveCell } from '../../_cell/resolve';
 import { resolveCollectionIndex } from '../../_index';
-import { ArrayCellIdMode } from '../constants';
+import { ArrayCellIdMode } from '../schema';
 import type { IRArray } from '../schema';
 import { ArrayLayoutSchema } from '../schema';
 import type { CanonicalArray } from './types';

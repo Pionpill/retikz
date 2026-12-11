@@ -1,12 +1,15 @@
 import { PositionSchema, TargetSchema, PathLabelSchema } from '@retikz/core';
 import { NonNegativeNumberSchema } from '@retikz/foundation';
 import { literal, strictObject, union } from 'zod';
+import type { input as ZodInput } from 'zod';
 
-import { ShapePathSchema, ShapeAnglesSchema, hasRequiredShapeAngles, ShapeRadiusAxesSchema } from '../shared';
+import { STANDARD_NAMESPACE } from '../../_shared';
+import { ShapePathSchema, ShapeAnglesSchema, hasRequiredShapeAngles, ShapeRadiusAxesSchema } from '../_shared';
+import type { RequiredShapeAngles } from '../_shared';
 
 const properties = {
   ...ShapePathSchema.shape,
-  namespace: literal('standard').describe('Composite namespace for Standard drawing capabilities.'),
+  namespace: literal(STANDARD_NAMESPACE).describe('Composite namespace for Standard drawing capabilities.'),
   type: literal('sector').describe('Composite type for the sector shape.'),
   ...ShapeAnglesSchema.shape,
   label: PathLabelSchema.optional(),
@@ -16,22 +19,22 @@ const properties = {
 export const SectorSchema = union([
   strictObject({
     ...properties,
-    center: TargetSchema.describe('Shape center; coordinate forms depend on the chosen geometry branch.'),
-    radius: NonNegativeNumberSchema.describe('Radius in user units; an object specifies the two ellipse axes.'),
+    center: TargetSchema.describe('Sector center target.'),
+    radius: NonNegativeNumberSchema.describe('Circular sector radius in user units.'),
     innerRadius: literal(0).optional().describe('Zero inner radius for the filled-sector branch.'),
   }),
   strictObject({
     ...properties,
-    center: TargetSchema.describe('Shape center; coordinate forms depend on the chosen geometry branch.'),
-    radius: ShapeRadiusAxesSchema.describe('Radius in user units; an object specifies the two ellipse axes.'),
+    center: TargetSchema.describe('Sector center target.'),
+    radius: ShapeRadiusAxesSchema.describe('Elliptical sector horizontal and vertical radii in user units.'),
     innerRadius: strictObject({ x: literal(0), y: literal(0) })
       .optional()
       .describe('Zero inner radii for the filled elliptical-sector branch.'),
   }),
   strictObject({
     ...properties,
-    center: PositionSchema.describe('Shape center; coordinate forms depend on the chosen geometry branch.'),
-    radius: NonNegativeNumberSchema.describe('Radius in user units; an object specifies the two ellipse axes.'),
+    center: PositionSchema.describe('Sector center coordinates; literal Cartesian required for annular sectors.'),
+    radius: NonNegativeNumberSchema.describe('Circular sector radius in user units.'),
     innerRadius: NonNegativeNumberSchema.optional().describe('Inner radius; cannot exceed the outer radius.'),
   }).superRefine((input, ctx) => {
     if (input.innerRadius !== undefined && input.innerRadius > input.radius)
@@ -39,8 +42,8 @@ export const SectorSchema = union([
   }),
   strictObject({
     ...properties,
-    center: PositionSchema.describe('Shape center; coordinate forms depend on the chosen geometry branch.'),
-    radius: ShapeRadiusAxesSchema.describe('Radius in user units; an object specifies the two ellipse axes.'),
+    center: PositionSchema.describe('Sector center coordinates; literal Cartesian required for annular sectors.'),
+    radius: ShapeRadiusAxesSchema.describe('Elliptical sector horizontal and vertical radii in user units.'),
     innerRadius: ShapeRadiusAxesSchema.optional().describe('Inner radius; cannot exceed the outer radius.'),
   }).superRefine((input, ctx) => {
     if (input.innerRadius === undefined) return;
@@ -54,4 +57,9 @@ export const SectorSchema = union([
     if (input.innerRadius.x > input.radius.x || input.innerRadius.y > input.radius.y)
       ctx.addIssue({ code: 'custom', path: ['innerRadius'], message: 'Inner radii cannot exceed outer radii.' });
   }),
-]).refine(hasRequiredShapeAngles, { path: ['startAngle'], message: 'Supply exactly two angle fields.' });
+])
+  .refine(hasRequiredShapeAngles, { path: ['startAngle'], message: 'Supply exactly two angle fields.' })
+  .describe('Semantic filled or annular sector; lowered to a Core Stroke Path.');
+
+/** 持久化的 Sector 形状 */
+export type IRSector = ZodInput<typeof SectorSchema> & RequiredShapeAngles;

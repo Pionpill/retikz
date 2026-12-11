@@ -95,21 +95,36 @@ console.log(svg);
 </DocTab>
 </DocTabs>
 
-## 圆形与椭圆
+## 裁剪一览
+
+虚线框表示裁剪前的原始区域；下方展示 5 种扩展裁剪的可见轮廓与参数概览。
+
+<ComponentPreview files="clip-gallery" size="sm" />
+
+| 名称       | 导出 Definition          | 核心 `params`           | 说明                                                     |
+| ---------- | ------------------------ | ----------------------- | -------------------------------------------------------- |
+| `circle`   | `circleClipDefinition`   | `cx`、`cy`、`r`         | 以圆心与正数半径定义圆形裁剪区域                         |
+| `ellipse`  | `ellipseClipDefinition`  | `cx`、`cy`、`rx`、`ry`  | 分别控制横纵半径的椭圆裁剪区域                           |
+| `polygon`  | `polygonClipDefinition`  | `points`（至少 3 点）   | 按顺序连接顶点并闭合的直边多边形区域                     |
+| `path`     | `pathClipDefinition`     | `commands`、`fillRule?` | 支持 7 种结构化路径命令的任意曲线或多子路径裁剪          |
+| `compound` | `compoundClipDefinition` | `children`、`fillRule?` | 按顺序累积多个子裁剪路径并用单一 `fillRule` 解释可见区域 |
+
+## 参数调整
+
+5 种裁剪的参数结构各不相同，以下分四组逐一演示并给出完整字段与 Schema。
+
+### 圆形与椭圆（circle / ellipse）
 
 `circle` 用单个半径裁剪；`ellipse` 分别设置横向、纵向半径。两者均以中心坐标定位。
 
 <ComponentPreview
   files={['circle-ellipse-clip', 'circle-ellipse-clip.preview.tsx']}
-  size="sm"
+  size="md"
   defaultSourceFile="circle-ellipse-clip.preview.tsx"
   caption="虚线表示裁剪前的原始边界；左右分别展示圆形与椭圆裁剪，调整半径观察可见区域变化。"
 />
 
-#### <ApiSourceLink label={"IRCircleClip"} path={"packages/library/extension/src/clip/types.ts"} startLine={11}>IRCircleClip</ApiSourceLink> / <ApiSourceLink label={"IREllipseClip"} path={"packages/library/extension/src/clip/types.ts"} startLine={13}>IREllipseClip</ApiSourceLink> / <ApiSourceLink label={"CircleClipSchema"} path={"packages/library/extension/src/clip/schema.ts"} startLine={8}>CircleClipSchema</ApiSourceLink> / <ApiSourceLink label={"EllipseClipSchema"} path={"packages/library/extension/src/clip/schema.ts"} startLine={18}>EllipseClipSchema</ApiSourceLink>
-
 <DocTabs defaultValue="members">
-
 <DocTab value="members" label="属性">
 
 注入 `circleClipDefinition`：
@@ -132,7 +147,6 @@ console.log(svg);
 | `params.ry` | `number`    | 正数纵向半径，单位为用户坐标 |
 
 </DocTab>
-
 <DocTab value="definition" label="类型定义">
 
 ```ts
@@ -142,7 +156,6 @@ export type IREllipseClip = ZodInfer<typeof EllipseClipSchema>;
 ```
 
 </DocTab>
-
 <DocTab value="schema" label="Schema">
 
 <ZodSchema
@@ -162,24 +175,20 @@ export type IREllipseClip = ZodInfer<typeof EllipseClipSchema>;
 />
 
 </DocTab>
-
 </DocTabs>
 
-## 多边形
+### 多边形（polygon）
 
 `polygon` 按给定顺序连接至少三个顶点并闭合，适合直边的规则或不规则区域。
 
 <ComponentPreview
   files={['polygon-clip', 'polygon-clip.preview.tsx']}
-  size="sm"
+  size="md"
   defaultSourceFile="polygon-clip.preview.tsx"
   caption="三个顶点控件直接修改 params.points，观察多边形裁剪边界随顶点移动。"
 />
 
-#### <ApiSourceLink label={"IRPolygonClip"} path={"packages/library/extension/src/clip/types.ts"} startLine={15}>IRPolygonClip</ApiSourceLink> / <ApiSourceLink label={"PolygonClipSchema"} path={"packages/library/extension/src/clip/schema.ts"} startLine={29}>PolygonClipSchema</ApiSourceLink>
-
 <DocTabs defaultValue="members">
-
 <DocTab value="members" label="属性">
 
 注入 `polygonClipDefinition`：
@@ -190,7 +199,6 @@ export type IREllipseClip = ZodInfer<typeof EllipseClipSchema>;
 | `params.points` | `Array<[number, number]>` | 至少三个按顺序连接的顶点 |
 
 </DocTab>
-
 <DocTab value="definition" label="类型定义">
 
 ```ts
@@ -198,7 +206,6 @@ export type IRPolygonClip = ZodInfer<typeof PolygonClipSchema>;
 ```
 
 </DocTab>
-
 <DocTab value="schema" label="Schema">
 
 <ZodSchema
@@ -207,10 +214,9 @@ export type IRPolygonClip = ZodInfer<typeof PolygonClipSchema>;
 />
 
 </DocTab>
-
 </DocTabs>
 
-## 路径
+### 路径（path）
 
 `path` 接收结构化路径命令，可描述曲线或多个子路径；命令需构成可填充区域。支持的 7 种命令类型为 `move`、`line`、`quad`、`cubic`、`arc`、`ellipseArc` 与 `close`，由公开导出的 `PathClipCommandSchema` 校验。
 
@@ -221,13 +227,10 @@ export type IRPolygonClip = ZodInfer<typeof PolygonClipSchema>;
   caption="初始使用 evenodd 填充规则；调整命令坐标与 params.fillRule，对比重叠子路径的裁剪结果。"
 />
 
-#### <ApiSourceLink label={"IRPathClip"} path={"packages/library/extension/src/clip/types.ts"} startLine={17}>IRPathClip</ApiSourceLink> / <ApiSourceLink label={"PathClipSchema"} path={"packages/library/extension/src/clip/schema.ts"} startLine={37}>PathClipSchema</ApiSourceLink> / <ApiSourceLink label={"PathClipCommandSchema"} path={"packages/library/extension/src/clip/command-schema.ts"} startLine={60}>PathClipCommandSchema</ApiSourceLink>
-
 <DocTabs defaultValue="members">
-
 <DocTab value="members" label="属性">
 
-注入 `pathClipDefinition`（完整命令字段可切换到上方「Schema」页签查看 `PathClipCommandSchema`）：
+注入 `pathClipDefinition`（完整命令字段可切换到「Schema」页签查看 `PathClipCommandSchema`）：
 
 | 字段               | 类型                     | 说明                                                                                |
 | ------------------ | ------------------------ | ----------------------------------------------------------------------------------- |
@@ -236,7 +239,6 @@ export type IRPolygonClip = ZodInfer<typeof PolygonClipSchema>;
 | `params.fillRule?` | `'nonzero' \| 'evenodd'` | 填充规则；省略时为 `nonzero`                                                        |
 
 </DocTab>
-
 <DocTab value="definition" label="类型定义">
 
 ```ts
@@ -244,7 +246,6 @@ export type IRPathClip = ZodInfer<typeof PathClipSchema>;
 ```
 
 </DocTab>
-
 <DocTab value="schema" label="Schema">
 
 <ZodSchema
@@ -259,24 +260,20 @@ export type IRPathClip = ZodInfer<typeof PathClipSchema>;
 <ZodSchema name="PathClipCommandSchema" />
 
 </DocTab>
-
 </DocTabs>
 
-## 组合裁剪
+### 组合裁剪（compound）
 
-`compound` 按输入顺序累积子区域的路径，再用单个 `params.fillRule` 解释最终可见区域（例如配合 `evenodd` 挖空重叠区域）。需要计算多个区域的几何交集时，使用嵌套的 `<Scope clip>`。
+`compound` 按输入顺序累积子区域的路径，再用单个 `params.fillRule` 解释最终可见区域（例如配合 `evenodd` 挖空重叠区域）。
 
 <ComponentPreview
   files={['compound-clip', 'compound-clip.preview.tsx']}
-  size="sm"
+  size="md"
   defaultSourceFile="compound-clip.preview.tsx"
   caption="两个圆形子项初始使用 evenodd；改变半径、中心间距与 params.fillRule，对比组合裁剪结果。"
 />
 
-#### <ApiSourceLink label={"IRCompoundClip"} path={"packages/library/extension/src/clip/types.ts"} startLine={19}>IRCompoundClip</ApiSourceLink> / <ApiSourceLink label={"CompoundClipSchema"} path={"packages/library/extension/src/clip/schema.ts"} startLine={46}>CompoundClipSchema</ApiSourceLink>
-
 <DocTabs defaultValue="members">
-
 <DocTab value="members" label="属性">
 
 注入 `compoundClipDefinition`，并同时注入每个 child 对应的 Definition：
@@ -288,7 +285,6 @@ export type IRPathClip = ZodInfer<typeof PathClipSchema>;
 | `params.fillRule?` | `'nonzero' \| 'evenodd'` | 组合路径的填充规则；省略时为 `nonzero` |
 
 </DocTab>
-
 <DocTab value="definition" label="类型定义">
 
 ```ts
@@ -296,7 +292,6 @@ export type IRCompoundClip = ZodInfer<typeof CompoundClipSchema>;
 ```
 
 </DocTab>
-
 <DocTab value="schema" label="Schema">
 
 <ZodSchema
@@ -309,14 +304,68 @@ export type IRCompoundClip = ZodInfer<typeof CompoundClipSchema>;
 />
 
 </DocTab>
-
 </DocTabs>
+
+## 补充说明
+
+- **交集 vs 填充规则**：`compound` 将所有 `children` 合并到同一条复合路径中并受单个 `fillRule` 控制（适合并集或 `evenodd` 挖空）；若需要多个裁剪区域的几何交集，请使用嵌套的 `<Scope clip>`。
+- **子定义显式装配**：使用 `compound` 时，除了 `compoundClipDefinition`，还必须把 `children` 中用到的裁剪 Definition 一并传入 `compile.clips`（或直接传入 `extensionClipDefinitions`）。
+
+## 相关属性
+
+以下成员统一从 `@retikz/extension` 根入口导入；`Scope.clip` 机制与自定义裁剪定义见[自定义裁剪区](/kernel/components/scope/custom)。
+
+<ComponentProps
+  items={[
+    {
+      name: 'extensionClipDefinitions',
+      kind: 'constant',
+      type: 'ReadonlyArray<ClipDefinition>',
+      description: '包含本页全部 5 个裁剪定义的数组，可直接传入 `Layout.compile.clips` 或 `compile.clips`。',
+    },
+    {
+      name: 'extensionClipProviders',
+      kind: 'constant',
+      type: 'ReadonlyArray<CoreDependencyProvider>',
+      description:
+        '与 `extensionClipDefinitions` 一一对应的静态 Core provider 列表，供 provider dependency graph 汇总装配。',
+    },
+    {
+      name: '<name>ClipDefinition / <name>ClipProvider',
+      kind: 'constant',
+      type: 'ClipDefinition | CoreDependencyProvider',
+      description:
+        '按需导入的单项定义与静态 provider（`circle`、`ellipse`、`polygon`、`path`、`compound`），与上方「裁剪一览」表一一对应。',
+    },
+    {
+      name: '<Name>ClipSchema / PathClipCommandSchema',
+      kind: 'constant',
+      type: 'ZodType',
+      description:
+        '各裁剪 kind 对应的公开 Zod Schema：`CircleClipSchema`、`EllipseClipSchema`、`PolygonClipSchema`、`PathClipSchema`、`PathClipCommandSchema` 与 `CompoundClipSchema`。',
+    },
+    {
+      name: 'IRCircleClip | IREllipseClip | IRPolygonClip | IRPathClip | IRCompoundClip',
+      kind: 'type',
+      type: 'IRClip',
+      description: '由对应 Zod Schema 推导出的裁剪 IR 类型定义。',
+    },
+  ]}
+/>
 
 ## 延伸阅读
 
 <LinkedSections
   items={[
-    { title: '自定义裁剪区', description: '定义并注册新的裁剪 kind', url: '/kernel/components/scope/custom' },
-    { title: 'shape · 节点形状', description: '浏览可选节点轮廓与装配方式', url: '/library/extension/shape' },
+    {
+      title: 'Scope · 作用域（内核）',
+      description: '了解 Scope 嵌套、变换继承与 clip 组合行为',
+      url: '/kernel/components/scope/usage',
+    },
+    {
+      title: '自定义裁剪区（内核）',
+      description: '使用 defineClip 编写并注册新的裁剪 kind',
+      url: '/kernel/components/scope/custom',
+    },
   ]}
 />

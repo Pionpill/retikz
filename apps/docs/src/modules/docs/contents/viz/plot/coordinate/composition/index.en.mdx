@@ -64,6 +64,8 @@ The completion line uses elapsed days at the bottom, while the forecast line use
 
 A facet splits data into panels by field values. Put axes and marks inside `<PlotFacet>` to reuse them in every panel; each panel receives only its matching rows.
 
+React `<PlotFacet>` and Vanilla `facets` both preserve explicit coordinate scale bindings. Plot infers unbound scales from the data used for position rather than choosing linear scales when the facet is declared.
+
 ### Facet Playground
 
 Start with a single row of facets, then switch to a row-column grid. In grid mode, you can keep missing combinations and compare a shared y range with independent panel ranges.

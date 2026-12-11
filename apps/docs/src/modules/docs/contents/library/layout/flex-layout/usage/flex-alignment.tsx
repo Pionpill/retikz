@@ -1,3 +1,4 @@
+import { layoutGuides } from '@retikz/layout';
 import { FlexLayout, FlexLayoutItem } from '@retikz/layout-react';
 import { Layout, Node } from '@retikz/react';
 import type { FC } from 'react';
@@ -11,6 +12,7 @@ export const previewControls = previewControlContract.controls;
 const preview = defineFlexPreview(previewControlContract, values => (
   <Layout>
     <FlexLayout
+      guides={layoutGuides}
       size={{ x: { kind: 'fixed', value: 300 }, y: { kind: 'fixed', value: 140 } }}
       padding={12}
       gap={8}

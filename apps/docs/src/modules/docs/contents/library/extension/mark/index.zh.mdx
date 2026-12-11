@@ -1,0 +1,232 @@
+---
+title: mark · 标记
+description: 按需装配科学符号、居中多边形与几何/工程路径沿线标记，并与扩展箭头无冲突共存。
+---
+
+本页提供 14 种官方可选路径标记（`MarkDefinition`），覆盖 TikZ `plotmarks` 经典符号（`oplus`、`otimes`、`asterisk`、`dash`、`openStar`、`triangle`、`openTriangle`、`pentagon`、`openPentagon`、`halfCircle`、`bullseye`）以及几何/工程路径沿线记号（`ticks`、`chevrons`、`breakMark`）。所有名称与 Core 内置标记及全部内置/扩展箭头严格互斥，可与 `extensionArrowDefinitions` 同时注入而无重名冲突。
+
+## 接入方式
+
+从 `@retikz/extension` 按需导入单个 Definition（例如 `oplusMarkDefinition`），或使用整组 `extensionMarkDefinitions`；需要通过 Core provider graph 汇总装配时，对应使用 `extensionMarkProviders`。React 传入 `Layout.compile.marks`，Vanilla 传入 `compile.marks`。
+
+<ComponentPreview files="entry" size="xs" hideCode />
+
+<DocTabs defaultValue="react-jsx">
+<DocTab value="react-jsx" label="React + JSX">
+
+```tsx
+import { oplusMarkDefinition, ticksMarkDefinition } from '@retikz/extension';
+import { Draw, Layout } from '@retikz/react';
+
+export const Example = () => (
+  <Layout compile={{ marks: [oplusMarkDefinition, ticksMarkDefinition] }}>
+    <Draw
+      way={[
+        [0, 0],
+        [180, 0],
+      ]}
+      marks={[
+        { pos: 0.3, shape: 'oplus', scale: 1.5 },
+        { pos: 0.7, shape: 'ticks', scale: 1.5, params: { count: 2 } },
+      ]}
+    />
+  </Layout>
+);
+```
+
+</DocTab>
+<DocTab value="react-ir" label="React + IR">
+
+```tsx
+import type { IRScene } from '@retikz/core';
+import { oplusMarkDefinition, ticksMarkDefinition } from '@retikz/extension';
+import { Layout } from '@retikz/react';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [
+    {
+      type: 'path',
+      children: [
+        { type: 'step', kind: 'move', to: [0, 0] },
+        { type: 'step', kind: 'line', to: [180, 0] },
+      ],
+      marks: [
+        { pos: 0.3, shape: 'oplus', scale: 1.5 },
+        { pos: 0.7, shape: 'ticks', scale: 1.5, params: { count: 2 } },
+      ],
+    },
+  ],
+};
+export const Example = () => <Layout ir={ir} compile={{ marks: [oplusMarkDefinition, ticksMarkDefinition] }} />;
+```
+
+</DocTab>
+<DocTab value="vanilla-api" label="Vanilla API">
+
+```ts
+import { oplusMarkDefinition, ticksMarkDefinition } from '@retikz/extension';
+import { compileToScene, path, renderToSvg, scene } from '@retikz/vanilla';
+
+const input = scene({
+  children: [
+    path({
+      way: [
+        [0, 0],
+        [180, 0],
+      ],
+      marks: [
+        { pos: 0.3, shape: 'oplus', scale: 1.5 },
+        { pos: 0.7, shape: 'ticks', scale: 1.5, params: { count: 2 } },
+      ],
+    }),
+  ],
+});
+const compileResult = compileToScene(input, { compile: { marks: [oplusMarkDefinition, ticksMarkDefinition] } });
+const svg = renderToSvg(compileResult.scene);
+console.log(svg);
+```
+
+</DocTab>
+<DocTab value="vanilla-ir" label="Vanilla + IR">
+
+```ts
+import type { IRScene } from '@retikz/core';
+import { oplusMarkDefinition, ticksMarkDefinition } from '@retikz/extension';
+import { compileToScene, renderToSvg } from '@retikz/vanilla';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [
+    {
+      type: 'path',
+      children: [
+        { type: 'step', kind: 'move', to: [0, 0] },
+        { type: 'step', kind: 'line', to: [180, 0] },
+      ],
+      marks: [
+        { pos: 0.3, shape: 'oplus', scale: 1.5 },
+        { pos: 0.7, shape: 'ticks', scale: 1.5, params: { count: 2 } },
+      ],
+    },
+  ],
+};
+const compileResult = compileToScene(ir, { compile: { marks: [oplusMarkDefinition, ticksMarkDefinition] } });
+const svg = renderToSvg(compileResult.scene);
+console.log(svg);
+```
+
+</DocTab>
+</DocTabs>
+
+## 标记一览
+
+14 种扩展标记全部居中锚定在 `[5, 5]`（`baseSize = 10`），自动继承 `Path.marks` 的缩放、颜色与切向旋转规则。
+
+<ComponentPreview files="mark-gallery" size="lg" />
+
+| 名称                        | 导出 Definition                                         | 参数                                                                                                           | 说明                                                        |
+| --------------------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `oplus`                     | `oplusMarkDefinition`                                   | `filled?: boolean`（默认 `false`）                                                                             | 圆内加号（⊕）；`filled: true` 时填充底圆                    |
+| `otimes`                    | `otimesMarkDefinition`                                  | `filled?: boolean`（默认 `false`）                                                                             | 圆内叉号（⊗）；`filled: true` 时填充底圆                    |
+| `asterisk`                  | `asteriskMarkDefinition`                                | `rays?: 6 \| 8`（默认 `6`）                                                                                    | 中心辐射米字星（`*`）                                       |
+| `dash`                      | `dashMarkDefinition`                                    | 无                                                                                                             | 沿切向水平短横（`-`），与垂直 `bar` 互补                    |
+| `openStar`                  | `openStarMarkDefinition`                                | 无                                                                                                             | 空心五角星，补全 Core 实心 `star`                           |
+| `triangle` / `openTriangle` | `triangleMarkDefinition` / `openTriangleMarkDefinition` | 无                                                                                                             | 居中实心/空心正三角形（几何中心锚定，区别于尖端锚点的箭头） |
+| `pentagon` / `openPentagon` | `pentagonMarkDefinition` / `openPentagonMarkDefinition` | 无                                                                                                             | 居中实心/空心正五边形                                       |
+| `halfCircle`                | `halfCircleMarkDefinition`                              | `side?: 'left' \| 'right' \| 'top' \| 'bottom'`（默认 `'left'`）                                               | 半填充圆环                                                  |
+| `bullseye`                  | `bullseyeMarkDefinition`                                | 无                                                                                                             | 外空心圆环 + 内实心圆点                                     |
+| `ticks`                     | `ticksMarkDefinition`                                   | `count?: 1 \| 2 \| 3`（默认 `1`）；`angle?: number`（`[-60, 60]`，默认 `0`）；`spacing?: number`（默认 `2.5`） | 沿路径对称分布的 1–3 条刻度或位宽斜杠                       |
+| `chevrons`                  | `chevronsMarkDefinition`                                | `count?: 1 \| 2 \| 3`（默认 `2`）；`spacing?: number`（默认 `2.8`）                                            | 沿切向正向排列的 1–3 个开放折角（`>` / `>>` / `>>>`）       |
+| `breakMark`                 | `breakMarkDefinition`                                   | `style?: 'wave' \| 'zigzag'`（默认 `'wave'`）                                                                  | 成对并列的双波浪或双折线断口符号                            |
+
+## 参数调整
+
+标记分为**符号与几何标记**与**沿线工程标记**两类参数族，以下分别提供交互示例。
+
+### 符号与几何标记
+
+全部 11 种符号与多边形标记共享 `scale` 与 `color`；切换到 `oplus`/`otimes` 时可切换 `filled`，`asterisk` 可选 6 或 8 条射线，`halfCircle` 可选四个半边方向。
+
+<ComponentPreview
+  files="symbol-mark-playground"
+  size="sm"
+  caption="切换符号类型并调节缩放与配色；filled、rays、side 控件会在对应标记选中时显示。"
+/>
+
+### 沿线刻度、折角与断口记号
+
+用于几何等边记号、总线位宽斜杠、平行线折角与路径截断省略。切换 `ticks`、`chevrons` 或 `breakMark` 调节重复数量、倾斜角、间距或断口样式。
+
+<ComponentPreview
+  files="path-mark-playground"
+  size="sm"
+  caption="切换 ticks、chevrons 与 breakMark，调整数量、倾斜角、间距或断口形态。"
+/>
+
+## 补充说明
+
+- **严格参数校验**：包括无参标记在内，所有标记均严格校验 `params` 不含多余键；非法参数会在编译期抛出 `RetikzExtensionError`（`EXTENSION_AUTHORING_INVALID`）。
+- **命名空间互斥**：全部 14 种扩展标记名称与 Core 内置标记及内置/扩展箭头名称严格互斥，可与 `extensionArrowDefinitions` 安全共存于同一 `Layout`。
+
+## 相关属性
+
+以下成员统一从 `@retikz/extension` 根入口导入；标记定位、旋转与样式继承规则见[内核标记专题](/kernel/components/path/mark)。
+
+<ComponentProps
+  items={[
+    {
+      name: 'BuiltinExtensionMarkName',
+      kind: 'constant',
+      type: 'Readonly<Record<string, BuiltinExtensionMarkName>>',
+      description:
+        '14 种扩展标记的稳定名称常量：`Oplus`、`Otimes`、`Asterisk`、`Dash`、`OpenStar`、`Triangle`、`OpenTriangle`、`Pentagon`、`OpenPentagon`、`HalfCircle`、`Bullseye`、`Ticks`、`Chevrons`、`BreakMark`。',
+    },
+    {
+      name: 'extensionMarkDefinitions',
+      kind: 'constant',
+      type: 'ReadonlyArray<MarkDefinition>',
+      description: '包含本页全部 14 个标记定义的数组，可直接传入 `Layout.compile.marks` 或 `compile.marks`。',
+    },
+    {
+      name: 'extensionMarkProviders',
+      kind: 'constant',
+      type: 'ReadonlyArray<CoreDependencyProvider>',
+      description:
+        '与 `extensionMarkDefinitions` 一一对应的静态 Core provider 列表，供 provider dependency graph 汇总装配。',
+    },
+    {
+      name: '<name>MarkDefinition / <name>MarkProvider',
+      kind: 'constant',
+      type: 'MarkDefinition | CoreDependencyProvider',
+      description:
+        '按需导入的单项定义与静态 provider（例如 `oplusMarkDefinition`、`ticksMarkProvider`），与上方「标记一览」表一一对应。',
+    },
+    {
+      name: '<Name>MarkParamsSchema',
+      kind: 'constant',
+      type: 'ZodObject',
+      description:
+        '带参数标记对应的严格 Zod 参数 Schema：`OplusMarkParamsSchema`、`OtimesMarkParamsSchema`、`AsteriskMarkParamsSchema`、`HalfCircleMarkParamsSchema`、`TicksMarkParamsSchema`、`ChevronsMarkParamsSchema`、`BreakMarkParamsSchema`。',
+    },
+  ]}
+/>
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    {
+      title: 'mark · 标记（内核）',
+      description: '了解 Path.marks 的定位模式、旋转与颜色继承规则',
+      url: '/kernel/components/path/mark',
+    },
+    {
+      title: '自定义标记（内核）',
+      description: '使用 defineMark 编写并注册自定义路径沿线标记',
+      url: '/kernel/components/path/custom-mark',
+    },
+  ]}
+/>

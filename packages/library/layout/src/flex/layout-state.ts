@@ -1,6 +1,6 @@
 import type { LayoutAlignmentGuideDimension, LayoutChildResult } from '@retikz/core';
 
-import type { KeyedLayoutItem, LayoutAlignment, LayoutInsets, LayoutRect } from '../shared';
+import type { KeyedLayoutItem, LayoutAlignment, LayoutInsets, LayoutRect } from '../_layout';
 import type { CanonicalFlexLayoutItem } from './resolve';
 
 /** Flex 主轴与交叉轴对应的物理坐标轴 */

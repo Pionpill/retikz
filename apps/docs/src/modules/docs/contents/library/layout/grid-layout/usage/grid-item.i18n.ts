@@ -1,7 +1,7 @@
 import type { Lang } from '@/i18n';
 
 /** 功能面板的双语文案 */
-export const demoI18n = {
+export const gridItemI18n = {
   zh: {
     title: '单项覆盖',
     margin: '首项外边距',

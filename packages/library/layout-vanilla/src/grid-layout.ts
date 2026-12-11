@@ -1,4 +1,4 @@
-import type { InputGridLayoutItemConfig } from '@retikz/layout';
+import type { IRGridLayoutItem } from '@retikz/layout';
 import { createGridLayout, gridLayoutProvider } from '@retikz/layout';
 import { embed } from '@retikz/vanilla';
 import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
@@ -14,7 +14,7 @@ export const gridLayoutInputEmbedAdapter: InputEmbedAdapter<GridLayoutOptions> =
   kind: gridLayoutEmbedKind,
   lower: (props, context) => {
     const { children, guides, ...input } = props;
-    const normalized = normalizeLayoutItems<InputGridLayoutItemConfig>(children, context, guides);
+    const normalized = normalizeLayoutItems<IRGridLayoutItem>(children, context, guides);
 
     return {
       runtimeInputs: normalized.runtimeInputs,

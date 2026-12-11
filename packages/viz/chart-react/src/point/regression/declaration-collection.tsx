@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
-import type { CollectedTypedChartDeclarations } from '../../authoring';
-import { collectTypedChartDeclarations } from '../../authoring';
+import type { CollectedTypedChartDeclarations } from '../../_authoring';
+import { collectTypedChartDeclarations } from '../../_authoring';
 import type { RegressionEncodingsProps } from './RegressionEncodings';
 import { RegressionEncodings } from './RegressionEncodings';
 import type { RegressionChartMark, RegressionMarkProps } from './RegressionMark';

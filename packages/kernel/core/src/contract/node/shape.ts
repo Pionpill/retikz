@@ -2,8 +2,9 @@ import type { JsonObject, OpenString } from '@retikz/foundation';
 import type { CenteredBox, Position } from '@retikz/math';
 import type { ZodType } from 'zod';
 
-import type { BlendMode, CanonicalDropShadow, PathFillRule, PathLineCap, PathLineJoin } from '../../schemas';
+import type { BlendMode, PathFillRule, PathLineCap, PathLineJoin } from '../../schemas';
 import type { Anchor, Side } from '../../shared';
+import type { CanonicalDropShadow } from '../scene';
 import type { PaintValue, ScenePrimitive } from '../scene';
 
 /** Shape provider 接收到的命名 anchor：标准方位名或 shape 自定义扩展名 */

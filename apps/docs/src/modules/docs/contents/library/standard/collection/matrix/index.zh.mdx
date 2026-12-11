@@ -11,8 +11,8 @@ description: 将二维内容画成共享行列轨道的矩阵，支持 JSON 数�
 
 <ComponentPreview files="matrix-basic" hideCode size="sm" />
 
-<DocTabs defaultValue="react">
-<DocTab value="react" label="React + JSX">
+<DocTabs defaultValue="react-jsx">
+<DocTab value="react-jsx" label="React + JSX">
 
 ```tsx
 import { Layout } from '@retikz/react';
@@ -31,7 +31,33 @@ export const Example = () => (
 ```
 
 </DocTab>
-<DocTab value="vanilla" label="Vanilla API">
+<DocTab value="react-ir" label="React + IR">
+
+```tsx
+import type { IRScene } from '@retikz/core';
+import { pathClipDefinition } from '@retikz/extension';
+import { Layout } from '@retikz/react';
+import { matrixDefinition } from '@retikz/standard/collection';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [
+    {
+      namespace: 'standard',
+      type: 'matrix',
+      items: [
+        ['A', 'B'],
+        ['C', 'D'],
+      ],
+    },
+  ],
+};
+export const Example = () => <Layout ir={ir} composites={[matrixDefinition]} clips={[pathClipDefinition]} />;
+```
+
+</DocTab>
+<DocTab value="vanilla-api" label="Vanilla API">
 
 ```ts
 import { matrix } from '@retikz/standard-vanilla/collection';
@@ -50,34 +76,35 @@ const compileResult = compileToScene(
   }),
 );
 const svg = renderToSvg(compileResult.scene);
+console.log(svg);
 ```
 
 </DocTab>
-<DocTab value="ir" label="IR">
+<DocTab value="vanilla-ir" label="Vanilla + IR">
 
 ```ts
-import { matrixDefinition } from '@retikz/standard/collection';
+import type { IRScene } from '@retikz/core';
 import { pathClipDefinition } from '@retikz/extension';
+import { matrixDefinition } from '@retikz/standard/collection';
 import { compileToScene, renderToSvg } from '@retikz/vanilla';
 
-const compileResult = compileToScene(
-  {
-    type: 'scene',
-    version: 1,
-    children: [
-      {
-        namespace: 'standard',
-        type: 'matrix',
-        items: [
-          ['A', 'B'],
-          ['C', 'D'],
-        ],
-      },
-    ],
-  },
-  { compile: { composites: [matrixDefinition], clips: [pathClipDefinition] } },
-);
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [
+    {
+      namespace: 'standard',
+      type: 'matrix',
+      items: [
+        ['A', 'B'],
+        ['C', 'D'],
+      ],
+    },
+  ],
+};
+const compileResult = compileToScene(ir, { compile: { composites: [matrixDefinition], clips: [pathClipDefinition] } });
 const svg = renderToSvg(compileResult.scene);
+console.log(svg);
 ```
 
 </DocTab>
@@ -205,3 +232,16 @@ React 的 items 只放文字配置，嵌套组件使用 JSX；Vanilla 的 conten
 React、Vanilla 与 IR 入口的签名和说明由源码生成。
 
 {/* @include library/standard/collection/matrix/generated */}
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    { title: 'collection · 集合', description: '对比七种集合组件的适用场景', url: '/library/standard/collection' },
+    {
+      title: '实现原理',
+      description: '了解单元格共享测量、轨道分配与回放流程',
+      url: '/library/standard/collection/mechanism',
+    },
+  ]}
+/>

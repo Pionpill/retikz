@@ -7,13 +7,13 @@ import {
   resolveChartGuideDefaults,
   resolveChartEncodingMappings,
 } from '../../_chart/resolve';
-import { ChartType } from '../constants';
 import {
   pointFieldConsumersOf,
   pointPropertySlotsWithoutSize,
   resolvePointScaleDefaults,
   sizeGuideOf,
-} from '../shared';
+} from '../_shared';
+import { ChartType } from '../constants';
 import { bubbleMarkDefinition, resolveBubbleMark } from './mark';
 import type { IRBubbleChart } from './schema';
 import { BubbleChartSchema } from './schema';

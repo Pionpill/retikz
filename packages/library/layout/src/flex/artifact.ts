@@ -1,23 +1,13 @@
-import type { LayoutAxisSpan, LayoutRect, LayoutSpacingArtifact } from '../shared';
-import {
-  LayoutAlignment,
-  appendAxisSpacingSegments,
-  createLayoutArtifactAlignmentGuide,
-  createLayoutArtifactContainer,
-  createLayoutArtifactItem,
-  rectAxis,
-  sortLayoutSpacing,
-} from '../shared';
+import type { LayoutAxisSpan, LayoutRect, LayoutSpacingArtifact } from '../_layout';
+import { appendAxisSpacingSegments, createLayoutArtifactItem, rectAxis, sortLayoutSpacing } from '../_layout';
 import type { FlexAxes, FlexLineState, MeasuredFlexItem, PlacedFlexItem } from './layout-state';
-import type { CanonicalFlexLayout } from './resolve';
-import type { FlexLayoutArtifact } from './types';
+import type { FlexLayoutArtifact } from './schema';
 
 /** 从最终放置记录投影 Flex 的只读布局产物，不再测量子项 */
 export const createFlexLayoutArtifact = ({
   placedBySource,
   allocation,
   content,
-  node,
   measured,
   axes,
   physicalLines,
@@ -29,7 +19,6 @@ export const createFlexLayoutArtifact = ({
   placedBySource: ReadonlyArray<PlacedFlexItem>;
   allocation: LayoutRect;
   content: LayoutRect;
-  node: CanonicalFlexLayout;
   measured: ReadonlyArray<MeasuredFlexItem>;
   axes: FlexAxes;
   physicalLines: ReadonlyArray<FlexLineState>;
@@ -43,28 +32,17 @@ export const createFlexLayoutArtifact = ({
     line.itemIndexes.forEach(sourceIndex => lineIndexBySource.set(sourceIndex, lineIndex)),
   );
 
-  const items = placedBySource.map((placed, sourceIndex) => {
-    const authored = measured[sourceIndex].authored;
-    const alignmentGuide =
-      placed.alignment === LayoutAlignment.FirstBaseline || placed.alignment === LayoutAlignment.LastBaseline
-        ? createLayoutArtifactAlignmentGuide(placed.result, placed.translation, placed.alignment, axes.cross)
-        : undefined;
-
-    return {
-      ...createLayoutArtifactItem({
-        key: authored.key,
-        sourceIndex,
-        margin: placed.margin,
-        slotBounds: placed.slotBounds,
-        result: placed.result,
-        translation: placed.translation,
-        containerAllocation: allocation,
-        overflow: node.overflow,
-        ...(alignmentGuide === undefined ? {} : { alignmentGuide }),
-      }),
-      line: lineIndexBySource.get(sourceIndex) ?? 0,
-    };
-  });
+  const items = placedBySource.map((placed, sourceIndex) => ({
+    ...createLayoutArtifactItem({
+      key: measured[sourceIndex].authored.key,
+      sourceIndex,
+      margin: placed.margin,
+      slotBounds: placed.slotBounds,
+      result: placed.result,
+      translation: placed.translation,
+    }),
+    line: lineIndexBySource.get(sourceIndex) ?? 0,
+  }));
 
   const lines = physicalLines.map((line, index) => ({
     index,
@@ -105,7 +83,7 @@ export const createFlexLayoutArtifact = ({
 
   return {
     kind: 'flex',
-    container: createLayoutArtifactContainer(allocation, content, items),
+    container: { allocationBounds: allocation, contentBounds: content },
     items,
     lines,
     spacing: sortLayoutSpacing(spacing),

@@ -1,78 +1,208 @@
 ---
 title: Introduction
-description: Layout arranges child graphics using flex, grid, and overlay containers instead of manually maintained coordinates.
+description: Layout arranges child graphics with flex, grid, and overlay containers so positions adapt automatically to content size.
 ---
 
-Manually maintained coordinates become fragile when label counts, content sizes, or available space change. With Layout, you declare container sizes, gaps, alignment, and item constraints. The container measures child graphics and computes their positions and sizes.
+Manually maintaining coordinates breaks quickly when labels grow, entries are added, or available space changes. Layout lets you declare container spacing, alignment, and item constraints so each child's position and size are computed from its measured content. The family consists of the host-agnostic solver `@retikz/layout` plus React and Vanilla adapters; the diagram below shows how they build on `@retikz/core`:
+
+<ComponentPreview files={['layout-package-overview', 'layout-package-overview.i18n.ts']} mode="simple" type="code" />
+
+`@retikz/layout` owns solving, validation, and debug guides for all three containers, while the React and Vanilla packages adapt each host's authoring syntax to that same solver.
+
+## Declare arrangement instead of manual positions
+
+When placing `Node` elements directly, you assign each `position` by hand. That works well for one or two independent objects, but whenever a label widens or a new entry arrives, subsequent coordinates have to be shifted manually. With Layout, children sit inside layout items and the container allocates space from measured dimensions and constraints.
+
+| Place primitives directly                    | Use a Layout container                               |
+| -------------------------------------------- | ---------------------------------------------------- |
+| Maintain `position` for every `Node`         | Declare item order, spacing, and arrangement rules   |
+| Shift later coordinates when content changes | Reallocate space and positions from measured sizes   |
+| Best for known, independent coordinates      | Best when several pieces of content relate spatially |
+
+Each item preserves its own local coordinate space: a `Node` placed inside a layout can omit `position` and starts at local `[0, 0]` by default. Layout reuses Kernel (Retikz's core drawing engine) content measurement to read each child's occupied width and height, recalculating positions automatically whenever text or content size changes (text measurement still depends on fonts and their loading state).
+
+Layout owns arrangement and space allocation without changing what `Node` or `Path` represents. It does not interpret chart data semantics (use [Plot](/viz/plot) for data-driven scales and coordinates) and does not run graph-layout algorithms from node edges (use explicit `position` for fixed coordinates or a dedicated diagram layout for relationship-driven placement).
 
 ## Three containers
 
-| Container     | Arrangement                                                                  | Typical use                                      |
-| ------------- | ---------------------------------------------------------------------------- | ------------------------------------------------ |
-| FlexLayout    | Distributes space along one direction, with growing, shrinking, and wrapping | Label strips, legend entries, linear annotations |
-| GridLayout    | Allocates two-dimensional row and column tracks, including spans             | Multiple panels, matrices, structured regions    |
-| OverlayLayout | Aligns and stacks children in one region                                     | Badges, overlays, local annotations              |
+| Container       | Arrangement                                                             | Typical use                                      |
+| --------------- | ----------------------------------------------------------------------- | ------------------------------------------------ |
+| `FlexLayout`    | Distributes space along one axis, with growing, shrinking, and wrapping | Label strips, legend entries, linear annotations |
+| `GridLayout`    | Allocates two-dimensional row and column tracks, including track spans  | Multi-panel views, matrices, structured regions  |
+| `OverlayLayout` | Aligns and stacks children within a shared region                       | Badges, floating overlays, local annotations     |
 
-Containers compose recursively: arrange panels with Flex, then divide each panel with Grid. Layout owns arrangement, not chart data semantics or automatic graph-layout algorithms.
+`FlexLayoutItem`, `GridLayoutItem`, and `OverlayLayoutItem` attach layout constraints—such as Flex `grow`, Grid spans, or Overlay placement anchors—to a single child graphic. Every container is an ordinary child itself, so containers compose recursively to any depth.
 
 ## Composing layouts
 
+The example below stacks a header and body vertically with `FlexLayout`, splits the body into two equal columns with `GridLayout`, and pins a corner badge inside the right cell with `OverlayLayout`:
+
 <ComponentPreview
-  files="layout-nested"
+  files={['layout-nested', 'layout-nested.i18n.ts']}
   hideCode
   size="md"
-  caption="Only the nested Grid shows guides for its two column tracks and the gap between them."
+  caption="Subtree guides enabled on the outer Flex show outer padding and row gap, the inner Grid's two column tracks and gap, and the Overlay item's target and anchor."
 />
 
-## Two meanings of Layout
+## Two meanings of Layout and three packages
 
-`Layout` from `@retikz/react` hosts and renders the whole diagram. Components such as `FlexLayout` from `@retikz/layout-react` arrange content inside that root. They are normally used together.
+`Layout` from `@retikz/react` hosts and renders the entire diagram. `FlexLayout`, `GridLayout`, and `OverlayLayout` from `@retikz/layout-react` arrange content inside that root, and the two are normally used together.
 
-`FlexLayoutItem`, `GridLayoutItem`, and `OverlayLayoutItem` declare constraints for one child graphic in their respective containers. For example, `grow` lets a Flex item receive remaining space. Containers solve from measured sizes and constraints; text measurement still depends on fonts and their loading state.
+Each published package has a focused entry role:
 
-## Choose an entry
+- `@retikz/layout-react`: compose layout containers and items in React JSX
+- `@retikz/layout-vanilla`: describe layouts with plain TypeScript inputs and embed them in Vanilla scenes via adapters
+- `@retikz/layout`: validate or persist Layout IR and use host-independent factories, Definitions, and solvers directly
 
-- `@retikz/layout-react`: compose containers and items in JSX
-- `@retikz/layout-vanilla`: describe layout as ordinary TypeScript input and connect it to Vanilla through adapters
-- `@retikz/layout`: validate layout data and use host-independent definitions and solving
+## Inspecting layout with guides
 
-## Show guides for one container
+Pass `guides` to any container to visualize its tracks, spacing, or bounds. Even an empty `GridLayout` renders its two column tracks, without enabling guides on its parent or siblings:
 
-Set `guides` on the container you want to inspect. This empty grid still shows its two column tracks; its parent and siblings are unaffected.
+<DocTabs defaultValue="react">
+<DocTab value="react" label="React">
 
 ```tsx
 import { layoutGuides } from '@retikz/layout';
 import { GridLayout } from '@retikz/layout-react';
-import { gridLayout } from '@retikz/layout-vanilla';
+import { Layout } from '@retikz/react';
 
-const columns = [
-  { kind: 'fixed', value: 40 },
-  { kind: 'fixed', value: 60 },
-] as const;
-const rows = [{ kind: 'fixed', value: 24 }] as const;
-const guides = enabled ? layoutGuides : undefined;
-
-<GridLayout columns={[...columns]} rows={[...rows]} guides={guides} />;
-gridLayout({ columns: [...columns], rows: [...rows], guides });
+export const GridGuidesExample = () => (
+  <Layout>
+    <GridLayout
+      columns={[
+        { kind: 'fixed', value: 40 },
+        { kind: 'fixed', value: 60 },
+      ]}
+      rows={[{ kind: 'fixed', value: 24 }]}
+      guides={layoutGuides}
+    />
+  </Layout>
+);
 ```
 
-Use the same `guides` prop to choose layers, colors and scope. This draws only gaps in the container and its descendant layouts. A child that supplies just a drawing function overrides itself, not its descendants.
+</DocTab>
+<DocTab value="vanilla" label="Vanilla">
+
+```ts
+import { layoutGuides } from '@retikz/layout';
+import { gridLayout } from '@retikz/layout-vanilla';
+import { compileToScene, renderToSvg, scene } from '@retikz/vanilla';
+
+const input = scene({
+  children: [
+    gridLayout({
+      columns: [
+        { kind: 'fixed', value: 40 },
+        { kind: 'fixed', value: 60 },
+      ],
+      rows: [{ kind: 'fixed', value: 24 }],
+      guides: layoutGuides,
+    }),
+  ],
+});
+
+const svg = renderToSvg(compileToScene(input).scene);
+```
+
+</DocTab>
+</DocTabs>
+
+To customize layers, colors, or scope, build a projection with `createLayoutGuides()` and pass `{ draw, scope }`. The snippet below highlights only gaps across the container and all descendant layouts; a child that supplies a plain drawing function overrides only itself while deeper descendants keep the ancestor configuration:
+
+<DocTabs defaultValue="react">
+<DocTab value="react" label="React">
 
 ```tsx
 import { createLayoutGuides } from '@retikz/layout';
-import { FlexLayout } from '@retikz/layout-react';
-import { flexLayout } from '@retikz/layout-vanilla';
+import { FlexLayout, FlexLayoutItem } from '@retikz/layout-react';
+import { Layout, Node } from '@retikz/react';
 
-const gaps = createLayoutGuides({ base: 'none', layers: { gap: { color: '#0284c7' } } });
-const guides = { draw: gaps, scope: 'subtree' } as const;
-<FlexLayout guides={guides}>{items}</FlexLayout>;
-flexLayout({ guides });
+const gapGuides = createLayoutGuides({
+  base: 'none',
+  layers: { gap: { color: '#0284c7' } },
+});
+
+export const GapGuidesExample = () => (
+  <Layout>
+    <FlexLayout gap={12} guides={{ draw: gapGuides, scope: 'subtree' }}>
+      <FlexLayoutItem>
+        <Node text="A" />
+      </FlexLayoutItem>
+      <FlexLayoutItem>
+        <Node text="B" />
+      </FlexLayoutItem>
+    </FlexLayout>
+  </Layout>
+);
 ```
 
-Unless overridden, all guides for one container use the same categorical color from its effective theme. Fixed gaps and margins use −45° hatching, padding uses +45° hatching, and distributed space has a dashed outline without a fill.
+</DocTab>
+<DocTab value="vanilla" label="Vanilla">
 
-Flex distinguishes fixed gaps from distributed space. Overlay marks targets and slot anchors only for explicitly positioned items. Guides follow clipping and static export without changing the viewport or intercepting pointer hits. Pass a custom `LayoutGuides` function to turn the local artifact into drawing elements. The function stays outside IR. Tree-shaking production builds omit the default drawing code and palette when unused; switching it off at runtime is not the same as excluding it from the bundle.
+```ts
+import { createLayoutGuides } from '@retikz/layout';
+import { flexLayout } from '@retikz/layout-vanilla';
+import { compileToScene, node, renderToSvg, scene } from '@retikz/vanilla';
+
+const gapGuides = createLayoutGuides({
+  base: 'none',
+  layers: { gap: { color: '#0284c7' } },
+});
+
+const input = scene({
+  children: [
+    flexLayout({
+      gap: 12,
+      guides: { draw: gapGuides, scope: 'subtree' },
+      children: [
+        { kind: 'flex', child: node({ text: 'A' }) },
+        { kind: 'flex', child: node({ text: 'B' }) },
+      ],
+    }),
+  ],
+});
+
+const svg = renderToSvg(compileToScene(input).scene);
+```
+
+</DocTab>
+</DocTabs>
+
+Unless overridden, all guides for a container share one categorical color from its effective theme: fixed gaps and margins use −45° hatching, padding uses +45° hatching, and distributed space renders a dashed outline without fill. Flex distinguishes fixed gaps from distributed space, while Overlay marks target coordinates and slot anchors only for explicitly positioned items.
+
+Guides follow clipping and static export without expanding the viewport or intercepting pointer hits. You can also pass a custom `LayoutGuides` function to turn the container artifact (the solved container and item geometry) into local primitives; the function stays outside persisted IR, and tree-shaking production builds omit the default guide drawing code and palette when unused (toggling display at runtime is not the same as omitting the import at build time).
+
+<ComponentAlert
+  type="tip"
+  title="Self-contained setup"
+  description="Layout builds directly on Core contracts and has no dependency on @retikz/standard or @retikz/extension. Containers compose directly inside the root Layout or a Vanilla scene, so you can start from Quick start without reading all Kernel documentation first."
+/>
 
 ## Further reading
 
-Arrange two graphics with the [quick start](/library/layout/get-start), then explore [Flex](/library/layout/flex-layout), [Grid](/library/layout/grid-layout), or [Overlay](/library/layout/overlay-layout). See the [changelog](/library/layout/changelog) for version changes.
+<LinkedSections
+  items={[
+    {
+      title: 'Quick start',
+      description: 'Install Layout and arrange two graphics in a row with React or Vanilla',
+      url: '/library/layout/get-start',
+    },
+    {
+      title: 'FlexLayout',
+      description: 'Arrange items along one axis, distribute remaining space, and wrap lines',
+      url: '/library/layout/flex-layout',
+    },
+    {
+      title: 'GridLayout',
+      description: 'Organize two-dimensional regions with row and column tracks and spans',
+      url: '/library/layout/grid-layout',
+    },
+    {
+      title: 'OverlayLayout',
+      description: 'Align, stack, and anchor floating elements within a shared region',
+      url: '/library/layout/overlay-layout',
+    },
+  ]}
+/>
+
+See version changes in the [changelog](/library/layout/changelog).

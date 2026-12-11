@@ -1,7 +1,7 @@
 import { Buffer } from 'node:buffer';
 
 import type { Scene } from '@retikz/core';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 type CanvasCall = {
   /** 记录的 Canvas API 方法名 */
@@ -119,5 +119,24 @@ describe('renderSceneToImage', () => {
     await expect(renderSceneToImage(scene, { width: 0, height: 100 })).rejects.toThrow(
       /width must be a positive finite number/,
     );
+  });
+
+  it('缺少可选 peer @napi-rs/canvas 时抛出带 missing-peer 详情的 RetikzRenderError', async () => {
+    const loadCause = new Error("Cannot find package '@napi-rs/canvas'");
+    vi.resetModules();
+    vi.doMock('@napi-rs/canvas', () => {
+      throw loadCause;
+    });
+    onTestFinished(() => {
+      vi.doUnmock('@napi-rs/canvas');
+      vi.resetModules();
+    });
+
+    const { renderSceneToImage } = await import('@retikz/render/canvas-node');
+    await expect(renderSceneToImage(scene, { width: 100, height: 50 })).rejects.toMatchObject({
+      code: 'RENDER_CANVAS_NODE_ERROR',
+      details: { reason: 'missing-peer', peer: '@napi-rs/canvas' },
+      cause: expect.any(Error),
+    });
   });
 });

@@ -4,7 +4,7 @@ import type { CurveSegment, CurveSegmentSample, Vector2 } from '@retikz/math';
 import { curve, point, vector2 } from '@retikz/math';
 
 import { RetikzExtensionError, RetikzExtensionErrorCode } from '../../errors';
-import type { IRRibbonDirection } from '../types';
+import type { IRRibbonDirection } from '../schema';
 import type { RibbonSegment, InputRibbonSegment } from './types';
 
 const LENGTH_SUBDIVISIONS = 16;

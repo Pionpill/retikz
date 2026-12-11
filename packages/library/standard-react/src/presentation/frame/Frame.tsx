@@ -8,7 +8,7 @@ import type { FC, ReactNode } from 'react';
 import { Children, createElement, Fragment, isValidElement } from 'react';
 
 import { StandardDisplayName } from '../../display-name';
-import type { StandardEmbeddableComponent } from '../../shared';
+import type { StandardEmbeddableComponent } from '../../embeddable-component';
 
 /** React Frame 组件接受的 Standard authoring 输入 */
 export type FrameProps = Omit<InputFrameConfig, 'children'> & {

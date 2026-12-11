@@ -7,7 +7,7 @@ import { BuiltinPlotMark } from '@retikz/plot';
 import type { ChartMarkDefinition, ChartMarkResolveContext } from '../../_chart/contract';
 import { defineChartMark } from '../../_chart/contract';
 import { chartRecipeId } from '../../_chart/resolve';
-import { markOpacityOf, mergeMarkProperties, requiredFieldOf, resolvePointMark } from '../shared';
+import { markOpacityOf, mergeMarkProperties, requiredFieldOf, resolvePointMark } from '../_shared';
 import type { IRRegressionChartProperties, IRRegressionMark } from './schema';
 import { RegressionChartMarkSchema, RegressionTrendCurveSchema } from './schema';
 
@@ -120,9 +120,7 @@ export const resolveRegressionMarkGroup = (
       },
     };
 
-    const resolved = path;
-
-    return series === undefined ? { ...resolved, defaultColorGroup: 'trend' } : resolved;
+    return series === undefined ? { ...path, defaultColorGroup: 'trend' } : path;
   };
 
   const point = showPoints ? resolvePointMark(pointEncodings, pointProperties) : undefined;

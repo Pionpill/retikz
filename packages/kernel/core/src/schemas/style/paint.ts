@@ -34,12 +34,18 @@ import {
   PathLineJoinSchema,
 } from './graphic';
 
+/** 单个 Pattern tile 允许展开的最大线型周期，限制 motif 数量与编译期内存 */
+const MAX_PATTERN_LINE_STYLE_PERIOD = 512;
+
 /** 内置图案：平行线、圆点和网格 */
 export const BuiltinPatternShape = {
   Lines: 'lines',
   Dots: 'dots',
   Grid: 'grid',
 } as const;
+
+/** 内置图案名称 */
+export type BuiltinPatternShape = ValueOf<typeof BuiltinPatternShape>;
 
 /** 图片填充到目标形状的适配方式 */
 export const ImageFit = {
@@ -50,9 +56,6 @@ export const ImageFit = {
   /** 保持比例覆盖目标区域，允许裁切 */
   Cover: 'cover',
 } as const;
-
-/** 内置图案名称 */
-export type BuiltinPatternShape = ValueOf<typeof BuiltinPatternShape>;
 
 /** 图片填充适配方式取值 */
 export type ImageFit = ValueOf<typeof ImageFit>;
@@ -123,67 +126,6 @@ const PatternLineFieldsSchema = strictObject({
     .describe('Line motif corner join override.'),
 });
 
-type NestedPaint = ZodInfer<typeof ContextualColorSchema> | IRPaint;
-/** 图案中可覆盖的单条线型，描边可引用嵌套 paint */
-export type IRPatternLineStyle = ZodInfer<typeof PatternLineFieldsSchema> & { stroke?: NestedPaint };
-/** 图案实例；显式递归边界使嵌套 paint 的输入与输出类型一致 */
-export type IRPatternPaint = ZodInfer<typeof PatternFieldsSchema> & {
-  fill?: NestedPaint;
-  stroke?: NestedPaint;
-  horizontalStyle?: IRPatternLineStyle;
-  verticalStyle?: IRPatternLineStyle;
-  lineStyleCycle?: { period: number; overrides: Array<{ index: number; style: IRPatternLineStyle }> };
-};
-
-const motifPaint: ZodType<NestedPaint, NestedPaint> = lazy(() => union([ContextualColorSchema, PaintSchema]));
-
-/** 局部线型可以使用已注册的绘制资源 */
-export const PatternLineStyleSchema = PatternLineFieldsSchema.extend({ stroke: motifPaint.optional() });
-
-/** 校验图案样式周期中某个零基槽位的局部覆盖 */
-export const PatternLineStyleOverrideSchema = strictObject({
-  index: NonNegativeIntegerSchema.describe('Zero-based line index within the style cycle.'),
-  style: PatternLineStyleSchema.describe('Partial line style applied at this cycle index.'),
-});
-
-/** 单个 Pattern tile 允许展开的最大线型周期，限制 motif 数量与编译期内存 */
-const MAX_PATTERN_LINE_STYLE_PERIOD = 512;
-
-/** 校验重复线样式周期，拒绝重复或超出周期的槽位下标 */
-export const PatternLineStyleCycleSchema = strictObject({
-  period: number()
-    .int()
-    .min(2)
-    .max(MAX_PATTERN_LINE_STYLE_PERIOD)
-    .describe('Number of adjacent line slots before the cycle repeats.'),
-  overrides: array(PatternLineStyleOverrideSchema)
-    .min(1)
-    .describe('Sparse line-style overrides keyed by zero-based cycle index.'),
-})
-  .superRefine((cycle, context) => {
-    const seen = new Set<number>();
-    cycle.overrides.forEach((override, overrideIndex) => {
-      if (override.index >= cycle.period) {
-        context.addIssue({
-          code: 'custom',
-          message: `Cycle index must be less than period (${cycle.period}).`,
-          path: ['overrides', overrideIndex, 'index'],
-        });
-      }
-
-      if (seen.has(override.index)) {
-        context.addIssue({
-          code: 'custom',
-          message: `Cycle index ${override.index} must be unique.`,
-          path: ['overrides', overrideIndex, 'index'],
-        });
-      }
-
-      seen.add(override.index);
-    });
-  })
-  .describe('Sparse repeating line-style cycle.');
-
 /** 校验图案填充的提供者名称、基础尺寸及样式覆盖 */
 const PatternFieldsSchema = strictObject({
   fillRule: PathFillRuleSchema.optional(),
@@ -220,10 +162,56 @@ const PatternFieldsSchema = strictObject({
   rotation: number().optional().describe('Rotate the whole pattern, in degrees'),
 });
 
+const MotifPaintSchema: ZodType<NestedPaint, NestedPaint> = lazy(() => union([ContextualColorSchema, PaintSchema]));
+
+/** 局部线型可以使用已注册的绘制资源 */
+export const PatternLineStyleSchema = PatternLineFieldsSchema.extend({ stroke: MotifPaintSchema.optional() });
+
+/** 校验图案样式周期中某个零基槽位的局部覆盖 */
+export const PatternLineStyleOverrideSchema = strictObject({
+  index: NonNegativeIntegerSchema.describe('Zero-based line index within the style cycle.'),
+  style: PatternLineStyleSchema.describe('Partial line style applied at this cycle index.'),
+});
+
+/** 校验重复线样式周期，拒绝重复或超出周期的槽位下标 */
+export const PatternLineStyleCycleSchema = strictObject({
+  period: number()
+    .int()
+    .min(2)
+    .max(MAX_PATTERN_LINE_STYLE_PERIOD)
+    .describe('Number of adjacent line slots before the cycle repeats.'),
+  overrides: array(PatternLineStyleOverrideSchema)
+    .min(1)
+    .describe('Sparse line-style overrides keyed by zero-based cycle index.'),
+})
+  .superRefine((cycle, context) => {
+    const seen = new Set<number>();
+    cycle.overrides.forEach((override, overrideIndex) => {
+      if (override.index >= cycle.period) {
+        context.addIssue({
+          code: 'custom',
+          message: `Cycle index must be less than period (${cycle.period}).`,
+          path: ['overrides', overrideIndex, 'index'],
+        });
+      }
+
+      if (seen.has(override.index)) {
+        context.addIssue({
+          code: 'custom',
+          message: `Cycle index ${override.index} must be unique.`,
+          path: ['overrides', overrideIndex, 'index'],
+        });
+      }
+
+      seen.add(override.index);
+    });
+  })
+  .describe('Sparse repeating line-style cycle.');
+
 /** 图案的 motif 绘制通道及方向性覆盖 */
 export const PatternPaintSchema = PatternFieldsSchema.extend({
-  fill: motifPaint.optional(),
-  stroke: motifPaint.optional(),
+  fill: MotifPaintSchema.optional(),
+  stroke: MotifPaintSchema.optional(),
   horizontalStyle: PatternLineStyleSchema.optional().describe(
     'Horizontal grid lines inherit the pattern stroke. Override stroke here to replace it; color is only a fallback.',
   ),
@@ -251,8 +239,25 @@ export const PaintSchema = discriminatedUnion('kind', [
   ImagePaintSchema,
 ]).describe('Use a plain color on fill or stroke for solid paint.');
 
+type NestedPaint = ZodInfer<typeof ContextualColorSchema> | IRPaint;
+
 /** 渐变 stop 类型 */
 export type IRGradientStop = ZodInfer<typeof GradientStopSchema>;
+
+/** 图案中可覆盖的单条线型，描边可引用嵌套 paint */
+export type IRPatternLineStyle = ZodInfer<typeof PatternLineFieldsSchema> & { stroke?: NestedPaint };
+
+/** 图案实例；显式递归边界使嵌套 paint 的输入与输出类型一致 */
+export type IRPatternPaint = ZodInfer<typeof PatternFieldsSchema> & {
+  fill?: NestedPaint;
+  stroke?: NestedPaint;
+  horizontalStyle?: IRPatternLineStyle;
+  verticalStyle?: IRPatternLineStyle;
+  lineStyleCycle?: { period: number; overrides: Array<{ index: number; style: IRPatternLineStyle }> };
+};
+
+/** Pattern 相邻线条的稀疏周期样式 */
+export type IRPatternLineStyleCycle = ZodInfer<typeof PatternLineStyleCycleSchema>;
 
 /** Paint server 规格类型（渐变 / 图案 / 图片） */
 export type IRPaint =
@@ -263,6 +268,3 @@ export type IRPaint =
       | typeof ImagePaintSchema
     >
   | IRPatternPaint;
-
-/** Pattern 相邻线条的稀疏周期样式 */
-export type IRPatternLineStyleCycle = ZodInfer<typeof PatternLineStyleCycleSchema>;

@@ -8,7 +8,7 @@ import type {
 } from '@retikz/core';
 import { intrinsicLayoutProposal, requiredLayoutProbe, resolveLayoutAxisSize } from '@retikz/layout';
 
-import { RetikzStandardError, RetikzStandardErrorCode } from '../../shared/errors';
+import { RetikzStandardError, RetikzStandardErrorCode } from '../../_shared/errors';
 import type { CanonicalTreeItem } from './resolve';
 import { resolveTree } from './resolve';
 import type { IRTree } from './schema';

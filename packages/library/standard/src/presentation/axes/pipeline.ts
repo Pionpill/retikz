@@ -1,12 +1,12 @@
 import type { IRNode, IRPath, IRPosition, IRScope, IRTextBlock } from '@retikz/core';
 
-import type { IRStandardPathStrokeStyle } from '../../shared/types';
-import { enumerateLattice } from '../shared/lattice';
+import { enumerateLattice } from '../_shared/lattice';
+import type { IRStandardPathStrokeStyle } from '../_shared/path-style';
 import { AxesArrowMode, AxesLabelEnd, AxesTickSide } from './constants';
 import type { CanonicalAxes } from './resolve';
 import { resolveAxes } from './resolve';
+import type { IRAxes } from './schema';
 import { enumerateAxesTickValues } from './ticks';
-import type { IRAxes } from './types';
 
 type AxesChild = IRPath | IRNode;
 

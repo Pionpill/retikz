@@ -1,0 +1,244 @@
+---
+title: Function / Logic · 函数与逻辑
+description: 用 FunctionBlock 表达函数签名、对象返回值与逻辑正文，用 LogicBlock 表达独立规则与状态流转。
+---
+
+`FunctionBlock`（橙色 `#c2410c`）用于展示带泛型、入参、逻辑体与返回值的函数契约；`LogicBlock`（紫色 `#7c3aed`）省去入参与返回值签名，专用于独立业务规则、状态机或分派流程。两者共享三形态 `body` 能力。
+
+## 接入方式
+
+完成[安装与首次渲染](/library/standard/get-start)后，从 `/block` 子入口导入（下方预览为四种等价写法的共同效果）。React 与 Vanilla 自动装配依赖；直接编译 IR 时安装 `@retikz/standard` 并注册 `codeEntityContribution.providers`（`IRScene` 类型注解来自可选的 `@retikz/core`）。
+
+<ComponentPreview files="function-logic-entry" hideCode size="sm" />
+
+<DocTabs defaultValue="react-jsx">
+<DocTab value="react-jsx" label="React + JSX">
+
+```tsx
+import { Layout } from '@retikz/react';
+import { FunctionBlock, LogicBlock } from '@retikz/standard-react/block';
+
+export const Example = () => (
+  <Layout>
+    <FunctionBlock
+      name="findUser"
+      params={[{ name: 'id', type: 'string' }]}
+      body="return index.get(id)"
+      returns="User | undefined"
+    />
+    <LogicBlock
+      position={[240, 0]}
+      name="Cache Policy"
+      body={[
+        { label: 'hit', value: 'return cached entry' },
+        { label: 'miss', value: 'fetch & populate' },
+      ]}
+    />
+  </Layout>
+);
+```
+
+</DocTab>
+<DocTab value="react-ir" label="React + IR">
+
+```tsx
+import type { IRScene } from '@retikz/core';
+import { Layout } from '@retikz/react';
+import { codeEntityContribution, createFunctionBlock, createLogicBlock } from '@retikz/standard/block';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [
+    createFunctionBlock({
+      name: 'findUser',
+      params: [{ name: 'id', type: 'string' }],
+      body: 'return index.get(id)',
+      returns: 'User | undefined',
+    }),
+    createLogicBlock({
+      position: [240, 0],
+      name: 'Cache Policy',
+      body: [
+        { label: 'hit', value: 'return cached entry' },
+        { label: 'miss', value: 'fetch & populate' },
+      ],
+    }),
+  ],
+};
+
+export const Example = () => <Layout ir={ir} compile={{ providers: codeEntityContribution.providers }} />;
+```
+
+</DocTab>
+<DocTab value="vanilla-api" label="Vanilla API">
+
+```ts
+import { functionBlock, logicBlock } from '@retikz/standard-vanilla/block';
+import { compileToScene, renderToSvg, scene } from '@retikz/vanilla';
+
+const input = scene({
+  children: [
+    functionBlock({
+      name: 'findUser',
+      params: [{ name: 'id', type: 'string' }],
+      body: 'return index.get(id)',
+      returns: 'User | undefined',
+    }),
+    logicBlock({
+      position: [240, 0],
+      name: 'Cache Policy',
+      body: [
+        { label: 'hit', value: 'return cached entry' },
+        { label: 'miss', value: 'fetch & populate' },
+      ],
+    }),
+  ],
+});
+const compileResult = compileToScene(input);
+const svg = renderToSvg(compileResult.scene);
+console.log(svg);
+```
+
+</DocTab>
+<DocTab value="vanilla-ir" label="Vanilla + IR">
+
+```ts
+import type { IRScene } from '@retikz/core';
+import { codeEntityContribution, createFunctionBlock, createLogicBlock } from '@retikz/standard/block';
+import { compileToScene, renderToSvg } from '@retikz/vanilla';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [
+    createFunctionBlock({
+      name: 'findUser',
+      params: [{ name: 'id', type: 'string' }],
+      body: 'return index.get(id)',
+      returns: 'User | undefined',
+    }),
+    createLogicBlock({
+      position: [240, 0],
+      name: 'Cache Policy',
+      body: [
+        { label: 'hit', value: 'return cached entry' },
+        { label: 'miss', value: 'fetch & populate' },
+      ],
+    }),
+  ],
+};
+const compileResult = compileToScene(ir, { compile: { providers: codeEntityContribution.providers } });
+const svg = renderToSvg(compileResult.scene);
+console.log(svg);
+```
+
+</DocTab>
+</DocTabs>
+
+## 基础用法
+
+### 对比 FunctionBlock 与 LogicBlock
+
+| 组件            | 默认后缀与主题             | 可选分区（默认顺序）                     | 默认隐藏标题                               |
+| --------------- | -------------------------- | ---------------------------------------- | ------------------------------------------ |
+| `FunctionBlock` | `Function`（橙 `#c2410c`） | `templates`、`params`、`body`、`returns` | `templates`                                |
+| `LogicBlock`    | `Logic`（紫 `#7c3aed`）    | `body`                                   | 未设置 `sectionTitles.body` 时隐藏默认标题 |
+
+- **参数**（`params`）：接受字符串或 `{ id?, name, optional?, type?, defaultValue? }`，默认左右分列展示（例如 `limit?` 与 `number = 20`），带 `id` 时支持首行 `in` / `out` 连线。
+- **返回值**（`returns`）：接受字符串、`{ id?, text }`（整行展示）或 `{ fields: [{ id?, name, optional?, type? }] }`（对象返回值按字段分行展示，每行可单独按 `id` 连线）。
+
+### 三形态 body 与字段连线
+
+`FunctionBlock` 与 `LogicBlock` 的 `body` 仅用于绘图展示，支持三种写法：
+
+| `body` 形态 | 输入示例                                                                         | 适用场景                             |
+| ----------- | -------------------------------------------------------------------------------- | ------------------------------------ |
+| 纯文本      | `'return index.get(id)'`                                                         | 简短表达式或一句话概括               |
+| 混排数组    | `[{ id?, label?, value, direction? }, 'text', drawing]`                          | 顺序步骤、子函数分派或穿插嵌入式绘图 |
+| 多逻辑分区  | `{ sections: [{ id?, title?, hideTitle?, footnote?, fieldDirection?, items }] }` | 需独立标题或附注的多个逻辑大阶段     |
+
+在下方交互面板中切换 `body` 三种形态、返回值文本与对象字段模式，以及 `LogicBlock` 自定义分区标题；数组与多分区模式下，左侧 `resolveKey` 步骤直接连向右侧规则行：
+
+<ComponentPreview
+  files={['function-logic-playground', 'function-logic-playground.preview.tsx']}
+  defaultSourceFile="function-logic-playground.preview.tsx"
+  size="lg"
+/>
+
+## 扩展用法
+
+### 多分区标题继承与嵌入式绘图
+
+使用 `body={{ sections: [...] }}` 时，各子分区在 `sectionOrder` 的 `'body'` 位置按顺序展开为连续分区：
+
+- 省略子分区 `title` 时始终隐藏标题，但保留分区底色与留白；填写 `title` 时，`section.hideTitle` 优先于外层 `hiddenSectionTitles`。
+- 子分区省略 `fieldDirection` 时继承 `sectionFieldDirections.body`。
+- 混排数组或子分区 `items` 中可以直接放入普通绘图（如子 `Block`、小示意图或 `Array`），React 与 Vanilla 会自动收集其依赖。
+
+## 错误与限制
+
+- `body={{ sections: [...] }}` 中 `sections` 与每个子分区的 `items` 都必须至少包含 1 项。
+- 使用 `body.sections` 时，不得同时设置 `sectionIds.body`、`sectionTitles.body` 或 `sectionFootnotes.body`；改为写在各个子分区对象上。
+- `LogicBlock` 不支持 `templates`、`params` 与 `returns`。
+
+## 相关属性
+
+完整签名与 Schema 见 [Block API 参考](/library/standard/block/reference)。
+
+<ComponentProps
+  items={[
+    {
+      name: 'params',
+      kind: 'property',
+      type: 'Array<string | { id?: string; name: string; optional?: boolean; type?: string; defaultValue?: string | number | boolean | null }>',
+      description: '仅 FunctionBlock 支持；入参列表，默认左右两列展示。',
+    },
+    {
+      name: 'body',
+      kind: 'property',
+      type: 'string | Array<string | FunctionBodyField | Drawing> | { sections: Array<FunctionBodySection> }',
+      description: 'FunctionBlock 与 LogicBlock 共用；支持纯文本、混排数组或多逻辑分区。',
+    },
+    {
+      name: 'returns',
+      kind: 'property',
+      type: 'string | { id?: string; text: string } | { fields: Array<ReturnField> }',
+      description: '仅 FunctionBlock 支持；单行返回描述或可逐行连线的对象返回字段列表。',
+    },
+    {
+      name: 'sectionTitles',
+      kind: 'property',
+      type: 'Partial<Record<SectionKey, string>>',
+      description: '自定义分区标题；LogicBlock 设置 sectionTitles.body 时会显示该标题。',
+    },
+    {
+      name: 'sectionFootnotes',
+      kind: 'property',
+      type: 'Partial<Record<SectionKey, string>>',
+      description: '为指定分区添加 12px 灰色附注（与 body.sections 互斥）。',
+    },
+  ]}
+/>
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    {
+      title: 'Class / Instance · 类与实例',
+      description: '结合 ClassBlock 与 LogicBlock 表达类及其状态规则',
+      url: '/library/standard/block/class-instance',
+    },
+    {
+      title: 'Package / Module · 包与模块',
+      description: '表达包入口、依赖与子模块边界',
+      url: '/library/standard/block/package-module',
+    },
+    {
+      title: 'API 参考',
+      description: '查询完整 FunctionBlockSchema 与 LogicBlockSchema',
+      url: '/library/standard/block/reference',
+    },
+  ]}
+/>

@@ -1,7 +1,7 @@
 import type { WithRequiredProperties } from '@retikz/foundation';
 
 import type { CanonicalScope } from '../../resolve';
-import { hasPreparedOverall } from '../shared';
+import { hasPreparedOverall } from '../_shared';
 import { layoutScopeEnvelope } from './envelope';
 import { lowerScopePlacementTransforms, prepareScopePlacement } from './placement';
 import type {

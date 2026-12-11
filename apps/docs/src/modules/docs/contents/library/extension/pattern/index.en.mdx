@@ -1,0 +1,197 @@
+---
+title: Patterns
+description: Assemble 9 seamless tiling patterns including checkerboard, bricks, staggered dots, stars, honeycomb, waves, chevron, triangles, and crosses.
+---
+
+This page provides 9 official opt-in fill patterns (`PatternDefinition`) orthogonal to Core's built-in `lines`, `grid`, and `dots` (with `rotation`). Every pattern targets Core's square `tileSize` contract and responds to `size`, `color`, `background`, `fill`, `stroke`, `strokeWidth`, `radius`, `rotation`, dash, and opacity channels.
+
+## Using this topic
+
+Import individual Definitions from `@retikz/extension` (such as `checkerboardPatternDefinition`) or load the complete set via `extensionPatternDefinitions`. When assembling through Core's provider graph, pass `extensionPatternProviders`. Pass them via `Layout.compile.patterns` in React or `compile.patterns` in Vanilla.
+
+<ComponentPreview files="entry" size="xs" hideCode />
+
+<DocTabs defaultValue="react-jsx">
+<DocTab value="react-jsx" label="React + JSX">
+
+```tsx
+import { checkerboardPatternDefinition } from '@retikz/extension';
+import { Layout, Node } from '@retikz/react';
+
+export const Example = () => (
+  <Layout compile={{ patterns: [checkerboardPatternDefinition] }}>
+    <Node
+      position={[0, 0]}
+      layout={{ minimumSize: { width: 120, height: 56 } }}
+      style={{
+        fill: { kind: 'pattern', shape: 'checkerboard', size: 10, color: '#93c5fd', background: '#eff6ff' },
+        stroke: '#2563eb',
+      }}
+    />
+  </Layout>
+);
+```
+
+</DocTab>
+<DocTab value="react-ir" label="React + IR">
+
+```tsx
+import type { IRScene } from '@retikz/core';
+import { checkerboardPatternDefinition } from '@retikz/extension';
+import { Layout } from '@retikz/react';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [
+    {
+      type: 'node',
+      position: [0, 0],
+      layout: { minimumSize: { width: 120, height: 56 } },
+      style: {
+        fill: { kind: 'pattern', shape: 'checkerboard', size: 10, color: '#93c5fd', background: '#eff6ff' },
+        stroke: '#2563eb',
+      },
+    },
+  ],
+};
+export const Example = () => <Layout ir={ir} compile={{ patterns: [checkerboardPatternDefinition] }} />;
+```
+
+</DocTab>
+<DocTab value="vanilla-api" label="Vanilla API">
+
+```ts
+import { checkerboardPatternDefinition } from '@retikz/extension';
+import { compileToScene, node, renderToSvg, scene } from '@retikz/vanilla';
+
+const input = scene({
+  children: [
+    node({
+      position: [0, 0],
+      layout: { minimumSize: { width: 120, height: 56 } },
+      style: {
+        fill: { kind: 'pattern', shape: 'checkerboard', size: 10, color: '#93c5fd', background: '#eff6ff' },
+        stroke: '#2563eb',
+      },
+    }),
+  ],
+});
+const compileResult = compileToScene(input, { compile: { patterns: [checkerboardPatternDefinition] } });
+const svg = renderToSvg(compileResult.scene);
+console.log(svg);
+```
+
+</DocTab>
+<DocTab value="vanilla-ir" label="Vanilla + IR">
+
+```ts
+import type { IRScene } from '@retikz/core';
+import { checkerboardPatternDefinition } from '@retikz/extension';
+import { compileToScene, renderToSvg } from '@retikz/vanilla';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [
+    {
+      type: 'node',
+      position: [0, 0],
+      layout: { minimumSize: { width: 120, height: 56 } },
+      style: {
+        fill: { kind: 'pattern', shape: 'checkerboard', size: 10, color: '#93c5fd', background: '#eff6ff' },
+        stroke: '#2563eb',
+      },
+    },
+  ],
+};
+const compileResult = compileToScene(ir, { compile: { patterns: [checkerboardPatternDefinition] } });
+const svg = renderToSvg(compileResult.scene);
+console.log(svg);
+```
+
+</DocTab>
+</DocTabs>
+
+## Pattern overview
+
+<ComponentPreview files="pattern-gallery" size="lg" />
+
+| Name            | Definition                       | Default `size` | `tileSize` | Primary channels and notes                                                                        |
+| --------------- | -------------------------------- | -------------- | ---------- | ------------------------------------------------------------------------------------------------- |
+| `checkerboard`  | `checkerboardPatternDefinition`  | `8`            | `size * 2` | `fill ?? color`, `background`; 2×2 alternating squares with cell side `size`                      |
+| `bricks`        | `bricksPatternDefinition`        | `8`            | `size * 2` | `stroke ?? color`, `strokeWidth`; staggered 2:1 brick coursework                                  |
+| `staggeredDots` | `staggeredDotsPatternDefinition` | `10`           | `size`     | `fill ?? color`, `radius` (default `size / 8`); 45° staggered dot lattice                         |
+| `stars`         | `starsPatternDefinition`         | `12`           | `size`     | `fill ?? color`, `radius` (default `size * 0.34`); centered five-pointed stars                    |
+| `honeycomb`     | `honeycombPatternDefinition`     | `12`           | `size`     | `stroke ?? color`, `strokeWidth`; seamless square-tile hexagonal grid                             |
+| `waves`         | `wavesPatternDefinition`         | `12`           | `size`     | `stroke ?? color`, `strokeWidth`, `dashPattern`; C1-continuous sine wave motif                    |
+| `chevron`       | `chevronPatternDefinition`       | `10`           | `size`     | `stroke ?? color`, `strokeWidth`; seamless zigzag chevron lines                                   |
+| `triangles`     | `trianglesPatternDefinition`     | `10`           | `size`     | `stroke ?? color`, `strokeWidth`; seamless six-way vertex triangular lattice                      |
+| `crosses`       | `crossesPatternDefinition`       | `10`           | `size`     | `stroke ?? color`, `strokeWidth`, `radius` (half-arm); combine with `rotation: 45` for `×` tiling |
+
+## Adjusting parameters
+
+All 9 patterns share Core's `IRPatternPaint` channels. Switch the pattern shape and adjust base size, rotation, stroke width, radius, and colors (controls appear only when supported by the active pattern).
+
+<ComponentPreview
+  files="pattern-playground"
+  size="sm"
+  caption="Switch pattern shapes and tune size, rotation, and colors; stroke width appears for line motifs, and radius/arm length appears for staggeredDots, stars, and crosses."
+/>
+
+## Additional notes
+
+- **Square tile period**: Core pattern resources use a single `tileSize`. `checkerboard` and `bricks` emit `round(size) * 2` so one cell or brick course height matches `size`; all other patterns use `size` directly.
+- **Orthogonal coverage**: Horizontal, vertical, diagonal, and crosshatched grids are already handled by Core's built-in `lines` / `grid` with `rotation`. Combine `crosses` with `rotation: 45` for diagonal `×` tiling.
+
+## Related props
+
+All exports below load from the `@retikz/extension` root; see [Patterns (Kernel)](/kernel/visual/style/pattern) for full `IRPatternPaint` channels.
+
+<ComponentProps
+  items={[
+    {
+      name: 'BuiltinExtensionPatternName',
+      kind: 'constant',
+      type: 'Readonly<Record<string, BuiltinExtensionPatternName>>',
+      description:
+        'Stable name constants for all 9 extension patterns: `Checkerboard`, `Bricks`, `StaggeredDots`, `Stars`, `Honeycomb`, `Waves`, `Chevron`, `Triangles`, and `Crosses`.',
+    },
+    {
+      name: 'extensionPatternDefinitions',
+      kind: 'constant',
+      type: 'ReadonlyArray<PatternDefinition>',
+      description: 'Array of all 9 pattern definitions for `Layout.compile.patterns` or `compile.patterns`.',
+    },
+    {
+      name: 'extensionPatternProviders',
+      kind: 'constant',
+      type: 'ReadonlyArray<CoreDependencyProvider>',
+      description: 'Static Core providers matching `extensionPatternDefinitions` for provider dependency graphs.',
+    },
+    {
+      name: '<name>PatternDefinition / <name>PatternProvider',
+      kind: 'constant',
+      type: 'PatternDefinition | CoreDependencyProvider',
+      description:
+        'Individual definitions and static providers (such as `checkerboardPatternDefinition` and `honeycombPatternProvider`) matching the overview table above.',
+    },
+  ]}
+/>
+
+## Further reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Patterns (Kernel)',
+      description: 'Learn built-in lines / grid / dots, rotation, background, and lineStyleCycle',
+      url: '/kernel/visual/style/pattern',
+    },
+    {
+      title: 'Custom Patterns',
+      description: 'Define and register your own fill pattern with definePattern',
+      url: '/kernel/visual/style/custom-pattern',
+    },
+  ]}
+/>

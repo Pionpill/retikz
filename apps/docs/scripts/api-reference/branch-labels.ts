@@ -577,31 +577,27 @@ export const apiReferenceBranchLabels: Readonly<
     { value: 'aligned', field: 'placement', required: false, label: { zh: '对齐', en: 'Aligned' } },
     { value: 'positioned', field: 'placement', required: true, label: { zh: '局部定位', en: 'Positioned' } },
   ],
-  '@retikz/layout#InputOverlayLayoutItemConfig': [
-    { value: 'aligned', field: 'placement', required: false, label: { zh: '对齐', en: 'Aligned' } },
-    { value: 'positioned', field: 'placement', required: true, label: { zh: '局部定位', en: 'Positioned' } },
-  ],
   '@retikz/layout#IROverlayLayoutItem': [
     { value: 'aligned', field: 'placement', required: false, label: { zh: '对齐', en: 'Aligned' } },
     { value: 'positioned', field: 'placement', required: true, label: { zh: '局部定位', en: 'Positioned' } },
   ],
-  '@retikz/layout#InputLayoutAxisSize': [
+  '@retikz/layout#IRLayoutAxisSize': [
     { value: 'content', field: 'kind', type: '"content"', label: { zh: '内容尺寸', en: 'Content' } },
     { value: 'fixed', field: 'kind', type: '"fixed"', label: { zh: '固定尺寸', en: 'Fixed' } },
     { value: 'fill', field: 'kind', type: '"fill"', label: { zh: '填充空间', en: 'Fill' } },
   ],
-  '@retikz/layout#InputGridTrackBreadth': [
+  '@retikz/layout#IRGridTrackBreadth': [
     { value: 'fixed', field: 'kind', type: '"fixed"', label: { zh: '固定尺寸', en: 'Fixed' } },
     { value: 'content', field: 'kind', type: '"content"', label: { zh: '内容尺寸', en: 'Content' } },
     { value: 'fraction', field: 'kind', type: '"fraction"', label: { zh: '份额', en: 'Fraction' } },
   ],
-  '@retikz/layout#InputGridTrack': [
+  '@retikz/layout#IRGridTrack': [
     { value: 'fixed', field: 'kind', type: '"fixed"', label: { zh: '固定尺寸', en: 'Fixed' } },
     { value: 'content', field: 'kind', type: '"content"', label: { zh: '内容尺寸', en: 'Content' } },
     { value: 'fraction', field: 'kind', type: '"fraction"', label: { zh: '份额', en: 'Fraction' } },
     { value: 'minmax', field: 'kind', type: '"minmax"', label: { zh: '上下界', en: 'Minmax' } },
   ],
-  '@retikz/layout#InputOverlayPlacement': [
+  '@retikz/layout#IROverlayPlacement': [
     { value: 'aligned', field: 'kind', type: '"aligned"', label: { zh: '对齐', en: 'Aligned' } },
     { value: 'positioned', field: 'kind', type: '"positioned"', label: { zh: '局部定位', en: 'Positioned' } },
   ],
@@ -939,6 +935,16 @@ export const apiReferenceBranchLabels: Readonly<
       field: 'skeleton',
       type: "NonNullable<IRStack['skeleton']>",
       label: { zh: '示意骨架', en: 'Skeleton' },
+    },
+  ],
+  '@retikz/layout#LayoutArtifact': [
+    { value: 'flex', field: 'kind', type: '"flex"', label: { zh: 'FlexLayout 产物', en: 'FlexLayout artifact' } },
+    { value: 'grid', field: 'kind', type: '"grid"', label: { zh: 'GridLayout 产物', en: 'GridLayout artifact' } },
+    {
+      value: 'overlay',
+      field: 'kind',
+      type: '"overlay"',
+      label: { zh: 'OverlayLayout 产物', en: 'OverlayLayout artifact' },
     },
   ],
 };

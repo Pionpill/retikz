@@ -1,5 +1,7 @@
 import type { LayoutIntrinsicMode } from '@retikz/core';
 
+import type { LayoutRect } from '../_layout';
+import { LayoutAlignment, alignedSlotStart, compensatedLayoutSum } from '../_layout';
 import { RetikzLayoutError, RetikzLayoutErrorCode } from '../errors';
 import type { FlexMainItem } from '../flex';
 import {
@@ -8,8 +10,6 @@ import {
   resolveFlexLinesCrossProfile,
   resolveFlexLinesMainProfile,
 } from '../flex';
-import type { LayoutRect } from '../shared';
-import { LayoutAlignment, alignedSlotStart, compensatedLayoutSum } from '../shared';
 import type {
   PairedFlowDirection,
   PairedFlowItem,

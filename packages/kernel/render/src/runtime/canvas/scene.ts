@@ -2,7 +2,7 @@ import type { Scene, ScenePrimitive } from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
 import { readPropertyPath } from '@retikz/foundation';
 
-import { prepareRuntimeSceneContent } from '../../shared';
+import { prepareRuntimeSceneContent } from '../../_shared';
 import type { SceneRuntimeSnapshot } from '../scene-frame';
 
 export const prepareCanvasScene = (snapshot: SceneRuntimeSnapshot): Scene => prepareRuntimeSceneContent(snapshot.scene);

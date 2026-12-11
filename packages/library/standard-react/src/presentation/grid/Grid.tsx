@@ -3,7 +3,7 @@ import type { InputGrid } from '@retikz/standard/presentation';
 import type { FC } from 'react';
 
 import { StandardDisplayName } from '../../display-name';
-import type { StandardEmbeddableComponent } from '../../shared';
+import type { StandardEmbeddableComponent } from '../../embeddable-component';
 
 /** React Grid 组件接受的 Standard authoring 输入 */
 export type GridProps = InputGrid;

@@ -1,3 +1,4 @@
+import { layoutGuides } from '@retikz/layout';
 import { FlexLayout, FlexLayoutItem } from '@retikz/layout-react';
 import { Layout, Node } from '@retikz/react';
 import type { FC } from 'react';
@@ -10,12 +11,13 @@ import { entryI18n } from './entry.i18n';
 export type EntryProps = { lang?: Lang };
 
 /** 展示固定项与不同伸展权重的空间分配 */
-const renderPreview = (inspecting: boolean, lang: Lang = 'zh') => {
+const renderPreview = (lang: Lang = 'zh') => {
   const text = entryI18n[lang];
 
   return (
     <Layout viewBox={{ x: -20, y: -20, width: 600, height: 108 }}>
       <FlexLayout
+        guides={layoutGuides}
         size={{ x: { kind: 'fixed', value: 560 }, y: { kind: 'content' } }}
         padding={16}
         gap={12}
@@ -35,8 +37,8 @@ const renderPreview = (inspecting: boolean, lang: Lang = 'zh') => {
   );
 };
 
-export const previewSource = createLayoutPreviewSource(lang => renderPreview(false, lang));
+export const previewSource = createLayoutPreviewSource(lang => renderPreview(lang));
 
-const Example: FC<EntryProps> = props => renderPreview(true, props.lang);
+const Example: FC<EntryProps> = props => renderPreview(props.lang);
 
 export default Example;
