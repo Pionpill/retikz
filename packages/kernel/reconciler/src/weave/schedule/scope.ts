@@ -3,11 +3,11 @@ import { selectCompositeInputScope } from '@retikz/core';
 import { compareProperties, jsonStructuralEquals } from '@retikz/foundation';
 
 import { createExecutionInvariantError, prepareScopeExecution } from '../../execute';
-import type { CompileElementExecutor, CompileOwnerKey } from '../../execute';
 import { executeWeaveScope, isLocalPolyline, resolveWeaveScope } from '../element';
-import type { WeaveEntry, WeaveReferenceRead, WeaveScopeEntry } from '../shared';
-import type { WeaveTransaction } from '../state';
-import type { WeaveAssembledOutput, WeaveElementExecution, WeaveExecutionContext } from './types';
+import type { WeaveReferenceRead, WeaveScopeEntry } from '../shared';
+import { contextMatches, ownerOf } from './binding';
+import { outputOf } from './output';
+import type { WeaveElementExecution, WeaveExecutionRuntime } from './types';
 
 // 局部端点和偏移各不超过 2^52 时，整数平移及其反投影不会丢失精度
 const exactComponent = (value: number) =>
@@ -23,19 +23,21 @@ const exactPlacement = (scope: Omit<IRScope, 'children'>) =>
 
 /** 准备 Scope 子执行环境，返回是否需要通知子项重新检查上下文 */
 export const prepareScheduledScope = (
+  run: WeaveExecutionRuntime,
   entry: WeaveScopeEntry,
   execution: WeaveElementExecution,
-  { transaction, paths, runtime }: Pick<WeaveExecutionContext, 'transaction' | 'paths' | 'runtime'>,
-  ownerOf: (entry: WeaveScopeEntry) => CompileOwnerKey | undefined,
-  canReuse: (entry: WeaveEntry) => boolean,
-  isolatedEdit: boolean,
-  contextMatches: (entry: WeaveEntry, finalParent: boolean, inheritance: boolean) => boolean,
 ): boolean => {
+  const {
+    context: { transaction, paths, runtime },
+    selection: { canReuse },
+    isolatedScope,
+  } = run;
   const { frame, executor } = execution;
   const path = paths.get(entry)!;
   const index = path.at(-1) as number;
   const own = transaction.readState(entry).origin.own;
-  const owner = ownerOf(entry);
+  const owner = ownerOf(run, entry);
+  const isolatedEdit = entry === isolatedScope;
 
   const scopeFrame = {
     ...frame,
@@ -65,7 +67,7 @@ export const prepareScheduledScope = (
     snapshot.entries === transaction.readState(entry).children &&
     !previous.referenceReads.length &&
     canReuse(entry) &&
-    contextMatches(entry, false, false) &&
+    contextMatches(run, entry, false, false) &&
     compareProperties(previous.resolve?.value.inheritance, canon.inheritance, { depth: 2 })
   ) {
     const { clip: oldClip, ...oldProps } = previous.origin.own;
@@ -126,7 +128,7 @@ export const prepareScheduledScope = (
     previous?.origin.own.paintOnly !== own.paintOnly ||
     (!!execution.scope.childFrame.context.paintOnly &&
       !!previous?.compile?.context.preparation.positionTarget !== !!execution.scope.preparation.positionTarget) ||
-    !contextMatches(entry, false, false) ||
+    !contextMatches(run, entry, false, false) ||
     !compareProperties(entry.current?.resolve?.value.inheritance, execution.scope.childFrame.context.inheritance, {
       depth: 2,
     }) ||
@@ -140,11 +142,14 @@ export const prepareScheduledScope = (
 
 /** 子布局就绪后计算并投影 Scope，把结果留给输出阶段 */
 export const projectScheduledScope = (
+  run: WeaveExecutionRuntime,
   entry: WeaveScopeEntry,
   execution: WeaveElementExecution,
-  transaction: WeaveTransaction,
-  canReuse: (entry: WeaveEntry) => boolean,
 ): void => {
+  const {
+    context: { transaction },
+    selection: { canReuse },
+  } = run;
   const steps = execution.scope!;
   const state = transaction.readState(entry);
   const result = executeWeaveScope(
@@ -162,17 +167,14 @@ export const projectScheduledScope = (
 
 /** 投影就绪后发布子图元和分组诊断，不重写已经确定的包络 */
 export const publishScheduledScope = (
+  run: WeaveExecutionRuntime,
   entry: WeaveScopeEntry,
   execution: WeaveElementExecution,
-  {
-    transaction,
-    runtime,
-    recordComputed,
-    captureProvenance,
-  }: Pick<WeaveExecutionContext, 'transaction' | 'runtime' | 'recordComputed' | 'captureProvenance'>,
-  rootExecutor: CompileElementExecutor,
-  outputOf: (entry: WeaveEntry) => WeaveAssembledOutput,
 ): void => {
+  const {
+    context: { transaction, runtime, recordComputed, captureProvenance },
+    rootExecutor,
+  } = run;
   const steps = execution.scope!;
   const state = transaction.editState(entry);
   if (!execution.retainedChildren) {
@@ -182,7 +184,7 @@ export const publishScheduledScope = (
     steps.childFrame.state.allocations.length = 0;
     steps.childFrame.state.alignmentGuides.length = 0;
     for (const child of transaction.readState(entry).children) {
-      const childState = outputOf(child);
+      const childState = outputOf(run, child);
       steps.childFrame.state.primitives.push(...childState.primitives);
       steps.childFrame.state.bounds.push(...childState.bounds);
       steps.childFrame.state.allocations.push(...childState.allocations);
