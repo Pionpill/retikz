@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import type { SceneSchema } from '@retikz/core';
 
 import { isRetikzCliError, RetikzCliError, RetikzCliErrorCode } from './error.js';
+import { selectSchema } from './schema-query.js';
 
 /** CLI 查询目录中的单个包摘要 */
 export interface SchemaPackageSummary {
@@ -50,7 +51,7 @@ export interface SchemaDetailResult {
   name: string;
   /** 组件用途简介 */
   description: string;
-  /** 导出的自包含 JSON Schema（输入侧） */
+  /** 输入侧属性视图；depth 为 0 时提供完整契约 */
   schema: Record<string, unknown>;
 }
 
@@ -155,9 +156,19 @@ const readCatalogComponents = (
  * 按已安装功能包的公开目录查询输入侧 JSON Schema，不从用户输入推导导出名
  * @param packageId 可选的包短名；省略时返回受支持的包目录
  * @param name 可选的组件查询名；省略时返回该包可查询组件目录
+ * @param options 作者属性路径与展开深度，默认一级，0 表示完整契约
  * @returns 包目录、组件目录或指定组件的 JSON Schema 描述
  */
-export const describeSchema = async (packageId?: string, name?: string): Promise<SchemaDescriptionResult> => {
+export const describeSchema = async (
+  packageId?: string,
+  name?: string,
+  options: Readonly<{ path?: string; depth?: number }> = {},
+): Promise<SchemaDescriptionResult> => {
+  const depth = options.depth ?? 1;
+  if (!Number.isSafeInteger(depth) || depth < 0) return fail('ARGUMENT', 'depth must be a non-negative integer.', 2);
+  if ((!packageId || !name) && (options.path !== undefined || options.depth !== undefined)) {
+    return fail('ARGUMENT', 'Schema query options require a package and component name.', 2);
+  }
   if (packageId === undefined) {
     return {
       packages: PACKAGES.map(({ name: id, packageName, description }) => ({ name: id, packageName, description })),
@@ -210,12 +221,16 @@ export const describeSchema = async (packageId?: string, name?: string): Promise
       return createCatalogInternalError(packageName, version, name, `Missing Zod schema export '${component.schema}'.`);
     }
 
+    const full = schema.toJSONSchema({ io: 'input', reused: 'ref', unrepresentable: 'any' });
+    const selected = selectSchema(full, options.path, depth);
+    if (!selected)
+      return fail('UNKNOWN_SCHEMA_PATH', `Unknown property path '${options.path}' in ${packageId}.${name}.`, 2);
     return {
       packageName,
       version,
       name,
       description: component.description,
-      schema: schema.toJSONSchema({ io: 'input', reused: 'ref', unrepresentable: 'any' }),
+      schema: selected,
     };
   } catch (error) {
     if (isRetikzCliError(error)) throw error;

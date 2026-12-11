@@ -66,7 +66,7 @@ test('doctor advertises delivered formats and CLI version; schema uses resolvabl
   }
   expect(doctor.packages).toEqual(['core']);
 
-  const { schema } = (await cli(['schema', 'core', 'scene'])).data;
+  const { schema } = (await cli(['schema', 'core', 'scene', '--depth', '0'])).data;
   assert.ok(schema.properties.children);
   assert.ok(Object.keys(schema.$defs).length);
   const refs = [...JSON.stringify(schema).matchAll(/"\$ref":"([^"]+)"/g)];
@@ -89,6 +89,27 @@ test('doctor advertises delivered formats and CLI version; schema uses resolvabl
     expect(unknownSchema.errors[0].message).toContain('@retikz/core');
   }
   await cli(['schema', 'toString'], 2);
+});
+
+test('schema path selects author fields and depth counts visible property levels', async () => {
+  const node = ['schema', 'core', 'node'];
+  const query = async (...args: Array<string>) => (await cli([...node, ...args])).data.schema;
+  const root = await query();
+  expect(root.properties.style.type).toBe('object');
+  expect(root.properties.style.properties).toBeUndefined();
+  expect(root.$defs).toBeUndefined();
+  const style = await query('--path', 'style');
+  expect(style.properties.font.properties).toBeUndefined();
+  const font = await query('--path', 'style.font');
+  expect((await query('--path', 'style', '--depth', '2')).properties.font).toEqual(font);
+  expect(font.properties.weight.anyOf).toEqual(expect.arrayContaining([expect.objectContaining({ type: 'number' })]));
+  const full = await query('--path', 'style.font', '--depth', '0');
+  expect(full.properties.family).toBeDefined();
+  expect(full.$defs[full.properties.family.$ref.split('/').at(-1)]).toBeDefined();
+  for (const path of ['style.missing', 'style..font', 'constructor']) await cli([...node, '--path', path], 2);
+  for (const depth of ['-1', '1.5', '', 'abc']) await cli([...node, '--depth', depth], 2);
+  await cli(['schema', 'core', '--path', 'style'], 2);
+  await cli(['doctor', '--depth', '1'], 2);
 });
 
 test('stdin, file and programmatic SVG agree; IR failure preserves the previous file', async () => {
