@@ -3,40 +3,17 @@ name: retikz-core
 description: Draw a Kernel JSON scene with nodes, coordinates, paths and scopes, without a framework or diagram provider.
 ---
 
-A minimal fixed-frame scene with styled text and an anchored connection:
-
-```json
-{
-  "type": "scene",
-  "version": 1,
-  "viewBox": { "x": 0, "y": 0, "width": 360, "height": 120 },
-  "children": [
-    {
-      "type": "node",
-      "id": "a",
-      "position": [70, 60],
-      "text": "A",
-      "layout": { "minimumSize": { "width": 80, "height": 40 } },
-      "style": { "fill": "#e5f2f1", "textColor": "#183b39", "font": { "size": 18 } }
-    },
-    { "type": "node", "id": "b", "position": [290, 60], "text": "B" },
-    {
-      "type": "path",
-      "style": { "strokeWidth": 2 },
-      "arrow": { "end": { "shape": "stealth" } },
-      "label": { "text": "edge", "side": "top", "distance": 8, "font": { "size": 14 } },
-      "children": [
-        { "type": "step", "kind": "move", "to": { "id": "a", "anchor": "right" } },
-        { "type": "step", "kind": "line", "to": { "id": "b", "anchor": "left" } }
-      ]
-    }
-  ]
-}
-```
+Start with the [anchored connection example](examples/anchored-connection.json) for a minimal fixed-frame scene with styled text and a labeled arrow between two nodes.
 
 Scale the frame and layout in scene units; PNG at DPR 1 gives the frame's pixel dimensions. Built-in arrowhead length and width scale with the host path's stroke width: increasing the stroke already enlarges the head. For ordinary connectors leave the head dimensions unset initially. A label has its own `font` and `textColor`, not a node `style` object.
 
-For grouped or curved routes see the [request and response example](examples/showcase.json). It uses all four built-in Kernel scene child types:
+To draw a filled outline, see the [path steps example](examples/path-steps.json). Each entry in the path's `children` is a step; provide at least two. Read the example in drawing order:
+
+1. `move` places the cursor at `[20, 76]` without drawing. `line` draws straight up to `[20, 50]`.
+2. `curve` bends toward one control point and ends at `[80, 32]` (quadratic Bézier). `cubic` continues from there to `[140, 76]`: `control1` sets the direction leaving the start and `control2` sets the direction approaching the end. The controls shape the curves; they are not waypoints.
+3. `cycle` draws the closing edge back to the last `move`, forming the bottom of the outline. Omit it for an open route.
+
+For grouped or anchored routes see the [request and response example](examples/showcase.json). It uses all four built-in Kernel scene child types:
 
 | Element      | How the example uses it                                                                                                                                                                                                                       |
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -47,7 +24,7 @@ For grouped or curved routes see the [request and response example](examples/sho
 
 Keep the scene envelope (`type: "scene"`, `version: 1`, `children`). Change a node's text without changing its ID: endpoints reference the node's boundary, not a precomputed pixel position. Curve control points and the waypoint are local coordinates; adjust them when rerouting.
 
-Save the edited scene as `scene.json` and use the Retikz CLI:
+Write the complete scene to `scene.json` as compact UTF-8 JSON. For example, use `writeFileSync('scene.json', JSON.stringify(scene), 'utf8')` with Node's `node:fs`. Serialize the whole scene once, without indentation or per-element line breaks; leave whitespace inside text values intact. Verify the saved file directly if formatting matters: successful validation or rendering does not check compactness.
 
 ```sh
 retikz validate scene.json --json

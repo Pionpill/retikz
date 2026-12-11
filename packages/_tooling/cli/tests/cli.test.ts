@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
@@ -430,7 +430,7 @@ test('real render command mounts once; rendering a prepared Scene does not mount
   expect(dispose).toHaveBeenCalledTimes(3);
 });
 
-test('help option prints usage with exit code 0 and core showcase example validates and renders cleanly', async () => {
+test('help option prints usage with exit code 0 and core skill examples validate and render cleanly', async () => {
   let stdout = '';
   let stderr = '';
   const plainHelp = await run(['--help'], {
@@ -450,21 +450,33 @@ test('help option prints usage with exit code 0 and core showcase example valida
   expect(jsonHelp.command).toBe('help');
   expect(jsonHelp.data.usage).toContain('Usage: retikz');
 
-  const showcasePath = fileURLToPath(
-    new URL('../../../kernel/core/skills/retikz-core/examples/showcase.json', import.meta.url),
-  );
-  const validated = await cli(['validate', showcasePath], 0);
-  expect(validated.warnings).toEqual([]);
+  const examplesDir = fileURLToPath(new URL('../../../kernel/core/skills/retikz-core/examples', import.meta.url));
+  const exampleFiles = (await readdir(examplesDir)).filter(file => file.endsWith('.json')).sort();
+  expect(exampleFiles).toEqual(['anchored-connection.json', 'path-steps.json', 'showcase.json']);
 
-  const directory = await mkdtemp(join(tmpdir(), 'retikz-showcase-'));
+  const directory = await mkdtemp(join(tmpdir(), 'retikz-core-examples-'));
   onTestFinished(() => rm(directory, { recursive: true, force: true }));
-  const output = join(directory, 'showcase.svg');
-  const rendered = await cli(['render', showcasePath, '-o', output], 0);
-  expect(rendered.warnings).toEqual([]);
-  const svg = await readFile(output, 'utf8');
-  expect(svg).toContain('Client');
-  expect(svg).toContain('Gateway');
-  expect(svg).toContain('Service');
+
+  for (const file of exampleFiles) {
+    const examplePath = join(examplesDir, file);
+    const validated = await cli(['validate', examplePath], 0);
+    expect(validated.warnings, file).toEqual([]);
+
+    const output = join(directory, file.replace(/\.json$/, '.svg'));
+    const rendered = await cli(['render', examplePath, '-o', output], 0);
+    expect(rendered.warnings, file).toEqual([]);
+    const svg = await readFile(output, 'utf8');
+    expect(svg, file).toContain('<svg');
+    if (file === 'anchored-connection.json') {
+      expect(svg).toContain('edge');
+    } else if (file === 'path-steps.json') {
+      expect(svg).toContain('<path');
+    } else if (file === 'showcase.json') {
+      expect(svg).toContain('Client');
+      expect(svg).toContain('Gateway');
+      expect(svg).toContain('Service');
+    }
+  }
 });
 
 test('renderPng maps missing-peer to CanvasUnavailable and wraps unexpected render errors with cause', async () => {
