@@ -417,7 +417,7 @@ describe('情节', () => {
 
     expect(spec.composition).toEqual({
       defaultView: 'salesPanel',
-      views: [{ id: 'salesPanel', coordinate: { type: 'cartesian2D', x: '__x', y: '__y' } }],
+      views: [{ id: 'salesPanel', coordinate: { type: 'cartesian2D' } }],
       arrangements: [
         {
           kind: 'facet',
@@ -431,10 +431,7 @@ describe('情节', () => {
         },
       ],
     });
-    expect(spec.scales).toEqual([
-      { type: 'linear', name: '__x' },
-      { type: 'linear', name: '__y' },
-    ]);
+    expect(spec.scales).toEqual([]);
     expect(spec.marks[0]).toMatchObject({ type: 'path', coordinateView: 'salesPanel' });
     expect(spec.guides?.[0]).toMatchObject({ type: 'axis', coordinateView: 'salesPanel', grid: true });
     expect(JSON.stringify(spec)).not.toContain('facetId');

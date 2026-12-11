@@ -89,7 +89,9 @@ export const intensityChannel = defineNodeChannel<number>({
 });
 ```
 
-`resolve` 先读取当前图元的 `intensity` 绑定：字段模式用数据的最小值、最大值映射到 `[0.3, 1]`，常量模式直接把数值限制到这个范围。返回的 `resolver` 给出每行的透明度；字段模式还返回 `descriptor`，供图例读取数据范围和视觉范围。`output.range` 和 `output.clamp` 只声明元数据，实际映射与截断由这段定义完成。
+`resolve` 读取当前图元的 `intensity` 字段绑定，将数据的最小值、最大值映射到 `[0.3, 1]`。返回的 `resolver` 给出每行的透明度，`descriptor` 供图例读取数据范围和视觉范围。`output.range` 和 `output.clamp` 只声明元数据，实际映射与截断由这段定义完成。示例的常量模式直接设置 `properties.opacity`。
+
+Node 通道的逐行 `resolver` 只接收真实数据行。向无数据行的独立点交付固定属性时，`deliver` 的 `context.row` 为 `undefined`。
 
 最后，`deliver` 将解析后的透明度写入节点的 `style.opacity`。
 

@@ -1,0 +1,188 @@
+{
+  "type": "scene",
+  "version": 1,
+  "children": [
+    {
+      "type": "scope",
+      "id": "exchange",
+      "position": [40, 30],
+      "children": [
+        {
+          "type": "node",
+          "id": "client",
+          "position": [0, 0],
+          "text": "Client",
+          "style": {
+            "fill": "#f2f4f5",
+            "stroke": "#71808a"
+          }
+        },
+        {
+          "type": "node",
+          "id": "gateway",
+          "position": [165, 0],
+          "text": "Gateway",
+          "style": {
+            "fill": "#dfefff",
+            "stroke": "#3575aa"
+          }
+        },
+        {
+          "type": "node",
+          "id": "service",
+          "position": [330, 0],
+          "text": "Service",
+          "style": {
+            "fill": "#f2f4f5",
+            "stroke": "#71808a"
+          }
+        },
+        {
+          "type": "coordinate",
+          "id": "return-lane",
+          "position": [165, 76]
+        },
+        {
+          "type": "path",
+          "id": "request",
+          "style": {
+            "stroke": "#486476"
+          },
+          "arrow": {
+            "end": {
+              "shape": "stealth"
+            }
+          },
+          "label": {
+            "text": "request",
+            "positionMode": "length",
+            "position": 0.5,
+            "side": "top",
+            "distance": 5,
+            "font": {
+              "size": 12
+            }
+          },
+          "children": [
+            {
+              "type": "step",
+              "kind": "move",
+              "to": {
+                "id": "client",
+                "anchor": "right"
+              }
+            },
+            {
+              "type": "step",
+              "kind": "line",
+              "to": {
+                "id": "gateway",
+                "anchor": "left"
+              }
+            }
+          ]
+        },
+        {
+          "type": "path",
+          "id": "dispatch",
+          "style": {
+            "stroke": "#486476"
+          },
+          "arrow": {
+            "end": {
+              "shape": "stealth"
+            }
+          },
+          "label": {
+            "text": "dispatch",
+            "positionMode": "length",
+            "position": 0.5,
+            "side": "top",
+            "distance": 5,
+            "font": {
+              "size": 12
+            }
+          },
+          "children": [
+            {
+              "type": "step",
+              "kind": "move",
+              "to": {
+                "id": "gateway",
+                "anchor": "right"
+              }
+            },
+            {
+              "type": "step",
+              "kind": "line",
+              "to": {
+                "id": "service",
+                "anchor": "left"
+              }
+            }
+          ]
+        },
+        {
+          "type": "path",
+          "id": "response",
+          "style": {
+            "stroke": "#486476",
+            "dashPattern": [5, 4]
+          },
+          "arrow": {
+            "end": {
+              "shape": "stealth"
+            }
+          },
+          "label": {
+            "text": "response",
+            "positionMode": "length",
+            "position": 0.5,
+            "side": "top",
+            "distance": 5,
+            "font": {
+              "size": 12
+            }
+          },
+          "children": [
+            {
+              "type": "step",
+              "kind": "move",
+              "to": {
+                "id": "service",
+                "anchor": "bottom"
+              }
+            },
+            {
+              "type": "step",
+              "kind": "curve",
+              "to": [290, 76],
+              "control": [330, 76]
+            },
+            {
+              "type": "step",
+              "kind": "line",
+              "to": {
+                "id": "return-lane"
+              }
+            },
+            {
+              "type": "step",
+              "kind": "line",
+              "to": [40, 76]
+            },
+            {
+              "type": "step",
+              "kind": "curve",
+              "to": {
+                "id": "client",
+                "anchor": "bottom"
+              },
+              "control": [0, 76]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -137,6 +137,36 @@ describe('解决了 Table Cell 计划', () => {
     expect(value.trace.appearance).not.toHaveProperty('/content/defaults/style/fill');
   });
 
+  it('为 Cell 接受的文字溢出与绘制默认值记录逐叶获胜者', () => {
+    const text = { textWrap: 'nowrap', textOverflow: { mode: 'ellipsis' } };
+    const defaults = {
+      node: { layout: text, label: text, style: { fillRule: 'evenodd' } },
+      path: { label: text, arrow: { blendMode: 'multiply', fillRule: 'evenodd', shadow: 'sm' } },
+    };
+    const rule = TableCellRuleSchema.parse({
+      selector: { cellIds: ['value'] },
+      appearance: { content: { defaults } },
+    });
+    const value = resolvePlans(modelOf(), [rule])[0];
+    const paths = [
+      '/content/defaults/node/layout/textWrap',
+      '/content/defaults/node/layout/textOverflow',
+      '/content/defaults/node/label/textWrap',
+      '/content/defaults/node/label/textOverflow',
+      '/content/defaults/node/style/fillRule',
+      '/content/defaults/path/label/textWrap',
+      '/content/defaults/path/label/textOverflow',
+      '/content/defaults/path/arrow/blendMode',
+      '/content/defaults/path/arrow/fillRule',
+      '/content/defaults/path/arrow/shadow',
+    ];
+
+    expect(value.appearance.content?.defaults).toMatchObject(defaults);
+    expect(value.trace.appearance).toMatchObject(
+      Object.fromEntries(paths.map(path => [path, { kind: 'rootRule', ruleIndex: 0 }])),
+    );
+  });
+
   it('将明确 undefined 的结构化外观字段视为省略', () => {
     const rule = TableCellRuleSchema.parse({
       selector: { cellIds: ['value'] },

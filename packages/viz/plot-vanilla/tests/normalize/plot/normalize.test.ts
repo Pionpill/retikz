@@ -1,7 +1,7 @@
 import { CoordinateSchema, PlotSchema } from '@retikz/plot';
 import { describe, expect, it } from 'vitest';
 
-import { normalizePlot, normalizePlotDeclarations } from '../../../src';
+import { normalizePlot, normalizePlotDeclarations, renderPlot } from '../../../src';
 
 describe('normalizePlot', () => {
   it('普通输入没有坐标、组合或空间简写时不会产生无效 Source', () => {
@@ -227,7 +227,7 @@ describe('normalizePlot', () => {
 
     expect(spec.composition).toEqual({
       defaultView: 'salesPanel',
-      views: [{ id: 'salesPanel', coordinate: { type: 'cartesian2D', x: '__x', y: '__y' } }],
+      views: [{ id: 'salesPanel', coordinate: { type: 'cartesian2D' } }],
       arrangements: [
         {
           kind: 'facet',
@@ -245,9 +245,13 @@ describe('normalizePlot', () => {
   });
 
   it('保留 Plot-only facet template、panel coordinate 与 view id template', () => {
+    const scales = [
+      { type: 'point' as const, name: 'xScale' },
+      { type: 'linear' as const, name: 'yScale', domain: [0, 10] },
+    ];
     const spec = normalizePlot({
       data: { reference: 'sales' },
-      scales: [],
+      scales,
       coordinate: { type: 'cartesian2D', x: 'xScale', y: 'yScale' },
       facets: [
         {
@@ -278,6 +282,7 @@ describe('normalizePlot', () => {
       ],
     });
 
+    expect(spec.scales).toEqual(scales);
     expect(spec.composition).toEqual({
       defaultView: 'regionTemplate',
       views: [{ id: 'regionTemplate', coordinate: { type: 'cartesian2D', x: 'xScale', y: 'yScale' } }],
@@ -334,7 +339,10 @@ describe('normalizePlot', () => {
     expect(spec.marks[0]).toMatchObject({ coordinateView: 'channelTemplate' });
   });
 
-  it('让 plain input 与 declaration facet 产出同一 composition', () => {
+  it.each([
+    { xValues: [1, 2], label: '数值' },
+    { xValues: ['low', 'high'], label: '类别' },
+  ])('plain 与 declaration facet 共同推断 $label 位置尺度', ({ xValues }) => {
     const facet = {
       id: 'sales',
       row: 'channel',
@@ -342,21 +350,33 @@ describe('normalizePlot', () => {
       view: 'salesTemplate',
       spacing: { panelGap: 10 },
     };
+    const encodings = { position: { x: { field: 'x' }, y: { field: 'y' } } };
     const plain = normalizePlot({
       data: { reference: 'sales' },
       scales: [],
       facets: [facet],
-      marks: [],
+      marks: [{ type: 'point', facetId: facet.id, encodings }],
     });
     const declaration = normalizePlotDeclarations(
       {
-        declarations: [{ kind: 'facet', props: facet, path: [0] }],
+        declarations: [
+          { kind: 'facet', props: facet, path: [0] },
+          { kind: 'point-mark', props: { facetId: facet.id, encodings }, path: [1] },
+        ],
         runtimeSources: [],
       },
       { data: { reference: 'sales' }, mode: 'plot-root' },
     );
 
     expect(declaration.fragment.composition).toEqual(plain.composition);
+    expect(plain.scales).toEqual([]);
+    expect(declaration.fragment.scales).toEqual([]);
+    const data = { sales: xValues.map((x, y) => ({ channel: 'store', region: 'north', x, y })) };
+    const svg = renderPlot(plain, data, { layout: { width: 480, height: 300 } });
+    expect(svg.match(/<ellipse\b/g)).toHaveLength(2);
+    expect(renderPlot({ ...plain, ...declaration.fragment }, data, { layout: { width: 480, height: 300 } })).toEqual(
+      svg,
+    );
   });
 
   it('重复展开 nested scaffold input 时保持输入不变且输出稳定', () => {

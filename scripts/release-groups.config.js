@@ -1,4 +1,5 @@
 export const releaseGroups = {
+  cli: { domain: 'tooling', kind: 'feature', packages: ['@retikz/cli'] },
   extension: {
     domain: 'library',
     kind: 'feature',

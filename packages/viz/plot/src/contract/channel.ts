@@ -76,18 +76,18 @@ export type ChannelDefinitionKind = ValueOf<typeof ChannelDefinitionKind>;
 export type NodeChannelDeliveryContext = {
   /** 正在下沉的 mark */
   mark: IRPlotMark;
-  /** 当前数据行 */
-  row: DataRecord;
+  /** 当前真实数据行；独立实例没有数据行 */
+  row: DataRecord | undefined;
   /** point mark 的具体 node 形态；文本点和 glyph 点的可写样式不同 */
   nodeKind: 'pointGlyph' | 'pointText' | 'cell';
 };
 
-/** 单个 Node 通道的逐行交付项：从 row 取值，再把值落到 core IRNode */
+/** 单个 Node 通道的交付项：读取固定值或真实数据行，再把值落到 core IRNode */
 export type NodeChannelDelivery = {
   /** 通道名（诊断 / 调试用；不参与 IR） */
   channel: string;
-  /** 逐行通道值解析器；undefined = 该行不应用、node 用默认 */
-  resolver: ChannelValueResolver;
+  /** 省略 row 时仅固定属性可产生值；返回 undefined 时不应用该通道 */
+  resolver: (row?: DataRecord) => ChannelValue | undefined;
   /** 把解析值落到 core IRNode 的既有属性 */
   deliver: (node: IRNode, value: ChannelValue, context: NodeChannelDeliveryContext) => void;
 };

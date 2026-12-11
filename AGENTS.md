@@ -13,6 +13,7 @@ retikz 是受 LaTeX TikZ 启发的 TypeScript 绘图库：用组件或 JSON IR �
 - [Library](packages/library/AGENTS.md)：跨领域复用的绘图组件、布局与扩展
 - [Schematic](packages/schematic/AGENTS.md)：关系图语义与自动布局
 - [Viz](packages/viz/AGENTS.md)：数据、绘图、图表与表格
+- [Tooling](packages/_tooling/AGENTS.md)：将 Retikz 接入外部工具的可发布包（如 CLI）
 - Apps：[文档站](apps/docs/AGENTS.md)与评测工具 `apps/eval`
 
 ## 设计原则
