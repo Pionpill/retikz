@@ -5,7 +5,7 @@ import { curve, point } from '@retikz/math';
 import { RetikzExtensionError, RetikzExtensionErrorCode } from '../../../errors';
 import type { RibbonCapDefinition } from '../../cap-types';
 import type { RibbonAlignment } from '../../constants';
-import type { IRRibbonCap } from '../../types';
+import type { IRRibbonCap } from '../../schema';
 import type { RibbonEndpointGeometry } from '../caps';
 import { resolveEndpointCap } from '../caps';
 import { sampleAtDistance } from '../centerline';

@@ -3,37 +3,43 @@ title: 实现原理
 description: 理解测量、空间求解与最终放置的关系
 ---
 
-先阅读[基础用法](/library/layout/grid-layout/usage)。本页解释布局结果为什么成立，使用时不需要调用这些内部步骤。
+先阅读[使用指南](/library/layout/grid-layout/usage)。`GridLayout` 通过 <ApiSourceLink label="gridLayoutDefinition" path="packages/library/layout/src/grid/composite.ts" startLine={10}>`gridLayoutDefinition`</ApiSourceLink> 注册为布局感知复合组件，编译时进入 <ApiSourceLink label="compileGridLayout" path="packages/library/layout/src/grid/pipeline.ts" startLine={72}>`compileGridLayout`</ApiSourceLink> 完成占位、双轴求解与最终回放。本页解释布局结果为什么成立，日常使用时不需要直接调用这些内部步骤。
 
 ## 先决定占位，再建立轨道
 
-轨道尺寸求解前，先确定每个子项占据哪些格子。完整显式位置先占位；其余子项按作者顺序和 `autoFlow` 搜索可用区域。搜索结果超出显式行列时，再按隐式定义补齐轨道。因此隐式轨道不是视觉补线，而是参与后续测量的真实轨道。
+轨道尺寸求解前，必须先确定每个子项占据哪些格子。由 <ApiSourceLink label="solveGridPlacements" path="packages/library/layout/src/grid/cell-placement.ts" startLine={55}>`solveGridPlacements`</ApiSourceLink> 按三阶段顺序占位：完整显式位置先按 `start`、`span` 与 `overlap` 策略保留区域；仅固定单轴的子项在另一轴寻找空位；其余完全自动项再按作者顺序和 `autoFlow` 扫描可用区域。
 
-<ComponentPreview files="placement-flow" hideCode type="flow" size="xs" />
+当最终行列范围超出显式轨道列表时，<ApiSourceLink label="materializeGridTracks" path="packages/library/layout/src/grid/solve.ts" startLine={19}>`materializeGridTracks`</ApiSourceLink> 会用 `implicitColumn` 与 `implicitRow` 补齐缺失轨道。下图汇总了三阶段占位、隐式轨道补齐以及进入双轴求解前的准备顺序：
+
+<ComponentPreview files="placement-flow" mode="simple" type="flow" />
+
+隐式轨道因此不是视觉补线，而是和显式轨道一样参与后续测量的真实轨道。
 
 ## 为什么列宽先于行高
 
-文字的可用宽度会改变折行高度。GridLayout 固定采用物理 x→y 顺序：先测量横向最小与自然贡献并求列宽，再把列区域作为约束重测子项，最后求行高。`autoFlow` 控制搜索方向，不会反转这个依赖。
+文字的可用宽度会改变折行高度，因此 `GridLayout` 固定采用物理 `x → y` 的单向求解顺序：先由 <ApiSourceLink label="measureLayoutAxis" path="packages/library/layout/src/shared/measurement.ts" startLine={184}>`measureLayoutAxis`</ApiSourceLink> 收集子项的横向最小与自然贡献，再经 <ApiSourceLink label="solveGridTracks" path="packages/library/layout/src/grid/tracks.ts" startLine={204}>`solveGridTracks`</ApiSourceLink> 求解并冻结列轨道宽度；随后把冻结列宽作为水平约束重测子项，最后求解行轨道高度。`autoFlow` 只改变自动搜索空位的方向，不会反转这个依赖。
 
-内容贡献、轨道份额和上下界共同参与求解。固定列直接给出尺寸；内容列读取子项贡献；份额列在有限空间中分配剩余。最小贡献与边界可能限制份额比例，不能简单按总宽度乘以 `fr` 比例推算所有情况。
+内容贡献、轨道份额和上下界共同参与单轴求解。固定轨道直接给出尺寸；内容轨道读取子项贡献；份额轨道在有限空间中通过冻结重分配瓜分余量。最小贡献与 `minmax` 边界可能限制份额比例，因此不能简单按总宽度乘以 `fraction` 比例推算所有情况。下图展示了横向测量、冻结列宽到按列宽重测行高的单向链路：
 
-<ComponentPreview files="allocation-figure" hideCode type="flow" size="xs" />
+<ComponentPreview files="allocation-figure" mode="simple" type="flow" />
+
+由于列宽在进入行高求解前已经冻结，文字折行带来的高度变化只会影响行高，不会回头修改列宽。
 
 ## 跨度怎样变成连续槽位
 
-两列分别宽 100 与 140，中间间距 12，跨两列的槽位宽度为 `100 + 12 + 140 = 252`。子项跨过的是已有轨道组成的连续区域；下一行仍保留原来的两条列边界。求内容贡献时会扣除内部间距，避免把间距再作为轨道需求重复计入。
+两列分别宽 100 与 140，中间间距 12，跨两列的槽位由 <ApiSourceLink label="gridSpanRange" path="packages/library/layout/src/grid/solve.ts" startLine={41}>`gridSpanRange`</ApiSourceLink> 计算为连续区间 `100 + 12 + 140 = 252`。子项跨过的是已有轨道组成的连续区域；下一行仍保留原来的两条独立列边界。求内容贡献时会先扣除跨度内部间距，避免把间距重复计入轨道需求。
 
 外边距随后缩小可用区域，对齐再把实际占用放入其中。槽位、真实占用和视觉边界必须分别记录：Node 的描边范围不能替代列区域。
 
-<ComponentPreview files="span-figure" hideCode type="illustration" size="lg" />
+<ComponentPreview files="span-figure" mode="simple" type="illustration" />
 
 ## 最终候选如何成为输出
 
-轨道确定后，布局依据子项对齐策略发送精确或有界尺寸约束。测量返回的候选携带自己的结果，最终只回放选中的候选，再应用平移与裁切。试测不会把未选中的图元混入 Scene。
+行列轨道冻结后，布局依据子项对齐策略构造精确（`stretch`）或有界（其余对齐）提案，通过 <ApiSourceLink label="requiredSourceChildProbe" path="packages/library/layout/src/shared/measurement.ts" startLine={46}>`requiredSourceChildProbe`</ApiSourceLink> 获取最终候选。前面用于估算列宽或行高的试测候选会被直接丢弃；只有选中的最终候选经过 <ApiSourceLink label="replayPlacedChildren" path="packages/library/layout/src/shared/layout-session.ts" startLine={124}>`replayPlacedChildren`</ApiSourceLink> 应用平移，并由 <ApiSourceLink label="createLayoutScope" path="packages/library/layout/src/shared/layout-session.ts" startLine={135}>`createLayoutScope`</ApiSourceLink> 按 `overflow` 包装容器裁切。
 
-`GridLayoutArtifact` 保存容器、物理行列、隐式标记和子项最终跨度。嵌套布局的局部 key 由 occurrence 区分，不能只凭相同 key 合并结果。
+随后通过 <ApiSourceLink label="createGridLayoutArtifact" path="packages/library/layout/src/grid/artifact.ts" startLine={10}>`createGridLayoutArtifact`</ApiSourceLink> 投影出只读的 <ApiSourceLink label="GridLayoutArtifact" path="packages/library/layout/src/grid/schema.ts" startLine={216}>`GridLayoutArtifact`</ApiSourceLink>，保存容器、物理行列与子项最终跨度。嵌套布局的局部 key 由 occurrence 区分，不能只凭相同 key 合并结果。下图展示了从冻结轨道到筛选终测候选、丢弃前期试测结果并发布最终产物的过程：
 
-<ComponentPreview files="output-flow" hideCode type="flow" size="xs" />
+<ComponentPreview files="output-flow" mode="simple" type="flow" />
 
 共享的候选隔离和最终回放见[一次布局事务](/library/layout/flex-layout/mechanism#一次布局事务)。
 
@@ -41,10 +47,11 @@ description: 理解测量、空间求解与最终放置的关系
 
 <LinkedSections
   items={[
-    { title: '基础用法', description: '声明容器与子项，设置尺寸和对齐', url: '/library/layout/grid-layout/usage' },
-    { title: '扩展用法', description: '组合约束并观察求解结果', url: '/library/layout/grid-layout/extended' },
-
+    {
+      title: '使用指南',
+      description: '声明容器与子项，组合轨道、跨度、对齐与裁切',
+      url: '/library/layout/grid-layout/usage',
+    },
     { title: 'API 参考', description: '查询公开函数、类型与属性', url: '/library/layout/grid-layout/reference' },
-
-]}
+  ]}
 />

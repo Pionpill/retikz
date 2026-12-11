@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
-import type { CollectedTypedChartDeclarations } from '../../authoring';
-import { collectTypedChartDeclarations } from '../../authoring';
+import type { CollectedTypedChartDeclarations } from '../../_authoring';
+import { collectTypedChartDeclarations } from '../../_authoring';
 import type { RangedDotEncodingsProps } from './RangedDotEncodings';
 import { RangedDotEncodings } from './RangedDotEncodings';
 import type { RangedDotChartMark, RangedDotMarkProps } from './RangedDotMark';

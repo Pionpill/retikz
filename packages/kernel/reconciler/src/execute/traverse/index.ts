@@ -20,6 +20,6 @@ export {
   shouldEmitScopeGroup,
 } from './scope';
 export type { ScopeExecutionSteps } from './scope';
-export { createTreePositionContext, resolveStructuralAlignmentGuides, transformAlignmentGuides } from './shared';
-export type { CompositeElementDispatcher, RetainedProbeOutput, TreeOutputState } from './shared';
+export { createTreePositionContext, resolveStructuralAlignmentGuides, transformAlignmentGuides } from './_shared';
+export type { CompositeElementDispatcher, RetainedProbeOutput, TreeOutputState } from './_shared';
 export * from './subtree';

@@ -1,10 +1,10 @@
 import type { ValueOf } from '@retikz/foundation';
 
+import type { ClipDefinition } from '../clip';
 import type { AnyCompositeDefinition } from '../composite';
 import type { BoundaryDefinition, ShapeDefinition } from '../node';
 import type { AnyPathDefinition, ArrowDefinition, MarkDefinition } from '../path';
-import type { ClipDefinition } from '../scope';
-import type { PatternDefinition } from '../style';
+import type { PatternDefinition } from '../pattern';
 
 /** Core 提供者能力的稳定判别值 */
 export const ProviderCapability = {

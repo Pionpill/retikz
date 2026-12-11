@@ -1,0 +1,38 @@
+import type { Lang } from '@/i18n';
+
+export const pathMarkPlaygroundI18n = {
+  zh: {
+    title: '沿线工程标记参数',
+    shape: '标记类型',
+    ticks: 'ticks（等边刻度/位宽斜杠）',
+    chevrons: 'chevrons（平行折角）',
+    breakMark: 'breakMark（路径断口）',
+    scale: '缩放倍数 (scale)',
+    color: '标记颜色',
+    count: '重复数量 (count)',
+    angle: '倾斜角 (angle)',
+    spacing: '间距 (spacing)',
+    style: '断口样式 (style)',
+    wave: '双波浪 (wave)',
+    zigzag: '双折线 (zigzag)',
+    presetChevrons: '平行折角',
+    presetBreak: '折线断口',
+  },
+  en: {
+    title: 'Path-along mark parameters',
+    shape: 'Mark shape',
+    ticks: 'ticks (congruence / bus slash)',
+    chevrons: 'chevrons (parallel marks)',
+    breakMark: 'breakMark (path break)',
+    scale: 'Scale (scale)',
+    color: 'Mark color',
+    count: 'Count (count)',
+    angle: 'Slant angle (angle)',
+    spacing: 'Spacing (spacing)',
+    style: 'Break style (style)',
+    wave: 'Double wave (wave)',
+    zigzag: 'Double zigzag (zigzag)',
+    presetChevrons: 'Chevrons',
+    presetBreak: 'Zigzag break',
+  },
+} satisfies Record<Lang, Record<string, string>>;

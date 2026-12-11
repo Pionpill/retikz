@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import type { ScenePrimitive } from '../../../../core/src/contract';
+import { SHADOW_PRESETS } from '../../../../core/src/resolve/style';
 import type { IRScene } from '../../../../core/src/schemas';
-import { NodeSchema, SHADOW_PRESETS } from '../../../../core/src/schemas';
+import { NodeSchema } from '../../../../core/src/schemas';
 import { compileTestResult } from '../../helpers/compilation';
 import { flattenPrims } from '../../helpers/flatten';
 

@@ -5,7 +5,7 @@ import {
   materializeScenePrimitives,
   snapshotProviderPosition,
   snapshotScenePrimitives,
-} from '../../src/compile/shared';
+} from '../../src/compile/_shared';
 import type { ScenePrimitive } from '../../src/contract';
 import type { IRPosition } from '../../src/schemas';
 import { createSharedProviderPathWorkload, createSharedProviderTreeWorkload } from '../_shared-provider-workloads';

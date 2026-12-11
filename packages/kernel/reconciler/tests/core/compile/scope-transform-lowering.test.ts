@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 
 import type { CompiledBoundaryGeometry } from '../../../../core/src';
 import type { PositionEvaluateContext } from '../../../../core/src/compile';
+import { composeScopeTransform } from '../../../../core/src/compile/_shared';
 import { projectLayoutWithTransform } from '../../../../core/src/compile/boundary';
 import type { CompiledNodeLayout } from '../../../../core/src/compile/node';
 import { referencePositionOf, createPositionEvaluateContext } from '../../../../core/src/compile/reference';
 import { lowerScopeTransforms } from '../../../../core/src/compile/scope/placement/transform';
-import { composeScopeTransform } from '../../../../core/src/compile/shared';
 import type { Transform } from '../../../../core/src/contract';
 import { BUILTIN_SHAPES } from '../../../../core/src/providers/shape/shape';
 import type { IRTransform } from '../../../../core/src/schemas';

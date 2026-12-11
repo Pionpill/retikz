@@ -1,4 +1,12 @@
-import type { ThemeMode } from './constants';
+import type { ValueOf } from '@retikz/foundation';
+
+/** Theme 明暗环境的闭合取值 */
+export const ThemeMode = {
+  Light: 'light',
+  Dark: 'dark',
+} as const;
+
+export type ThemeMode = ValueOf<typeof ThemeMode>;
 
 /** 可持久化的开放主题风格名称 */
 export type ThemeName = string;

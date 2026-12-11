@@ -1,12 +1,12 @@
 import type { IRPath, IRScope } from '@retikz/core';
 
-import type { IRStandardPathBorderStyle, IRStandardPathStrokeStyle } from '../../shared/types';
-import { enumerateLattice } from '../shared/lattice';
-import { GridBorderOrder } from './constants';
-import type { GridNumericBounds } from './geometry';
+import { enumerateLattice } from '../_shared/lattice';
+import type { IRStandardPathBorderStyle, IRStandardPathStrokeStyle } from '../_shared/path-style';
+import type { GridNumericBounds } from './bounds';
 import type { CanonicalGridLine } from './resolve';
 import { resolveGrid } from './resolve';
-import type { IRGrid } from './types';
+import { GridBorderOrder } from './schema';
+import type { IRGrid } from './schema';
 
 type GridBounds = {
   minX: number;

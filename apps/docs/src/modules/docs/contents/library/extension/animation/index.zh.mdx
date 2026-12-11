@@ -1,5 +1,5 @@
 ---
-title: animation · 动画预设
+title: animation · 动画
 description: 用生长、脉冲、旋转、闪烁和摆动工厂生成可直接播放的动画轨道，并查阅各预设参数与默认缓动。
 ---
 
@@ -9,7 +9,7 @@ description: 用生长、脉冲、旋转、闪烁和摆动工厂生成可直接�
 
 从 `@retikz/extension` 按需导入预设工厂（例如 `pulse`），React、Vanilla 与直接 IR 共用同一份轨道数据。
 
-<ComponentPreview files="entry" size="sm" hideCode />
+<ComponentPreview files="entry" size="xs" hideCode />
 
 <DocTabs defaultValue="react-jsx">
 <DocTab value="react-jsx" label="React + JSX">
@@ -94,11 +94,29 @@ console.log(svg);
 </DocTab>
 </DocTabs>
 
-除各自专属参数外，本页所有预设都接受来自 Core `AnimationPresetOptions` 的通用字段：`delay?`（延迟毫秒）、`easing?`（缓动曲线，如 `'linear'`、`'ease-out'`、`'ease-in-out'`）与 `trigger?`（触发方式）；`origin?` 接受 `'center'`、`'top'`、`'bottom'`、`'left'`、`'right'` 或相对坐标等 `IRAnimationOrigin` 取值，完整选项见[动画基础用法](/kernel/visual/animation/usage)与[动画 API 参考](/kernel/visual/animation/reference)。
+## 动画一览
 
-## 生长入场
+全部 7 种动画预设同屏展示（点击预览工具栏重播可再次观察有限次入场/提醒效果）；下方表格汇总各预设的动画属性、默认时序与专属参数。
 
-`grow` 从 0 倍等比放大到原尺寸；`growUp` 只在纵向从 0 放大到 1，默认以底边中点为支点，适合柱状图从基线长出。
+<ComponentPreview files="animation-gallery" size="md" controls={{ animation: true }} />
+
+| 预设工厂 | 动画属性  | 默认时长 | 默认缓动        | 默认次数     | 专属参数与用途                                               |
+| -------- | --------- | -------- | --------------- | ------------ | ------------------------------------------------------------ |
+| `grow`   | `scale`   | `400ms`  | `'ease-out'`    | `1`          | `origin?`；从 `0` 等比放大到原尺寸                           |
+| `growUp` | `scaleY`  | `500ms`  | `'ease-out'`    | `1`          | `origin?`（默认 `'bottom'`）；沿底边向上长出，适合柱状图     |
+| `pulse`  | `scale`   | `1000ms` | `'ease-in-out'` | `'infinite'` | `peak?`（默认 `1.1`）、`origin?`；持续缩放强调               |
+| `spin`   | `rotate`  | `1000ms` | `'linear'`      | `'infinite'` | `origin?`；匀速持续旋转一周                                  |
+| `flash`  | `opacity` | `300ms`  | `'ease-in-out'` | `2`          | `dim?`（默认 `0`）、`iterations?`；短时闪烁提示              |
+| `blink`  | `opacity` | `800ms`  | `'ease-in-out'` | `'infinite'` | `dim?`（默认 `0`）、`iterations?`；持续闪烁提醒              |
+| `wiggle` | `rotate`  | `400ms`  | `'ease-in-out'` | `3`          | `angle?`（默认 `5`）、`origin?`、`iterations?`；左右摆动反馈 |
+
+## 参数调整
+
+除专属参数外，本页所有预设都接受来自 Core `AnimationPresetOptions` 的通用字段：`delay?`、`easing?` 与 `trigger?`；完整取值见[动画基础用法](/kernel/visual/animation/usage)与[动画 API 参考](/kernel/visual/animation/reference)。以下按效果家族分组演示。
+
+### 生长入场（grow / growUp）
+
+`grow` 从 0 倍等比放大到原尺寸；`growUp` 只在纵向从 0 放大到 1，默认以底边中点为支点。
 
 <ComponentPreview
   files="growth"
@@ -107,18 +125,13 @@ console.log(svg);
   caption="示例将两种效果的初始时长设为 500ms、支点设为底边以便同场对比；切换效果并调整时长与支点，对比整体放大和沿底边长出。"
 />
 
-#### <ApiSourceLink label="grow" path="packages/library/extension/src/animation/presets.ts" startLine={16}>grow</ApiSourceLink> / <ApiSourceLink label="growUp" path="packages/library/extension/src/animation/presets.ts" startLine={25}>growUp</ApiSourceLink> / <ApiSourceLink label="GrowUpOptions" path="packages/library/extension/src/animation/presets.ts" startLine={19}>GrowUpOptions</ApiSourceLink>
-
-- `grow(opts?: Omit<ScaleInOptions, 'from'>): IRAnimationTrack`（接受 `duration?`、`easing?`、`delay?`、`trigger?` 与 `origin?`；完整 `ScaleInOptions` 见[动画 API 参考](/kernel/visual/animation/reference)）
-- `growUp(opts?: GrowUpOptions): IRAnimationTrack`
-
 | 字段        | 类型                | 说明                                                            |
 | ----------- | ------------------- | --------------------------------------------------------------- |
 | `duration?` | `number`            | 单次时长（ms）；`grow` 默认 `400`，`growUp` 默认 `500`          |
 | `easing?`   | `AnimationEasing`   | 缓动曲线；两者均默认 `'ease-out'`                               |
 | `origin?`   | `IRAnimationOrigin` | 缩放支点；`grow` 默认几何中心，`growUp` 默认 `'bottom'`（底边） |
 
-## 持续强调
+### 持续强调（pulse / spin）
 
 `pulse` 在原尺寸与峰值缩放之间往返；`spin` 以匀速旋转一周。两者默认无限循环。
 
@@ -129,11 +142,6 @@ console.log(svg);
   caption="示例将脉冲峰值设为 1.3；切换脉冲与旋转并改变单轮时长，峰值控件仅在脉冲模式下显示。"
 />
 
-#### <ApiSourceLink label="pulse" path="packages/library/extension/src/animation/presets.ts" startLine={44}>pulse</ApiSourceLink> / <ApiSourceLink label="PulseOptions" path="packages/library/extension/src/animation/presets.ts" startLine={36}>PulseOptions</ApiSourceLink> / <ApiSourceLink label="spin" path="packages/library/extension/src/animation/presets.ts" startLine={63}>spin</ApiSourceLink> / <ApiSourceLink label="SpinOptions" path="packages/library/extension/src/animation/presets.ts" startLine={57}>SpinOptions</ApiSourceLink>
-
-- `pulse(opts?: PulseOptions): IRAnimationTrack`
-- `spin(opts?: SpinOptions): IRAnimationTrack`
-
 | 字段        | 类型                | 说明                                                           |
 | ----------- | ------------------- | -------------------------------------------------------------- |
 | `duration?` | `number`            | 每轮时长（ms）；两者均默认 `1000`                              |
@@ -141,7 +149,7 @@ console.log(svg);
 | `peak?`     | `number`            | 仅 `pulse` 支持；峰值缩放倍率，默认 `1.1`                      |
 | `origin?`   | `IRAnimationOrigin` | 变换支点；两者均默认几何中心                                   |
 
-## 透明度闪烁
+### 透明度闪烁（flash / blink）
 
 `flash` 与 `blink` 都在完整不透明与最低不透明度之间往返。`flash` 默认闪烁 2 次作为瞬时提示，`blink` 默认无限循环用于持续提醒。
 
@@ -152,11 +160,6 @@ console.log(svg);
   caption="示例将两种效果的单轮时长统一设为 500ms；调整最低不透明度，有限闪动可通过预览重播按钮再次查看。"
 />
 
-#### <ApiSourceLink label="flash" path="packages/library/extension/src/animation/presets.ts" startLine={83}>flash</ApiSourceLink> / <ApiSourceLink label="FlashOptions" path="packages/library/extension/src/animation/presets.ts" startLine={75}>FlashOptions</ApiSourceLink> / <ApiSourceLink label="blink" path="packages/library/extension/src/animation/presets.ts" startLine={103}>blink</ApiSourceLink> / <ApiSourceLink label="BlinkOptions" path="packages/library/extension/src/animation/presets.ts" startLine={95}>BlinkOptions</ApiSourceLink>
-
-- `flash(opts?: FlashOptions): IRAnimationTrack`
-- `blink(opts?: BlinkOptions): IRAnimationTrack`
-
 | 字段          | 类型                   | 说明                                                   |
 | ------------- | ---------------------- | ------------------------------------------------------ |
 | `duration?`   | `number`               | 单轮时长（ms）；`flash` 默认 `300`，`blink` 默认 `800` |
@@ -164,7 +167,7 @@ console.log(svg);
 | `dim?`        | `number`               | 最低不透明度，默认 `0`                                 |
 | `iterations?` | `number \| 'infinite'` | 播放次数；`flash` 默认 `2`，`blink` 默认 `'infinite'`  |
 
-## 摆动强调
+### 摆动强调（wiggle）
 
 `wiggle` 在正负角度之间往返旋转并在末帧回到初始朝向，默认播放 3 次，适合短时提示或错误反馈。
 
@@ -174,10 +177,6 @@ console.log(svg);
   controls={{ animation: true }}
   caption="示例以 12°、500ms 启动以便观察幅度（API 默认值为 5°、400ms）；拖动角度与时长可观察摆动节奏。"
 />
-
-#### <ApiSourceLink label="wiggle" path="packages/library/extension/src/animation/presets.ts" startLine={125}>wiggle</ApiSourceLink> / <ApiSourceLink label="WiggleOptions" path="packages/library/extension/src/animation/presets.ts" startLine={115}>WiggleOptions</ApiSourceLink>
-
-- `wiggle(opts?: WiggleOptions): IRAnimationTrack`
 
 | 字段          | 类型                   | 说明                             |
 | ------------- | ---------------------- | -------------------------------- |
@@ -189,21 +188,73 @@ console.log(svg);
 
 ## 补充说明
 
-动画预设在调用时直接展开为标准 `IRAnimationTrack` JSON 数据，序列化后的 IR 只保存轨道关键帧与时序字段，播放端消费这份 IR 时无需再引入 `@retikz/extension`。轨道仅作用于视觉渲染阶段，不参与节点尺寸计算或连线锚点布局。
+- **纯 JSON 轨道展开**：动画预设在调用时直接展开为标准 `IRAnimationTrack` JSON 数据，序列化后的 IR 只保存轨道关键帧与时序字段，播放端消费这份 IR 时无需再引入 `@retikz/extension`。
+- **不影响布局**：轨道仅作用于视觉渲染阶段，不参与节点尺寸计算或连线锚点布局。
+
+## 相关属性
+
+以下成员统一从 `@retikz/extension` 根入口导入；通用轨道结构与基础预设见[动画 API 参考](/kernel/visual/animation/reference)。
+
+<ComponentProps
+  items={[
+    {
+      name: 'grow',
+      kind: 'function',
+      type: "(opts?: Omit<ScaleInOptions, 'from'>) => IRAnimationTrack",
+      description: '从 0 倍等比放大至原尺寸的入场预设（`scaleIn` 的 `from: 0` 别名）。',
+    },
+    {
+      name: 'growUp',
+      kind: 'function',
+      type: '(opts?: GrowUpOptions) => IRAnimationTrack',
+      description: '纵向从 `scaleY = 0` 生长到 `1` 的入场预设，默认支点为 `bottom`。',
+    },
+    {
+      name: 'pulse',
+      kind: 'function',
+      type: '(opts?: PulseOptions) => IRAnimationTrack',
+      description: '在 `1 -> peak -> 1` 之间无限循环的缩放强调预设。',
+    },
+    {
+      name: 'spin',
+      kind: 'function',
+      type: '(opts?: SpinOptions) => IRAnimationTrack',
+      description: '匀速旋转 `0 -> 360°` 无限循环的旋转预设。',
+    },
+    {
+      name: 'flash / blink',
+      kind: 'function',
+      type: '(opts?: FlashOptions | BlinkOptions) => IRAnimationTrack',
+      description: '透明度往返闪烁预设；`flash` 默认 2 次，`blink` 默认无限循环。',
+    },
+    {
+      name: 'wiggle',
+      kind: 'function',
+      type: '(opts?: WiggleOptions) => IRAnimationTrack',
+      description: '沿正负 `angle` 往返摆动并在末帧归零的强调预设。',
+    },
+    {
+      name: 'GrowUpOptions | PulseOptions | SpinOptions | FlashOptions | BlinkOptions | WiggleOptions',
+      kind: 'type',
+      type: 'AnimationPresetOptions & ...',
+      description: '各动画预设工厂对应的选项类型定义，均扩展自 Core 的 `AnimationPresetOptions`。',
+    },
+  ]}
+/>
 
 ## 延伸阅读
 
 <LinkedSections
   items={[
     {
-      title: '基础用法',
+      title: '动画基础用法（内核）',
       description: '了解动画轨道播放、内置基础预设与组件接入',
       url: '/kernel/visual/animation/usage',
     },
     {
-      title: '扩展用法',
-      description: '触发条件、截帧与减少动态效果设置',
-      url: '/kernel/visual/animation/extended-usage',
+      title: '动画 API 参考（内核）',
+      description: '查阅 IRAnimationTrack、AnimationPresetOptions 与 ScaleInOptions 完整定义',
+      url: '/kernel/visual/animation/reference',
     },
   ]}
 />

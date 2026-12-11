@@ -3,7 +3,9 @@ title: Quick start
 description: Install Standard and draw a reference grid with React or Vanilla.
 ---
 
-Choose the host used by your project and run its example below. Packages use ES modules and require Node.js 22.12 or later in Node environments.
+Standard components lower to ordinary Core primitives and combine freely with `Node`, `Path`, and `Scope` in the same scene. Both React and Vanilla entries attach their required capability definitions automatically without manual registration.
+
+Choose the host used by your project and run the minimal example below (producing a 240 × 120 reference grid with 20-unit spacing). All packages ship as ES modules and require Node.js 22.12 or later in Node environments.
 
 <ComponentPreview files="get-start-grid" hideCode size="sm" />
 
@@ -19,7 +21,7 @@ Choose the host used by your project and run its example below. Packages use ES 
 </DocStep>
 <DocStep title="Draw and mount the grid">
 
-Render the following `Example` component in an existing React app. The host peers `react` and `react-dom` require version 18 or later.
+Render the `Example` component below in an existing React app. The host peer dependencies `react` and `react-dom` require version 18 or later.
 
 ```tsx
 import type { FC } from 'react';
@@ -33,9 +35,9 @@ export const Example: FC = () => (
 );
 ```
 
-The result is a 240-by-120 reference grid with lines spaced 20 units apart. `Grid` contributes the required capability to its current `Layout` automatically.
+This draws a 240-by-120 reference grid with lines spaced 20 units apart. `Grid` contributes its capability to the enclosing `Layout` automatically; import other components from `/shape`, `/block`, `/collection`, or `/presentation` and compose them directly in the same scene.
 
-Save the component above as `Example.tsx` and mount it from an existing React app entry (provide `<div id="root"></div>` in HTML):
+Save the component as `Example.tsx` and mount it from an existing React entry (provide `<div id="root"></div>` in HTML):
 
 ```tsx
 import { createRoot } from 'react-dom/client';
@@ -45,7 +47,7 @@ const root = document.getElementById('root');
 if (root) createRoot(root).render(<Example />);
 ```
 
-The root `Layout` outputs SVG by default; this example needs no renderer configuration. Sizes and gaps use the same graphic units. At the default natural display size, one unit equals one CSS pixel.
+The root `Layout` outputs SVG by default and needs no renderer configuration. Sizes and spacings use graphic user units; at natural scale, 1 unit equals 1 CSS pixel.
 
 </DocStep>
 </DocSteps>
@@ -59,7 +61,7 @@ The root `Layout` outputs SVG by default; this example needs no renderer configu
 </DocStep>
 <DocStep title="Draw and export SVG">
 
-Import grid and its adapter from the Standard subpath, then use Vanilla scene and rendering functions to produce the output.
+Import `grid` from the Standard subpath and pass it into Vanilla's scene compilation and SVG rendering functions; the factory binds its required definitions automatically.
 
 ```ts
 import { grid } from '@retikz/standard-vanilla/presentation';
@@ -78,7 +80,7 @@ const svg = renderToSvg(compileResult.scene);
 console.log(svg);
 ```
 
-`svg` is a complete SVG string that can be saved as a `.svg` file or displayed by a page host. The grid factory binds its own adapter.
+`svg` is a complete SVG string ready to save as a `.svg` file or inject into a host page.
 
 </DocStep>
 </DocSteps>
@@ -87,7 +89,7 @@ console.log(svg);
 
 ## Check the result
 
-Both hosts should produce the same 240-by-120 grid with 20-unit spacing. Change bounds.end to resize it or line.spacing to change density. React mounts SVG in the page; Vanilla returns an SVG string, and logging it does not display a drawing automatically.
+Both hosts produce the same 240-by-120 grid with 20-unit spacing. Change `bounds.end` to resize the area or `line.spacing` to adjust density. React mounts the SVG in the page, while Vanilla returns an SVG string that you write to a file or insert into the DOM to view.
 
 ## Further reading
 
@@ -97,6 +99,11 @@ Both hosts should produce the same 240-by-120 grid with 20-unit spacing. Change 
       title: 'Grid',
       description: 'Configure directional lines, alignment, major lines, and borders',
       url: '/library/standard/presentation/grid',
+    },
+    {
+      title: 'Blocks',
+      description: 'Compose cards, code entities, and field-level connections',
+      url: '/library/standard/block',
     },
     {
       title: 'Surface',

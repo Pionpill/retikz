@@ -10,7 +10,7 @@ import type {
 } from '@retikz/core';
 
 import type { CompileOwnerKey } from '../../provenance';
-import type { InternalScenePrimitive } from '../shared';
+import type { InternalScenePrimitive } from '../_shared';
 import type { SubtreeCompileOptions, SubtreeCompileRuntime, SubtreeCompileState } from '../subtree';
 
 /** 创建 Scope 布局占位项所需的遍历位置与父帧 */

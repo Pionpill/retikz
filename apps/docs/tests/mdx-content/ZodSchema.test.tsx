@@ -271,7 +271,7 @@ describe('ZodSchema 深度扩展', () => {
     for (const translation of [
       '按稳定编写顺序保存的离散图例条目',
       '沿样本主轴的归一化编写位置',
-      '相对 slot 与容器裁切的可观察溢出状态',
+      '子图形接受或拒绝 slot 后的真实布局占用',
       '由样本和归一化 offset 求得的物理 anchor',
     ]) {
       expect(markup).toContain(translation);

@@ -218,7 +218,7 @@ export declare const BlockFooter: (props: WithChildren<BlockRegionOptions<ReactN
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ObjectBlock"} path={"packages/library/standard-react/src/block/code-entities.ts"} startLine={21}>ObjectBlock</ApiSourceLink>
+#### <ApiSourceLink label={"ObjectBlock"} path={"packages/library/standard-react/src/block/code-entities.ts"} startLine={23}>ObjectBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -244,7 +244,7 @@ export declare const ObjectBlock: StandardEmbeddableComponent<CodeEntityOptions<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"TypeBlock"} path={"packages/library/standard-react/src/block/code-entities.ts"} startLine={25}>TypeBlock</ApiSourceLink>
+#### <ApiSourceLink label={"TypeBlock"} path={"packages/library/standard-react/src/block/code-entities.ts"} startLine={27}>TypeBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -270,7 +270,7 @@ export declare const TypeBlock: StandardEmbeddableComponent<CodeEntityOptions<'t
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ClassBlock"} path={"packages/library/standard-react/src/block/code-entities.ts"} startLine={29}>ClassBlock</ApiSourceLink>
+#### <ApiSourceLink label={"ClassBlock"} path={"packages/library/standard-react/src/block/code-entities.ts"} startLine={31}>ClassBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -296,7 +296,7 @@ export declare const ClassBlock: StandardEmbeddableComponent<CodeEntityOptions<'
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InstanceBlock"} path={"packages/library/standard-react/src/block/code-entities.ts"} startLine={33}>InstanceBlock</ApiSourceLink>
+#### <ApiSourceLink label={"InstanceBlock"} path={"packages/library/standard-react/src/block/code-entities.ts"} startLine={35}>InstanceBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -322,7 +322,7 @@ export declare const InstanceBlock: StandardEmbeddableComponent<CodeEntityOption
 
 </DocTabs>
 
-#### <ApiSourceLink label={"FunctionBlock"} path={"packages/library/standard-react/src/block/code-entities.ts"} startLine={48}>FunctionBlock</ApiSourceLink>
+#### <ApiSourceLink label={"FunctionBlock"} path={"packages/library/standard-react/src/block/code-entities.ts"} startLine={75}>FunctionBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -348,7 +348,7 @@ export declare const FunctionBlock: StandardEmbeddableComponent<FunctionBlockPro
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PackageBlock"} path={"packages/library/standard-react/src/block/code-entities.ts"} startLine={37}>PackageBlock</ApiSourceLink>
+#### <ApiSourceLink label={"PackageBlock"} path={"packages/library/standard-react/src/block/code-entities.ts"} startLine={39}>PackageBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -374,7 +374,7 @@ export declare const PackageBlock: StandardEmbeddableComponent<CodeEntityOptions
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ModuleBlock"} path={"packages/library/standard-react/src/block/code-entities.ts"} startLine={41}>ModuleBlock</ApiSourceLink>
+#### <ApiSourceLink label={"ModuleBlock"} path={"packages/library/standard-react/src/block/code-entities.ts"} startLine={43}>ModuleBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -429,6 +429,8 @@ export declare const ModuleBlock: StandardEmbeddableComponent<CodeEntityOptions<
 | `note?`           | `string`                                                                                                                                                                                                           | —       | —                                                                              |
 | `overflow?`       | `"clip" \| "visible"`                                                                                                                                                                                              | —       | —                                                                              |
 | `padding?`        | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | —       | —                                                                              |
+| `paintOnly?`      | `true`                                                                                                                                                                                                             | —       | —                                                                              |
+| `pointerEvents?`  | `"none"`                                                                                                                                                                                                           | —       | —                                                                              |
 | `position?`       | `IRScopePosition`                                                                                                                                                                                                  | —       | Origin in parent coordinates or final anchor alignment; defaults to the origin |
 | `size?`           | `BlockProps["size"]`                                                                                                                                                                                               | —       | —                                                                              |
 | `theme?`          | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                                                                                           | —       | —                                                                              |
@@ -466,13 +468,13 @@ export type BlockProps = WithChildren<BlockOptions<ReactNode>>;
 | `boundingShape?`  | `"rectangle" \| "circle"`                                                                                                                                                                                          | —       | —                                                                              |
 | `children?`       | `ReactNode`                                                                                                                                                                                                        | —       | —                                                                              |
 | `clip?`           | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }`                                                                      | —       | —                                                                              |
-| `columnRatio?`    | `[`<br />`number,`<br />`number`<br />`]`                                                                                                                                                                          | —       | —                                                                              |
+| `columnRatio?`    | `[number, number]`                                                                                                                                                                                                 | —       | —                                                                              |
 | `cornerRadius?`   | `number`                                                                                                                                                                                                           | —       | —                                                                              |
 | `defaults?`       | `BlockSectionProps["defaults"]`                                                                                                                                                                                    | —       | —                                                                              |
-| `fieldDirection?` | `BlockFieldDirection`                                                                                                                                                                                              | —       | —                                                                              |
+| `fieldDirection?` | `"row" \| "column"`                                                                                                                                                                                                | —       | —                                                                              |
 | `footnote?`       | `string`                                                                                                                                                                                                           | —       | —                                                                              |
 | `gap?`            | `number \| { row: number; column: number; }`                                                                                                                                                                       | —       | —                                                                              |
-| `hideTitle?`      | `boolean`                                                                                                                                                                                                          | —       | —                                                                              |
+| `hideTitle?`      | `false \| true`                                                                                                                                                                                                    | —       | —                                                                              |
 | `id?`             | `string`                                                                                                                                                                                                           | —       | —                                                                              |
 | `justifyContent?` | `"center" \| "start" \| "end" \| "space-between" \| "space-around" \| "space-evenly"`                                                                                                                              | —       | —                                                                              |
 | `key?`            | `string`                                                                                                                                                                                                           | —       | —                                                                              |
@@ -480,6 +482,8 @@ export type BlockProps = WithChildren<BlockOptions<ReactNode>>;
 | `meta?`           | `Record<string, JsonValue>`                                                                                                                                                                                        | —       | —                                                                              |
 | `overflow?`       | `"clip" \| "visible"`                                                                                                                                                                                              | —       | —                                                                              |
 | `padding?`        | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | —       | —                                                                              |
+| `paintOnly?`      | `true`                                                                                                                                                                                                             | —       | —                                                                              |
+| `pointerEvents?`  | `"none"`                                                                                                                                                                                                           | —       | —                                                                              |
 | `position?`       | `IRScopePosition`                                                                                                                                                                                                  | —       | Origin in parent coordinates or final anchor alignment; defaults to the origin |
 | `size?`           | `BlockSectionProps["size"]`                                                                                                                                                                                        | —       | —                                                                              |
 | `summary?`        | `null \| string \| number \| false \| true \| React.ReactElement<any, string \| React.JSXElementConstructor<any>> \| Iterable<React.ReactNode> \| React.ReactPortal`                                               | —       | —                                                                              |
@@ -513,16 +517,16 @@ export type BlockSectionProps = WithChildren<BlockSectionOptions<ReactNode>>;
 | Member            | Type                                                                                                                                                                                                               | Default | Description                                                                    |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------ |
 | `alignItems?`     | `"center" \| "start" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"`                                                                                                                                 | —       | —                                                                              |
-| `anchorOutset?`   | `{`<br />`left: number;`<br />`right: number;`<br />`}`                                                                                                                                                            | —       | —                                                                              |
+| `anchorOutset?`   | `{ left: number; right: number; }`                                                                                                                                                                                 | —       | —                                                                              |
 | `animations?`     | `BlockFieldOptions['animations']`                                                                                                                                                                                  | —       | —                                                                              |
 | `background?`     | `{ fill: IRPaintValue; opacity?: number \| { overall?: number \| undefined; fill?: number \| undefined; stroke?: number \| undefined; } \| undefined; }`                                                           | —       | —                                                                              |
 | `border?`         | `BlockFieldOptions['border']`                                                                                                                                                                                      | —       | —                                                                              |
 | `boundingShape?`  | `"rectangle" \| "circle"`                                                                                                                                                                                          | —       | —                                                                              |
 | `clip?`           | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }`                                                                      | —       | —                                                                              |
-| `columnRatio?`    | `BlockSectionOptions['columnRatio']`                                                                                                                                                                               | —       | —                                                                              |
+| `columnRatio?`    | `[number, number]`                                                                                                                                                                                                 | —       | —                                                                              |
 | `cornerRadius?`   | `number`                                                                                                                                                                                                           | —       | —                                                                              |
 | `defaults?`       | `BlockFieldOptions['defaults']`                                                                                                                                                                                    | —       | —                                                                              |
-| `direction?`      | `BlockFieldDirection`                                                                                                                                                                                              | —       | —                                                                              |
+| `direction?`      | `"row" \| "column"`                                                                                                                                                                                                | —       | —                                                                              |
 | `gap?`            | `number \| { row: number; column: number; }`                                                                                                                                                                       | —       | —                                                                              |
 | `id?`             | `string`                                                                                                                                                                                                           | —       | —                                                                              |
 | `justifyContent?` | `"center" \| "start" \| "end" \| "space-between" \| "space-around" \| "space-evenly"`                                                                                                                              | —       | —                                                                              |
@@ -532,6 +536,8 @@ export type BlockSectionProps = WithChildren<BlockSectionOptions<ReactNode>>;
 | `meta?`           | `Record<string, JsonValue>`                                                                                                                                                                                        | —       | —                                                                              |
 | `overflow?`       | `"clip" \| "visible"`                                                                                                                                                                                              | —       | —                                                                              |
 | `padding?`        | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | —       | —                                                                              |
+| `paintOnly?`      | `true`                                                                                                                                                                                                             | —       | —                                                                              |
+| `pointerEvents?`  | `"none"`                                                                                                                                                                                                           | —       | —                                                                              |
 | `position?`       | `IRScopePosition`                                                                                                                                                                                                  | —       | Origin in parent coordinates or final anchor alignment; defaults to the origin |
 | `size?`           | `BlockFieldOptions['size']`                                                                                                                                                                                        | —       | —                                                                              |
 | `theme?`          | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                                                                                           | —       | —                                                                              |
@@ -555,7 +561,7 @@ export type BlockFieldProps = BlockFieldOptions;
 
 ## Vanilla builders
 
-#### <ApiSourceLink label={"block"} path={"packages/library/standard-vanilla/src/block/index.ts"} startLine={49}>block</ApiSourceLink>
+#### <ApiSourceLink label={"block"} path={"packages/library/standard-vanilla/src/block/block.ts"} startLine={59}>block</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -582,7 +588,7 @@ export type BlockFieldProps = BlockFieldOptions;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"blockHeader"} path={"packages/library/standard-vanilla/src/block/index.ts"} startLine={50}>blockHeader</ApiSourceLink>
+#### <ApiSourceLink label={"blockHeader"} path={"packages/library/standard-vanilla/src/block/block.ts"} startLine={62}>blockHeader</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -609,7 +615,7 @@ export type BlockFieldProps = BlockFieldOptions;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"blockTitle"} path={"packages/library/standard-vanilla/src/block/index.ts"} startLine={53}>blockTitle</ApiSourceLink>
+#### <ApiSourceLink label={"blockTitle"} path={"packages/library/standard-vanilla/src/block/block.ts"} startLine={71}>blockTitle</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -636,7 +642,7 @@ export type BlockFieldProps = BlockFieldOptions;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"blockDescription"} path={"packages/library/standard-vanilla/src/block/index.ts"} startLine={54}>blockDescription</ApiSourceLink>
+#### <ApiSourceLink label={"blockDescription"} path={"packages/library/standard-vanilla/src/block/block.ts"} startLine={74}>blockDescription</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -663,7 +669,7 @@ export type BlockFieldProps = BlockFieldOptions;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"blockContent"} path={"packages/library/standard-vanilla/src/block/index.ts"} startLine={51}>blockContent</ApiSourceLink>
+#### <ApiSourceLink label={"blockContent"} path={"packages/library/standard-vanilla/src/block/block.ts"} startLine={65}>blockContent</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -690,7 +696,7 @@ export type BlockFieldProps = BlockFieldOptions;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"blockSection"} path={"packages/library/standard-vanilla/src/block/index.ts"} startLine={55}>blockSection</ApiSourceLink>
+#### <ApiSourceLink label={"blockSection"} path={"packages/library/standard-vanilla/src/block/block.ts"} startLine={77}>blockSection</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -717,7 +723,7 @@ export type BlockFieldProps = BlockFieldOptions;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"blockField"} path={"packages/library/standard-vanilla/src/block/index.ts"} startLine={56}>blockField</ApiSourceLink>
+#### <ApiSourceLink label={"blockField"} path={"packages/library/standard-vanilla/src/block/block.ts"} startLine={80}>blockField</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -744,7 +750,7 @@ export type BlockFieldProps = BlockFieldOptions;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"blockFooter"} path={"packages/library/standard-vanilla/src/block/index.ts"} startLine={52}>blockFooter</ApiSourceLink>
+#### <ApiSourceLink label={"blockFooter"} path={"packages/library/standard-vanilla/src/block/block.ts"} startLine={68}>blockFooter</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -771,7 +777,7 @@ export type BlockFieldProps = BlockFieldOptions;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"objectBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={100}>objectBlock</ApiSourceLink>
+#### <ApiSourceLink label={"objectBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={121}>objectBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -800,7 +806,7 @@ export declare const objectBlock: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"typeBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={102}>typeBlock</ApiSourceLink>
+#### <ApiSourceLink label={"typeBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={123}>typeBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -827,7 +833,7 @@ export declare const typeBlock: (props: CodeEntityOptions<'typeBlock'>) => Input
 
 </DocTabs>
 
-#### <ApiSourceLink label={"classBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={104}>classBlock</ApiSourceLink>
+#### <ApiSourceLink label={"classBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={125}>classBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -856,7 +862,7 @@ export declare const classBlock: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"instanceBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={106}>instanceBlock</ApiSourceLink>
+#### <ApiSourceLink label={"instanceBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={127}>instanceBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -885,7 +891,7 @@ export declare const instanceBlock: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"functionBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={109}>functionBlock</ApiSourceLink>
+#### <ApiSourceLink label={"functionBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={130}>functionBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -912,7 +918,7 @@ export declare const functionBlock: (props: FunctionBlockOptions) => InputEmbed<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"packageBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={111}>packageBlock</ApiSourceLink>
+#### <ApiSourceLink label={"packageBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={134}>packageBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -941,7 +947,7 @@ export declare const packageBlock: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"moduleBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={114}>moduleBlock</ApiSourceLink>
+#### <ApiSourceLink label={"moduleBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={136}>moduleBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -972,7 +978,7 @@ export declare const moduleBlock: (
 
 ## Persistent contracts
 
-#### <ApiSourceLink label={"IRBlock"} path={"packages/library/standard/src/block/builders.ts"} startLine={42}>IRBlock</ApiSourceLink>
+#### <ApiSourceLink label={"IRBlock"} path={"packages/library/standard/src/block/schema.ts"} startLine={167}>IRBlock</ApiSourceLink>
 
 ```ts
 export type IRBlock = {
@@ -980,7 +986,7 @@ export type IRBlock = {
 } & BlockPart<IRChild>;
 ```
 
-#### <ApiSourceLink label={"BlockOptions"} path={"packages/library/standard/src/block/builders.ts"} startLine={13}>BlockOptions</ApiSourceLink>
+#### <ApiSourceLink label={"BlockOptions"} path={"packages/library/standard/src/block/schema.ts"} startLine={143}>BlockOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -988,33 +994,9 @@ export type IRBlock = {
 
 <ApiTable>
 
-| Member                    | Type                                                                                                                                                                                                               | Default | Description                                                                    |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------ |
-| `TChild` (Type parameter) | `= IRChild`                                                                                                                                                                                                        | —       | —                                                                              |
-| `alignItems?`             | `"center" \| "start" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"`                                                                                                                                 | —       | —                                                                              |
-| `animations?`             | `BlockOptions["animations"]`                                                                                                                                                                                       | —       | —                                                                              |
-| `background?`             | `{ fill: IRPaintValue; opacity?: number \| { overall?: number \| undefined; fill?: number \| undefined; stroke?: number \| undefined; } \| undefined; }`                                                           | —       | —                                                                              |
-| `border?`                 | `BlockOptions["border"]`                                                                                                                                                                                           | —       | —                                                                              |
-| `boundingShape?`          | `"rectangle" \| "circle"`                                                                                                                                                                                          | —       | —                                                                              |
-| `children?`               | `Array<TChild>`                                                                                                                                                                                                    | —       | —                                                                              |
-| `clip?`                   | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }`                                                                      | —       | —                                                                              |
-| `color?`                  | `string`                                                                                                                                                                                                           | —       | —                                                                              |
-| `cornerRadius?`           | `number`                                                                                                                                                                                                           | —       | —                                                                              |
-| `defaults?`               | `BlockOptions["defaults"]`                                                                                                                                                                                         | —       | —                                                                              |
-| `gap?`                    | `number \| { row: number; column: number; }`                                                                                                                                                                       | —       | —                                                                              |
-| `id?`                     | `string`                                                                                                                                                                                                           | —       | —                                                                              |
-| `justifyContent?`         | `"center" \| "start" \| "end" \| "space-between" \| "space-around" \| "space-evenly"`                                                                                                                              | —       | —                                                                              |
-| `key?`                    | `string`                                                                                                                                                                                                           | —       | —                                                                              |
-| `localNamespace?`         | `false \| true`                                                                                                                                                                                                    | —       | —                                                                              |
-| `meta?`                   | `Record<string, JsonValue>`                                                                                                                                                                                        | —       | —                                                                              |
-| `note?`                   | `string`                                                                                                                                                                                                           | —       | —                                                                              |
-| `overflow?`               | `"clip" \| "visible"`                                                                                                                                                                                              | —       | —                                                                              |
-| `padding?`                | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | —       | —                                                                              |
-| `position?`               | `IRScopePosition`                                                                                                                                                                                                  | —       | Origin in parent coordinates or final anchor alignment; defaults to the origin |
-| `size?`                   | `BlockOptions["size"]`                                                                                                                                                                                             | —       | —                                                                              |
-| `theme?`                  | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                                                                                           | —       | —                                                                              |
-| `transforms?`             | `BlockOptions["transforms"]`                                                                                                                                                                                       | —       | —                                                                              |
-| `zIndex?`                 | `number`                                                                                                                                                                                                           | —       | —                                                                              |
+| Member                    | Type        | Default | Description |
+| ------------------------- | ----------- | ------- | ----------- |
+| `TChild` (Type parameter) | `= IRChild` | —       | —           |
 
 </ApiTable>
 
@@ -1023,17 +1005,15 @@ export type IRBlock = {
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type BlockOptions<TChild = IRChild> = BlockRegionOptions<TChild> & {
-  color?: string;
-  note?: string;
-};
+export type BlockOptions<TChild = IRChild> = BlockRegionOptions<TChild> &
+  Pick<ZodInput<typeof BlockSchema>, 'color' | 'note'>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"BlockPartSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={120}>BlockPartSchema</ApiSourceLink>
+#### <ApiSourceLink label={"BlockPartSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={122}>BlockPartSchema</ApiSourceLink>
 
 ```ts
 export const BlockPartSchema = discriminatedUnion('type', [
@@ -1048,7 +1028,7 @@ export const BlockPartSchema = discriminatedUnion('type', [
 ]);
 ```
 
-#### <ApiSourceLink label={"BlockSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={52}>BlockSchema</ApiSourceLink>
+#### <ApiSourceLink label={"BlockSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={54}>BlockSchema</ApiSourceLink>
 
 ```ts
 export const BlockSchema = region
@@ -1062,7 +1042,7 @@ export const BlockSchema = region
   .describe('Card shell that stacks its children in order and sets the theme color for header accents.');
 ```
 
-#### <ApiSourceLink label={"BlockHeaderSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={61}>BlockHeaderSchema</ApiSourceLink>
+#### <ApiSourceLink label={"BlockHeaderSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={63}>BlockHeaderSchema</ApiSourceLink>
 
 ```ts
 export const BlockHeaderSchema = region
@@ -1075,7 +1055,7 @@ export const BlockHeaderSchema = region
   .describe('Header row with optional prefix and suffix drawings around a vertical stack of children.');
 ```
 
-#### <ApiSourceLink label={"BlockTitleSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={113}>BlockTitleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"BlockTitleSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={115}>BlockTitleSchema</ApiSourceLink>
 
 ```ts
 export const BlockTitleSchema = strictObject({ ...text, type: literal('blockTitle') }).describe(
@@ -1083,7 +1063,7 @@ export const BlockTitleSchema = strictObject({ ...text, type: literal('blockTitl
 );
 ```
 
-#### <ApiSourceLink label={"BlockDescriptionSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={116}>BlockDescriptionSchema</ApiSourceLink>
+#### <ApiSourceLink label={"BlockDescriptionSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={118}>BlockDescriptionSchema</ApiSourceLink>
 
 ```ts
 export const BlockDescriptionSchema = strictObject({ ...text, type: literal('blockDescription') }).describe(
@@ -1091,7 +1071,7 @@ export const BlockDescriptionSchema = strictObject({ ...text, type: literal('blo
 );
 ```
 
-#### <ApiSourceLink label={"BlockContentSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={69}>BlockContentSchema</ApiSourceLink>
+#### <ApiSourceLink label={"BlockContentSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={71}>BlockContentSchema</ApiSourceLink>
 
 ```ts
 export const BlockContentSchema = region
@@ -1099,7 +1079,7 @@ export const BlockContentSchema = region
   .describe('Body of a card that stacks sections and other drawings in declaration order.');
 ```
 
-#### <ApiSourceLink label={"BlockSectionSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={75}>BlockSectionSchema</ApiSourceLink>
+#### <ApiSourceLink label={"BlockSectionSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={77}>BlockSectionSchema</ApiSourceLink>
 
 ```ts
 export const BlockSectionSchema = region
@@ -1121,7 +1101,7 @@ export const BlockSectionSchema = region
   );
 ```
 
-#### <ApiSourceLink label={"BlockFieldSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={92}>BlockFieldSchema</ApiSourceLink>
+#### <ApiSourceLink label={"BlockFieldSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={94}>BlockFieldSchema</ApiSourceLink>
 
 ```ts
 export const BlockFieldSchema = region
@@ -1147,7 +1127,7 @@ export const BlockFieldSchema = region
   );
 ```
 
-#### <ApiSourceLink label={"BlockFooterSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={72}>BlockFooterSchema</ApiSourceLink>
+#### <ApiSourceLink label={"BlockFooterSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={74}>BlockFooterSchema</ApiSourceLink>
 
 ```ts
 export const BlockFooterSchema = region
@@ -1194,7 +1174,7 @@ export const InstanceBlockSchema = base
   .describe('Concrete instance with actual state and optional class name and construction details.');
 ```
 
-#### <ApiSourceLink label={"FunctionBlockSchema"} path={"packages/library/standard/src/block/entities/schema.ts"} startLine={171}>FunctionBlockSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FunctionBlockSchema"} path={"packages/library/standard/src/block/entities/schema.ts"} startLine={191}>FunctionBlockSchema</ApiSourceLink>
 
 ```ts
 export const FunctionBlockSchema = base
@@ -1209,24 +1189,13 @@ export const FunctionBlockSchema = base
       .describe('Function body text, mixed items of text/key-value fields/drawings, or grouped body sections.'),
     ...sections('templates', 'params', 'body', 'returns'),
   })
-  .superRefine((value, ctx) => {
-    if (value.body === undefined || typeof value.body === 'string' || Array.isArray(value.body)) return;
-    for (const key of ['sectionIds', 'sectionTitles', 'sectionFootnotes'] as const) {
-      if (value[key]?.body !== undefined) {
-        ctx.addIssue({
-          code: 'custom',
-          path: [key, 'body'],
-          message: `${key}.body cannot be used with body.sections; set the property on individual body sections instead.`,
-        });
-      }
-    }
-  })
+  .superRefine(refineBodySections)
   .describe(
     'Callable with parameters, return description, generic parameters, and a non-executable body of text, structured fields, drawings, or sections.',
   );
 ```
 
-#### <ApiSourceLink label={"PackageBlockSchema"} path={"packages/library/standard/src/block/entities/schema.ts"} startLine={198}>PackageBlockSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PackageBlockSchema"} path={"packages/library/standard/src/block/entities/schema.ts"} startLine={220}>PackageBlockSchema</ApiSourceLink>
 
 ```ts
 export const PackageBlockSchema = entityBase
@@ -1243,7 +1212,7 @@ export const PackageBlockSchema = entityBase
   .describe('Distribution package with optional dependencies, subpath entries, sub-modules, and package exports.');
 ```
 
-#### <ApiSourceLink label={"ModuleBlockSchema"} path={"packages/library/standard/src/block/entities/schema.ts"} startLine={210}>ModuleBlockSchema</ApiSourceLink>
+#### <ApiSourceLink label={"ModuleBlockSchema"} path={"packages/library/standard/src/block/entities/schema.ts"} startLine={232}>ModuleBlockSchema</ApiSourceLink>
 
 ```ts
 export const ModuleBlockSchema = entityBase
@@ -1258,7 +1227,7 @@ export const ModuleBlockSchema = entityBase
   .describe('Exportable module, folder, or sub-entry with optional imports, child modules, exports, and internals.');
 ```
 
-#### <ApiSourceLink label={"CodeBlockPropsSchema"} path={"packages/library/standard/src/block/code/schemas/schema.ts"} startLine={9}>CodeBlockPropsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CodeBlockPropsSchema"} path={"packages/library/standard/src/block/code/schema.ts"} startLine={10}>CodeBlockPropsSchema</ApiSourceLink>
 
 ```ts
 export const CodeBlockPropsSchema = strictObject({
@@ -1270,7 +1239,7 @@ export const CodeBlockPropsSchema = strictObject({
 }).describe('Code entity Block surface without discriminator or authored children.');
 ```
 
-#### <ApiSourceLink label={"CodeParameterSchema"} path={"packages/library/standard/src/block/code/schemas/schema.ts"} startLine={18}>CodeParameterSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CodeParameterSchema"} path={"packages/library/standard/src/block/code/schema.ts"} startLine={19}>CodeParameterSchema</ApiSourceLink>
 
 ```ts
 export const CodeParameterSchema = strictObject({
@@ -1281,7 +1250,7 @@ export const CodeParameterSchema = strictObject({
 }).describe('Descriptive parameter contract, without executable default values.');
 ```
 
-#### <ApiSourceLink label={"CodeMethodSchema"} path={"packages/library/standard/src/block/code/schemas/schema.ts"} startLine={64}>CodeMethodSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CodeMethodSchema"} path={"packages/library/standard/src/block/code/schema.ts"} startLine={65}>CodeMethodSchema</ApiSourceLink>
 
 ```ts
 export const CodeMethodSchema = strictObject({
@@ -1292,7 +1261,7 @@ export const CodeMethodSchema = strictObject({
 }).describe('Callable member contract.');
 ```
 
-#### <ApiSourceLink label={"CodeLogicSchema"} path={"packages/library/standard/src/block/code/schemas/schema.ts"} startLine={55}>CodeLogicSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CodeLogicSchema"} path={"packages/library/standard/src/block/code/schema.ts"} startLine={56}>CodeLogicSchema</ApiSourceLink>
 
 ```ts
 export const CodeLogicSchema = strictObject({
@@ -1304,7 +1273,7 @@ export const CodeLogicSchema = strictObject({
 }).describe('A named or anonymous descriptive logic region.');
 ```
 
-#### <ApiSourceLink label={"CodePropertySchema"} path={"packages/library/standard/src/block/code/schemas/schema.ts"} startLine={35}>CodePropertySchema</ApiSourceLink>
+#### <ApiSourceLink label={"CodePropertySchema"} path={"packages/library/standard/src/block/code/schema.ts"} startLine={36}>CodePropertySchema</ApiSourceLink>
 
 ```ts
 export const CodePropertySchema = strictObject({
@@ -1317,7 +1286,7 @@ export const CodePropertySchema = strictObject({
 }).describe('Property declaration without an actual or initial value.');
 ```
 
-#### <ApiSourceLink label={"CodeSignatureSchema"} path={"packages/library/standard/src/block/code/schemas/schema.ts"} startLine={26}>CodeSignatureSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CodeSignatureSchema"} path={"packages/library/standard/src/block/code/schema.ts"} startLine={27}>CodeSignatureSchema</ApiSourceLink>
 
 ```ts
 export const CodeSignatureSchema = strictObject({
@@ -1329,7 +1298,7 @@ export const CodeSignatureSchema = strictObject({
 }).describe('Descriptive callable signature.');
 ```
 
-#### <ApiSourceLink label={"IRCodeBlock"} path={"packages/library/standard/src/block/code/schemas/types.ts"} startLine={26}>IRCodeBlock</ApiSourceLink>
+#### <ApiSourceLink label={"IRCodeBlock"} path={"packages/library/standard/src/block/code/schema.ts"} startLine={86}>IRCodeBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1361,6 +1330,8 @@ export const CodeSignatureSchema = strictObject({
 | `note?`           | `string`                                                                                                                                                                                                           | —       | —                                                           |
 | `overflow?`       | `"clip" \| "visible"`                                                                                                                                                                                              | —       | —                                                           |
 | `padding?`        | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | —       | —                                                           |
+| `paintOnly?`      | `true`                                                                                                                                                                                                             | —       | —                                                           |
+| `pointerEvents?`  | `"none"`                                                                                                                                                                                                           | —       | —                                                           |
 | `position?`       | `IRCodeBlockProps['position']`                                                                                                                                                                                     | —       | —                                                           |
 | `size?`           | `IRCodeBlockProps['size']`                                                                                                                                                                                         | —       | —                                                           |
 | `theme?`          | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                                                                                           | —       | —                                                           |
@@ -1388,7 +1359,7 @@ export type IRCodeBlock = IRCodeBlockProps & {
 
 ## Code cards
 
-#### <ApiSourceLink label={"createObjectBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={335}>createObjectBlock</ApiSourceLink>
+#### <ApiSourceLink label={"createObjectBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={361}>createObjectBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1420,7 +1391,7 @@ export declare const createObjectBlock: (options: CodeEntityOptions<'objectBlock
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createTypeBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={338}>createTypeBlock</ApiSourceLink>
+#### <ApiSourceLink label={"createTypeBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={364}>createTypeBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1452,7 +1423,7 @@ export declare const createTypeBlock: (options: CodeEntityOptions<'typeBlock'>) 
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createClassBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={341}>createClassBlock</ApiSourceLink>
+#### <ApiSourceLink label={"createClassBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={367}>createClassBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1484,7 +1455,7 @@ export declare const createClassBlock: (options: CodeEntityOptions<'classBlock'>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createInstanceBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={344}>createInstanceBlock</ApiSourceLink>
+#### <ApiSourceLink label={"createInstanceBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={370}>createInstanceBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1516,7 +1487,7 @@ export declare const createInstanceBlock: (options: CodeEntityOptions<'instanceB
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createFunctionBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={347}>createFunctionBlock</ApiSourceLink>
+#### <ApiSourceLink label={"createFunctionBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={373}>createFunctionBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1548,7 +1519,7 @@ export declare const createFunctionBlock: (options: CodeEntityOptions<'functionB
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createPackageBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={350}>createPackageBlock</ApiSourceLink>
+#### <ApiSourceLink label={"createPackageBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={379}>createPackageBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1580,7 +1551,7 @@ export declare const createPackageBlock: (options: CodeEntityOptions<'packageBlo
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createModuleBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={353}>createModuleBlock</ApiSourceLink>
+#### <ApiSourceLink label={"createModuleBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={382}>createModuleBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1612,7 +1583,7 @@ export declare const createModuleBlock: (options: CodeEntityOptions<'moduleBlock
 
 </DocTabs>
 
-#### <ApiSourceLink label={"codeEntityContribution"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={324}>codeEntityContribution</ApiSourceLink>
+#### <ApiSourceLink label={"codeEntityContribution"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={350}>codeEntityContribution</ApiSourceLink>
 
 ```ts
 export declare const codeEntityContribution: CoreProviderContribution;
@@ -1693,13 +1664,13 @@ export type CodeBlockComposeContext = Readonly<{
 
 <ApiTable>
 
-| Member                        | Type                               | Default | Description                                                |
-| ----------------------------- | ---------------------------------- | ------- | ---------------------------------------------------------- |
-| `readonly accentColor`        | `IRContextualColor`                | —       | Default icon color                                         |
-| `readonly codeFontFamily`     | `string`                           | —       | Font for signatures and method names                       |
-| `readonly mutedTextColor`     | `IRContextualColor`                | —       | Color for descriptions, types, and default trail           |
-| `readonly sectionBackground?` | `InputSurfaceConfig['background']` | —       | Section background; omission uses the base Section default |
-| `readonly textColor`          | `IRContextualColor`                | —       | Color for titles, member names, and logic text             |
+| Member                        | Type                      | Default | Description                                                |
+| ----------------------------- | ------------------------- | ------- | ---------------------------------------------------------- |
+| `readonly accentColor`        | `IRContextualColor`       | —       | Default icon color                                         |
+| `readonly codeFontFamily`     | `string`                  | —       | Font for signatures and method names                       |
+| `readonly mutedTextColor`     | `IRContextualColor`       | —       | Color for descriptions, types, and default trail           |
+| `readonly sectionBackground?` | `IRSurface['background']` | —       | Section background; omission uses the base Section default |
+| `readonly textColor`          | `IRContextualColor`       | —       | Color for titles, member names, and logic text             |
 
 </ApiTable>
 
@@ -1713,7 +1684,7 @@ export type CodeBlockTokens = Readonly<{
   mutedTextColor: IRContextualColor;
   accentColor: IRContextualColor;
   codeFontFamily: string;
-  sectionBackground?: InputSurfaceConfig['background'];
+  sectionBackground?: IRSurface['background'];
 }>;
 ```
 
@@ -1751,7 +1722,7 @@ export declare const defineCodeBlock: <TSource extends IRCodeBlock>(
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createCodeBlockContribution"} path={"packages/library/standard/src/block/code/pipeline/composite.ts"} startLine={73}>createCodeBlockContribution</ApiSourceLink>
+#### <ApiSourceLink label={"createCodeBlockContribution"} path={"packages/library/standard/src/block/code/composite.ts"} startLine={73}>createCodeBlockContribution</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

@@ -7,8 +7,8 @@ import type { ProcessOptions, RenderToStringOptions } from '@retikz/vanilla';
 import { renderToSvg, scene, compileToScene, embed } from '@retikz/vanilla';
 import type { AnyInputEmbed } from '@retikz/vanilla';
 
-import { lowerChartInput } from '../shared';
-import type { InputChartPanel, InputChartHostTheme } from '../shared';
+import { lowerChartInput } from '../_shared';
+import type { InputChartPanel, InputChartHostTheme } from '../_shared';
 
 /** Chart 服务端渲染选项 */
 export type ChartRenderOptions = RenderToStringOptions & Pick<ProcessOptions, 'compile'>;

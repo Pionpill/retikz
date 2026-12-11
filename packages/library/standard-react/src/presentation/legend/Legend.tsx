@@ -6,7 +6,7 @@ import { LegendContentKind } from '@retikz/standard/presentation';
 import type { FC, ReactNode } from 'react';
 
 import { StandardDisplayName } from '../../display-name';
-import type { StandardEmbeddableComponent } from '../../shared';
+import type { StandardEmbeddableComponent } from '../../embeddable-component';
 import { convertLegendItemsChildren, convertLegendRampChildren } from './convert-children';
 
 type InputLegendItemsContentConfig = Extract<InputLegendConfig['content'], { kind: 'items' }>;

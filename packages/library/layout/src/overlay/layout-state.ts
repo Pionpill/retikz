@@ -1,6 +1,6 @@
 import type { LayoutChildResult } from '@retikz/core';
 
-import type { KeyedLayoutItem, LayoutAlignment, LayoutRect } from '../shared';
+import type { KeyedLayoutItem, LayoutAlignment, LayoutRect } from '../_layout';
 import type { CanonicalOverlayLayoutItem } from './resolve';
 
 /** 完成最终试算与定位的 Overlay 子项 */

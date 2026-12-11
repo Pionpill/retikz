@@ -1,17 +1,21 @@
 import type { Lang } from '@/i18n';
 
-/** 处理阶段及其数据含义 */
-export const figureI18n = {
-  zh: [
-    ['测量全部子项', 'minimum / natural'],
-    ['筛选尺寸贡献', '仅 include 参与'],
-    ['确定容器', '内容区与尺寸策略'],
-    ['放置全部子项', 'exclude 仍然可见'],
-  ],
-  en: [
-    ['Measure all items', 'minimum / natural'],
-    ['Select contributions', 'include items only'],
-    ['Resolve container', 'Content box / size policy'],
-    ['Place all items', 'exclude is still visible'],
-  ],
-} satisfies Record<Lang, Array<readonly [string, string]>>;
+/** OverlayLayout 尺寸参与与最终放置流程图双语文案 */
+export const participationFlowI18n = {
+  zh: {
+    measureAll: ['测量全部子项', 'minimum / natural'],
+    filterContributions: ['筛选尺寸贡献', '仅 include 参与'],
+    resolveContainer: ['确定容器尺寸', '内容区与分配边界'],
+    sizePolicy: ['size 策略', 'content / fixed / fill'],
+    excludeBypass: ['exclude 子项', '跳过固有尺寸，直接进入放置'],
+    placeAll: ['放置全部子项', '全部进入输出与绘制'],
+  },
+  en: {
+    measureAll: ['Measure all items', 'minimum / natural'],
+    filterContributions: ['Filter contributions', 'include items only'],
+    resolveContainer: ['Resolve container', 'Content box & bounds'],
+    sizePolicy: ['size policy', 'content / fixed / fill'],
+    excludeBypass: ['exclude items', 'Skip sizing, go to placement'],
+    placeAll: ['Place all items', 'All items placed & painted'],
+  },
+} satisfies Record<Lang, Record<string, readonly [string, string]>>;

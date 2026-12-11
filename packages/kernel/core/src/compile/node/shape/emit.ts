@@ -8,8 +8,8 @@ import {
   isLayoutProbeRecoverableError,
   safeThrownDetail,
 } from '../../../resolve';
+import { snapshotScenePrimitives } from '../../_shared';
 import type { RegisterPaint } from '../../resource';
-import { snapshotScenePrimitives } from '../../shared';
 import type { CompiledNodeLayout } from '../types';
 
 /** 节点形状绘制使用的有效样式 */

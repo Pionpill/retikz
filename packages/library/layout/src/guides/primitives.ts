@@ -1,6 +1,6 @@
 import type { IRPath, IRStep, IRPatternPaint } from '@retikz/core';
 
-import type { LayoutRect } from '../shared';
+import type { LayoutRect } from '../_layout';
 
 const rectangleSteps = ({ x, y, width, height }: LayoutRect): Array<IRStep> => [
   { type: 'step', kind: 'move', to: [x, y] },

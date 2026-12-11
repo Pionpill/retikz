@@ -24,10 +24,8 @@ import {
   FontSchema,
   ShapeNameSchema,
 } from '@retikz/core';
-import { inferCategoryDomain, inferFieldType, resolveFieldPath } from '@retikz/data';
-import { FieldMeasurementType } from '@retikz/data';
+import { FieldMeasurementType, inferCategoryDomain, inferFieldType, resolveFieldPath } from '@retikz/data';
 import type { JsonValue } from '@retikz/foundation';
-import { JsonValueSchema } from '@retikz/foundation';
 import { isFiniteNumber } from '@retikz/math';
 
 import type {
@@ -41,7 +39,7 @@ import { RetikzPlotError } from '../../../error';
 import type { IRPlotMark, IRPlotChannel } from '../../../schemas';
 import { BuiltinPlotScale } from '../../../schemas';
 import { PLOT_SHAPE_PALETTE } from '../../theme';
-import { createMarkValueResolver, booleanChannelValue, resolveNumericChannel } from '../shared';
+import { createMarkValueResolver, booleanChannelValue, resolveNumericChannel } from '../_shared';
 
 /** opacity 通道连续映射的最小不透明度（range 下界，避免最小值全透明不可见）；契约常量，测试 import 断言 */
 export const OPACITY_MIN = 0.2;
@@ -52,11 +50,11 @@ export const STROKE_WIDTH_MIN = 0.5;
 /** 数值描边宽度通道的默认最大输出值 */
 export const STROKE_WIDTH_MAX = 4;
 
-/** size 通道最小 / 最大半径（px，user units；对齐散点默认直径 10 量级）；core 换算细节，不外泄 IR */
-const SIZE_MIN_RADIUS = 2;
-
 /** size 通道自动半径映射的默认最大值 */
 export const SIZE_MAX_RADIUS = 20;
+
+/** size 通道最小半径（px，user units；对齐散点默认直径 10 量级）；core 换算细节，不外泄 IR */
+const SIZE_MIN_RADIUS = 2;
 
 /** 数值 Node 通道 resolver 的 range、clamp 与整数化选项 */
 type NumericNodeResolverOptions = {
@@ -67,9 +65,6 @@ type NumericNodeResolverOptions = {
   /** 是否将最终数值取整 */
   integer?: boolean;
 };
-
-const jsonValue = (value: unknown): JsonValue | undefined =>
-  JsonValueSchema.safeParse(value).success ? (value as JsonValue) : undefined;
 
 const positiveNumber = (value: unknown): number | undefined => (isFiniteNumber(value) && value > 0 ? value : undefined);
 
@@ -100,19 +95,19 @@ const dashPatternValue = (value: unknown): Array<number> | undefined =>
     : undefined;
 
 const schemaValue =
-  <T>(schema: { safeParse: (value: unknown) => { success: boolean; data?: T } }) =>
-  (value: unknown): T | undefined => {
+  <TValue>(schema: { safeParse: (value: unknown) => { success: boolean; data?: TValue } }) =>
+  (value: unknown): TValue | undefined => {
     const result = schema.safeParse(value);
     return result.success ? result.data : undefined;
   };
 
-const defineSimpleNodeChannel = <T extends JsonValue>(
+const defineSimpleNodeChannel = <TValue extends JsonValue>(
   channel: string,
-  output: NodeChannelDefinition<T>['output'],
-  parse: (value: unknown) => T | undefined,
-  deliver: NodeChannelDefinition<T>['deliver'],
-): NodeChannelDefinition<T> =>
-  defineNodeChannel<T>({
+  output: NodeChannelDefinition<TValue>['output'],
+  parse: (value: unknown) => TValue | undefined,
+  deliver: NodeChannelDefinition<TValue>['deliver'],
+): NodeChannelDefinition<TValue> =>
+  defineNodeChannel<TValue>({
     channel,
     output,
     resolve: (ctx, mark) => {
@@ -131,7 +126,7 @@ const defineSimpleNodeChannel = <T extends JsonValue>(
           },
         };
       }
-      return createMarkValueResolver<T>(encoding, ctx.model, {
+      return createMarkValueResolver<TValue>(encoding, ctx.model, {
         channelName: channel,
         parse,
       });
@@ -498,11 +493,7 @@ const directNodeChannels = {
     'shadow',
     { outputKind: 'json' },
     value =>
-      typeof value === 'string' && shadowPresetValues.has(value)
-        ? value
-        : DropShadowSchema.safeParse(value).success
-          ? jsonValue(value)
-          : undefined,
+      typeof value === 'string' && shadowPresetValues.has(value) ? value : schemaValue(DropShadowSchema)(value),
     (node, value) => {
       node.style = { ...node.style, shadow: value as never };
     },
@@ -575,6 +566,8 @@ type BuiltinNodeChannels = {
   strokeWidth: NodeChannelDefinition<number>;
 } & typeof directNodeChannels;
 
+const eraseNodeChannelDefinition = (def: unknown): AnyChannelDefinition => def as AnyChannelDefinition;
+
 /**
  * 内置 Node 通道定义：scale 管数学、node channel 管输出空间 + 默认范围 + legend 形态
  * @description 内置和自定义通道在 lowering 前合并进同一个 registry；差别只在 definition 来源
@@ -586,8 +579,6 @@ export const BUILTIN_NODE_CHANNELS: BuiltinNodeChannels = {
   size: sizeNodeChannel,
   shape: shapeNodeChannel,
 };
-
-const eraseNodeChannelDefinition = (def: unknown): AnyChannelDefinition => def as AnyChannelDefinition;
 
 /** 内置 Node 通道 definition 集合 */
 export const NODE_CHANNELS: ReadonlyArray<AnyChannelDefinition> = Object.values(BUILTIN_NODE_CHANNELS).map(def =>

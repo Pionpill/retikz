@@ -5,11 +5,16 @@ import type {
   LayoutChildResult,
 } from '@retikz/core';
 import { LayoutAxisProposalKind } from '@retikz/core';
-import type { LayoutArtifactItemBase, LayoutProbeChild, LayoutRect, PlacedLayoutChild } from '@retikz/layout';
+import type {
+  LayoutArtifactContainer,
+  LayoutArtifactItemBase,
+  LayoutProbeChild,
+  LayoutRect,
+  PlacedLayoutChild,
+} from '@retikz/layout';
 import {
   LayoutAlignment,
   compensatedLayoutSum,
-  createLayoutArtifactContainer,
   intrinsicLayoutProposal,
   placeLayoutChild,
   replayLayoutChildren,
@@ -22,7 +27,7 @@ import {
 
 import type { MeasuredLegendChild } from './layout';
 import type { CanonicalLegend } from './resolve';
-import type { LegendArtifactGeometry, LegendPlacedChildArtifact } from './types';
+import type { LegendArtifactGeometry, LegendPlacedChildArtifact } from './schema';
 
 /** 保存 child 最终放置与 Legend 专属 artifact 所需状态 */
 type FinalPlacedChild = PlacedLayoutChild &
@@ -183,9 +188,7 @@ const stripPlacedArtifact = (artifact: LayoutArtifactItemBase): LegendPlacedChil
     slotBounds: artifact.slotBounds,
     allocationBounds: artifact.allocationBounds,
     visualBounds: artifact.visualBounds,
-    visibleBounds: artifact.visibleBounds,
     translation: artifact.translation,
-    overflow: artifact.overflow,
   });
 };
 
@@ -196,8 +199,6 @@ export const placeFinalChild = (
   slotBounds: LayoutRect,
   key: string,
   sourceIndex: number,
-  containerAllocation: LayoutRect,
-  overflow: CanonicalLegend['overflow'],
   existingResult?: LayoutChildResult,
 ): FinalPlacedChild => {
   const placed = placeLayoutChild({
@@ -206,8 +207,6 @@ export const placeFinalChild = (
     slotBounds,
     key,
     sourceIndex,
-    containerAllocation,
-    overflow,
     ...(existingResult === undefined ? {} : { existingResult }),
   });
   return Object.freeze({
@@ -216,18 +215,14 @@ export const placeFinalChild = (
   });
 };
 
-/** 汇总一组已放置 child 的 allocation、visual 与 visible 几何 */
+/** 汇总一组已放置 child 的 allocation 与 visual 几何 */
 export const geometryOf = (children: ReadonlyArray<FinalPlacedChild>): LegendArtifactGeometry => {
   const allocationBounds = unionLayoutArtifactRects(children.map(child => child.artifact.allocationBounds));
   const visualBounds = unionLayoutArtifactRects(children.map(child => child.artifact.visualBounds));
-  const visible = children.flatMap(child =>
-    child.artifact.visibleBounds === null ? [] : [child.artifact.visibleBounds],
-  );
 
   return Object.freeze({
     allocationBounds,
     visualBounds,
-    visibleBounds: visible.length === 0 ? null : unionLayoutArtifactRects(visible),
   });
 };
 
@@ -242,7 +237,7 @@ export const finishLegendLayout = (
   body: Array<FinalPlacedChild>,
 ): {
   children: Array<CompositeCompileChild>;
-  container: ReturnType<typeof createLayoutArtifactContainer>;
+  container: LayoutArtifactContainer;
   title: LegendPlacedChildArtifact | null;
 } => {
   const titleSlot =
@@ -257,16 +252,12 @@ export const finishLegendLayout = (
   const title =
     titleHandle === undefined || titleResult === undefined || titleSlot === undefined
       ? null
-      : placeFinalChild(context, titleHandle, titleSlot, 'title', 0, allocation, node.overflow, titleResult);
+      : placeFinalChild(context, titleHandle, titleSlot, 'title', 0, titleResult);
 
   const placed = title === null ? body : [title, ...body];
   const children: Array<CompositeCompileChild> = [
     context.createScope(authoredScopePropsOf(node), [replayLayoutChildren(context, placed, allocation, node.overflow)]),
   ];
-  const container = createLayoutArtifactContainer(
-    allocation,
-    contentBounds,
-    placed.map(child => child.baseArtifact),
-  );
+  const container = Object.freeze({ allocationBounds: allocation, contentBounds });
   return { children, container, title: title?.artifact ?? null };
 };

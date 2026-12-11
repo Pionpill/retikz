@@ -6,7 +6,7 @@ import type { WayDSL } from '@retikz/vanilla';
 import type { FC, ReactNode } from 'react';
 
 import { GraphDisplayName } from '../display-name';
-import type { GraphEmbeddableComponent } from '../shared';
+import type { GraphEmbeddableComponent } from '../embeddable-component';
 import { collectRelationInput } from './authoring';
 
 /** Relation Source 的 React 编写参数 */

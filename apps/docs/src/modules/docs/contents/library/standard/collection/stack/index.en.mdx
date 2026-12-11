@@ -5,26 +5,45 @@ description: Display text, empty cells and drawings from bottom to top, with con
 
 `Stack` displays a snapshot ordered from bottom to top. The last item is always the top; the default direction is upward. Use it for call stacks, algorithm illustrations and before/after states.
 
-## Getting started
+## Using this topic
 
 After [installation and first render](/library/standard/get-start), import from the collection entry.
 
-<ComponentPreview files="stack-basic" size="sm" />
+<ComponentPreview files="stack-basic" hideCode size="sm" />
 
-<DocTabs defaultValue="react">
-<DocTab value="react" label="React + JSX">
+<DocTabs defaultValue="react-jsx">
+<DocTab value="react-jsx" label="React + JSX">
 
 ```tsx
 import { Layout } from '@retikz/react';
 import { Stack } from '@retikz/standard-react/collection';
 
-<Layout>
-  <Stack items={['A', 'B', 'C']} />
-</Layout>;
+export const Example = () => (
+  <Layout>
+    <Stack items={['A', 'B', 'C']} />
+  </Layout>
+);
 ```
 
 </DocTab>
-<DocTab value="vanilla" label="Vanilla API">
+<DocTab value="react-ir" label="React + IR">
+
+```tsx
+import type { IRScene } from '@retikz/core';
+import { pathClipDefinition } from '@retikz/extension';
+import { Layout } from '@retikz/react';
+import { stackDefinition } from '@retikz/standard/collection';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [{ namespace: 'standard', type: 'stack', items: ['A', 'B', 'C'] }],
+};
+export const Example = () => <Layout ir={ir} composites={[stackDefinition]} clips={[pathClipDefinition]} />;
+```
+
+</DocTab>
+<DocTab value="vanilla-api" label="Vanilla API">
 
 ```ts
 import { stack } from '@retikz/standard-vanilla/collection';
@@ -32,19 +51,32 @@ import { compileToScene, scene, renderToSvg } from '@retikz/vanilla';
 
 const compileResult = compileToScene(scene({ children: [stack({ items: ['A', 'B', 'C'] })] }));
 const svg = renderToSvg(compileResult.scene);
+console.log(svg);
 ```
 
 </DocTab>
-<DocTab value="ir" label="Source IR">
+<DocTab value="vanilla-ir" label="Vanilla + IR">
 
-```json
-{ "namespace": "standard", "type": "stack", "items": ["A", "B", "C"] }
+```ts
+import type { IRScene } from '@retikz/core';
+import { pathClipDefinition } from '@retikz/extension';
+import { stackDefinition } from '@retikz/standard/collection';
+import { compileToScene, renderToSvg } from '@retikz/vanilla';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [{ namespace: 'standard', type: 'stack', items: ['A', 'B', 'C'] }],
+};
+const compileResult = compileToScene(ir, { compile: { composites: [stackDefinition], clips: [pathClipDefinition] } });
+const svg = renderToSvg(compileResult.scene);
+console.log(svg);
 ```
-
-For direct IR, register stackProvider and pathClipProvider. Data expansion also requires arrayProvider and mapProvider; explicit nested content supplies its own dependencies.
 
 </DocTab>
 </DocTabs>
+
+Expanded `data` also requires `arrayDefinition` and `mapDefinition` (or passing the corresponding `*Provider` values via `compile.providers`); explicit nested drawings supply their own dependencies.
 
 ## Basic usage
 
@@ -106,7 +138,7 @@ Stack
 
 StackItem accepts either text or one drawable child; omitting both creates an empty cell. Nested collections omit the outer cell fill and padding by default, while ordinary text retains its light gray background. Cell style and layout override overall defaults, including dashes, no fill and dimensions. Fixed dimensions clip content by default; explicit overflow overrides that behavior.
 
-Set a cell id to reference its actual border from an external Draw. Stack does not generate index ids, maintain push/pop state or route complex connections. Compose additional operation annotations, curves and multiple snapshots with existing drawing and layout features. This example names the top cell selected and connects to it externally.
+Set a cell id to reference its actual border from an external path (such as `Draw` or `Path`). Stack does not generate index ids, maintain push/pop state or route complex connections. Compose additional operation annotations, curves and multiple snapshots with existing drawing and layout features. This example names the top cell selected and connects to it externally.
 
 <ComponentPreview
   files={['stack-composition', 'stack-composition.preview.tsx']}
@@ -116,6 +148,29 @@ Set a cell id to reference its actual border from an external Draw. Stack does n
 
 See [Collection internals](/library/standard/collection/mechanism) for shared measurement, clipping, compilation and spatial references.
 
+## Errors and limitations
+
+- `items`, `data`, `skeleton`, and JSX `StackItem` children are mutually exclusive; within `StackItem`, `text` and a single drawable child are mutually exclusive.
+- Explicit cell IDs must be unique within a container; compilation fails if parent allocation is smaller than the stack's natural requirement.
+- `Stack` renders snapshots without auto-generated index IDs or runtime push/pop state.
+
 ## API reference
 
 {/* @include library/standard/collection/stack/generated */}
+
+## Further reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Queue',
+      description: 'Visualize FIFO queues with dual open ends and operation arrows',
+      url: '/library/standard/collection/queue',
+    },
+    {
+      title: 'Implementation',
+      description: 'Understand shared cell measurement, allocation, and replay',
+      url: '/library/standard/collection/mechanism',
+    },
+  ]}
+/>

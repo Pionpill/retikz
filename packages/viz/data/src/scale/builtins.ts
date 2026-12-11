@@ -38,29 +38,38 @@ const continuousParamsSchema = strictObject({
 const linearParamsSchema = continuousParamsSchema.extend({
   interpolation: zodEnum(['number', 'color']).default('number'),
 });
+
 const logParamsSchema = continuousParamsSchema
   .extend({ base: number().gt(1).default(10) })
   .describe('Instance parameters for a logarithmic mapping: base is the logarithm base.');
+
 const powParamsSchema = continuousParamsSchema.extend({ exponent: number().default(2) });
+
 const symlogParamsSchema = continuousParamsSchema.extend({ constant: number().positive().default(1) });
+
 const ordinalParamsSchema = strictObject({
   unknown: zodEnum(['missing', 'extend']).default('missing'),
   step: number().int().positive().default(1),
   offset: number().int().nonnegative().default(0),
 });
+
 const bandParamsSchema = strictObject({
   paddingInner: number().min(0).max(1).default(0),
   paddingOuter: number().min(0).max(1).default(0),
   align: number().min(0).max(1).default(0.5),
 });
+
 const pointParamsSchema = strictObject({
   padding: number().min(0).max(1).default(0),
   align: number().min(0).max(1).default(0.5),
 });
+
 const binsParamsSchema = strictObject({ count: number().int().positive().optional() }).describe(
   'Binning parameters only. Without an explicit count the number of bins follows the output range.',
 );
+
 const thresholdParamsSchema = strictObject({ breakpoints: array(number()) });
+
 const gradientParamsSchema = strictObject({
   scheme: string()
     .optional()
@@ -464,37 +473,36 @@ const gradientResolution = (
     throw new RetikzDataError(`gradient domain requires finite numbers (got [${domain.join(', ')}])`);
   if (context.domain !== undefined && domain.some((value, index) => index > 0 && value <= domain[index - 1]))
     throw new RetikzDataError('gradient domain must be strictly increasing');
+
   const range = context.range ?? context.defaultRange;
   const interpolator = scheme === undefined ? undefined : context.interpolators?.get(scheme);
   if (range === undefined && interpolator === undefined)
     throw new RetikzDataError('gradient requires a range or registered interpolator');
+
   const expected = diverging ? 3 : 2;
   if (domain.length !== expected) throw new RetikzDataError(`gradient requires ${expected} domain endpoints`);
   if (range !== undefined && (range.length !== expected || !range.every(value => typeof value === 'string')))
     throw new RetikzDataError(`gradient requires ${expected} string endpoints`);
+
   const linear = range === undefined ? undefined : d3ScaleLinear<ScaleValue>().domain(domain).range(range).clamp(true);
+  const resolveFraction = (value: number): number => {
+    const low = domain[0];
+    const high = domain[domain.length - 1];
+    if (!diverging) return high === low ? 0.5 : Math.max(0, Math.min(1, (value - low) / (high - low)));
+    if (value <= low) return 0;
+    if (value >= high) return 1;
+
+    const mid = domain[1];
+    if (value <= mid) return mid === low ? 0 : (0.5 * (value - low)) / (mid - low);
+    return high === mid ? 1 : 0.5 + (0.5 * (value - mid)) / (high - mid);
+  };
+
   const map = (value: IRDataScalarValue): ScaleValue | undefined => {
     if (!isFiniteNumber(value)) return undefined;
     if (linear !== undefined) return linear(value);
-    const low = domain[0];
-    const high = domain[domain.length - 1];
-    let fraction: number;
-    if (!diverging) fraction = high === low ? 0.5 : Math.max(0, Math.min(1, (value - low) / (high - low)));
-    else if (value <= low) fraction = 0;
-    else if (value >= high) fraction = 1;
-    else {
-      const mid = domain[1];
-      fraction =
-        value <= mid
-          ? mid === low
-            ? 0
-            : (0.5 * (value - low)) / (mid - low)
-          : high === mid
-            ? 1
-            : 0.5 + (0.5 * (value - mid)) / (high - mid);
-    }
-    return interpolator?.(fraction);
+    return interpolator?.(resolveFraction(value));
   };
+
   return {
     map,
     domain,
@@ -508,6 +516,7 @@ const sequentialDefinition = defineScale({
   isFieldCompatible: continuousField,
   resolve: (context, params) => gradientResolution(context, params.scheme, false),
 });
+
 const divergingDefinition = defineScale({
   type: BuiltinDataScale.Diverging,
   paramsSchema: gradientParamsSchema,

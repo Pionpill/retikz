@@ -1,6 +1,6 @@
 import type { LayoutChildResult } from '@retikz/core';
 
-import type { KeyedLayoutItem, LayoutAlignment, LayoutInsets, LayoutRect } from '../shared';
+import type { KeyedLayoutItem, LayoutAlignment, LayoutInsets, LayoutRect } from '../_layout';
 import type { CanonicalGridLayoutItem } from './resolve';
 
 /** 轨道已分配、等待测量的 Grid 子项 */

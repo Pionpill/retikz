@@ -1,7 +1,7 @@
 import { LayoutAxisProposalKind, LayoutIntrinsicMode } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import { exactLayoutProposal, intrinsicLayoutProposal } from '../../src/shared/layout-session';
+import { exactLayoutProposal, intrinsicLayoutProposal } from '../../src/_layout/layout-session';
 
 describe('布局子会话', () => {
   it('创建规范的最小和自然的内在提案', () => {

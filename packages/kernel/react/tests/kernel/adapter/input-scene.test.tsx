@@ -1,11 +1,14 @@
 import type { IRScene, IRPath } from '@retikz/core';
 import { SceneSchema } from '@retikz/core';
+import type { InputEmbedAdapter } from '@retikz/vanilla';
 import { normalizeScene } from '@retikz/vanilla';
+import type { FC, ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { Node, Path, Scope, Step, Text } from '../../../src';
 import { Draw, NodeLabel, PathLabel, StepLabel } from '../../../src/components';
 import { convertReactToInputScene } from '../../../src/container';
+import type { ReactInputEmbedContext } from '../../../src/shared';
 import { compileTestResult } from '../../helpers/compilation';
 
 describe('React JSX Input 场景', () => {
@@ -414,4 +417,108 @@ it('React 与 Vanilla 保留独立端点箭头和任意位置标记', () => {
   }).ir;
   expect(jsx).toEqual(vanilla);
   expect(jsx.children[0]).toMatchObject({ arrow, marks });
+});
+
+describe('显式 undefined 与嵌套 Tier 2 闭环', () => {
+  it('NodeLabel 与 PathLabel 在收集阶段剥离顶层 undefined 且通过 SceneSchema', () => {
+    const input = convertReactToInputScene(
+      <>
+        <Node id="a" position={[0, 0]}>
+          <NodeLabel position={undefined} distance={undefined}>
+            node-tag
+          </NodeLabel>
+        </Node>
+        <Path>
+          <PathLabel position={undefined} sloped={undefined}>
+            path-tag
+          </PathLabel>
+          <Step kind="move" to={[0, 0]} />
+          <Step kind="line" to={[10, 0]} />
+        </Path>
+      </>,
+    );
+
+    const nodeLabel = (input.children[0] as { label?: Record<string, unknown> }).label!;
+    const pathLabel = (input.children[1] as { label?: Record<string, unknown> }).label!;
+    expect(Object.hasOwn(nodeLabel, 'position')).toBe(false);
+    expect(Object.hasOwn(nodeLabel, 'distance')).toBe(false);
+    expect(Object.hasOwn(pathLabel, 'position')).toBe(false);
+    expect(Object.hasOwn(pathLabel, 'sloped')).toBe(false);
+
+    expect(() => SceneSchema.parse(normalizeScene(input).ir)).not.toThrow();
+  });
+
+  it('嵌套 Tier 2 组件保留 createInputEmbedProps 原始入参校验能力，同时归一后剥离 undefined 并通过 SceneSchema', () => {
+    const seenHostPropOwnKeys: Array<boolean> = [];
+    const childAdapter: InputEmbedAdapter<{ title: string; subtitle?: string; style?: { fill?: string } }> = {
+      kind: 'fixture.child',
+      lower: props => ({
+        node: { namespace: 'fixture', type: 'child', ...props },
+        providerDependencies: { roots: [], providers: [] },
+      }),
+    };
+    const ChildBlock = Object.assign(
+      (() => null) as FC<{
+        title: string;
+        subtitle?: string;
+        style?: { fill?: string };
+        hostOnly?: number;
+      }>,
+      {
+        isTier2Embeddable: true as const,
+        inputEmbedAdapter: childAdapter,
+        createInputEmbedProps: (props: Readonly<Record<string, unknown>>) => {
+          seenHostPropOwnKeys.push(Object.hasOwn(props, 'hostOnly'));
+          const { hostOnly: _hostOnly, ...rest } = props;
+          void _hostOnly;
+          return rest;
+        },
+      },
+    );
+
+    const wrapperAdapter: InputEmbedAdapter<{
+      gap?: number;
+      children: ReturnType<typeof convertReactToInputScene>['children'];
+    }> = {
+      kind: 'fixture.wrapper',
+      lower: (props, context) => ({
+        node: {
+          namespace: 'fixture',
+          type: 'wrapper',
+          gap: props.gap,
+          children: context.normalizeChildren!(props.children).children,
+        },
+        providerDependencies: { roots: [], providers: [] },
+      }),
+    };
+    const Wrapper = Object.assign((() => null) as FC<{ gap?: number; children?: ReactNode }>, {
+      isTier2Embeddable: true as const,
+      inputEmbedAdapter: wrapperAdapter,
+      createInputEmbedProps: (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) => {
+        const { children, ...rest } = props as { gap?: number; children?: ReactNode };
+        return {
+          ...rest,
+          children: convertReactToInputScene(children, { embedIdPrefix: `${context.id}:child` }).children,
+        };
+      },
+    });
+
+    const input = convertReactToInputScene(
+      <Wrapper gap={undefined}>
+        <ChildBlock title="ok" subtitle={undefined} style={{ fill: undefined }} hostOnly={undefined} />
+      </Wrapper>,
+    );
+
+    // 确认 createInputEmbedProps 仍能观测到显式 undefined 的 own key（保护嵌入式宿主属性 fail-loud 契约）
+    expect(seenHostPropOwnKeys).toEqual([true]);
+
+    const ir = normalizeScene(input).ir;
+    const wrapperNode = ir.children[0] as Record<string, unknown>;
+    const childNode = (wrapperNode.children as Array<Record<string, unknown>>)[0];
+
+    expect(Object.hasOwn(wrapperNode, 'gap')).toBe(false);
+    expect(Object.hasOwn(childNode, 'subtitle')).toBe(false);
+    expect(Object.hasOwn(childNode.style as Record<string, unknown>, 'fill')).toBe(false);
+    expect(() => SceneSchema.parse(ir)).not.toThrow();
+  });
 });

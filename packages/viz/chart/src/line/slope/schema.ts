@@ -103,9 +103,20 @@ export const SlopeChartSchema = createChartSourceSchema(LineChartFamily, SlopeCh
   'Slope Chart Source IR',
 );
 
+/** 坡度图完整 Source IR 类型 */
 export type IRSlopeChart = ZodInfer<typeof SlopeChartSchema>;
+
+/** 坡度图字段编码配置 */
 export type IRSlopeChartEncodings = ZodInfer<typeof SlopeChartEncodingsSchema>;
+
+/** 坡度图图表级视觉属性 */
 export type IRSlopeChartProperties = ZodInfer<typeof SlopeChartPropertiesSchema>;
+
+/** 坡度图端点散点样式属性 */
 export type IRSlopePointProperties = ZodInfer<typeof SlopePointPropertiesSchema>;
+
+/** 坡度图端点标签样式属性 */
 export type IRSlopeLabelProperties = ZodInfer<typeof SlopeLabelPropertiesSchema>;
+
+/** 坡度图内部 mark 配置 */
 export type IRSlopeMark = ZodInfer<typeof SlopeChartMarkSchema>;

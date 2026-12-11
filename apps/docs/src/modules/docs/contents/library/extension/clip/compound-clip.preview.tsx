@@ -17,7 +17,7 @@ export const renderCompoundClipPreview = (values: CompoundClipPreviewValues) => 
     <Node
       position={[0, 0]}
       shape="rectangle"
-      style={{ fill: 'none', stroke: 'lightgray', strokeWidth: 1, dashPattern: [6, 4] }}
+      style={{ fill: '#f8fafc', stroke: '#cbd5e1', strokeWidth: 1, dashPattern: [4, 3] }}
       layout={{ minimumSize: { width: 300, height: 170 } }}
     />
     <Scope
@@ -35,7 +35,18 @@ export const renderCompoundClipPreview = (values: CompoundClipPreviewValues) => 
       <Node
         position={[0, 0]}
         shape="rectangle"
-        style={{ stroke: 'none', fill: { kind: 'pattern', shape: 'grid', color: '#2563eb', size: 14 } }}
+        style={{
+          stroke: 'none',
+          fill: {
+            kind: 'pattern',
+            shape: 'lines',
+            background: '#cffafe',
+            color: '#8cf0fb',
+            size: 16,
+            strokeWidth: 4.5,
+            rotation: 55,
+          },
+        }}
         layout={{ minimumSize: { width: 300, height: 170 } }}
       />
     </Scope>

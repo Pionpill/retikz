@@ -2,8 +2,7 @@ import { RetikzDataError } from '../error';
 import { FieldMeasurementType } from '../model';
 import type { RegressionFitOptions, RegressionModel, RegressionPair } from '../operators/regression';
 import { resolveRegressionDependency } from '../operators/regression';
-import { freezeDefinitions, resolveImplementationRegistry } from '../shared';
-import { runDataComputationAsync } from '../shared';
+import { freezeDefinitions, resolveImplementationRegistry, runDataComputationAsync } from '../shared';
 import { JitterAxis } from './constants';
 import type {
   AnySynchronousTransformImplementation,
@@ -74,48 +73,6 @@ import {
   plannedReducerOutputs,
 } from './statistic-plan';
 import type { IRDataBinTransform } from './types';
-
-/** 异步驱动复用同一组算法与 Definition；不按返回值探测或重跑计算 */
-export const createAsyncBuiltinTransformImplementations = (
-  computation: GroupComputation,
-  regression: {
-    fit: (pairs: Array<RegressionPair>, options?: RegressionFitOptions) => RegressionModel | Promise<RegressionModel>;
-    validateExtent: (extent: [number, number]) => void;
-  },
-): ReadonlyArray<AnyTransformImplementation> => [
-  sortTransformImplementation,
-  defineTransformImplementation({
-    definition: summarizeTransformDefinition,
-    apply: (rows, operation, context) =>
-      runDataComputationAsync(computeSummarize(rows, operation, context, computation)),
-  }),
-  defineTransformImplementation({
-    definition: selectTransformDefinition,
-    apply: (rows, operation, context) => runDataComputationAsync(computeSelect(rows, operation, context, computation)),
-  }),
-  defineTransformImplementation({
-    definition: annotateTransformDefinition,
-    apply: (rows, operation, context) =>
-      runDataComputationAsync(computeAnnotate(rows, operation, context, computation)),
-  }),
-  stackTransformImplementation,
-  defineTransformImplementation({
-    definition: binTransformDefinition,
-    apply: (rows, operation, context) => runDataComputationAsync(computeBin(rows, operation, context, computation)),
-  }),
-  normalizeTransformImplementation,
-  deriveIntervalTransformImplementation,
-  defineTransformImplementation({
-    definition: relateTransformDefinition,
-    apply: (rows, operation, context) => runDataComputationAsync(computeRelate(rows, operation, context, computation)),
-  }),
-  jitterTransformImplementation,
-  densityTransformImplementation,
-  defineTransformImplementation({
-    definition: smoothTransformDefinition,
-    apply: (rows, operation, context) => runDataComputationAsync(computeSmooth(rows, operation, context, regression)),
-  }),
-];
 
 /** 内置 sort transform definition；读取排序与分组字段，组内稳定重排输入行 */
 const sortTransformDefinition = defineTransform({
@@ -544,6 +501,48 @@ export const BUILTIN_TRANSFORM_IMPLEMENTATIONS: ReadonlyArray<AnySynchronousTran
     densityTransformImplementation,
     smoothTransformImplementation,
   ]);
+
+/** 异步驱动复用同一组算法与 Definition；不按返回值探测或重跑计算 */
+export const createAsyncBuiltinTransformImplementations = (
+  computation: GroupComputation,
+  regression: {
+    fit: (pairs: Array<RegressionPair>, options?: RegressionFitOptions) => RegressionModel | Promise<RegressionModel>;
+    validateExtent: (extent: [number, number]) => void;
+  },
+): ReadonlyArray<AnyTransformImplementation> => [
+  sortTransformImplementation,
+  defineTransformImplementation({
+    definition: summarizeTransformDefinition,
+    apply: (rows, operation, context) =>
+      runDataComputationAsync(computeSummarize(rows, operation, context, computation)),
+  }),
+  defineTransformImplementation({
+    definition: selectTransformDefinition,
+    apply: (rows, operation, context) => runDataComputationAsync(computeSelect(rows, operation, context, computation)),
+  }),
+  defineTransformImplementation({
+    definition: annotateTransformDefinition,
+    apply: (rows, operation, context) =>
+      runDataComputationAsync(computeAnnotate(rows, operation, context, computation)),
+  }),
+  stackTransformImplementation,
+  defineTransformImplementation({
+    definition: binTransformDefinition,
+    apply: (rows, operation, context) => runDataComputationAsync(computeBin(rows, operation, context, computation)),
+  }),
+  normalizeTransformImplementation,
+  deriveIntervalTransformImplementation,
+  defineTransformImplementation({
+    definition: relateTransformDefinition,
+    apply: (rows, operation, context) => runDataComputationAsync(computeRelate(rows, operation, context, computation)),
+  }),
+  jitterTransformImplementation,
+  densityTransformImplementation,
+  defineTransformImplementation({
+    definition: smoothTransformDefinition,
+    apply: (rows, operation, context) => runDataComputationAsync(computeSmooth(rows, operation, context, regression)),
+  }),
+];
 
 /**
  * 构建数据变换计算实现注册表，校验每个实现与已注册语义定义一一对应

@@ -17,8 +17,8 @@ import type { CompileOwnerKey } from '../../provenance';
 import { createExecutionInvariantError } from '../../runtime';
 import type { CompileRuntime } from '../../runtime';
 import { createCompileChildPath } from '../../shared';
-import type { CompositeElementDispatcher, TreeOutputState, InternalScenePrimitive } from '../shared';
-import { PATH_PLACEHOLDER, applyPrimitiveParticipation, createTreePositionContext } from '../shared';
+import type { CompositeElementDispatcher, TreeOutputState, InternalScenePrimitive } from '../_shared';
+import { PATH_PLACEHOLDER, applyPrimitiveParticipation, createTreePositionContext } from '../_shared';
 import type { SubtreeCompileRuntime } from '../subtree';
 
 /** 等待命名引用完成注册后再 emit 的 path 任务 */

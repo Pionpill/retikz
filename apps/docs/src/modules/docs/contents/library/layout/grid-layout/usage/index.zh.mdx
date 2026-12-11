@@ -1,11 +1,13 @@
 ---
-title: 基础用法
-description: 声明容器和子项，理解尺寸、间距与对齐
+title: 使用指南
+description: 声明网格轨道、子项放置与跨度，配置对齐分布、重叠裁切与调试辅助框
 ---
 
-`GridLayout` 把内容区域划分为物理列轨道和行轨道。轨道可以固定、按最小或自然内容贡献求值、按份额吸收有限剩余空间，或用 `minmax` 组合上下界；子项可以显式指定连续的跨轨道范围，也可以按 `autoFlow` 放入下一处空位。
+`GridLayout` 把内容区域划分为物理列轨道和行轨道。轨道可以固定尺寸、按最小或自然内容贡献求值、按份额吸收有限剩余空间，或用 `minmax` 组合上下界；子项可以显式指定连续的跨轨道范围，也可以按 `autoFlow` 放入下一处空位。
 
 ## 接入方式
+
+安装与依赖配置见[快速开始](/library/layout/get-start)。下方先预览固定列、份额列与跨列标题的典型效果；紧随其后的四种接入代码则从两个简单节点 `A`、`B` 开始，展示最小接入骨架：
 
 <ComponentPreview files="/library/layout/grid-layout/entry" hideCode size="sm" />
 
@@ -44,7 +46,7 @@ export const Example = () => (
 );
 ```
 
-React 中把可选 `key` 写成 `itemKey`，并用一个可绘制子元素或 `ir` 提供 `child`。省略 `itemKey` 时，自动身份只在内部产物中生成，不写回 Source IR。
+React 中把可选 `key` 写成 `itemKey`，并用单个可绘制子元素或 `ir` 提供 `child`。省略 `itemKey` 时，自动身份只在内部产物中生成，不写回 Source IR。
 
 </DocTab>
 <DocTab value="react-ir" label="React + IR">
@@ -138,52 +140,102 @@ console.log(renderToSvg(compileToScene(ir, { compile: { composites: [gridLayoutD
 </DocTab>
 </DocTabs>
 
-## 列宽与容器空间
+## 轨道定义与容器空间
 
-列轨道决定每列分到多少宽度。固定列保留指定宽度，份额列按比例分享容器中剩余的空间。
+`columns` 和 `rows` 用结构化轨道定义决定每一列和每一行如何求尺寸，与容器的 `size`、`padding`、`columnGap` 和 `rowGap` 共同确定内容区与各槽位边界。
 
-| 属性                 | 可用值                                                                      | 解释                                                           |
-| -------------------- | --------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| `columns`            | 轨道数组；本节用 `{ kind: "fixed", value }`、`{ kind: "fraction", factor }` | 至少一列；固定值非负，份额系数大于 0。内容与有界轨道见扩展用法 |
-| `size.x / size.y`    | `{ kind: "content" }`, `{ kind: "fixed", value }`, `{ kind: "fill" }`       | 容器的物理宽、高：按内容求尺寸、固定尺寸或接收父级有限空间     |
-| `padding`            | 非负数，或按 `x` / `y` / 四边配置的对象                                     | 从容器四边留出内边距，剩余部分为内容区                         |
-| `columnGap / rowGap` | 非负数                                                                      | 分别控制列间距和行间距；跨度区域包含内部间距                   |
+| 轨道 `kind` | 写法                           | 尺寸策略                                                                                     |
+| ----------- | ------------------------------ | -------------------------------------------------------------------------------------------- |
+| `fixed`     | `{ kind: 'fixed', value }`     | 保留固定数值宽度或高度，取值非负                                                             |
+| `fraction`  | `{ kind: 'fraction', factor }` | 按正数权重分享有限剩余空间                                                                   |
+| `content`   | `{ kind: 'content', mode }`    | 按子项的 `minimum` 或 `natural` 内容贡献求值                                                 |
+| `minmax`    | `{ kind: 'minmax', min, max }` | 用 `min`（`fixed` 或 `content`）与 `max`（`fixed`、`content` 或 `fraction`）限制轨道变化范围 |
 
-demo 的第一列固定为 100，后两列分配余量。调整末列份额，比较后两列宽度；再缩小容器，观察文字换行。改变内边距和列间距会减少可分配宽度。未指定行轨道时，行高由内容决定；槽位宽度不等于 Node 边框宽度。
+### 固定轨道与份额轨道
+
+固定列保留指定宽度，份额列按比例分享容器中扣除内边距、间距和固定列后剩余的有限空间。
+
+| 属性                 | 可用值                                                                                        | 解释                                                       |
+| -------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `columns`            | 轨道数组；本节用 `{ kind: 'fixed', value }`、`{ kind: 'fraction', factor }`                   | 至少一列；固定值非负，份额系数大于 0                       |
+| `size.x / size.y`    | `{ kind: 'content', min?, max? }`, `{ kind: 'fixed', value }`, `{ kind: 'fill', min?, max? }` | 容器的物理宽、高：按内容求尺寸、固定尺寸或接收父级有限空间 |
+| `padding`            | 非负数，或按 `x` / `y` / 四边配置的对象                                                       | 从容器四边留出内边距，剩余部分为内容区                     |
+| `columnGap / rowGap` | 非负数                                                                                        | 分别控制列间距和行间距；跨度区域包含内部间距               |
+
+下面的示例第一列固定为 100，后两列按份额分配余量。调整末列份额，比较后两列宽度；再缩小容器宽度，观察槽位收紧与文字换行。增大内边距和列间距都会减少可分配宽度。未指定 `rows` 时，行高由内容决定；槽位宽度不等于 `Node` 边框宽度。
 
 <ComponentPreview files="grid-tracks" size="md" />
 
-## 子项行列放置
+### 内容轨道与有界轨道
 
-子项可以占一个格子，也可以跨越相邻行列。没有指定起始位置的子项，会按行或按列自动排列，并跳过已占用区域。
+内容轨道根据文字或图形所需的空间求宽度，有界轨道则通过 `minmax` 限制宽度的变化范围。两者可以在同一容器中配合使用。
+
+| 属性                            | 可用值                                   | 解释                                                           |
+| ------------------------------- | ---------------------------------------- | -------------------------------------------------------------- |
+| `columns[].kind`                | `fixed`, `content`, `fraction`, `minmax` | 选择轨道尺寸策略；本例第一列用 `content`，第二列用 `minmax`    |
+| `columns[].mode`                | `minimum`, `natural`                     | 内容轨道的 `mode`：读取子项最小尺寸或自然尺寸贡献              |
+| `columns[].min`                 | `fixed` 或 `content` 轨道                | 有界轨道的下界，不接受 `fraction`                              |
+| `columns[].max`                 | `fixed`、`content` 或 `fraction` 轨道    | 有界轨道的上界或份额增长策略；固定上界不得小于固定下界         |
+| `Node.layout.minimumSize.width` | 非负数                                   | 节点自身的最小宽度，与列轨道上下界独立，用于对照宽内容与窄内容 |
+
+切换内容测量模式，比较第一列的最小宽度与自然宽度。第二列的橙色节点默认最小宽度为 220，上界可在 110–250 之间调整。将上界从 110 增大到 220，观察第二列的橙色节点与下方灰色节点随列宽变化而移动；继续增大到 250，列宽会停在内容所需的 220，不会自动填满上界。橙色节点仍保持自身最小宽度，轨道上界只限制列宽，不会强迫节点缩小。要观察下界效果，可切换到“触发下界”预设，或将节点最小宽度调小后再增大第二列下界，查看短内容如何获得更宽的轨道。
+
+<ComponentPreview files="grid-bounds" size="md" />
+
+## 子项放置、跨度与隐式轨道
+
+子项既可以显式指定起始行列和跨度，也可以交由容器自动寻找空位。位置超出显式 `columns` 或 `rows` 时，容器会按隐式轨道策略自动补齐缺少的行列。
+
+### 显式位置与自动放置
+
+未指定 `start` 的子项按 `autoFlow` 顺序搜索下一个可容纳其跨度的空位，并自动跳过已占用区域。
 
 | 属性           | 可用值                   | 解释                                                                     |
 | -------------- | ------------------------ | ------------------------------------------------------------------------ |
 | `column / row` | `{ start?, span? }`      | 子项的列、行位置；`start` 是从 0 开始的非负整数，`span` 是正整数，默认 1 |
-| `autoFlow`     | `row`, `column`          | 容器按行或按列搜索空位，不进行 `dense` 回填                              |
-| `rows`         | 轨道数组；本节用固定轨道 | 声明已有行；本例保留两行以比较自动排列方向                               |
+| `autoFlow`     | `row`, `column`          | 容器按行或按列搜索空位，不执行 `dense` 密集回填                          |
+| `rows`         | 轨道数组；本节用固定轨道 | 声明显式行轨道；本例保留两行便于比较自动排列方向                         |
 
-切换 demo 的自动排列方向，观察子项顺序如何映射到格子；再将首项跨度从 1 改为 2，查看后续子项如何避开已占用区域。跨列区域包含中间间距，但不会合并列轨道。
+切换自动排列方向，观察子项顺序如何映射到格子；再将首项跨列从 1 改为 2，查看后续子项如何避开已占用区域。跨列区域包含中间列间距，但不会合并列轨道。
 
 <ComponentPreview files="grid-placement" size="md" />
 
-## 轨道分布与子项对齐
+### 显式跨度与隐式轨道
 
-轨道分布控制整组行列的位置，子项对齐控制图形在各自格子里的位置。两者作用在不同层级。
+当子项的显式起始位置或跨度超出已有行列时，容器会补齐中间与目标位置所需的隐式轨道。`implicitRow` 和 `implicitColumn` 决定这些新增行列如何求尺寸。
+
+| 属性                           | 可用值                                          | 解释                                                              |
+| ------------------------------ | ----------------------------------------------- | ----------------------------------------------------------------- |
+| `row.start / column.start`     | 非负整数，可省略                                | 子项起始行、列，从 0 开始；超出显式范围时自动补齐轨道             |
+| `row.span / column.span`       | 正整数，默认 1                                  | 连续跨越的行数或列数                                              |
+| `implicitRow / implicitColumn` | `fixed`、`content`、`fraction` 或 `minmax` 轨道 | 补充行、列的尺寸策略，默认 `{ kind: 'content', mode: 'natural' }` |
+| `autoFlow`                     | `row`, `column`                                 | 控制自动子项的搜索方向，不交换物理行列与间距的含义                |
+
+示例的首项横跨两列。调整它的起始行，查看中间补出的空行轨道；再改变隐式行高，比较空行与占用行的高度变化。切换自动排列方向只影响自动放置顺序，尺寸仍按物理 x→y 求解，`rowGap` 与 `columnGap` 也不会互换。
+
+<ComponentPreview files="grid-implicit" size="md" />
+
+## 轨道分布、对齐与外边距
+
+轨道分布作用于整组列轨道或行轨道在容器内容区内的位置；子项对齐和外边距作用于单个子图形在其槽位内的空间与位置。
+
+### 轨道分布与默认对齐
+
+当所有轨道总尺寸小于容器内容区时，通过 `justifyContent` 和 `alignContent` 决定整组列与行如何分布；通过 `justifyItems` 和 `alignItems` 为所有子项设定默认对齐方式。
 
 | 属性                            | 可用值                                                                               | 解释                                           |
 | ------------------------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------- |
-| `justifyContent / alignContent` | `start`, `center`, `end`, `stretch`, `space-between`, `space-around`, `space-evenly` | 容器属性：分别分布整组列和整组行；默认 `start` |
-| `justifyItems`                  | `start`, `center`, `end`, `stretch`                                                  | 容器属性：子项默认水平对齐；默认 `stretch`     |
-| `alignItems`                    | `start`, `center`, `end`, `stretch`, `first-baseline`, `last-baseline`               | 容器属性：子项默认垂直对齐；默认 `stretch`     |
+| `justifyContent / alignContent` | `start`, `center`, `end`, `stretch`, `space-between`, `space-around`, `space-evenly` | 容器属性：分别分布整组列和整组行，默认 `start` |
+| `justifyItems`                  | `start`, `center`, `end`, `stretch`                                                  | 容器属性：子项默认水平对齐，默认 `stretch`     |
+| `alignItems`                    | `start`, `center`, `end`, `stretch`, `first-baseline`, `last-baseline`               | 容器属性：子项默认垂直对齐，默认 `stretch`     |
 
-demo 使用固定轨道并预留空白，初始居中便于观察。先改变列组或行组分布，查看轨道整体移动；再改变子项对齐，查看轨道不动而 Node 改变位置。`stretch` 提供尺寸约束，不保证固定几何发生变形。
+示例使用固定轨道并在容器内预留空白，初始居中便于对比。先调整列组或行组分布，观察轨道整体移动；再调整子项默认对齐，观察轨道不动而 `Node` 在槽位内改变位置。`stretch` 向子项传递精确尺寸提案，不强制固定几何图元变形。
 
 <ComponentPreview files="grid-alignment" size="md" />
 
-## 子项外边距与独立对齐
+### 子项外边距与独立对齐
 
-单个子项可以留出外边距，也可以覆盖容器的默认对齐，不影响其他子项的配置。
+单个子项可以留出外边距，并通过 `justifySelf` / `alignSelf` 覆盖容器默认对齐，不影响同容器内的其他子项。
 
 | 属性          | 可用值                                                                         | 解释                                       |
 | ------------- | ------------------------------------------------------------------------------ | ------------------------------------------ |
@@ -191,138 +243,294 @@ demo 使用固定轨道并预留空白，初始居中便于观察。先改变列
 | `justifySelf` | `start`, `center`, `end`, `stretch`；可省略                                    | 子项水平对齐；省略时继承 `justifyItems`    |
 | `alignSelf`   | `start`, `center`, `end`, `stretch`, `first-baseline`, `last-baseline`；可省略 | 子项垂直对齐；省略时继承 `alignItems`      |
 
-demo 只改变 First Node。增大它的外边距，再切换水平和垂直对齐，观察它与其他居中子项的差别。外边距属于布局输入；空间不足时，子图形仍可能超出槽位，槽位边界不代表裁切边界。
+示例只修改 `First Node`。增大它的外边距，再切换水平和垂直对齐，对比它与其他居中子项的位置差异。外边距会参与布局测量与槽位扣减；空间不足时子图形仍可能超出槽位，槽位边界本身不是裁切边界。
 
 <ComponentPreview files="grid-item" size="md" />
 
+## 重叠、裁切与调试辅助线
+
+### 重叠策略与视觉裁切
+
+多个子项占据同一格子属于区域重叠，图形绘制范围超出容器属于视觉溢出，两者由 `overlap` 与 `overflow` 分别控制。
+
+| 属性           | 可用值              | 解释                                                                                  |
+| -------------- | ------------------- | ------------------------------------------------------------------------------------- |
+| `overlap`      | `reject`, `allow`   | 容器属性：是否允许同时显式指定行列的子项区域重叠，默认 `reject`；不改变自动找空位规则 |
+| `column / row` | `{ start?, span? }` | 子项属性：指定占据区域；本例开启重叠时同时将第二项移到第一项区域                      |
+| `overflow`     | `visible`, `clip`   | 保留超出容器的内容，或按容器分配区域裁切；不重新求解布局                              |
+
+关闭重叠时第二项位于相邻列；开启后同时设置 `overlap="allow"` 并将第二项移至第一项所在格子，保证每种控件状态都是合法输入。容器宽度刻意窄于两列之和，切换裁切模式即可观察右侧超出部分的可见性变化，而轨道与子项位置保持不变。
+
+<ComponentPreview files="grid-overlap" size="sm" />
+
+### 调试辅助框（`guides`）
+
+排查轨道尺寸、隐式行列扩展或列间距与行间距时，可以在 React 或 Vanilla 入口直接给 `GridLayout` 传入 `guides`。使用内置 `layoutGuides` 会叠加当前容器的 `tracks`（包含显式与隐式行列轨道）、`gap`、`distributed`、`padding`、`margin`、`bounds` 与 `slots`；需要按层过滤、改色或向后代子树透传时，改用 `createLayoutGuides()` 与 `{ draw, scope: 'subtree' }`。
+
+<DocTabs defaultValue="react">
+<DocTab value="react" label="React">
+
+```tsx
+import { layoutGuides } from '@retikz/layout';
+import { GridLayout, GridLayoutItem } from '@retikz/layout-react';
+import { Layout, Node } from '@retikz/react';
+
+export const GridGuidesExample = () => (
+  <Layout>
+    <GridLayout
+      columns={[
+        { kind: 'fixed', value: 100 },
+        { kind: 'fraction', factor: 1 },
+      ]}
+      size={{ x: { kind: 'fixed', value: 280 } }}
+      columnGap={12}
+      rowGap={12}
+      guides={layoutGuides}
+    >
+      <GridLayoutItem>
+        <Node text="A" />
+      </GridLayoutItem>
+      <GridLayoutItem>
+        <Node text="B" />
+      </GridLayoutItem>
+    </GridLayout>
+  </Layout>
+);
+```
+
+</DocTab>
+<DocTab value="vanilla" label="Vanilla">
+
+```ts
+import { layoutGuides } from '@retikz/layout';
+import { gridLayout } from '@retikz/layout-vanilla';
+import { compileToScene, node, renderToSvg, scene } from '@retikz/vanilla';
+
+const input = scene({
+  children: [
+    gridLayout({
+      columns: [
+        { kind: 'fixed', value: 100 },
+        { kind: 'fraction', factor: 1 },
+      ],
+      size: { x: { kind: 'fixed', value: 280 } },
+      columnGap: 12,
+      rowGap: 12,
+      guides: layoutGuides,
+      children: [
+        { kind: 'grid', child: node({ text: 'A' }) },
+        { kind: 'grid', child: node({ text: 'B' }) },
+      ],
+    }),
+  ],
+});
+
+const svg = renderToSvg(compileToScene(input).scene);
+```
+
+</DocTab>
+</DocTabs>
+
+`guides` 是宿主运行期投影选项，不会写入持久化 IR，也不扩大视口或拦截指针事件。完整的图层开关、配色与子树透传规则见[简介：按容器显示辅助框](/library/layout/introduction#按容器显示辅助框)。
+
+## 错误与限制
+
+编译与求解阶段的输入校验分为 Schema 校验与 `RetikzLayoutError`（通过 `RetikzLayoutErrorCode` 区分错误类别）。下表归纳使用 `GridLayout` 时最常见的失败条件与行为边界：
+
+| 场景                  | 触发条件                                                                                                                                                    | 结果或错误码                                                        |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| 空列定义或轨道越界    | `columns` 为空数组，或显式 `columns` / `rows` 长度超过 `GRID_LAYOUT_MAX_TRACKS_PER_AXIS`（`10_000`）                                                        | Schema 校验失败                                                     |
+| 非法轨道上下界        | `minmax.min` 使用 `fraction`；`minmax` 两端同为 `fixed` 且 `max.value < min.value`；`fraction.factor <= 0`；固定尺寸、间距或边距为负数或非有限数            | Schema 校验失败                                                     |
+| 容器尺寸上下界倒置    | `size.x` 或 `size.y` 为 `content` / `fill` 且同时声明了 `min > max`                                                                                         | Schema 校验失败                                                     |
+| 重复或空白子项身份    | 同一容器直属子项存在重复 `key`（React 为 `itemKey`），或 `key` 为空白字符串                                                                                 | Schema 校验失败                                                     |
+| React 组合结构非法    | `GridLayout` 包含非 `GridLayoutItem` 的直属子元素、`GridLayoutItem` 脱离 `GridLayout` 渲染，或 `GridLayoutItem` 内部不是恰好一个可绘制子元素（且未传 `ir`） | `RetikzLayoutError`（`LAYOUT_AUTHORING_INVALID`）                   |
+| 显式区域重叠冲突      | `overlap` 为默认 `'reject'`，且两个同时显式指定 `column.start` 与 `row.start` 的子项占据区域相交                                                            | `RetikzLayoutError`（`LAYOUT_PLACEMENT_INVALID`）                   |
+| 单轴轨道总数超限      | 显式 `start + span` 或自动/隐式扩展导致列数或行数超过 `GRID_LAYOUT_MAX_TRACKS_PER_AXIS`（`10_000`）                                                         | Schema 校验失败或 `RetikzLayoutError`（`LAYOUT_PLACEMENT_INVALID`） |
+| 无有限父空间的 `fill` | `size.x` 或 `size.y` 设为 `{ kind: 'fill' }`，但父级未提供有限分配宽度或高度（如直接放在根场景中）                                                          | `RetikzLayoutError`（`LAYOUT_GEOMETRY_INVALID`）                    |
+
+此外，以下行为属于既定语义边界，不会抛错，但会影响布局结果：
+
+- **份额轨道依赖有限空间**：`fraction` 轨道与 `max` 为 `fraction` 的 `minmax` 轨道需要有限的可用宽度或高度才能按比例分配剩余空间；当容器对应轴为 `content` 且没有有限父级尺寸约束时，份额轨道按子项的内容贡献（最小/自然尺寸）求值，不会无限扩张。
+- **不执行密集回填**：`autoFlow` 仅按 `'row'` 或 `'column'` 顺序前进查找空位，跳过跨度放不下的间隙，不提供 CSS Grid 的 `dense` 模式；单轴半自动子项（仅指定 `row.start` 或仅指定 `column.start`）与全自动子项始终避开已占用区域，不受 `overlap: 'allow'` 影响。
+- **基线对齐仅作用于单行子项**：`alignItems` / `alignSelf` 为 `first-baseline` 或 `last-baseline` 时，仅跨单行（`row.span === 1`）的子项参与行内基线对齐；跨多行子项（`row.span > 1`）回退到边缘对齐。
+- **裁切与槽位不改写子图元几何**：`overflow: 'clip'` 只按容器分配区域裁切视觉输出，不会重新求解轨道；`stretch` 向子项提供精确尺寸提案，但不会强制固定尺寸图元（如普通 `Node`）发生拉伸变形。
+
 ## 相关属性
+
+完整签名、类型定义与 Schema 约束见 [API 参考](/library/layout/grid-layout/reference)。
+
+**容器属性**
 
 <ComponentProps
   items={[
     {
       name: 'columns',
       kind: 'property',
-      type: 'Array<InputGridTrack>',
+      type: 'Array<IRGridTrack>',
       description:
-        '显式物理列轨道，至少一列。用 `{ kind: "fixed", value }` 固定宽度，用 `{ kind: "fraction", factor }` 分配有限剩余空间',
+        '显式物理列轨道，至少一列、最多 10_000 列。支持 `fixed`、`fraction`、`content`（`mode: "minimum" | "natural"`）与 `minmax`（下界不能为 `fraction`）。',
       required: true,
     },
     {
       name: 'rows',
       kind: 'property',
-      type: 'Array<InputGridTrack>',
-      description: '显式物理行轨道；不足时按隐式行策略补齐。本页使用 `{ kind: "fixed", value }` 便于观察对齐',
+      type: 'Array<IRGridTrack>',
+      description: '显式物理行轨道，最多 10_000 行；不足时按 `implicitRow` 补齐。',
       defaultValue: '[]',
+    },
+    {
+      name: 'implicitColumn',
+      kind: 'property',
+      type: 'IRGridTrack',
+      description: '显式列不足时补齐的列轨道定义，接受与 `columns` 相同的轨道策略。',
+      defaultValue: '{ kind: "content", mode: "natural" }',
+    },
+    {
+      name: 'implicitRow',
+      kind: 'property',
+      type: 'IRGridTrack',
+      description: '显式行不足时补齐的行轨道定义，接受与 `rows` 相同的轨道策略。',
+      defaultValue: '{ kind: "content", mode: "natural" }',
     },
     {
       name: 'size',
       kind: 'property',
-      type: '{ x?: InputLayoutAxisSize; y?: InputLayoutAxisSize }',
+      type: '{ x?: IRLayoutAxisSize; y?: IRLayoutAxisSize }',
       description:
-        '容器尺寸策略与内容区内缩 每个轴支持 `{ kind: "content", min?, max? }` 内容策略、`{ kind: "fixed", value }` 固定尺寸或 `{ kind: "fill", min?, max? }` 填充父级有限空间。',
+        '容器双轴分配尺寸策略；每个轴支持 `{ kind: "content", min?, max? }`、`{ kind: "fixed", value }` 或 `{ kind: "fill", min?, max? }`（需有限父级空间）。',
       defaultValue: 'content / content',
     },
     {
       name: 'padding',
       kind: 'property',
       type: 'number | { default?: number; x?: number; y?: number; top?: number; right?: number; bottom?: number; left?: number }',
-      description: '从容器分配区域向内缩出内容区，支持统一值或各方向覆盖',
+      description: '从容器分配区域向内缩出内容区，支持统一值或各方向覆盖。',
       defaultValue: '0',
     },
     {
       name: 'columnGap',
       kind: 'property',
       type: 'number',
-      description: '相邻物理列的间距；跨度包含内部列间距',
+      description: '相邻物理列之间的间距；跨列区域包含内部列间距。',
       defaultValue: '0',
     },
     {
       name: 'rowGap',
       kind: 'property',
       type: 'number',
-      description: '相邻物理行的间距，不随自动排列方向交换',
+      description: '相邻物理行之间的间距，不随 `autoFlow` 方向交换。',
       defaultValue: '0',
     },
     {
       name: 'autoFlow',
       kind: 'property',
       type: "'row' | 'column'",
-      description: '`row` 按行搜索，`column` 按列搜索；均不进行密集回填',
-      defaultValue: 'row',
-    },
-    {
-      name: 'column',
-      kind: 'property',
-      type: '{ start?: number; span?: number }',
-      description: '从 0 开始的位置与跨度',
-      defaultValue: 'start: auto, span: 1',
-    },
-    {
-      name: 'row',
-      kind: 'property',
-      type: '{ start?: number; span?: number }',
-      description: '从 0 开始的位置与跨度',
-      defaultValue: 'start: auto, span: 1',
+      description: '`row` 按行搜索空位，`column` 按列搜索空位；均不进行密集回填。',
+      defaultValue: "'row'",
     },
     {
       name: 'justifyContent',
       kind: 'property',
       type: "'start' | 'center' | 'end' | 'stretch' | 'space-between' | 'space-around' | 'space-evenly'",
-      description: '在水平方向分布整组列轨道；`start` / `center` / `end` 决定位置，`space-*` 分配剩余间隔',
-      defaultValue: 'start',
+      description: '在水平方向分布整组列轨道；`start` / `center` / `end` 决定位置，`space-*` 分配剩余间隔。',
+      defaultValue: "'start'",
     },
     {
       name: 'alignContent',
       kind: 'property',
       type: "'start' | 'center' | 'end' | 'stretch' | 'space-between' | 'space-around' | 'space-evenly'",
-      description: '在垂直方向分布整组行轨道，固定行高时可观察剩余空间分布',
-      defaultValue: 'start',
+      description: '在垂直方向分布整组行轨道，固定行高或存在剩余高度时可观察空间分布。',
+      defaultValue: "'start'",
     },
     {
       name: 'justifyItems',
       kind: 'property',
       type: "'start' | 'center' | 'end' | 'stretch'",
-      description: '默认子项对齐',
-      defaultValue: 'stretch',
+      description: '容器内子项的默认水平对齐方式。',
+      defaultValue: "'stretch'",
     },
     {
       name: 'alignItems',
       kind: 'property',
       type: "'start' | 'center' | 'end' | 'stretch' | 'first-baseline' | 'last-baseline'",
-      description: '默认子项对齐',
-      defaultValue: 'stretch',
+      description: '容器内子项的默认垂直对齐方式；基线对齐仅作用于单行子项。',
+      defaultValue: "'stretch'",
+    },
+    {
+      name: 'overlap',
+      kind: 'property',
+      type: "'reject' | 'allow'",
+      description: '`reject` 拒绝同时显式指定行列的区域重叠；`allow` 允许这类重叠，不改变自动避让。',
+      defaultValue: "'reject'",
+    },
+    {
+      name: 'overflow',
+      kind: 'property',
+      type: "'visible' | 'clip'",
+      description: '`visible` 保留超出容器的内容；`clip` 在容器分配区域裁切，不改写求解结果。',
+      defaultValue: "'visible'",
+    },
+    {
+      name: 'guides',
+      kind: 'property',
+      type: 'LayoutGuideInput',
+      description: '宿主运行期调试辅助框投影（如 `layoutGuides` 或 `{ draw, scope }`），不进入持久化 IR。',
+    },
+  ]}
+/>
+
+**子项属性**（`GridLayoutItem` / `children[]`）
+
+<ComponentProps
+  items={[
+    {
+      name: 'key / itemKey',
+      kind: 'property',
+      type: 'string',
+      description: '容器内稳定子项身份（React 写作 `itemKey`，不读取 React `key`）；显式传入时须非空且在容器内唯一。',
+    },
+    {
+      name: 'column',
+      kind: 'property',
+      type: '{ start?: number; span?: number }',
+      description: '子项的零基起始列与正整数跨列数；省略 `start` 时交由自动放置。',
+      defaultValue: '{ span: 1 }',
+    },
+    {
+      name: 'row',
+      kind: 'property',
+      type: '{ start?: number; span?: number }',
+      description: '子项的零基起始行与正整数跨行数；省略 `start` 时交由自动放置。',
+      defaultValue: '{ span: 1 }',
     },
     {
       name: 'margin',
       kind: 'property',
       type: 'number | { default?: number; x?: number; y?: number; top?: number; right?: number; bottom?: number; left?: number }',
-      description: '子项参与测量与放置的外边距，支持统一值或各方向覆盖',
+      description: '子项参与测量与放置的外边距，支持统一值或各方向覆盖。',
       defaultValue: '0',
     },
     {
       name: 'justifySelf',
       kind: 'property',
       type: "'start' | 'center' | 'end' | 'stretch'",
-      description: '覆盖当前子项的水平对齐；`start` / `center` / `end` 定位，`stretch` 提供精确约束',
-      defaultValue: '继承容器',
+      description: '覆盖当前子项的水平对齐；`start` / `center` / `end` 定位，`stretch` 提供精确提案。',
+      defaultValue: 'justifyItems',
     },
     {
       name: 'alignSelf',
       kind: 'property',
       type: "'start' | 'center' | 'end' | 'stretch' | 'first-baseline' | 'last-baseline'",
-      description: '覆盖当前子项的垂直对齐；省略则继承容器',
-      defaultValue: '继承容器',
+      description: '覆盖当前子项的垂直对齐；省略时继承 `alignItems`。',
+      defaultValue: 'alignItems',
     },
   ]}
 />
-
-完整签名与字段约束见 [API 参考](/library/layout/grid-layout/reference) · [API 参考](/library/layout/grid-layout/reference)。
 
 ## 延伸阅读
 
 <LinkedSections
   items={[
-    { title: '扩展用法', description: '组合约束并观察求解结果', url: '/library/layout/grid-layout/extended' },
     { title: '实现原理', description: '理解测量、分配与放置的依据', url: '/library/layout/grid-layout/mechanism' },
     { title: 'API 参考', description: '查询公开函数、类型与属性', url: '/library/layout/grid-layout/reference' },
   ]}

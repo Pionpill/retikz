@@ -1,26 +1,26 @@
 ---
 title: Standard
-description: Compose geometric outlines, structured content, reference lines, and visual explanations
+description: Compose geometric outlines, structured blocks, collection views, reference lines, and visual explanations
 ---
 
-Standard provides generic drawing components. Shapes turn geometric parameters into outlines, collections organize sequential and keyed content, and presentation components add references, group boundaries, and legends. Combine them with Kernel Nodes, Paths, and Scopes in the same drawing.
+Standard provides host-agnostic drawing components: shapes turn geometric parameters into outlines, blocks organize addressable cards and code entities, collections visualize arrays, maps, matrices, stacks, queues, chains, and trees, and presentation components add grids, axes, frames, surfaces, and legends. All of them lower to ordinary Core primitives and combine freely with Kernel `Node`, `Path`, and `Scope` in the same drawing.
 
 ## Responsibilities at a glance
 
-| Family       | Responsibility                                                       | When to read                                                 |
-| ------------ | -------------------------------------------------------------------- | ------------------------------------------------------------ |
-| Shapes       | Circle, Ellipse, Rectangle, Polygon, Star, Arc, and Sector           | Draw an independent outline from its center, size, or angles |
-| Blocks       | Serializable cards, sections and field rows with explicit ID targets | Compose a card with a header, inputs and outputs             |
-| Collections  | Array and Map cells, indices, and nested content                     | Express sequential or keyed relationships                    |
-| Presentation | Grid, Axes, Frame, Surface, and Legend                               | Add references, appearance, and meaning to existing drawings |
+| Family       | Responsibility                                                                 | When to read                                                  |
+| ------------ | ------------------------------------------------------------------------------ | ------------------------------------------------------------- |
+| Shapes       | `Circle`, `Ellipse`, `Rectangle`, `Polygon`, `Star`, `Arc`, and `Sector`       | Draw an independent outline from center, size, or angles      |
+| Blocks       | Base `Block` cards and 8 code entity presets with section and field ID targets | Compose cards with headers, sections, fields, or code schemas |
+| Collections  | `Array`, `Map`, `Matrix`, `Stack`, `Queue`, `Chain`, and `Tree`                | Visualize sequential, keyed, 2D, LIFO/FIFO, or tree data      |
+| Presentation | `Grid`, `Axes`, `Frame`, `Surface`, and `Legend`                               | Add references, backgrounds, group boundaries, and legends    |
 
 ## Combine components in one drawing
 
-This example places Grid and Axes in the same Layout. The grid supplies equally spaced references, while the axes indicate direction. Each keeps its own parameters, so changing grid spacing does not require rewriting the axes.
+This example places `Grid` and `Axes` in the same `Layout`. The grid supplies equally spaced references while the axes indicate direction. Each keeps its own parameters, so changing grid spacing does not require rewriting the axes.
 
 <ComponentPreview files="/library/standard/presentation/presentation-composition" />
 
-Both use ordinary drawing coordinates for placement and do not change the coordinate system of other primitives. Add Surface when content needs a background or Legend when symbols need an explanation. Each component owns its own drawing task.
+Both use ordinary drawing coordinates for placement. Wrap content in `Surface` for padding and clipping, or add `Legend` for symbol explanations; each component owns its own drawing task.
 
 ## Installation and usage
 
@@ -32,13 +32,11 @@ Without React, install the Vanilla entry and its host:
 
 <PackageManagerInstall packages="@retikz/standard-vanilla @retikz/vanilla" />
 
-Import components from the corresponding package's `/shape`, `/collection`, or `/presentation` subpath. To work directly with JSON contracts or Definitions, explicitly install `@retikz/standard` and use the same family subpaths. The [quick start](/library/standard/get-start) covers installation, mounting, and SVG output. Each component page also compares React + JSX, React + IR, Vanilla API, and Vanilla + IR.
+Import components from the `/shape`, `/block`, `/collection`, or `/presentation` subpath of the corresponding package. To work directly with JSON contracts or `Definition` objects, install `@retikz/standard` and use the same subpaths. The [quick start](/library/standard/get-start) covers installation, mounting, and SVG output; each component page compares React + JSX, React + IR, Vanilla API, and Vanilla + IR.
 
 ## Choosing the right capability
 
-Start with the quick start for initial setup. If you already know the desired drawing, choose a component family below. Component pages begin with runnable integration, then cover usage, limitations, implementation, and references. Looking up a parameter does not require reading internals first.
-
-Standard does not own data domains or business meaning. Use [Plot](/viz/plot) for data visualization, [Layout](/library/layout) for general arrangement, or [Extension](/library/extension) for optional node shapes, arrows, and clip definitions.
+Start with the [quick start](/library/standard/get-start) for initial setup, or jump straight to a component family below. Standard focuses on domain-neutral drawing objects: use [Plot](/viz/plot) for data visualization, [Layout](/library/layout) for general container arrangement, and [Extension](/library/extension) for opt-in node shapes, arrows, and clip definitions.
 
 ## Contents
 
@@ -46,18 +44,13 @@ Standard does not own data domains or business meaning. Use [Plot](/viz/plot) fo
   items={[
     {
       title: 'Introduction',
-      description: 'Decide whether Standard fits your drawing task',
+      description: 'Understand Standard capabilities, package structure, and layer boundaries',
       url: '/library/standard/introduction',
     },
     {
       title: 'Quick start',
       description: 'Install and draw the first visible grid',
       url: '/library/standard/get-start',
-    },
-    {
-      title: 'Design Philosophy',
-      description: 'Understand the responsibilities and boundaries of familiar drawing components',
-      url: '/library/standard/design',
     },
     {
       title: 'Changelog',
@@ -71,13 +64,17 @@ Standard does not own data domains or business meaning. Use [Plot](/viz/plot) fo
     },
     {
       title: 'Blocks',
-      description: 'Compose cards and connect to named sections',
+      description: 'Compose base cards, code entities, and field-level connections',
       url: '/library/standard/block',
     },
-    { title: 'Collections', description: 'Organize sequential or keyed content', url: '/library/standard/collection' },
+    {
+      title: 'Collections',
+      description: 'Visualize arrays, maps, matrices, stacks, queues, chains, and trees',
+      url: '/library/standard/collection',
+    },
     {
       title: 'Presentation',
-      description: 'Add axes, group appearance, and legends',
+      description: 'Add grids, axes, group appearance, and legends',
       url: '/library/standard/presentation',
     },
   ]}

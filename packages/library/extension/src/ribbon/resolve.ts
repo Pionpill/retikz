@@ -1,8 +1,25 @@
 import type { JsonObject } from '@retikz/foundation';
+import type { infer as ZodInfer } from 'zod';
 
 import { RetikzExtensionError, RetikzExtensionErrorCode } from '../errors';
+import type { RibbonPathSchema as CompleteRibbonPathSchema } from './path-schema';
 import type { RibbonWidthProfileDefinition } from './profile-types';
-import type { CanonicalRibbonOptions, CanonicalRibbonWidth } from './types';
+import type { RibbonEndpointSchema, RibbonPathOptionsSchema, RibbonSamplingSchema, RibbonWidthSchema } from './schema';
+
+/** 完整路径 schema 已物化的编译输入 */
+export type CanonicalRibbonPath = ZodInfer<typeof CompleteRibbonPathSchema>;
+
+/** 已物化端点默认值 */
+export type CanonicalRibbonEndpoint = ZodInfer<typeof RibbonEndpointSchema>;
+
+/** 已物化宽度默认值 */
+export type CanonicalRibbonWidth = ZodInfer<typeof RibbonWidthSchema>;
+
+/** 已物化采样默认值 */
+export type CanonicalRibbonSampling = ZodInfer<typeof RibbonSamplingSchema>;
+
+/** 按模式区分的编译消费形态 */
+export type CanonicalRibbonOptions = ZodInfer<typeof RibbonPathOptionsSchema>;
 
 /** Ribbon 宽度在 compile 阶段绑定的 profile 与参数 */
 export type RibbonWidthResolution = Readonly<{

@@ -2,8 +2,8 @@ import type { IRChild } from '@retikz/core';
 import { pathClipDefinition } from '@retikz/extension';
 import { describe, expect, it } from 'vitest';
 
+import { RetikzStandardError } from '../../../src/_shared/errors';
 import { arrayDefinition, ArraySchema, getArrayCellId, getMatrixCellId, mapDefinition } from '../../../src/collection';
-import { RetikzStandardError } from '../../../src/shared/errors';
 import { compileTestResult } from '../../helpers/compilation';
 import { sceneCellBounds, sceneNodes } from '../../helpers/scene-geometry';
 

@@ -1,76 +1,87 @@
 ---
 title: Implementation
-description: Understand measurement, allocation, and final placement
+description: Understand measurement, allocation, transactional replay, and on-demand caching
 ---
 
-Read [basic usage](/library/layout/flex-layout/usage) first. This page explains the result; callers do not invoke the internal stages themselves.
+Read [Usage](/library/layout/flex-layout/usage) first. This page explains why `FlexLayout` produces its results; callers do not invoke these internal stages directly.
 
 ## Remeasurement preserves main-axis allocation
 
-In a horizontal layout, FlexLayout first measures how much width each item needs, then assigns its width. Text may wrap at that width, so the layout measures its height again. This second measurement does not change the widths already assigned.
+In a horizontal layout, `FlexLayout` first measures how much width each item needs, then assigns its width. Text may wrap at that width, so the layout measures its height again. This second measurement does not change the widths already assigned.
 
 If a fixed-size drawing cannot fit inside its assigned area, it may extend beyond the boundary. That does not make the row redistribute its widths. The diagram uses the same scale before and after allocation so the widths are easy to compare.
 
-<ComponentPreview files="allocation-figure" hideCode type="illustration" size="xs" />
+<ComponentPreview files="allocation-figure" mode="simple" type="illustration" />
 
 The content width is 200, gap is 12, and both bases are 40. Distributing the remaining 108 by grow=1:3 produces 67 and 121. The dotted outline keeps the same container reference. Child geometry receives these slots afterward; allocation and painted size are distinct.
 
-The flow marks the freeze point: `exact` receives the chosen main-axis slots and passes measured heights and baselines to placement. It does not feed back into main-axis allocation.
+The whole pipeline is driven by <ApiSourceLink label="compileFlexLayout" path="packages/library/layout/src/flex/pipeline.ts" startLine={66}>`compileFlexLayout`</ApiSourceLink>: it collects each item's minimum and natural main-axis profile via <ApiSourceLink label="resolveFlexLineMainProfile" path="packages/library/layout/src/flex/engine.ts" startLine={97}>`resolveFlexLineMainProfile`</ApiSourceLink>, locks main-axis slots per line, and then runs exact remeasurement and cross-axis positioning in <ApiSourceLink label="placeFlexItems" path="packages/library/layout/src/flex/placement.ts" startLine={23}>`placeFlexItems`</ApiSourceLink>.
 
-<ComponentPreview files="measurement-flow" hideCode type="flow" size="xs" />
+The flow highlights the freeze point: `exact` remeasurement receives the locked main-axis slots and forwards wrapped heights and baselines to cross-axis placement, with no feedback arrow returning to main-axis allocation.
+
+<ComponentPreview files="measurement-flow" mode="simple" type="flow" />
+
+Because main-axis widths never reopen after freezing, two-axis solving converges in one pass without width/height oscillation.
 
 ## From constraints to placement
 
-FlexLayout first probes each child with `intrinsic.minimum` and `intrinsic.natural`, then probes again with an exact main slot after distribution freezes. Text can become taller at a narrower width; fixed geometry can keep allocation larger than its slot without triggering another main-axis pass.
+`FlexLayout` first probes each child with `intrinsic.minimum` and `intrinsic.natural`, then probes again with an exact main slot after distribution freezes. Text can become taller at a narrower width; fixed geometry can keep allocation larger than its slot without triggering another main-axis pass.
 
-Each line runs bounded grow/shrink independently. An item freezes when it reaches `min` or `max`, and remaining space is redistributed among unfrozen items. Only the selected result is replayed; discarded probes publish no primitives, resources, namespaces, or artifacts.
+Each line runs bounded grow and shrink independently through <ApiSourceLink label="resolveFlexLineMainSizes" path="packages/library/layout/src/flex/engine.ts" startLine={182}>`resolveFlexLineMainSizes`</ApiSourceLink> and <ApiSourceLink label="distributeWeightedLayoutSizes" path="packages/library/layout/src/shared/distribution.ts" startLine={108}>`distributeWeightedLayoutSizes`</ApiSourceLink>: an item freezes when it hits `min` or `max`, and remaining space is redistributed among unfrozen items. Only the selected result is replayed; discarded probes publish no primitives, resources, namespaces, or artifacts.
 
 Keep width 200, gap 12, bases 40, and grow=1:3, but add `max=100` to the second item. Compare the three geometric states: once the first round reaches that limit, the remaining 21 goes to the first item rather than exceeding the second item's maximum.
 
-<ComponentPreview files="freeze-figure" hideCode type="illustration" size="xl" />
+<ComponentPreview files="freeze-figure" mode="simple" type="illustration" />
 
-The final slots are 88 and 100; together with the gap they fill 200. Shrinking uses the same bounded allocation process, with weights `shrink × unclamped basis` and lower limits. Allocation also ends when no eligible item remains, leaving residual space or overflow for later handling.
+The final slots are 88 and 100; together with the gap they fill 200. Shrinking uses the same bounded allocation loop, with weights `shrink × unclamped basis` and lower limits. Allocation also ends when no eligible unfrozen item remains, leaving residual space or overflow for later alignment and clipping. The flow below summarizes this iterative distribute-clamp-freeze loop:
 
-<ComponentPreview files="bounded-allocation-flow" hideCode type="flow" size="lg" />
+<ComponentPreview files="bounded-allocation-flow" mode="simple" type="flow" />
+
+Every iteration either freezes at least one item or exhausts remaining space, so the loop terminates in at most as many passes as there are items.
 
 ## One layout transaction
 
-A layout container is a Core layout-aware composite. One compilation proceeds through these deterministic stages:
+A layout container is a Core layout-aware composite registered through <ApiSourceLink label="flexLayoutDefinition" path="packages/library/layout/src/flex/composite.ts" startLine={10}>`flexLayoutDefinition`</ApiSourceLink>. One compilation proceeds through these deterministic stages:
 
-1. **Parse input**: Core resolves the definition by `namespace` and `type`; the single schema validates input and applies static defaults. The Layout resolver expands spacing shorthand and contextual semantics without rewriting authored configuration.
-2. **Probe children**: the container calls `layoutChild` for minimum, natural, ranged, or exact candidates. Results carry the parent-resolved `slotSize`, real `allocationBounds`, `visualBounds`, and available alignment guides.
-3. **Solve the container**: Layout solvers use container rules, available space, and probe measurements to resolve tracks, lines, slots, and translations.
-4. **Replay selected candidates**: each child replays only its selected candidate. Discarded probes publish no primitives, resources, namespaces, or artifacts.
-5. **Publish results**: Core wraps the Layout value in an occurrence-aware composite artifact and returns it with the final Scene.
+1. **Parse input**: Core resolves the definition by `namespace` and `type`; the single schema validates input and applies static defaults. Then <ApiSourceLink label="resolveFlexLayout" path="packages/library/layout/src/flex/resolve.ts" startLine={36}>`resolveFlexLayout`</ApiSourceLink> expands spacing shorthand and contextual semantics without mutating the authored configuration.
+2. **Probe candidates**: the container calls `layoutChild` or single-axis measurement for minimum, natural, ranged, or exact candidates. Full candidates carry the parent-assigned slot size (`slotSize`), the child's actual occupied layout bounds (`allocationBounds`), its painted bounds including strokes and shadows (`visualBounds`), and available alignment guides.
+3. **Solve and select**: pure solvers use container rules, available space, and probe measurements to resolve lines, main slots, cross sizes, and translations, choosing one final candidate per child.
+4. **Replay selected candidates**: each child is replayed through <ApiSourceLink label="replayPlacedChildren" path="packages/library/layout/src/shared/layout-session.ts" startLine={124}>`replayPlacedChildren`</ApiSourceLink> (and the shared wrapper <ApiSourceLink label="replayLayoutChildren" path="packages/library/layout/src/shared/layout-session.ts" startLine={164}>`replayLayoutChildren`</ApiSourceLink>). Unused candidates are dropped and publish no primitives, resources, namespaces, or artifacts.
+5. **Publish results**: the container assembles a <ApiSourceLink label="FlexLayoutArtifact" path="packages/library/layout/src/flex/schema.ts" startLine={173}>`FlexLayoutArtifact`</ApiSourceLink>, which Core wraps in an occurrence-aware composite artifact and returns with the final Scene.
 
-The diagram separates candidate selection from publication. A measurement candidate is not committed drawing output: only selected candidates are replayed into the final result. Unused candidates have no publication edge to the Scene.
+The diagram separates candidate selection from publication. A measurement candidate is not committed drawing output: only selected candidates pass through replay into the final result, while unused candidates branch off and have no publication edge to the Scene.
 
-<ComponentPreview files="transaction-flow" hideCode type="flow" size="md" />
+<ComponentPreview files="transaction-flow" mode="simple" type="flow" />
 
-Fixed geometry may refuse a smaller slot, so `slotSize` and real `allocationBounds` remain distinct. Containers do not guess another main-axis distribution after refusal. Determinate undersizing is represented through overflow and visible bounds, while invalid or unsolvable configuration fails loudly.
+Fixed geometry may refuse a smaller slot, so `slotSize` and real `allocationBounds` remain distinct. Containers do not guess another main-axis distribution after refusal. Determinate undersizing is reflected in the difference between `slotBounds` and real `allocationBounds` together with the container `overflow` clipping policy, while invalid or unsolvable configuration fails loudly.
 
 Nested layouts remain in the same Core compilation. An inner container receives the outer proposal as an ordinary child. Every composite occurrence publishes an artifact with a local key space, without relying on a public id as an instance selector.
 
-Here one outer container contains two inner layouts. Borders show geometric containment; the numbers are reading aids, not serialized occurrence locators. Both inner layouts can use the local key `item`; their distinct occurrences still identify their results.
+Here one outer container holds two inner layouts (numbers are reading aids, not serialized occurrence locators). Both inner layouts reuse the same local key `item`, yet each publishes its own `FlexLayoutArtifact` under a distinct occurrence:
 
-<ComponentPreview files="occurrence-figure" hideCode type="illustration" size="lg" />
+<ComponentPreview files="occurrence-figure" mode="simple" type="code" />
+
+## On-demand probing, bound children, and contribution caching
+
+When layouts are nested, containers avoid blindly recomputing full subtrees on every ancestor probe and query only what the current solve needs:
+
+- **Skip already-determined queries**: when a container's own sizing policy and incoming proposal already determine the requested axis, <ApiSourceLink label="resolveKnownLayoutContribution" path="packages/library/layout/src/shared/measurement.ts" startLine={225}>`resolveKnownLayoutContribution`</ApiSourceLink> returns the contribution immediately without probing children. Explicit item `min` or numeric `basis` values also skip the corresponding `minimum` or `natural` content queries.
+- **Single-axis early return and intra-compilation sharing**: ordinary dimension queries go through <ApiSourceLink label="measureLayoutAxis" path="packages/library/layout/src/shared/measurement.ts" startLine={184}>`measureLayoutAxis`</ApiSourceLink>, allowing nested containers to return early from the same solver when only one axis contribution is needed. Successful contributions with matching inputs, proposals, and effective environments are shared within the same compilation, avoiding repeated subtree traversal across ancestor probes. Baseline alignment and final output still run full probes and full layout; changing constraints or environments reduces reuse, so there is no fixed speedup guarantee.
+- **Forward runtime inputs via bound children**: when probing a child with `@retikz/layout` helpers such as <ApiSourceLink label="measureLayoutChild" path="packages/library/layout/src/shared/layout-session.ts" startLine={81}>`measureLayoutChild`</ApiSourceLink>, pass either the raw IR or a bound child returned by `context.selectSourceChild(path)`. Internally, `FlexLayout` binds each authored slot through <ApiSourceLink label="selectLayoutChild" path="packages/library/layout/src/guides/context.ts" startLine={30}>`selectLayoutChild`</ApiSourceLink>; only a bound child forwards runtime inputs (such as layout guide configuration) from that slot to nested composites, and callers never supply an occurrence number.
 
 ## Further reading
 
 <LinkedSections
   items={[
     {
-      title: 'Basic usage',
-      description: 'Declare containers, items, and alignment',
+      title: 'Usage',
+      description: 'Declare containers and items, sizing, wrapping, alignment, and layout guides',
       url: '/library/layout/flex-layout/usage',
     },
     {
-      title: 'Extended usage',
-      description: 'Combine constraints and clipping',
-      url: '/library/layout/flex-layout/extended',
+      title: 'API Reference',
+      description: 'Look up public components, functions, types, and schemas',
+      url: '/library/layout/flex-layout/reference',
     },
-
-    { title: 'API reference', description: 'Look up public functions, types, and props', url: '/library/layout/flex-layout/reference' },
-
-]}
+  ]}
 />

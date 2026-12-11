@@ -1,6 +1,6 @@
 import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../errors';
-import type { IRBranchDiagram } from '../schemas';
-import { BranchLayoutIntentSchema, BranchNodeLayoutSchema, BranchNodeSchema } from '../schemas';
+import type { IRBranchDiagram } from '../schema';
+import { BranchLayoutIntentSchema, BranchNodeLayoutSchema, BranchNodeSchema } from '../schema';
 import type { CanonicalBranchDiagram } from './types';
 
 /** 校验有序路径引用并生成稳定拓扑序；不保存第二份边事实源 */

@@ -19,7 +19,7 @@ import {
 import type { IRAnchorRef, IRBoundary, IRPosition } from '../../schemas';
 import type { Side } from '../../shared';
 import { boundsConnectionEnvelope, CenterAnchor, isAnchor, rect as rectOps } from '../../shared';
-import { BuiltinCompileWarningCode, snapshotProviderPosition } from '../shared';
+import { BuiltinCompileWarningCode, snapshotProviderPosition } from '../_shared';
 import { calculateExpandedBoundaryRect } from './helpers';
 import type { BoundaryResolution, BoundaryState, BoundaryVisualResolution, CompiledBoundaryGeometry } from './types';
 

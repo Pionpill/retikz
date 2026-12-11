@@ -1,7 +1,7 @@
 import type { DataLineageRun } from '../provenance';
 import type { DataRecord } from '../shared';
 import type { FieldMeasurementType } from './constants';
-import type { IRDataFieldDefinition } from './types';
+import type { IRDataFieldDefinition } from './schema';
 
 /** 逻辑字段名到字段测量类型的运行时映射，由数据模型、自动推断与解析器合并得到 */
 export type FieldMeasurementTypeMap = Map<string, FieldMeasurementType>;

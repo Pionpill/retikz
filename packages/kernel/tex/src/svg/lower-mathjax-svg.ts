@@ -31,13 +31,23 @@ type PaintContext = Pick<LoweredTexPath, 'dashPattern' | 'dashOffset' | 'strokeL
 
 type ParsedStyle = Partial<Record<string, string>>;
 
-function throwUnsupportedSvgError(message: string): never {
-  throw new RetikzTexError(RetikzTexErrorCode.SvgUnsupported, message);
-}
+type SvgLoweringContext = {
+  paint: PaintContext;
+  opacity?: number;
+  pointMapper: PointMapper;
+  fontScale: number;
+  definitions: Map<string, SvgNode>;
+  rootSvg: SvgNode;
+  paths: Array<LoweredTexPath>;
+};
 
-function throwMalformedSvgError(message: string): never {
+const throwUnsupportedSvgError: (message: string) => never = message => {
+  throw new RetikzTexError(RetikzTexErrorCode.SvgUnsupported, message);
+};
+
+const throwMalformedSvgError: (message: string) => never = message => {
   throw new RetikzTexError(RetikzTexErrorCode.SvgMalformed, message);
-}
+};
 
 const readSvgAttribute = (node: SvgNode, name: string): string | undefined => node.attributes.get(name);
 
@@ -323,16 +333,6 @@ const multiplyOpacity = (parent: number | undefined, own: number | undefined): n
   return parent === undefined ? own : parent * own;
 };
 
-type SvgLoweringContext = {
-  paint: PaintContext;
-  opacity?: number;
-  pointMapper: PointMapper;
-  fontScale: number;
-  definitions: Map<string, SvgNode>;
-  rootSvg: SvgNode;
-  paths: Array<LoweredTexPath>;
-};
-
 /** 将单个可绘制 SVG 节点降解为一条带几何与 paint 的 Core 路径 */
 const lowerSvgDrawable = (
   node: SvgNode,
@@ -354,18 +354,29 @@ const lowerSvgDrawable = (
 
   if (!isFiniteNonSingularAffine(matrix))
     throwUnsupportedSvgError('SVG drawable transform must be finite and non-singular');
-  if (effectiveNode.name === 'path') {
-    const pathData = readSvgAttribute(effectiveNode, 'd');
-    if (pathData === undefined) throw new RetikzTexError(RetikzTexErrorCode.SvgMalformed, 'SVG path is missing d');
-    commands = parsePathD(pathData);
-  } else if (effectiveNode.name === 'rect') {
-    commands = convertRectToPathCommands(effectiveNode);
-  } else if (effectiveNode.name === 'line') {
-    commands = convertLineToPathCommands(effectiveNode);
-  } else if (effectiveNode.name === 'polygon') {
-    commands = convertPolygonToPathCommands(effectiveNode);
-  } else {
-    throwUnsupportedSvgError(`Unsupported SVG drawable: ${effectiveNode.name}`);
+
+  switch (effectiveNode.name) {
+    case 'path': {
+      const pathData = readSvgAttribute(effectiveNode, 'd');
+      if (pathData === undefined) throw new RetikzTexError(RetikzTexErrorCode.SvgMalformed, 'SVG path is missing d');
+      commands = parsePathD(pathData);
+      break;
+    }
+    case 'rect': {
+      commands = convertRectToPathCommands(effectiveNode);
+      break;
+    }
+    case 'line': {
+      commands = convertLineToPathCommands(effectiveNode);
+      break;
+    }
+    case 'polygon': {
+      commands = convertPolygonToPathCommands(effectiveNode);
+      break;
+    }
+    default: {
+      throwUnsupportedSvgError(`Unsupported SVG drawable: ${effectiveNode.name}`);
+    }
   }
 
   let definitionPaint = paint;

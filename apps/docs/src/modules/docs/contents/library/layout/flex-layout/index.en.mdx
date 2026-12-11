@@ -19,7 +19,7 @@ Serializable IR describes the container, item rules, and graphical content. Each
 
 The container's `children` hold item configurations, and each entry's `child` holds graphical IR. Layout rules and graphical content can therefore change independently: adjusting an item's allocation or placement does not require rewriting its graphic.
 
-React expresses these declarations through JSX composition; Vanilla uses functions and objects. IR can also be supplied directly. These entry points ultimately express the same layout contract. Basic usage compares their syntax, while this overview explains behavior through the shared contract.
+React expresses these declarations through JSX composition; Vanilla uses functions and objects. IR can also be supplied directly. These entry points ultimately express the same layout contract. [Usage](/library/layout/flex-layout/usage) compares their syntax, while this overview explains behavior through the shared contract.
 
 ## Understanding flexible space allocation
 
@@ -27,7 +27,7 @@ All three items below have a `basis` of 100. The first does not grow; the others
 
 <ComponentPreview files="entry" hideCode size="sm" />
 
-A slot is the rectangular region assigned to an item by its parent. Compare the dashed slots to see how allocation differs between the fixed item and the two flexible items.
+A slot is the rectangular region assigned to an item by its parent. Each item starts at the leading edge of its slot, so comparing their horizontal positions and trailing space shows how allocation differs between the fixed item and the two flexible items.
 
 The item with `grow=2` receives twice as much **additional space** as the item with `grow=1`; its final width is not necessarily twice as large. Each final slot also includes its base width. This relationship applies to the example because no size limits constrain the distribution.
 
@@ -51,7 +51,7 @@ The three items on this page are comparable to `flex: 0 0 100px`, `flex: 1 1 100
 
 FlexLayout does not execute browser CSS. It measures and places child graphics expressed as IR, without DOM style cascading, CSS units, or the full set of CSS property values. Numbers use drawing coordinate units; `size` policies declare container sizing, and item `min` / `max` constrain the current main-axis slot. The default `basis` is `'content'`, which is not equivalent to CSS `auto`.
 
-`stretch` requests an allocated region but does not guarantee that every graphic will stretch. Each graphic's measurement capabilities determine its response, so the final appearance of a DOM box cannot be assumed for graphical content. Use the mapping to transfer layout concepts; consult the API and Schema references for supported values and limits.
+`stretch` requests an allocated region but does not guarantee that every graphic will stretch. Each graphic's measurement capabilities determine its response, so the final appearance of a DOM box cannot be assumed for graphical content. Use the mapping to transfer layout concepts; consult the [API Reference](/library/layout/flex-layout/reference) for supported values and limits.
 
 </Comparison>
 
@@ -65,21 +65,16 @@ FlexLayout does not execute browser CSS. It measures and places child graphics e
 
 FlexLayout wrapping still allocates items sequentially within each line; it does not establish shared column tracks across lines. It also does not turn content into array cells or key-value entries. For those visual structures, choose Standard's [Array](/library/standard/collection/array) or [Map](/library/standard/collection/map).
 
-Start with basic usage to declare containers and items. Continue to extended usage when combining size constraints and clipping. Consult the API or Schema reference directly for parameters, and read implementation when you need to understand why the behavior holds.
+Start with [Usage](/library/layout/flex-layout/usage) to declare containers and items, allocate space, wrap lines, align items, and clip overflow. Consult the [API Reference](/library/layout/flex-layout/reference) directly for parameters and schema constraints, and read [Implementation](/library/layout/flex-layout/mechanism) when you need to understand why the behavior holds.
 
 ## Contents
 
 <LinkedSections
   items={[
     {
-      title: 'Basic usage',
-      description: 'Declare containers, items, and alignment',
+      title: 'Usage',
+      description: 'Declare containers and items, control sizing, allocation, wrapping, alignment, and clipping',
       url: '/library/layout/flex-layout/usage',
-    },
-    {
-      title: 'Extended usage',
-      description: 'Combine constraints and clipping',
-      url: '/library/layout/flex-layout/extended',
     },
     {
       title: 'Implementation',
@@ -87,8 +82,8 @@ Start with basic usage to declare containers and items. Continue to extended usa
       url: '/library/layout/flex-layout/mechanism',
     },
     {
-      title: 'API reference',
-      description: 'Look up public functions, types, and props',
+      title: 'API Reference',
+      description: 'Look up public functions, types, props, and schemas',
       url: '/library/layout/flex-layout/reference',
     },
   ]}

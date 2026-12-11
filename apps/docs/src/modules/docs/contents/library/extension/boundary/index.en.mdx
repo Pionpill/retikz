@@ -1,0 +1,250 @@
+---
+title: boundary · Boundaries
+description: Opt-in port-snapping, capsule/rounded envelopes, asymmetric padded boxes, and center-point boundaries without changing node visual shapes.
+---
+
+This page provides 9 official optional node boundaries (`BoundaryDefinition`) across two families: **port-snapping** (`cardinal`, `horizontalPorts`, `verticalPorts`, `compass`, `sidePorts`) and **envelope / center** (`capsule`, `roundedRect`, `paddedRect`, `center`). Boundaries change edge clipping and standard directional anchors without altering the visual shape of the node.
+
+## Using this topic
+
+Import individual definitions (such as `cardinalBoundaryDefinition`) or the full `extensionBoundaryDefinitions` array from `@retikz/extension`; use `extensionBoundaryProviders` when assembling through Core's provider dependency graph. Pass definitions to `Layout.compile.boundaries` in React or `compile.boundaries` in Vanilla.
+
+<ComponentPreview files="entry" size="xs" hideCode />
+
+<DocTabs defaultValue="react-jsx">
+<DocTab value="react-jsx" label="React + JSX">
+
+```tsx
+import { cardinalBoundaryDefinition } from '@retikz/extension';
+import { Draw, Layout, Node } from '@retikz/react';
+
+export const Example = () => (
+  <Layout compile={{ boundaries: [cardinalBoundaryDefinition] }}>
+    <Node id="hub" position={[0, 0]} boundary="cardinal" layout={{ minimumSize: { width: 88, height: 42 } }}>
+      cardinal
+    </Node>
+    <Draw way={[[110, -40], { id: 'hub' }]} arrow={{ end: { shape: 'stealth' } }} />
+  </Layout>
+);
+```
+
+</DocTab>
+<DocTab value="react-ir" label="React + IR">
+
+```tsx
+import type { IRScene } from '@retikz/core';
+import { cardinalBoundaryDefinition } from '@retikz/extension';
+import { Layout } from '@retikz/react';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [
+    {
+      type: 'node',
+      id: 'hub',
+      position: [0, 0],
+      boundary: 'cardinal',
+      layout: { minimumSize: { width: 88, height: 42 } },
+      text: 'cardinal',
+    },
+    {
+      type: 'path',
+      arrow: { end: { shape: 'stealth' } },
+      children: [
+        { type: 'step', kind: 'move', to: [110, -40] },
+        { type: 'step', kind: 'line', to: { id: 'hub' } },
+      ],
+    },
+  ],
+};
+export const Example = () => <Layout ir={ir} compile={{ boundaries: [cardinalBoundaryDefinition] }} />;
+```
+
+</DocTab>
+<DocTab value="vanilla-api" label="Vanilla API">
+
+```ts
+import { cardinalBoundaryDefinition } from '@retikz/extension';
+import { compileToScene, node, path, renderToSvg, scene } from '@retikz/vanilla';
+
+const input = scene({
+  children: [
+    node({
+      id: 'hub',
+      position: [0, 0],
+      boundary: 'cardinal',
+      layout: { minimumSize: { width: 88, height: 42 } },
+      text: 'cardinal',
+    }),
+    path({ way: [[110, -40], { id: 'hub' }], arrow: { end: { shape: 'stealth' } } }),
+  ],
+});
+const compileResult = compileToScene(input, { compile: { boundaries: [cardinalBoundaryDefinition] } });
+const svg = renderToSvg(compileResult.scene);
+console.log(svg);
+```
+
+</DocTab>
+<DocTab value="vanilla-ir" label="Vanilla + IR">
+
+```ts
+import type { IRScene } from '@retikz/core';
+import { cardinalBoundaryDefinition } from '@retikz/extension';
+import { compileToScene, renderToSvg } from '@retikz/vanilla';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [
+    {
+      type: 'node',
+      id: 'hub',
+      position: [0, 0],
+      boundary: 'cardinal',
+      layout: { minimumSize: { width: 88, height: 42 } },
+      text: 'cardinal',
+    },
+    {
+      type: 'path',
+      arrow: { end: { shape: 'stealth' } },
+      children: [
+        { type: 'step', kind: 'move', to: [110, -40] },
+        { type: 'step', kind: 'line', to: { id: 'hub' } },
+      ],
+    },
+  ],
+};
+const compileResult = compileToScene(ir, { compile: { boundaries: [cardinalBoundaryDefinition] } });
+const svg = renderToSvg(compileResult.scene);
+console.log(svg);
+```
+
+</DocTab>
+</DocTabs>
+
+## Boundary overview
+
+All 9 optional boundaries arranged across port-snapping and envelope/center families; the table below summarizes their definitions, parameters, and clipping rules.
+
+<ComponentPreview files="boundary-gallery" size="lg" />
+
+| Name              | Definition                          | Parameters                                                                                                                                                             | Behavior                                                                                |
+| ----------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `cardinal`        | `cardinalBoundaryDefinition`        | `gap?: number` (default `0`)                                                                                                                                           | Snaps to 4 edge midpoints; chooses horizontal when `\|dx\| >= \|dy\|`                   |
+| `horizontalPorts` | `horizontalPortsBoundaryDefinition` | `gap?: number` (default `0`); `bias?: number` (`[-1, 1]`, default `0`)                                                                                                 | Snaps only to left/right edges with vertical offset `bias`                              |
+| `verticalPorts`   | `verticalPortsBoundaryDefinition`   | `gap?: number` (default `0`); `bias?: number` (`[-1, 1]`, default `0`)                                                                                                 | Snaps only to top/bottom edges with horizontal offset `bias`                            |
+| `compass`         | `compassBoundaryDefinition`         | `gap?: number` (default `0`)                                                                                                                                           | Snaps by 45° sectors to 8 compass directions including corners                          |
+| `sidePorts`       | `sidePortsBoundaryDefinition`       | `count?: number` (`1..16`, default `3`); `sides?: ReadonlyArray<'top' \| 'right' \| 'bottom' \| 'left'>` (non-empty unique, default all); `gap?: number` (default `0`) | Distributes evenly spaced ports along selected sides and picks the closest angular port |
+| `capsule`         | `capsuleBoundaryDefinition`         | `fit?: 'tight' \| 'bounds'` (default `'tight'`); `gap?: number` (default `0`)                                                                                          | Stadium envelope capped by short-axis semicircles with exact 8-direction anchors        |
+| `roundedRect`     | `roundedRectBoundaryDefinition`     | `radius?: number` (default `8`); `gap?: number` (default `0`)                                                                                                          | Rounded-rectangle boundary with radius clamped to the half short axis                   |
+| `paddedRect`      | `paddedRectBoundaryDefinition`      | `top?` / `right?` / `bottom?` / `left?: number` (default `0`)                                                                                                          | Asymmetric signed per-side margin box                                                   |
+| `center`          | `centerBoundaryDefinition`          | `offsetX?: number`, `offsetY?: number` (default `0`)                                                                                                                   | Routes every ray and directional anchor to the offset center point                      |
+
+## Adjusting parameters
+
+Because the 9 boundaries expose distinct parameter surfaces, they are grouped into four focused interactive previews below.
+
+### Port snapping: cardinal / horizontalPorts / verticalPorts / compass
+
+All four port boundaries accept `gap`; selecting `horizontalPorts` or `verticalPorts` also reveals `bias` to shift the attachment point along the edge.
+
+<ComponentPreview
+  files="port-snap-playground"
+  size="sm"
+  caption="Switch the boundary type and adjust gap and bias (bias is shown for horizontalPorts and verticalPorts)."
+/>
+
+### Multi-slot ports: sidePorts
+
+Configure `count` for evenly spaced slots per side, `sides` to restrict active edges, and `gap` for outer clearance.
+
+<ComponentPreview
+  files="side-ports-playground"
+  size="sm"
+  caption="Adjust count, enabled sides, and gap to observe how incoming rays snap to the nearest slot."
+/>
+
+### Curved envelopes: capsule / roundedRect
+
+`capsule` supports `'tight'` (inscribed short-axis semicircles) and `'bounds'` (enclosing all four corners); `roundedRect` adjusts corner `radius` clamped to half the shorter edge.
+
+<ComponentPreview
+  files="envelope-playground"
+  size="sm"
+  caption="Switch between capsule and roundedRect to compare fit mode, corner radius, and outer gap."
+/>
+
+### Per-side margins & center convergence: paddedRect / center
+
+`paddedRect` applies independent signed margins on each side; `center` converges all edges to the center or offset `(offsetX, offsetY)`.
+
+<ComponentPreview
+  files="padded-center-playground"
+  size="sm"
+  caption="Switch between paddedRect and center to adjust per-side margins or center offset."
+/>
+
+## Additional notes
+
+- **Strict parameter validation**: All boundary parameter schemas are strict objects and reject unknown keys with `RetikzExtensionError` (`EXTENSION_AUTHORING_INVALID`).
+- **Degenerate geometry rejection**: When negative `gap` or margins shrink the effective box width or height to `<= 0`, compilation throws `RetikzExtensionError` (`EXTENSION_GEOMETRY_INVALID`) instead of clamping silently.
+
+## Related props
+
+All exports below load from the `@retikz/extension` root; see [Custom Node Capabilities (Kernel)](/kernel/components/node/custom) for `Node.boundary` and `defineBoundary`.
+
+<ComponentProps
+  items={[
+    {
+      name: 'BuiltinExtensionBoundaryName',
+      kind: 'constant',
+      type: 'Readonly<Record<string, BuiltinExtensionBoundaryName>>',
+      description:
+        'Stable name constants for all 9 extension boundaries: `Cardinal`, `HorizontalPorts`, `VerticalPorts`, `Compass`, `SidePorts`, `Capsule`, `RoundedRect`, `PaddedRect`, and `Center`.',
+    },
+    {
+      name: 'extensionBoundaryDefinitions',
+      kind: 'constant',
+      type: 'ReadonlyArray<BoundaryDefinition>',
+      description: 'Array of all 9 boundary definitions for `Layout.compile.boundaries` or `compile.boundaries`.',
+    },
+    {
+      name: 'extensionBoundaryProviders',
+      kind: 'constant',
+      type: 'ReadonlyArray<CoreDependencyProvider>',
+      description: 'Static Core providers matching `extensionBoundaryDefinitions` for provider dependency graphs.',
+    },
+    {
+      name: '<name>BoundaryDefinition / <name>BoundaryProvider',
+      kind: 'constant',
+      type: 'BoundaryDefinition | CoreDependencyProvider',
+      description:
+        'Individual definitions and static providers (such as `cardinalBoundaryDefinition` and `sidePortsBoundaryProvider`) matching the overview table above.',
+    },
+    {
+      name: '<Name>BoundaryParamsSchema',
+      kind: 'constant',
+      type: 'ZodObject',
+      description:
+        'Strict Zod parameter schemas for each boundary (such as `HorizontalPortsBoundaryParamsSchema`, `SidePortsBoundaryParamsSchema`, and `PaddedRectBoundaryParamsSchema`).',
+    },
+  ]}
+/>
+
+## Further reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Custom Boundaries (Kernel)',
+      description: 'Author and register custom node boundaries with defineBoundary',
+      url: '/kernel/components/node/custom',
+    },
+    {
+      title: 'Node (Kernel)',
+      description: 'Learn how Node layout sizing, anchors, and boundaries work together',
+      url: '/kernel/components/node/usage',
+    },
+  ]}
+/>

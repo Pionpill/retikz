@@ -1,5 +1,5 @@
 import { pathClipProvider } from '@retikz/extension';
-import type { InputSurfaceConfig } from '@retikz/standard/presentation';
+import type { IRSurface } from '@retikz/standard/presentation';
 import {
   createSurface,
   RetikzStandardError,
@@ -9,13 +9,13 @@ import {
 import { embed } from '@retikz/vanilla';
 import type { InputChild, InputEmbed, InputEmbedAdapter, EmbedChildrenNormalizationResult } from '@retikz/vanilla';
 
-import { standardSurfaceEmbedKind } from '../shared/constants';
+import { standardSurfaceEmbedKind } from '../constants';
 
 /** Surface 唯一 child 的作者侧输入 */
 export type InputSurfaceChild = InputChild;
 
 /** Surface 输入可显式指定持久化 Scope id */
-export type InputSurface = Omit<InputSurfaceConfig, 'namespace' | 'type' | 'child' | 'id'> & {
+export type InputSurface = Omit<IRSurface, 'namespace' | 'type' | 'child' | 'id'> & {
   /** 要持久化到 Surface IR 的显式身份 */
   id?: string;
   /** 唯一 child 与其可选 Tier 2 依赖 */

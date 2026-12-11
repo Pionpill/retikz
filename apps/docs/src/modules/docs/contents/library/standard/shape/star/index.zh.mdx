@@ -77,15 +77,7 @@ console.log(svg);
 
 ## 基础用法
 
-`<Star>` 在外半径和内半径之间交替取点，连成闭合路径、展开成底层 `<Path>`。适合评级星、强调标记、装饰性多角形。
-
-```tsx
-import { Star } from '@retikz/standard-react/shape';
-```
-
-```tsx
-<Star center={[0, 0]} outerRadius={36} innerRadius={16} points={5} />
-```
+`Star` 在外半径和内半径之间交替取点并连成闭合路径，编译时展开为底层 `Path`。
 
 ### 选择内半径与星角数量
 
@@ -117,11 +109,7 @@ playground 中两条虚线圆分别是内、外半径。调整星角数量、`in
 
 ## 实现原理
 
-<ComponentAlert type="tip">
-
-本节解释内部实现，仅使用组件时可跳过，直接查阅后面的 API 参考。
-
-</ComponentAlert>
+<ComponentAlert type="tip" title="选读" description="本节解释内部实现，仅使用组件时可跳过，直接查阅后面的 API 参考。" />
 
 ### 星形顶点展开
 

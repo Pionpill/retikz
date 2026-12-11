@@ -1,0 +1,199 @@
+---
+title: Package / Module · 包与模块
+description: 用 PackageBlock 展示发布包的依赖、子入口、子模块与导出，用 ModuleBlock 展开单个子模块的导入、导出与内部实现。
+---
+
+`PackageBlock` 与 `ModuleBlock` 均采用紫色主题（`#7c3aed`），分别在“发布包”与“可导出子模块 / 目录”两个粒度上表达代码架构边界。两者不带泛型 `templates`，版本号或层级说明直接通过 `note` 标注。
+
+## 接入方式
+
+完成[安装与首次渲染](/library/standard/get-start)后，从 `/block` 子入口导入（下方预览为四种等价写法的共同效果）。React 与 Vanilla 自动装配依赖；直接编译 IR 时安装 `@retikz/standard` 并注册 `codeEntityContribution.providers`（`IRScene` 类型注解来自可选的 `@retikz/core`）。
+
+<ComponentPreview files="package-module-entry" hideCode size="sm" />
+
+<DocTabs defaultValue="react-jsx">
+<DocTab value="react-jsx" label="React + JSX">
+
+```tsx
+import { Layout } from '@retikz/react';
+import { ModuleBlock, PackageBlock } from '@retikz/standard-react/block';
+
+export const Example = () => (
+  <Layout>
+    <PackageBlock
+      name="@retikz/standard"
+      note="v0.1.0"
+      entries={['/shape', '/block']}
+      dependencies={['@retikz/core']}
+    />
+    <ModuleBlock position={[260, 0]} name="block" exports={['Block', 'TypeBlock', 'PackageBlock']} />
+  </Layout>
+);
+```
+
+</DocTab>
+<DocTab value="react-ir" label="React + IR">
+
+```tsx
+import type { IRScene } from '@retikz/core';
+import { Layout } from '@retikz/react';
+import { codeEntityContribution, createModuleBlock, createPackageBlock } from '@retikz/standard/block';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [
+    createPackageBlock({
+      name: '@retikz/standard',
+      note: 'v0.1.0',
+      entries: ['/shape', '/block'],
+      dependencies: ['@retikz/core'],
+    }),
+    createModuleBlock({ position: [260, 0], name: 'block', exports: ['Block', 'TypeBlock', 'PackageBlock'] }),
+  ],
+};
+
+export const Example = () => <Layout ir={ir} compile={{ providers: codeEntityContribution.providers }} />;
+```
+
+</DocTab>
+<DocTab value="vanilla-api" label="Vanilla API">
+
+```ts
+import { moduleBlock, packageBlock } from '@retikz/standard-vanilla/block';
+import { compileToScene, renderToSvg, scene } from '@retikz/vanilla';
+
+const input = scene({
+  children: [
+    packageBlock({
+      name: '@retikz/standard',
+      note: 'v0.1.0',
+      entries: ['/shape', '/block'],
+      dependencies: ['@retikz/core'],
+    }),
+    moduleBlock({ position: [260, 0], name: 'block', exports: ['Block', 'TypeBlock', 'PackageBlock'] }),
+  ],
+});
+const compileResult = compileToScene(input);
+const svg = renderToSvg(compileResult.scene);
+console.log(svg);
+```
+
+</DocTab>
+<DocTab value="vanilla-ir" label="Vanilla + IR">
+
+```ts
+import type { IRScene } from '@retikz/core';
+import { codeEntityContribution, createModuleBlock, createPackageBlock } from '@retikz/standard/block';
+import { compileToScene, renderToSvg } from '@retikz/vanilla';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [
+    createPackageBlock({
+      name: '@retikz/standard',
+      note: 'v0.1.0',
+      entries: ['/shape', '/block'],
+      dependencies: ['@retikz/core'],
+    }),
+    createModuleBlock({ position: [260, 0], name: 'block', exports: ['Block', 'TypeBlock', 'PackageBlock'] }),
+  ],
+};
+const compileResult = compileToScene(ir, { compile: { providers: codeEntityContribution.providers } });
+const svg = renderToSvg(compileResult.scene);
+console.log(svg);
+```
+
+</DocTab>
+</DocTabs>
+
+## 基础用法
+
+### 区分包粒度与模块粒度
+
+| 组件           | Header 后缀 | 可选分区（默认顺序）                            | 分区语义                                                                               |
+| -------------- | ----------- | ----------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `PackageBlock` | `Package`   | `dependencies`、`entries`、`modules`、`exports` | `entries` 列子路径或入口文件，`modules` 列可继续展开的子模块，`exports` 列包级公开导出 |
+| `ModuleBlock`  | `Module`    | `imports`、`modules`、`exports`、`internals`    | `imports` 列外部或兄弟依赖，`exports` 列公开成员，`internals` 列内部实现与辅助模块     |
+
+所有分区行项统一接受两种写法：
+
+- 纯字符串（如 `'@retikz/core'`）：单列纯文本展示；
+- 结构化对象 `{ id?, name, value?, direction? }`：省略 `value` 时按单列展示，提供 `value` 时按两列 `BlockField` 展示，带 `id` 时支持首行 `anchor: 'in'` / `'out'` 连线。
+
+在下方交互面板中切换依赖/内部成员分区、键值行方向与分区标题显隐；左侧 `PackageBlock` 的 `/block` 行通过 `out` 直接连向右侧展开的 `ModuleBlock`：
+
+<ComponentPreview
+  files={['package-module-playground', 'package-module-playground.preview.tsx']}
+  defaultSourceFile="package-module-playground.preview.tsx"
+  size="lg"
+/>
+
+## 扩展用法
+
+### 组合跨包架构总览图
+
+绘制包结构总览图时，通常用 `@retikz/layout-react` 的 [FlexLayout](/library/layout/flex-layout) 横向排列上游依赖 `PackageBlock`、当前包 `PackageBlock` 与右侧展开的 `ModuleBlock`，再使用 `@retikz/react` 的 `<Draw>` 从具体入口行的 `anchor: 'out'` 连到目标子模块（参考 [Standard 简介](/library/standard/introduction) 顶部的包结构图）。
+
+## 错误与限制
+
+- `PackageBlock` 与 `ModuleBlock` 均不支持 `templates`；版本号或层级信息使用 `note`。
+- `sectionOrder` 只能包含各自合法的分区键名且不得重复。
+
+## 相关属性
+
+完整签名与 Schema 见 [Block API 参考](/library/standard/block/reference)。
+
+<ComponentProps
+  items={[
+    {
+      name: 'dependencies / imports',
+      kind: 'property',
+      type: 'Array<string | ModuleEntry>',
+      description: '上游依赖清单（PackageBlock 用 dependencies，ModuleBlock 用 imports）。',
+    },
+    {
+      name: 'entries',
+      kind: 'property',
+      type: 'Array<string | ModuleEntry>',
+      description: '仅 PackageBlock 支持；发布包的子路径入口或入口模块。',
+    },
+    {
+      name: 'modules',
+      kind: 'property',
+      type: 'Array<string | ModuleEntry>',
+      description: '下级可导出子模块或目录列表。',
+    },
+    {
+      name: 'exports',
+      kind: 'property',
+      type: 'Array<string | ModuleEntry>',
+      description: '公开导出清单；支持字符串或 { id?, name, value?, direction? }。',
+    },
+    {
+      name: 'internals',
+      kind: 'property',
+      type: 'Array<string | ModuleEntry>',
+      description: '仅 ModuleBlock 支持；内部实现、私有辅助或内部管道。',
+    },
+  ]}
+/>
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    {
+      title: 'Standard 简介',
+      description: '查看用 PackageBlock 与 ModuleBlock 绘制的完整包结构总览图',
+      url: '/library/standard/introduction',
+    },
+    { title: '自定义用法', description: '用 defineCodeBlock 封装自定义结构块', url: '/library/standard/block/custom' },
+    {
+      title: 'API 参考',
+      description: '查询完整 PackageBlockSchema 与 ModuleBlockSchema',
+      url: '/library/standard/block/reference',
+    },
+  ]}
+/>

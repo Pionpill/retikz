@@ -2,8 +2,8 @@ import type { BubbleChartOptions } from '@retikz/chart-vanilla/point';
 import { bubbleChartInputEmbedAdapter } from '@retikz/chart-vanilla/point';
 import type { IRBubbleChart } from '@retikz/chart/point';
 
-import type { TypedChartCommonProps } from '../../authoring';
-import { createTypedChartComponent, createTypedChartInput } from '../../authoring';
+import type { TypedChartCommonProps } from '../../_authoring';
+import { createTypedChartComponent, createTypedChartInput } from '../../_authoring';
 import { ChartDisplayName } from '../../display-name';
 import { collectBubbleChartDeclarations } from './declaration-collection';
 

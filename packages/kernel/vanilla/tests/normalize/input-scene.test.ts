@@ -500,4 +500,158 @@ describe('@retikz/vanilla InputScene', () => {
       { type: 'scope', children: [{ type: 'node', id: 'chart', position: [0, 0] }] },
     ]);
   });
+
+  describe('normalizeScene 显式 undefined 清理', () => {
+    it('嵌套 Tier 2 composite 的顶层与嵌套显式 undefined 在归一后被剥离并直接通过 SceneSchema', () => {
+      type LeafProps = {
+        title: string;
+        subtitle?: string;
+        showBadge?: boolean;
+        count?: number;
+        empty?: string;
+        nullable?: null;
+        style?: { fill?: string; stroke?: string };
+      };
+      const leafAdapter: InputEmbedAdapter<LeafProps> = {
+        kind: 'fixture-leaf',
+        lower: props => ({
+          node: { namespace: 'fixture', type: 'leaf', ...props },
+          providerDependencies: EMPTY_COMPOSITE_DEPENDENCIES,
+        }),
+      };
+      const containerAdapter: InputEmbedAdapter<{ gap?: number; children: Array<ReturnType<typeof embed>> }> = {
+        kind: 'fixture-container',
+        lower: (props, context) => ({
+          node: {
+            namespace: 'fixture',
+            type: 'container',
+            gap: props.gap,
+            children: context.normalizeChildren!(props.children).children,
+          },
+          providerDependencies: EMPTY_COMPOSITE_DEPENDENCIES,
+        }),
+      };
+
+      const normalized = normalizeScene(
+        scene([
+          embed({
+            adapter: containerAdapter,
+            props: {
+              gap: undefined,
+              children: [
+                embed({
+                  adapter: leafAdapter,
+                  props: {
+                    title: 'Card',
+                    subtitle: undefined,
+                    showBadge: false,
+                    count: 0,
+                    empty: '',
+                    nullable: null,
+                    style: { fill: undefined, stroke: '#111' },
+                  },
+                }),
+              ],
+            },
+          }),
+        ]),
+      );
+
+      const container = normalized.ir.children[0] as Record<string, unknown>;
+      const leaf = (container.children as Array<Record<string, unknown>>)[0];
+
+      expect(Object.hasOwn(container, 'gap')).toBe(false);
+      expect(Object.hasOwn(leaf, 'subtitle')).toBe(false);
+      expect(Object.hasOwn(leaf.style as Record<string, unknown>, 'fill')).toBe(false);
+      expect(leaf).toEqual({
+        namespace: 'fixture',
+        type: 'leaf',
+        title: 'Card',
+        showBadge: false,
+        count: 0,
+        empty: '',
+        nullable: null,
+        style: { stroke: '#111' },
+      });
+      expect(() => SceneSchema.parse(normalized.ir)).not.toThrow();
+    });
+
+    it('原语节点与场景字段中的嵌套 undefined 被剥离，无 undefined 的兄弟分支保持原引用', () => {
+      const cleanSibling = node({ id: 'clean', position: [0, 0], style: { fill: '#fff' }, meta: { tag: 'ok' } });
+      const dirtySibling = node({
+        id: 'dirty',
+        position: [10, 0],
+        style: { fill: '#000', stroke: undefined },
+        meta: { tag: 'x', extra: undefined } as unknown as Record<string, string>,
+      });
+
+      const normalized = normalizeScene(
+        scene({
+          theme: { mode: 'light', palette: undefined } as unknown as InputScene['theme'],
+          children: [cleanSibling, dirtySibling],
+        }),
+      );
+
+      expect(normalized.ir.children[0]).toBe(cleanSibling);
+      expect(normalized.ir.children[1]).toEqual({
+        type: 'node',
+        id: 'dirty',
+        position: [10, 0],
+        style: { fill: '#000' },
+        meta: { tag: 'x' },
+      });
+      expect(Object.hasOwn(normalized.ir.theme as Record<string, unknown>, 'palette')).toBe(false);
+      expect(() => SceneSchema.parse(normalized.ir)).not.toThrow();
+    });
+
+    it('保留非法结构交给下游校验：数组内 undefined、稀疏数组、循环引用、非 plain 实例，并保留 null 原型', () => {
+      const sparse = new Array<unknown>(3);
+      sparse[0] = { keep: 1, drop: undefined };
+
+      const cyclic: Record<string, unknown> = { label: 'loop' };
+      cyclic.self = cyclic;
+
+      const date = new Date(0);
+      const nullProto = Object.assign(Object.create(null) as Record<string, unknown>, {
+        keep: 1,
+        drop: undefined,
+      });
+
+      const arrayWithUndefined = [1, undefined, 2];
+      const rawAdapter: InputEmbedAdapter<Record<string, unknown>> = {
+        kind: 'fixture-raw',
+        lower: props => ({
+          node: { namespace: 'fixture', type: 'raw', ...props },
+          providerDependencies: EMPTY_COMPOSITE_DEPENDENCIES,
+        }),
+      };
+
+      const normalized = normalizeScene(
+        scene([
+          embed({
+            adapter: rawAdapter,
+            props: {
+              items: arrayWithUndefined,
+              sparse,
+              cyclic,
+              date,
+              nullProto,
+            },
+          }),
+        ]),
+      );
+
+      const raw = normalized.ir.children[0] as Record<string, unknown>;
+      expect(raw.items).toBe(arrayWithUndefined);
+      expect((raw.items as Array<unknown>).length).toBe(3);
+      expect((raw.items as Array<unknown>)[1]).toBeUndefined();
+      expect(raw.sparse).toBe(sparse);
+      expect(raw.cyclic).toBe(cyclic);
+      expect(raw.date).toBe(date);
+      expect(Object.getPrototypeOf(raw.nullProto)).toBeNull();
+      expect(Object.hasOwn(raw.nullProto as object, 'drop')).toBe(false);
+      expect((raw.nullProto as Record<string, unknown>).keep).toBe(1);
+      expect(() => SceneSchema.parse(normalized.ir)).toThrow();
+    });
+  });
 });

@@ -2,8 +2,8 @@ import type { StripChartOptions } from '@retikz/chart-vanilla/point';
 import { stripChartInputEmbedAdapter } from '@retikz/chart-vanilla/point';
 import type { IRStripChart } from '@retikz/chart/point';
 
-import type { TypedChartCommonProps } from '../../authoring';
-import { createTypedChartComponent, createTypedChartInput } from '../../authoring';
+import type { TypedChartCommonProps } from '../../_authoring';
+import { createTypedChartComponent, createTypedChartInput } from '../../_authoring';
 import { ChartDisplayName } from '../../display-name';
 import { collectStripChartDeclarations } from './declaration-collection';
 

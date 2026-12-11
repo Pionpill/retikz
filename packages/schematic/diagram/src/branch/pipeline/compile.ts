@@ -11,7 +11,7 @@ import { composeDiagramFoundation, resolveDiagramDefinitionOptions, resolveDiagr
 import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../errors';
 import type { BranchDiagramDefinitionOptions, BranchLayoutDefinition } from '../contract';
 import { resolveBranchDiagram } from '../resolve';
-import type { BranchDiagramArtifact, IRBranchDiagram } from '../schemas';
+import type { BranchDiagramArtifact, IRBranchDiagram } from '../schema';
 import { executeBranchLayout } from './layout';
 
 const translateBounds = (bounds: Readonly<BoundsRect>, position: Readonly<Position>): BoundsRect => ({

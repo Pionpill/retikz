@@ -9,7 +9,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import { boolean, literal, number, string } from 'zod';
 
-import type { InputSurfaceConfig } from '../../../src/presentation';
+import type { IRSurface } from '../../../src/presentation';
 import { createSurface, surfaceDefinition } from '../../../src/presentation';
 import { compileTestResult } from '../../helpers/compilation';
 import { sceneNodeBounds } from '../../helpers/scene-geometry';
@@ -79,8 +79,8 @@ const naturalProposal = (): LayoutProposal => ({
 const compileSurface = (
   child: IRChild,
   proposal: LayoutProposal = naturalProposal(),
-  padding: InputSurfaceConfig['padding'] = 0,
-  appearance: Pick<InputSurfaceConfig, 'background' | 'border' | 'cornerRadius' | 'overflow'> = {},
+  padding: IRSurface['padding'] = 0,
+  appearance: Pick<IRSurface, 'background' | 'border' | 'cornerRadius' | 'overflow'> = {},
 ) => {
   const logs: Array<ProbeLog> = [];
   let observed: LayoutChildResult | undefined;

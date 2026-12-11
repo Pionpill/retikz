@@ -1,11 +1,13 @@
 ---
-title: 基础用法
-description: 声明容器和子项，理解尺寸、间距与对齐
+title: 使用指南
+description: 声明 OverlayLayout 容器与子项，控制共享内容区、对齐、偏移、局部定位、尺寸参与、绘制层级、视觉裁切与辅助框
 ---
 
-`OverlayLayout` 让多个子图形共享同一区域。对齐子项跟随容器对齐；定位子项用局部 `at` 和 `anchor` 放置徽标、标注框等浮层。`sizeParticipation` 决定子项是否影响容器尺寸，`zIndex` 只决定稳定绘制层级。
+`OverlayLayout` 让多个子图形共享同一内容区域。对齐子项跟随容器对齐，可按需追加偏移；定位子项用局部目标点 `at` 与槽位锚点 `anchor` 放置徽标、标注框等浮层。`sizeParticipation` 控制子项是否贡献容器尺寸，`zIndex` 控制绘制先后，`overflow` 决定视觉溢出是否裁切。
 
 ## 接入方式
+
+下面的预览展示卡片与右上角徽标 `"3"` 的典型叠放效果；紧随其后的四种接入代码则从两个简单节点 `A`、`B` 开始，展示最小接入骨架：
 
 <ComponentPreview files="/library/layout/overlay-layout/entry" hideCode size="sm" />
 
@@ -120,125 +122,340 @@ console.log(renderToSvg(compileToScene(ir, { compile: { composites: [overlayLayo
 </DocTab>
 </DocTabs>
 
-## 确定共享内容区
+## 共享内容区
 
-所有子项共享同一个内容区，互相不会依次消耗空间。容器尺寸和内边距共同确定这个参照区域。
+所有子项共享同一个内容区，彼此不会依次消耗空间。容器尺寸 `size` 与内边距 `padding` 共同决定这个参照区域。
 
-| 属性              | 可用值                                                                | 解释                                                       |
-| ----------------- | --------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `size.x / size.y` | `{ kind: "content" }`, `{ kind: "fixed", value }`, `{ kind: "fill" }` | 容器的物理宽、高：按内容求尺寸、固定尺寸或接收父级有限空间 |
-| `padding`         | 非负数，或按 `x` / `y` / 四边配置的对象                               | 从容器四边留出内边距，剩余部分为内容区                     |
+| 属性      | 可用值                                                                          | 说明                                                             |
+| --------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `size`    | `{ x?, y? }`，单轴为 `content` \| `fixed` \| `fill` 策略对象                    | 容器物理宽、高：按内容求尺寸（默认）、固定尺寸或填充父级有限空间 |
+| `padding` | 非负数，或含 `default` / `x` / `y` / `top` / `right` / `bottom` / `left` 的对象 | 从容器分配区域四边向内缩出内容区，默认 `0`                       |
 
-demo 将两个子项放在左上和右下。调整宽、高与内边距，观察两个子项如何跟随同一边界移动。省略尺寸时按内容求尺寸；`fill` 需要父级提供有限空间。这里的固定高度用于展示共享区域，不要求节点具有相同高度。
+下面的示例中，蓝色节点固定在内容区左上角，橙色节点固定在右下角。调整容器宽、高与内边距，观察两个子项如何跟随同一内容区边界移动。省略尺寸轴时默认按内容求尺寸；使用 `fill` 时需要父级提供有限空间。
 
-<ComponentPreview files="overlay-box" size="md" />
+<ComponentPreview
+  files="overlay-box"
+  size="md"
+  caption="两个节点分别固定在共享内容区的左上与右下角，调整宽、高与内边距会同步改变它们的相对距离。"
+/>
 
-## 设置默认对齐与单项覆盖
+## 对齐、局部定位与偏移
 
-容器可以统一设置子项的对齐方式，也允许某个子项单独选择。下面只比较水平对齐：蓝色节点始终跟随容器，橙色节点可以在“跟随容器”和“单项覆盖”之间切换。
+`OverlayLayoutItem` 的 `placement` 决定子项相对共享内容区的放置模式：默认 `{ kind: 'aligned' }` 跟随容器或单项对齐，适合居中主体与角落贴边；`{ kind: 'positioned', at, anchor, width?, height? }` 把子项槽位锚点放到指定局部坐标，适合角标和定位浮层。`offset` 则在放置结果之上追加平移。
 
-| 属性           | 可用值                                       | 解释                                         |
-| -------------- | -------------------------------------------- | -------------------------------------------- |
-| `justifyItems` | `start`, `center`, `end`, `stretch`          | 容器的默认水平对齐，影响未设置单项覆盖的节点 |
-| `justifySelf`  | 省略，或 `start`, `center`, `end`, `stretch` | 子项水平对齐；控件选“跟随容器”时省略此属性   |
+### 默认对齐与单项覆盖
 
-初始两个节点都跟随容器。先切换“容器水平对齐”，观察两个节点一起左右移动；再将“橙色节点对齐”设为“终点”，此后改变容器对齐只影响蓝色节点。切回“跟随容器”即可恢复共同移动。为避免重叠遮挡，两个子项用固定的 `alignSelf` 分别放在上方和下方；这个纵向位置只用于对照。本例只演示起点、居中和终点三种位置对齐。
+容器统一提供默认对齐，子项可以单独覆盖其中一轴或两轴。
 
-<ComponentPreview files="overlay-alignment" size="md" />
+| 属性           | 可用值                                                                                    | 说明                                            |
+| -------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `justifyItems` | `start` \| `center` \| `end` \| `stretch`                                                 | 容器默认水平对齐，默认 `center`                 |
+| `alignItems`   | `start` \| `center` \| `end` \| `stretch` \| `first-baseline` \| `last-baseline`          | 容器默认垂直对齐，默认 `center`                 |
+| `justifySelf`  | 省略，或 `start` \| `center` \| `end` \| `stretch`                                        | 子项水平对齐覆盖；省略时继承容器 `justifyItems` |
+| `alignSelf`    | 省略，或 `start` \| `center` \| `end` \| `stretch` \| `first-baseline` \| `last-baseline` | 子项垂直对齐覆盖；省略时继承容器 `alignItems`   |
 
-## 在对齐结果上追加偏移
+下面只比较水平对齐：蓝色节点始终继承容器，橙色节点可在“跟随容器”与“单项覆盖”之间切换。先切换“容器水平对齐”，两个节点会一起移动；再把“橙色节点对齐”改为“终点”，此时调整容器对齐只会移动蓝色节点，切回“跟随容器”即可恢复同步。两个节点分别用固定的 `alignSelf="start"` 和 `alignSelf="end"` 上下错开，仅用于避免重叠遮挡。
 
-偏移是在对齐完成后追加的移动量，适合将角标或浮层稍微移开，不会改变内容区原点。
+<ComponentPreview
+  files="overlay-alignment"
+  size="md"
+  caption="蓝色节点始终跟随容器水平对齐；为橙色节点设置单项覆盖后，它不再受容器水平对齐影响。"
+/>
 
-| 属性                  | 可用值                                                                         | 解释                                                        |
-| --------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------- |
-| `offset.x / offset.y` | 有限数，默认 0                                                                 | 子项放置后的水平、垂直偏移，可正可负；基线对齐时 y 必须为 0 |
-| `alignSelf`           | `start`, `center`, `end`, `stretch`, `first-baseline`, `last-baseline`；可省略 | 偏移前的垂直对齐；省略时继承容器                            |
+### 在对齐结果上追加偏移
 
-demo 中第一项保持不动。先切换第二项的纵向对齐，再调整 x / y 偏移，观察它从对齐位置移动。若需要将某个角直接放到指定坐标，应使用扩展用法中的 `positioned`，而不是把偏移当成绝对坐标。
+`offset` 在放置完成后沿物理 x、y 轴平移子项，适合将角标或浮层从对齐点稍微错开，不会改变内容区原点，也不会影响对齐子项对容器固有尺寸的计算。
 
-<ComponentPreview files="overlay-offset" size="md" />
+| 属性        | 可用值                                                                           | 说明                                                                |
+| ----------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `offset`    | `{ x?: number; y?: number }`，各轴为有限数，默认 `{ x: 0, y: 0 }`                | 放置完成后追加的水平、垂直偏移，可正可负；基线对齐时 `y` 必须为 `0` |
+| `alignSelf` | `start` \| `center` \| `end` \| `stretch` \| `first-baseline` \| `last-baseline` | 偏移前的垂直对齐覆盖；省略时继承容器                                |
+
+示例中第一项保持居中不动。切换第二项的垂直覆盖（起点、居中、终点、拉伸），再调节水平和垂直偏移，观察它如何以对齐结果为基准移动。如果需要把子项某个角或中心直接落到内容区指定坐标，应使用下一节的 `positioned`，不要把偏移当成绝对坐标。
+
+<ComponentPreview
+  files="overlay-offset"
+  size="md"
+  caption="先切换第二项的垂直对齐，再拖动水平与垂直偏移，观察偏移如何叠加在对齐结果之上。"
+/>
+
+### 用局部点与槽位锚点定位
+
+将 `placement.kind` 设为 `'positioned'` 时，子项以内容区左上角为原点，把自身槽位的归一化锚点精确落到目标点 `at`。
+
+| 属性               | 可用值                       | 说明                                                                                              |
+| ------------------ | ---------------------------- | ------------------------------------------------------------------------------------------------- |
+| `placement.kind`   | `'positioned'`               | 启用局部坐标定位（默认分支为 `'aligned'`）                                                        |
+| `placement.at`     | `{ x: number; y: number }`   | 相对内容区起点的有限目标坐标                                                                      |
+| `placement.anchor` | `{ x?: number; y?: number }` | 槽位归一化锚点，各轴须在 `[0, 1]` 内，默认 `{ x: 0.5, y: 0.5 }`（如左上 `(0, 0)`、右上 `(1, 0)`） |
+| `placement.width`  | 可省略的有限非负数           | 指定定位槽位的精确宽度；省略时按子项自然宽度求解                                                  |
+| `placement.height` | 可省略的有限非负数           | 指定定位槽位的精确高度；省略时按子项自然高度求解                                                  |
+
+锚点参照子项槽位矩形，不包含描边外扩或阴影。下面保持目标点不变，先切换槽位锚点（左上角、中心、右上角），再调整定位槽位宽度，观察槽位如何围绕当前锚点伸缩；最后拖动目标横纵坐标整体移动。定位子项不能使用基线对齐；当容器设置了 `first-baseline` 或 `last-baseline` 时，必须在定位子项上显式覆盖 `alignSelf` 为边缘对齐。
+
+<ComponentPreview
+  files="overlay-position"
+  size="md"
+  caption="蓝色节点固定在内容区左下角作参照；切换槽位锚点与槽位宽度时，橙色节点围绕目标点重新贴合。"
+/>
+
+## 尺寸参与、绘制层级与裁切
+
+在 `OverlayLayout` 中，子项是否撑大容器、绘制在前还是在后，以及容器是否裁切溢出内容，三者互相独立。
+
+### 尺寸贡献与绘制层级
+
+定位或偏移的浮层默认仍参与容器固有尺寸计算，只有显式设置 `sizeParticipation="exclude"` 才会排除贡献；被排除的子项依然会被测量、放置并绘制，不会被隐藏。`zIndex` 则独立控制同容器内兄弟子项的绘制先后。
+
+| 属性                | 可用值                       | 说明                                                                   |
+| ------------------- | ---------------------------- | ---------------------------------------------------------------------- |
+| `sizeParticipation` | `'include'` \| `'exclude'`   | 是否贡献容器的最小与自然尺寸，默认 `'include'`；排除后仍正常放置与绘制 |
+| `zIndex`            | 安全整数，默认 `0`           | 绘制层级；值越大越晚绘制（位于更上层），相同时保留声明顺序             |
+| `offset`            | `{ x?: number; y?: number }` | 放置后追加平移，不改变对齐子项的容器固有尺寸                           |
+
+下面的示例中，蓝色节点位于第一项（默认 `zIndex` 为 `0`），较大的橙色节点位于第二项，节点文本中的 `z` 显示各自层级。调节第二项层级：`-1` 时蓝色在上，`1` 或 `2` 时橙色在上，`0` 时后声明的橙色仍在上。拖动水平与垂直偏移可改变重叠区域；切换“第二项尺寸参与”会改变按内容求解的容器分配尺寸（在 `include` 下包住橙色节点，在 `exclude` 下收缩到仅包住蓝色节点），但不会隐藏橙色节点。由于本例未开启辅助框，容器边界本身不描边，需要直观查看容器分配范围时可配合下文的 `guides`。
+
+<ComponentPreview
+  files="overlay-participation"
+  size="md"
+  caption="调节第二项的 zIndex 观察遮挡先后变化，拖动偏移改变重叠位置，切换 sizeParticipation 改变容器固有尺寸贡献而不隐藏节点。"
+/>
+
+### 放置结果与视觉裁切
+
+当子项通过偏移或定位伸出容器分配区域时，`overflow` 决定是否对容器外的可见内容做视觉裁切。裁切只作用于视觉输出，不会重新求解布局，也不会移除子项。
+
+| 属性                | 可用值                       | 说明                                                                   |
+| ------------------- | ---------------------------- | ---------------------------------------------------------------------- |
+| `overflow`          | `'visible'` \| `'clip'`      | `'visible'`（默认）保留容器外绘制；`'clip'` 按容器分配区域裁切视觉输出 |
+| `offset`            | `{ x?: number; y?: number }` | 放置后追加的水平、垂直偏移，各轴默认 `0`                               |
+| `sizeParticipation` | `'include'` \| `'exclude'`   | 本例固定为 `'exclude'`，偏移浮层不会影响容器尺寸                       |
+
+下面容器固定为 `230 × 110`、内边距 `12`。增大橙色节点的水平偏移使其超出容器右侧，再在 `可见` 与 `裁切` 之间切换：开启 `clip` 后超出容器分配矩形的部分被裁掉，切回 `visible` 时节点仍处于同一求解位置；编译产物中仍完整保留该子项的槽位与视觉边界，并通过 `overflow.clipped` 标记是否发生裁切。
+
+<ComponentPreview
+  files="overlay-clipping"
+  size="sm"
+  caption="增大浮层水平偏移使其伸出 230 × 110 容器，切换 overflow 对比保留溢出与视觉裁切。"
+/>
+
+### 调试辅助框（`guides`）
+
+给 `OverlayLayout` 传入 `guides={layoutGuides}`（或 `createLayoutGuides()` 生成的配置）即可在画布上叠绘容器分配边界、内容区、内边距、子项外边距与槽位。与其他容器相比，`OverlayLayout` 的 `position` 辅助层**仅对显式 `positioned` 子项**标出目标坐标（十字标记）与槽位锚点（小方框），`aligned` 子项不绘制定位标记。
+
+<DocTabs defaultValue="react">
+<DocTab value="react" label="React">
+
+```tsx
+import { layoutGuides } from '@retikz/layout';
+import { OverlayLayout, OverlayLayoutItem } from '@retikz/layout-react';
+import { Layout, Node } from '@retikz/react';
+
+export const OverlayGuidesExample = () => (
+  <Layout>
+    <OverlayLayout
+      size={{ x: { kind: 'fixed', value: 260 }, y: { kind: 'fixed', value: 110 } }}
+      padding={12}
+      guides={layoutGuides}
+    >
+      <OverlayLayoutItem>
+        <Node text="Card" layout={{ minimumSize: { width: 160, height: 64 } }} />
+      </OverlayLayoutItem>
+      <OverlayLayoutItem
+        placement={{ kind: 'positioned', at: { x: 210, y: 18 }, anchor: { x: 0.5, y: 0.5 } }}
+        sizeParticipation="exclude"
+      >
+        <Node text="3" shape="circle" layout={{ minimumSize: 28 }} />
+      </OverlayLayoutItem>
+    </OverlayLayout>
+  </Layout>
+);
+```
+
+</DocTab>
+<DocTab value="vanilla" label="Vanilla">
+
+```ts
+import { layoutGuides } from '@retikz/layout';
+import { overlayLayout } from '@retikz/layout-vanilla';
+import { compileToScene, node, renderToSvg, scene } from '@retikz/vanilla';
+
+const input = scene({
+  children: [
+    overlayLayout({
+      size: { x: { kind: 'fixed', value: 260 }, y: { kind: 'fixed', value: 110 } },
+      padding: 12,
+      guides: layoutGuides,
+      children: [
+        { kind: 'overlay', child: node({ text: 'Card', layout: { minimumSize: { width: 160, height: 64 } } }) },
+        {
+          kind: 'overlay',
+          placement: { kind: 'positioned', at: { x: 210, y: 18 }, anchor: { x: 0.5, y: 0.5 } },
+          sizeParticipation: 'exclude',
+          child: node({ text: '3', shape: 'circle', layout: { minimumSize: 28 } }),
+        },
+      ],
+    }),
+  ],
+});
+
+const svg = renderToSvg(compileToScene(input).scene);
+```
+
+</DocTab>
+</DocTabs>
+
+`guides` 属于运行时调试函数，不进入持久化 Source IR，且随容器 `overflow="clip"` 一并裁切。按图层开关、配色覆盖与 `scope: 'subtree'` 透传规则见[按容器显示辅助框](/library/layout/introduction#按容器显示辅助框)。
+
+## 错误与限制
+
+`OverlayLayout` 在输入校验阶段由 `OverlayLayoutSchema` 检查结构与跨字段约束，在装配与求解阶段通过 `RetikzLayoutError`（错误码定义在 `RetikzLayoutErrorCode`）报告可观察错误：
+
+| 场景                                          | 报错阶段 / 错误码                                 | 约束说明                                                                                                                                                           |
+| --------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `positioned` 子项生效基线对齐                 | Schema 校验失败                                   | 定位子项禁止 `first-baseline` / `last-baseline`；容器启用基线对齐时须用 `alignSelf` 覆盖为边缘对齐                                                                 |
+| 基线对齐的 `aligned` 子项设置非零 `offset.y`  | Schema 校验失败                                   | 生效垂直对齐为 `first-baseline` 或 `last-baseline` 时，`offset.y` 必须为 `0`                                                                                       |
+| `anchor`、`zIndex`、尺寸或 `key` 超出合法范围 | Schema 校验失败                                   | `anchor` 各轴须在 `[0, 1]`；`zIndex` 须为安全整数；`width` / `height` / `padding` / `margin` / `size` 非负且 `min <= max`；同容器显式 `key`（`itemKey`）非空且唯一 |
+| `size` 使用 `fill` 但父级未提供有限空间       | `RetikzLayoutError`（`LAYOUT_GEOMETRY_INVALID`）  | `fill` 依赖父布局或宿主传入有限分配尺寸；求解输入出现非有限或负值几何量也会抛出该错误码                                                                            |
+| React / Vanilla 子项嵌套或规范化不合法        | `RetikzLayoutError`（`LAYOUT_AUTHORING_INVALID`） | React 中 `OverlayLayoutItem` 必须作为 `OverlayLayout` 直属子元素且恰好包裹一个可绘制子内容（或 `ir`）；Vanilla 中单个子项 `child` 须归一化为恰好一个 Core 子图元   |
+
+除上述报错外，设计上还有三点行为边界需要注意：
+
+- **允许重叠且不自动避让**：多个子项落到同一区域时会直接叠放，按 `zIndex` 与声明顺序绘制。
+- **尺寸排除不等于隐藏**：`sizeParticipation: 'exclude'` 只移除容器固有尺寸贡献，子项仍会被测量、放置和绘制。
+- **裁切不改变布局结果**：`overflow: 'clip'` 只裁切容器分配区域外的视觉绘制，不会重新求解任何子项位置。
 
 ## 相关属性
+
+完整签名、类型定义与 Schema 约束见 [API 参考](/library/layout/overlay-layout/reference)。
+
+**容器属性**
 
 <ComponentProps
   items={[
     {
       name: 'size',
       kind: 'property',
-      type: '{ x?: InputLayoutAxisSize; y?: InputLayoutAxisSize }',
+      type: '{ x?: IRLayoutAxisSize; y?: IRLayoutAxisSize }',
       description:
-        '容器分配尺寸与内容区内缩 每个轴支持 `{ kind: "content", min?, max? }` 内容策略、`{ kind: "fixed", value }` 固定尺寸或 `{ kind: "fill", min?, max? }` 填充父级有限空间。',
+        '容器分配尺寸策略。每个轴支持 `{ kind: "content", min?, max? }` 按内容求尺寸、`{ kind: "fixed", value }` 固定尺寸或 `{ kind: "fill", min?, max? }` 填充父级有限空间。',
       defaultValue: 'content / content',
     },
     {
       name: 'padding',
       kind: 'property',
       type: 'number | { default?: number; x?: number; y?: number; top?: number; right?: number; bottom?: number; left?: number }',
-      description: '从容器分配区域向内缩出内容区，支持统一值或各方向覆盖',
+      description: '从容器分配区域四边向内缩出内容区，支持统一非负数或按方向覆盖。',
       defaultValue: '0',
+    },
+    {
+      name: 'overflow',
+      kind: 'property',
+      type: "'visible' | 'clip'",
+      description: '`visible` 保留容器外绘制；`clip` 在容器分配区域裁切视觉输出，不改写求解结果。',
+      defaultValue: "'visible'",
     },
     {
       name: 'justifyItems',
       kind: 'property',
       type: "'start' | 'center' | 'end' | 'stretch'",
-      description: '默认子项对齐',
-      defaultValue: 'center',
+      description: '容器默认水平对齐方式，作用于未设置 `justifySelf` 的子项。',
+      defaultValue: "'center'",
     },
     {
       name: 'alignItems',
       kind: 'property',
       type: "'start' | 'center' | 'end' | 'stretch' | 'first-baseline' | 'last-baseline'",
-      description: '默认子项对齐',
-      defaultValue: 'center',
+      description: '容器默认垂直对齐方式，作用于未设置 `alignSelf` 的子项。',
+      defaultValue: "'center'",
+    },
+    {
+      name: 'guides',
+      kind: 'property',
+      type: 'LayoutGuideInput',
+      description:
+        '运行时调试辅助框绘制函数或作用域配置；不进入持久化 IR，Overlay 的 `position` 层仅标出 `positioned` 子项。',
+    },
+  ]}
+/>
+
+**子项属性**（`OverlayLayoutItem` / `children[]`）
+
+<ComponentProps
+  items={[
+    {
+      name: 'key / itemKey',
+      kind: 'property',
+      type: 'string',
+      description: '容器内稳定子项身份（React 写作 `itemKey`，不读取 React `key`）；显式传入时须非空且在容器内唯一。',
     },
     {
       name: 'placement',
       kind: 'property',
-      type: 'InputOverlayPlacement',
+      type: 'IROverlayPlacement',
       description:
-        '以共享内容区为参照 `{ kind: "aligned" }` 参照内容区；`{ kind: "positioned", at: { x, y }, anchor?: { x?, y? }, width?, height? }` 将槽位归一化锚点贴到局部目标。',
+        '子项相对共享内容区的放置策略：`{ kind: "aligned" }` 遵循对齐规则；`{ kind: "positioned", at: { x, y }, anchor?: { x?, y? }, width?, height? }` 将归一化槽位锚点贴到局部目标坐标。',
       defaultValue: '{ kind: "aligned" }',
     },
     {
       name: 'justifySelf',
       kind: 'property',
       type: "'start' | 'center' | 'end' | 'stretch'",
-      description: '覆盖当前子项的水平对齐；`start` / `center` / `end` 定位，`stretch` 提供精确约束',
-      defaultValue: '继承容器',
+      description: '覆盖当前子项的水平对齐；`start` / `center` / `end` 定位，`stretch` 提供精确宽度约束。',
+      defaultValue: 'justifyItems',
     },
     {
       name: 'alignSelf',
       kind: 'property',
       type: "'start' | 'center' | 'end' | 'stretch' | 'first-baseline' | 'last-baseline'",
-      description: '覆盖当前子项的垂直对齐；省略则继承容器',
-      defaultValue: '继承容器',
+      description: '覆盖当前子项的垂直对齐；省略时继承容器。`positioned` 子项只能使用边缘对齐。',
+      defaultValue: 'alignItems',
     },
     {
       name: 'margin',
       kind: 'property',
       type: 'number | { default?: number; x?: number; y?: number; top?: number; right?: number; bottom?: number; left?: number }',
-      description: '子项参与测量与放置的外边距，支持统一值或各方向覆盖',
+      description: '子项参与测量与放置的外边距，支持统一非负数或按方向覆盖。',
       defaultValue: '0',
     },
     {
       name: 'offset',
       kind: 'property',
       type: '{ x?: number; y?: number }',
-      description: '放置完成后追加平移',
+      description:
+        '物理横纵偏移量（`positioned` 并入槽位起点，`aligned` 在对齐后叠加）；基线对齐的 `aligned` 子项要求 `y` 为 `0`。',
       defaultValue: '{ x: 0, y: 0 }',
+    },
+    {
+      name: 'sizeParticipation',
+      kind: 'property',
+      type: "'include' | 'exclude'",
+      description: '`include` 贡献容器固有尺寸；`exclude` 仅排除尺寸贡献，子项仍会被测量、放置和绘制。',
+      defaultValue: "'include'",
+    },
+    {
+      name: 'zIndex',
+      kind: 'property',
+      type: 'number',
+      description: '安全整数绘制层级；值越大越晚绘制，相同时保留作者声明顺序。',
+      defaultValue: '0',
     },
   ]}
 />
-
-完整签名与字段约束见 [API 参考](/library/layout/overlay-layout/reference) · [API 参考](/library/layout/overlay-layout/reference)。
 
 ## 延伸阅读
 
 <LinkedSections
   items={[
-    { title: '扩展用法', description: '组合约束并观察求解结果', url: '/library/layout/overlay-layout/extended' },
-    { title: '实现原理', description: '理解测量、分配与放置的依据', url: '/library/layout/overlay-layout/mechanism' },
-    { title: 'API 参考', description: '查询公开函数、类型与属性', url: '/library/layout/overlay-layout/reference' },
+    {
+      title: '实现原理',
+      description: '理解测量、分配、定位与绘制顺序的求解依据',
+      url: '/library/layout/overlay-layout/mechanism',
+    },
+    {
+      title: 'API 参考',
+      description: '查询公开函数、类型、属性与 Schema',
+      url: '/library/layout/overlay-layout/reference',
+    },
   ]}
 />

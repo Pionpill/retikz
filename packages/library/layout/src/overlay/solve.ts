@@ -1,16 +1,16 @@
 import type { LayoutChildResult } from '@retikz/core';
 import { BuiltinLayoutAlignmentGuideName, LayoutAlignmentGuideDimension } from '@retikz/core';
 
-import type { LayoutAlignment, LayoutEdgeAlignment, LayoutRect } from '../shared';
+import type { LayoutAlignment, LayoutEdgeAlignment, LayoutRect } from '../_layout';
 import {
   alignAllocationInSlot,
   compensatedLayoutSum,
   contentRectOf,
   positionedLayoutSlotOf,
   structuralGuideOffsetOf,
-} from '../shared';
-import { LayoutSizeParticipation, OverlayPlacementKind } from './constants';
+} from '../_layout';
 import type { CanonicalOverlayLayoutItem } from './resolve';
+import { LayoutSizeParticipation, OverlayPlacementKind } from './schema';
 
 /** Overlay 单个 profile 的公共结构字段 */
 type OverlayProfileBase = Pick<CanonicalOverlayLayoutItem, 'placement' | 'margin' | 'offset' | 'sizeParticipation'>;

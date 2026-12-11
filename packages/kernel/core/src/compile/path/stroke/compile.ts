@@ -1,5 +1,5 @@
 import type { StrokePathResolution } from '../../../resolve';
-import { hasPreparedOverall } from '../../shared';
+import { hasPreparedOverall } from '../../_shared';
 import { emitStrokePath } from './emit';
 import { layoutStrokePath } from './layout';
 import type { CompiledStrokePath, PreparedStrokePathCompilation, StrokePathCompileContext } from './types';

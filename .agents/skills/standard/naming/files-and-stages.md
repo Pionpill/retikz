@@ -18,15 +18,13 @@
 
 同一具体 composite 的 Definition、创建工厂与依赖 Provider 统一放在 owner 内的 `composite.ts`，删除对应的 `definition.ts`、`factory.ts`、`provider.ts`，不保留转发文件；仅有其中部分装配职责时也使用 `composite.ts`。此规则不适用于独立扩展契约、registry、数据准备、非 composite provider 或 adapter authoring 工厂。
 
-## 内部领域目录与公共边界
+## 内部职能目录与公共边界
 
-- 领域内部共享基础使用 `<domain>/shared/`，仅收录已有多个消费方的基础类型与工具，不依赖该领域的功能模块或整合入口；专属逻辑留在对应 owner，具体依赖边界见分层规范的 shared reference
-- 在包或能力家族内，具有独立领域职责、被多个具体 owner 复用且不作为独立公共组件或 package subpath 的基础模块，目录使用 `_<domain>`，如 `_chart`、`_diagram`；放在实际消费方的最近共同领域下，不使用 `_shared`、`_internal` 等泛化名称
-- 包级基础 owner 放 `src/_<domain>`，家族内部基础 owner 放 `<family>/_<domain>`，与其消费方 owner 同级；目录提升不自动扩大能力归属或公共导出
-- `shared/` 承载稳定词汇和纯工具；拥有领域 schema、resolve 或 pipeline 的基础模块使用语义 owner，不因多个消费者共用而塞进 `shared/`
-- `_` 只标识目录的内部基础角色，不等于其中所有符号都禁止公开。包内跨 owner 仍经其 barrel 或稳定二级 owner barrel 消费；确需公开的类型或能力由公共 facade 选择并经 package `exports` 暴露，不把 `_` 路径作为公共子入口，不泄漏内部消费态
-- 不因“未公开”给所有目录和文件加 `_`：`resolve/`、`pipeline/` 等阶段目录和普通 helper 文件保持语义名，不使用 `_xxx.ts`；领域目录内部也不重复添加前缀
-- `_notes/`、`_scratch/`、`__snapshots__/` 等文档、临时产物和测试工具目录遵循各自规则，不作为源码领域命名依据
+- 目录前缀 `_` 仅用于职能划分，与符号是否对外导出无关：在同级目录代表平行具体能力、实体或公开子模块的目录中，承担公共支撑职能而非具体能力单元的目录统一使用 `_xxx`（如 `_shared`、`_layout`、`_chart`、`_diagram`、`_cell`、`_index`、`_authoring`、`_normalize`、`_runtime`）；导出面仅由各 facade barrel 与 `package.json` `exports` 决定，`_xxx` 路径本身不作为公开 subpath
+- 轻量跨 owner 复用（稳定词汇、纯工具、公共 schema 片段或类型，不依赖同级功能模块或整合入口）在能力/实体列表中用 `<domain>/_shared/`，包级能力列表用 `src/_shared/`；专属逻辑留在对应 owner，具体依赖边界见分层规范的 shared reference
+- 具有独立领域职责、拥有领域 schema / contract / resolve / pipeline 的基础子系统使用具体语义 owner `_<domain>`（如 `_chart`、`_diagram`、`_layout`、`_cell`、`_index`），放在实际消费方的最近共同领域下，不塞进 `_shared/`；禁止 `internal`、`_internal`、`common`、`_common`、`_utils`、`_helpers` 等泛化名称
+- 纯分层或阶段目录（同级全部为架构层/阶段，如 `schemas/`、`contract/`、`providers/`、`resolve/`、`pipeline/`、`shared/`）保持无前缀 `shared/`；阶段目录和普通源码文件不加 `_`（不使用 `_xxx.ts`），领域目录内部也不重复添加前缀
+- `_notes/`、`_scratch/`、`__snapshots__/` 等文档、临时产物和测试工具目录遵循各自规则，不作为源码目录命名依据
 
 ## 上下文、状态与运行时
 
@@ -74,4 +72,4 @@
 
 ## 文件名形式
 
-- 目录与非组件文件的语义部分使用 kebab-case；内部领域基础目录使用 `_<domain>` 的条件见 [分层命名](files-and-stages.md)。源码名通常用一至两个语义词，只有确实区分独立概念时才用第三个；`.test` / `.demo` / `.data` / locale 后缀不计入词数
+- 目录与非组件文件的语义部分使用 kebab-case；公共/支撑职能目录使用 `_xxx`（`_shared` / `_<domain>`）的条件见 [分层命名](files-and-stages.md)。源码名通常用一至两个语义词，只有确实区分独立概念时才用第三个；`.test` / `.demo` / `.data` / locale 后缀不计入词数

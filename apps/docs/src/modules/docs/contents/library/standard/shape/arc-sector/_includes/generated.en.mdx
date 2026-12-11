@@ -106,7 +106,7 @@ Common members apply to every branch; a value must also satisfy at least one bra
 | -------------- | ------------- | ------- | -------------------------------------------------------------------- |
 | `center`       | `InputTarget` | —       | Shape center; coordinate forms depend on the chosen geometry branch. |
 | `innerRadius?` | `0`           | —       | Zero inner radius for the filled-sector branch.                      |
-| `radius`       | `number`      | —       | Radius in user units; an object specifies the two ellipse axes.      |
+| `radius`       | `number`      | —       | Circular sector radius in user units.                                |
 
 </ApiTable>
 
@@ -120,7 +120,7 @@ Common members apply to every branch; a value must also satisfy at least one bra
 | -------------- | --------------------------- | ------- | -------------------------------------------------------------------- |
 | `center`       | `InputTarget`               | —       | Shape center; coordinate forms depend on the chosen geometry branch. |
 | `innerRadius?` | `{ x: 0; y: 0; }`           | —       | Zero inner radii for the filled elliptical-sector branch.            |
-| `radius`       | `{ x: number; y: number; }` | —       | Radius in user units; an object specifies the two ellipse axes.      |
+| `radius`       | `{ x: number; y: number; }` | —       | Elliptical sector horizontal and vertical radii in user units.       |
 
 </ApiTable>
 
@@ -134,7 +134,7 @@ Common members apply to every branch; a value must also satisfy at least one bra
 | -------------- | ------------------ | ------- | -------------------------------------------------------------------- |
 | `center`       | `[number, number]` | —       | Shape center; coordinate forms depend on the chosen geometry branch. |
 | `innerRadius?` | `number`           | —       | Inner radius; cannot exceed the outer radius.                        |
-| `radius`       | `number`           | —       | Radius in user units; an object specifies the two ellipse axes.      |
+| `radius`       | `number`           | —       | Circular sector radius in user units.                                |
 
 </ApiTable>
 
@@ -148,7 +148,7 @@ Common members apply to every branch; a value must also satisfy at least one bra
 | -------------- | --------------------------- | ------- | -------------------------------------------------------------------- |
 | `center`       | `[number, number]`          | —       | Shape center; coordinate forms depend on the chosen geometry branch. |
 | `innerRadius?` | `{ x: number; y: number; }` | —       | Inner radius; cannot exceed the outer radius.                        |
-| `radius`       | `{ x: number; y: number; }` | —       | Radius in user units; an object specifies the two ellipse axes.      |
+| `radius`       | `{ x: number; y: number; }` | —       | Elliptical sector horizontal and vertical radii in user units.       |
 
 </ApiTable>
 
@@ -252,7 +252,7 @@ Common members apply to every branch; a value must also satisfy at least one bra
 | -------------- | ------------- | ------- | -------------------------------------------------------------------- |
 | `center`       | `InputTarget` | —       | Shape center; coordinate forms depend on the chosen geometry branch. |
 | `innerRadius?` | `0`           | —       | Zero inner radius for the filled-sector branch.                      |
-| `radius`       | `number`      | —       | Radius in user units; an object specifies the two ellipse axes.      |
+| `radius`       | `number`      | —       | Circular sector radius in user units.                                |
 
 </ApiTable>
 
@@ -266,7 +266,7 @@ Common members apply to every branch; a value must also satisfy at least one bra
 | -------------- | --------------------------- | ------- | -------------------------------------------------------------------- |
 | `center`       | `InputTarget`               | —       | Shape center; coordinate forms depend on the chosen geometry branch. |
 | `innerRadius?` | `{ x: 0; y: 0; }`           | —       | Zero inner radii for the filled elliptical-sector branch.            |
-| `radius`       | `{ x: number; y: number; }` | —       | Radius in user units; an object specifies the two ellipse axes.      |
+| `radius`       | `{ x: number; y: number; }` | —       | Elliptical sector horizontal and vertical radii in user units.       |
 
 </ApiTable>
 
@@ -280,7 +280,7 @@ Common members apply to every branch; a value must also satisfy at least one bra
 | -------------- | ------------------ | ------- | -------------------------------------------------------------------- |
 | `center`       | `[number, number]` | —       | Shape center; coordinate forms depend on the chosen geometry branch. |
 | `innerRadius?` | `number`           | —       | Inner radius; cannot exceed the outer radius.                        |
-| `radius`       | `number`           | —       | Radius in user units; an object specifies the two ellipse axes.      |
+| `radius`       | `number`           | —       | Circular sector radius in user units.                                |
 
 </ApiTable>
 
@@ -294,7 +294,7 @@ Common members apply to every branch; a value must also satisfy at least one bra
 | -------------- | --------------------------- | ------- | -------------------------------------------------------------------- |
 | `center`       | `[number, number]`          | —       | Shape center; coordinate forms depend on the chosen geometry branch. |
 | `innerRadius?` | `{ x: number; y: number; }` | —       | Inner radius; cannot exceed the outer radius.                        |
-| `radius`       | `{ x: number; y: number; }` | —       | Radius in user units; an object specifies the two ellipse axes.      |
+| `radius`       | `{ x: number; y: number; }` | —       | Elliptical sector horizontal and vertical radii in user units.       |
 
 </ApiTable>
 
@@ -324,7 +324,7 @@ export declare const sectorInputEmbedAdapter: InputEmbedAdapter<InputSector & { 
 
 **Persistent configuration**
 
-#### <ApiSourceLink label={"IRArc"} path={"packages/library/standard/src/shape/arc/types.ts"} startLine={7}>IRArc</ApiSourceLink>
+#### <ApiSourceLink label={"IRArc"} path={"packages/library/standard/src/shape/arc/schema.ts"} startLine={27}>IRArc</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -361,14 +361,14 @@ export declare const sectorInputEmbedAdapter: InputEmbedAdapter<InputSector & { 
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type IRArc = ShapeSource<ZodInput<typeof ArcSchema>>;
+export type IRArc = ZodInput<typeof ArcSchema>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRSector"} path={"packages/library/standard/src/shape/sector/types.ts"} startLine={7}>IRSector</ApiSourceLink>
+#### <ApiSourceLink label={"IRSector"} path={"packages/library/standard/src/shape/sector/schema.ts"} startLine={62}>IRSector</ApiSourceLink>
 
 **Common members**
 
@@ -407,7 +407,7 @@ Common members apply to every branch; a value must also satisfy at least one bra
 | -------------- | -------------------- | ------- | -------------------------------------------------------------------- |
 | `center`       | `IRSector["center"]` | —       | Shape center; coordinate forms depend on the chosen geometry branch. |
 | `innerRadius?` | `0`                  | —       | Zero inner radius for the filled-sector branch.                      |
-| `radius`       | `number`             | —       | Radius in user units; an object specifies the two ellipse axes.      |
+| `radius`       | `number`             | —       | Circular sector radius in user units.                                |
 
 </ApiTable>
 
@@ -421,7 +421,7 @@ Common members apply to every branch; a value must also satisfy at least one bra
 | -------------- | --------------------------- | ------- | -------------------------------------------------------------------- |
 | `center`       | `IRSector["center"]`        | —       | Shape center; coordinate forms depend on the chosen geometry branch. |
 | `innerRadius?` | `{ x: 0; y: 0; }`           | —       | Zero inner radii for the filled elliptical-sector branch.            |
-| `radius`       | `{ x: number; y: number; }` | —       | Radius in user units; an object specifies the two ellipse axes.      |
+| `radius`       | `{ x: number; y: number; }` | —       | Elliptical sector horizontal and vertical radii in user units.       |
 
 </ApiTable>
 
@@ -435,7 +435,7 @@ Common members apply to every branch; a value must also satisfy at least one bra
 | -------------- | ------------------ | ------- | -------------------------------------------------------------------- |
 | `center`       | `[number, number]` | —       | Shape center; coordinate forms depend on the chosen geometry branch. |
 | `innerRadius?` | `number`           | —       | Inner radius; cannot exceed the outer radius.                        |
-| `radius`       | `number`           | —       | Radius in user units; an object specifies the two ellipse axes.      |
+| `radius`       | `number`           | —       | Circular sector radius in user units.                                |
 
 </ApiTable>
 
@@ -449,7 +449,7 @@ Common members apply to every branch; a value must also satisfy at least one bra
 | -------------- | --------------------------- | ------- | -------------------------------------------------------------------- |
 | `center`       | `[number, number]`          | —       | Shape center; coordinate forms depend on the chosen geometry branch. |
 | `innerRadius?` | `{ x: number; y: number; }` | —       | Inner radius; cannot exceed the outer radius.                        |
-| `radius`       | `{ x: number; y: number; }` | —       | Radius in user units; an object specifies the two ellipse axes.      |
+| `radius`       | `{ x: number; y: number; }` | —       | Elliptical sector horizontal and vertical radii in user units.       |
 
 </ApiTable>
 
@@ -458,7 +458,7 @@ Common members apply to every branch; a value must also satisfy at least one bra
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type IRSector = ShapeSource<ZodInput<typeof SectorSchema>>;
+export type IRSector = ZodInput<typeof SectorSchema>;
 ```
 
 </DocTab>

@@ -28,7 +28,7 @@ import {
   isGenericCoordinateFrame,
   isPolarCoordinateFrame,
 } from '../../coordinate';
-import type { MarkPaint } from '../shared';
+import type { MarkPaint } from '../_shared';
 import {
   applyPathChannelDeliveries,
   attachMarkLayer,
@@ -45,7 +45,7 @@ import {
   roleValue,
   mapMarkRoles,
   mappedRoleValue,
-} from '../shared';
+} from '../_shared';
 import type { MarkDefinition } from '../types';
 import { pointsToCurveSteps } from './path-curve';
 import { lowerPathInstances } from './path-instances';

@@ -44,15 +44,15 @@ const pages = {
   Surface: {
     react: ['Surface', 'SurfaceProps'],
     vanilla: ['surface', 'InputSurface', 'surfaceChild', 'InputSurfaceChild', 'surfaceInputEmbedAdapter'],
-    core: ['InputSurfaceConfig', 'IRSurface', 'createSurface', 'surfaceDefinition', 'surfaceProvider'],
+    core: ['IRSurface', 'createSurface', 'surfaceDefinition', 'surfaceProvider'],
   },
   Frame: {
     react: ['Frame', 'FrameProps', 'FrameTitle', 'FrameTitleProps', 'FrameDescription', 'FrameDescriptionProps'],
     vanilla: ['frame', 'InputFrame', 'frameTitle', 'frameDescription', 'frameInputEmbedAdapter'],
     core: [
       'InputFrameConfig',
-      'InputFrameTitle',
-      'InputFrameDescription',
+      'IRFrameTitle',
+      'IRFrameDescription',
       'IRFrame',
       'createFrame',
       'frameDefinition',
@@ -67,7 +67,7 @@ const pages = {
   Grid: {
     react: ['Grid', 'GridProps'],
     vanilla: ['grid', 'gridInputEmbedAdapter'],
-    core: ['InputGrid', 'InputGridLine', 'IRGrid', 'createGrid', 'gridDefinition', 'gridProvider'],
+    core: ['InputGrid', 'IRGridLine', 'IRGrid', 'createGrid', 'gridDefinition', 'gridProvider'],
   },
 } as const;
 
@@ -150,9 +150,16 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   '创建 JSON-safe 的 Frame 辅助说明输入': 'Create JSON-safe Frame description input',
   '创建 Frame 时允许省略固定 discriminator 与 schema 默认字段的输入':
     'Frame input allowing fixed discriminators and schema defaults to be omitted',
+  'Frame 主标题的持久化 Node-like 输入': 'Persistent Node-like input for a Frame title',
+  'Frame 辅助说明的持久化 Node-like 输入': 'Persistent Node-like input for a Frame description',
+  '持久化的单个 Grid 方向线条配置': 'Persistent line configuration for one Grid direction',
+  '每个 header 只有一个来源，可独立选择稀疏配置或待归一化的 Node':
+    'Each header has a single source and can independently use sparse config or a Node to be normalized',
   '创建 Frame 主标题时接受的输入': 'Input for creating a Frame title',
   '创建 Frame 辅助说明时接受的输入': 'Input for creating a Frame description',
   '创建稀疏持久化的 Standard Frame composite': 'Create a sparse persistent Standard Frame composite',
+  产生该产物的最终编译位置定位符: 'Final compilation occurrence locator that produced this artifact',
+  组件产出的领域数据: 'Domain payload emitted by the composite',
 };
 
 /** Node 与 Path 的继承字段复用各自的人工译文 */

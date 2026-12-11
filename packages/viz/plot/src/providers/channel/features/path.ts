@@ -16,7 +16,7 @@ import type { AnyChannelDefinition, PathChannelDefinition } from '../../../contr
 import { ChannelDefinitionKind, markChannelEncoding, channelScale, definePathChannel } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { IRPlotMark, IRPlotChannel } from '../../../schemas';
-import { createMarkValueResolver, resolveNumericChannel } from '../shared';
+import { createMarkValueResolver, resolveNumericChannel } from '../_shared';
 import { OPACITY_MIN, STROKE_WIDTH_MAX, STROKE_WIDTH_MIN } from './node';
 
 const jsonValue = (value: unknown): JsonValue | undefined =>

@@ -2,7 +2,7 @@ import type { IRPaint, PaintResource, CompiledPatternTile } from '@retikz/core';
 import { parseStaticCssColor } from '@retikz/foundation';
 import { DEFAULT_EPSILON } from '@retikz/math';
 
-import { gradientLineFromAngle } from '../../shared';
+import { gradientLineFromAngle } from '../../_shared';
 import type { SvgNode } from '../types';
 import { compact } from './attrs';
 import { buildPrim } from './prim';

@@ -1,5 +1,5 @@
 import type { IRPathArrow, IRPathBase, IRPathLabel } from '@retikz/core';
-import { pickDefined } from '@retikz/foundation';
+import { mergeDefinedProperties, pickDefined } from '@retikz/foundation';
 import type { InputPath, InputStep, PathOptions } from '@retikz/vanilla';
 import type { FC, ReactElement, ReactNode } from 'react';
 import { Children, Fragment, isValidElement } from 'react';
@@ -46,7 +46,7 @@ export const readPathChildren = (children: ReactNode) => {
 
       if (getDisplayName(child) === KernelDisplayName.PathLabel) {
         const { children: text, ...options } = child.props as PathLabelProps;
-        labels.push({ ...options, text });
+        labels.push({ ...mergeDefinedProperties([options]), text });
         return;
       }
       if (getDisplayName(child) === KernelDisplayName.Step) {

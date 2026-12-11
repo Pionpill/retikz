@@ -2,8 +2,8 @@ import type { SlopeChartOptions } from '@retikz/chart-vanilla/line';
 import { slopeChartInputEmbedAdapter } from '@retikz/chart-vanilla/line';
 import type { IRSlopeChart } from '@retikz/chart/line';
 
-import type { TypedChartCommonProps } from '../../authoring';
-import { createTypedChartComponent, createTypedChartInput } from '../../authoring';
+import type { TypedChartCommonProps } from '../../_authoring';
+import { createTypedChartComponent, createTypedChartInput } from '../../_authoring';
 import { ChartDisplayName } from '../../display-name';
 import { collectSlopeChartDeclarations } from './declaration-collection';
 

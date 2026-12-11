@@ -1,4 +1,4 @@
-import type { IRCodeBlock } from '../schemas';
+import type { IRCodeBlock } from '../schema';
 import type { CodeBlockDefinition } from './types';
 
 /**

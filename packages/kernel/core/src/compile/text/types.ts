@@ -2,7 +2,7 @@ import type { Position } from '@retikz/math';
 
 import type { TextFont, TextInlineSegment, TextMeasurer } from '../../contract';
 import type { IRTextFlow, IRBoundaryLabel } from '../../schemas';
-import type { CompileWarningCode } from '../shared';
+import type { CompileWarningCode } from '../_shared';
 import type { LoweredTexPath, TexLowerer } from './tex';
 
 /** 布局阶段消费的文字或公式输入，不含宿主外观 */

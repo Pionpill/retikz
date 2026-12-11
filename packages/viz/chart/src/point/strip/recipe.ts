@@ -1,6 +1,5 @@
-import { resolvePositionScalePolicy } from '@retikz/plot';
+import { PlotGuide, PositionScaleContinuity, readCoordinateScaleNames, resolvePositionScalePolicy } from '@retikz/plot';
 import type { IRPlotGuide, IRPlotScaleOperation } from '@retikz/plot';
-import { PlotGuide, PositionScaleContinuity, readCoordinateScaleNames } from '@retikz/plot';
 
 import { defineChartRecipe } from '../../_chart/contract';
 import type {
@@ -16,8 +15,8 @@ import {
 } from '../../_chart/resolve';
 import type { IRChartRecipeGuides } from '../../_chart/schemas';
 import { RetikzChartError, RetikzChartErrorCode } from '../../error';
+import { pointFieldConsumersOf, pointPropertySlots, resolvePointScaleDefaults, sizeGuideOf } from '../_shared';
 import { ChartType } from '../constants';
-import { pointFieldConsumersOf, pointPropertySlots, resolvePointScaleDefaults, sizeGuideOf } from '../shared';
 import { resolveStripPointMark, stripMarkDefinition } from './mark';
 import type { IRStripChart, IRStripChartProperties } from './schema';
 import { StripChartSchema } from './schema';

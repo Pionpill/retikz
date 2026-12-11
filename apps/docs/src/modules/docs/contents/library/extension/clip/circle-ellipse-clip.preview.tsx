@@ -1,11 +1,22 @@
 import { circleClipDefinition, ellipseClipDefinition } from '@retikz/extension';
-import { Layout, Node, Scope } from '@retikz/react';
+import { Layout, Node, Scope, Text } from '@retikz/react';
 
-const clippedContent = (centerX: number) => (
+const clippedContent = (centerX: number, background: string, stripe: string) => (
   <Node
     position={[centerX, 0]}
     shape="rectangle"
-    style={{ stroke: 'none', fill: { kind: 'pattern', shape: 'grid', color: '#2563eb', size: 14 } }}
+    style={{
+      stroke: 'none',
+      fill: {
+        kind: 'pattern',
+        shape: 'lines',
+        background,
+        color: stripe,
+        size: 16,
+        strokeWidth: 4.5,
+        rotation: 55,
+      },
+    }}
     layout={{ minimumSize: { width: 170, height: 150 } }}
   />
 );
@@ -14,7 +25,7 @@ const sourceBoundary = (centerX: number) => (
   <Node
     position={[centerX, 0]}
     shape="rectangle"
-    style={{ fill: 'none', stroke: 'lightgray', strokeWidth: 1, dashPattern: [6, 4] }}
+    style={{ fill: '#f8fafc', stroke: '#cbd5e1', strokeWidth: 1, dashPattern: [4, 3] }}
     layout={{ minimumSize: { width: 170, height: 150 } }}
   />
 );
@@ -33,7 +44,9 @@ export const renderCircleEllipseClipPreview = (values: CircleEllipseClipPreviewV
     compile={{ clips: [circleClipDefinition, ellipseClipDefinition] }}
   >
     {sourceBoundary(-105)}
-    <Scope clip={{ kind: 'circle', params: { cx: -105, cy: 0, r: values.circleRadius } }}>{clippedContent(-105)}</Scope>
+    <Scope clip={{ kind: 'circle', params: { cx: -105, cy: 0, r: values.circleRadius } }}>
+      {clippedContent(-105, '#dbeafe', '#b3d4fc')}
+    </Scope>
     {sourceBoundary(105)}
     <Scope
       clip={{
@@ -46,13 +59,17 @@ export const renderCircleEllipseClipPreview = (values: CircleEllipseClipPreviewV
         },
       }}
     >
-      {clippedContent(105)}
+      {clippedContent(105, '#dcfce7', '#a7f3c0')}
     </Scope>
-    <Node position={[-105, 90]} style={{ fill: 'none', stroke: 'none', font: { size: 12 }, textColor: 'gray' }}>
-      circle
+    <Node position={[-105, 92]} style={{ fill: 'none', stroke: 'none' }}>
+      <Text font={{ size: 12 }} fill="#334155">
+        circle
+      </Text>
     </Node>
-    <Node position={[105, 90]} style={{ fill: 'none', stroke: 'none', font: { size: 12 }, textColor: 'gray' }}>
-      ellipse
+    <Node position={[105, 92]} style={{ fill: 'none', stroke: 'none' }}>
+      <Text font={{ size: 12 }} fill="#334155">
+        ellipse
+      </Text>
     </Node>
   </Layout>
 );

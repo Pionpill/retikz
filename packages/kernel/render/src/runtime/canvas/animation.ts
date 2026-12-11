@@ -3,6 +3,7 @@ import { encodePropertyPath } from '@retikz/foundation';
 import type { PropertyPath } from '@retikz/foundation';
 import { sceneIdentityEquals } from '@retikz/reconciler';
 
+import { prepareRuntimeSceneContent } from '../../_shared';
 import {
   createClock,
   createIdClockRegistry,
@@ -14,37 +15,22 @@ import type { AnimationControls, IdClockRegistry } from '../../animation';
 import type { PrimAnimationResolution } from '../../canvas';
 import { renderToCanvas } from '../../canvas/dom';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
-import type { HydrationAnimationControls, HydrationTarget } from '../../hydration';
 import {
   collectCanvasVisibleAnimationIds,
   createCanvasIdAnimationControls,
   createClockAnimationControls,
   isCanvasAnimationIdVisible,
 } from '../../hydration';
-import { prepareRuntimeSceneContent } from '../../shared';
+import type { HydrationAnimationControls, HydrationTarget } from '../../hydration';
 import type { InputRenderRuntimeConfig } from '../config';
 import type { CanvasRendererImmutableOptions } from '../renderer';
-import { SceneAnimationOccurrenceChangeKind, occurrenceAnimationTracks } from '../runtime-options';
+import { occurrenceAnimationTracks, SceneAnimationOccurrenceChangeKind } from '../runtime-options';
 import type { SceneAnimationDescriptorDiff } from '../runtime-options';
 import type { SceneRuntimeSnapshot } from '../scene-frame';
-import type { SceneIdentityMap } from '../shared';
 import { createSceneIdentityMap, createSemanticOwnerPublicIdMap, runBestEffortCleanup } from '../shared';
+import type { SceneIdentityMap } from '../shared';
 import type { CanvasImageResolver } from './images';
 import { prepareCanvasScene, primitiveAtPath } from './scene';
-
-/** 读取单个 occurrence 自身动画 descriptor 的有限结束时刻 */
-const primitiveAnimationDurationMs = (primitive: ScenePrimitive, snapshot: SceneRuntimeSnapshot): number | null =>
-  sceneAnimationDurationMs({
-    layout: { x: 0, y: 0, width: 0, height: 0 },
-    resources: { paints: [], clips: [] },
-    primitives: [],
-    animations: occurrenceAnimationTracks(primitive, snapshot),
-  });
-
-/** 判断 readonly Runtime descriptor 集合是否含 load / 缺省自动播放 track */
-const runtimeAnimationsHaveAutoplay = (
-  animations: ScenePrimitive['animations'] | SceneRuntimeSnapshot['scene']['animations'],
-): boolean => animations?.some(track => track.trigger === undefined || track.trigger === 'load') === true;
 
 /** Canvas 动画帧使用的 identity-tokenized Scene 与逐 occurrence clock resolver */
 export type CanvasAnimationFrame = Readonly<{
@@ -62,16 +48,6 @@ type CanvasAnimationCandidate = CanvasAnimationFrame &
     /** 发布 candidate registry/Scene/clock，并返回 transaction rollback */
     commit: () => () => void;
   }>;
-
-/** Canvas animation Scene 的 SceneIdentity 与 public id 索引 */
-type CanvasAnimationOccurrenceIndex = Readonly<{
-  /** 用 renderer 私有 occurrence token 替换 primitive id 的 Scene */
-  scene: Scene;
-  /** SceneIdentity 到私有 occurrence token */
-  tokenByIdentity: SceneIdentityMap<string>;
-  /** public id 到全部 occurrence token，供显式 hydration id 控制 */
-  tokensByPublicId: ReadonlyMap<string, ReadonlyArray<string>>;
-}>;
 
 /** 一次 committed Canvas 动画的 clock、per-occurrence controls 与重绘生命周期 */
 export type CanvasAnimationState = Readonly<{
@@ -97,6 +73,50 @@ export type CanvasAnimationState = Readonly<{
   dispose: () => void;
 }>;
 
+/** Canvas animation Scene 的 SceneIdentity 与 public id 索引 */
+type CanvasAnimationOccurrenceIndex = Readonly<{
+  /** 用 renderer 私有 occurrence token 替换 primitive id 的 Scene */
+  scene: Scene;
+  /** SceneIdentity 到私有 occurrence token */
+  tokenByIdentity: SceneIdentityMap<string>;
+  /** public id 到全部 occurrence token，供显式 hydration id 控制 */
+  tokensByPublicId: ReadonlyMap<string, ReadonlyArray<string>>;
+}>;
+
+/** 跨 prepared token 保留失败 Canvas animation state 的清理队列 */
+type CanvasAnimationCleanupQueue = Readonly<{
+  /** 尝试清理 state；失败时保留到 pending 队列 */
+  dispose: (state: CanvasAnimationState) => void;
+  /** 直接保留已确认初次清理失败的 state */
+  retain: (state: CanvasAnimationState) => void;
+  /** best-effort 重试全部 pending state */
+  disposePending: () => void;
+}>;
+
+type ListenerRegistration = { state: 'idle' | 'registering' | 'registered'; cleanupRequested: boolean };
+
+type VisibilityBindingDeps = {
+  host: HTMLCanvasElement;
+  scene: Scene;
+  registry: IdClockRegistry;
+  getClockTime: () => number;
+  canSchedule: () => boolean;
+  onActivateChanged: () => void;
+  setVisibleTeardown: (teardown: (() => void) | undefined) => void;
+  clearVisibleTeardownIf: (teardown: () => void) => void;
+  markNotDisposed: () => void;
+};
+
+type CommittedAnimationSnapshot = {
+  occurrenceIndex: CanvasAnimationOccurrenceIndex;
+  animationSnapshot: SceneRuntimeSnapshot;
+  scene: Scene;
+  animationConfig: InputRenderRuntimeConfig;
+  registry: IdClockRegistry;
+  timelineEndByToken: Map<string, number | null>;
+  rootTimelineStart: number;
+};
+
 const canvasVisibilitySetupFailures = new WeakMap<RetikzRenderError, Readonly<{ cause: unknown }>>();
 
 const canvasAnimationSetupFailures = new WeakMap<
@@ -104,10 +124,37 @@ const canvasAnimationSetupFailures = new WeakMap<
   Readonly<{ cause: unknown; state: CanvasAnimationState }>
 >();
 
-export const canvasAnimationCommitRecoveryFailures = new WeakMap<
+const canvasAnimationCommitRecoveryFailures = new WeakMap<
   RetikzRenderError,
   Readonly<{ cause: unknown; retryRollback: () => void }>
 >();
+
+/** 读取单个 occurrence 自身动画 descriptor 的有限结束时刻 */
+const primitiveAnimationDurationMs = (primitive: ScenePrimitive, snapshot: SceneRuntimeSnapshot): number | null =>
+  sceneAnimationDurationMs({
+    layout: { x: 0, y: 0, width: 0, height: 0 },
+    resources: { paints: [], clips: [] },
+    primitives: [],
+    animations: occurrenceAnimationTracks(primitive, snapshot),
+  });
+
+/** 判断 readonly Runtime descriptor 集合是否含 load / 缺省自动播放 track */
+const runtimeAnimationsHaveAutoplay = (
+  animations: ScenePrimitive['animations'] | SceneRuntimeSnapshot['scene']['animations'],
+): boolean => animations?.some(track => track.trigger === undefined || track.trigger === 'load') === true;
+
+const resolveWithRegistry = (
+  candidate: IdClockRegistry,
+  id: string | undefined,
+  time: number,
+): PrimAnimationResolution =>
+  id !== undefined && candidate.isStopped(id)
+    ? { mode: 'skip' }
+    : {
+        mode: 'at',
+        time: candidate.timeFor(id, time),
+        includeNonAutoplay: candidate.isActive(id),
+      };
 
 /** 创建 Canvas visibility 注册与初次清理双重失败 */
 const createCanvasVisibilitySetupError = (cause: unknown, cleanupCause: unknown): RetikzRenderError => {
@@ -154,49 +201,6 @@ const createCanvasAnimationCommitRecoveryError = (
   canvasAnimationCommitRecoveryFailures.set(error, Object.freeze({ cause, retryRollback }));
 
   return error;
-};
-
-/** 跨 prepared token 保留失败 Canvas animation state 的清理队列 */
-type CanvasAnimationCleanupQueue = Readonly<{
-  /** 尝试清理 state；失败时保留到 pending 队列 */
-  dispose: (state: CanvasAnimationState) => void;
-  /** 直接保留已确认初次清理失败的 state */
-  retain: (state: CanvasAnimationState) => void;
-  /** best-effort 重试全部 pending state */
-  disposePending: () => void;
-}>;
-
-/** 创建 renderer 生命周期内的 Canvas animation 清理队列 */
-export const createCanvasAnimationCleanupQueue = (): CanvasAnimationCleanupQueue => {
-  const pending = new Set<CanvasAnimationState>();
-
-  const dispose = (state: CanvasAnimationState): void => {
-    try {
-      state.dispose();
-      pending.delete(state);
-    } catch (cause) {
-      pending.add(state);
-      throw cause;
-    }
-  };
-
-  const retain = (state: CanvasAnimationState): void => {
-    pending.add(state);
-  };
-
-  const disposePending = (): void => {
-    runBestEffortCleanup([...pending].map(state => () => dispose(state)));
-  };
-
-  return Object.freeze({ dispose, retain, disposePending });
-};
-
-/** 恢复 Canvas animation setup 双重失败中的 primary cause 与 retryable state */
-export const recoverCanvasAnimationSetupFailure = (
-  cause: unknown,
-): Readonly<{ cause: unknown; state: CanvasAnimationState }> | undefined => {
-  if (!(cause instanceof RetikzRenderError)) return undefined;
-  return canvasAnimationSetupFailures.get(cause);
 };
 
 /** 为 Canvas animation runtime 建立稳定 occurrence token 与内部 Scene */
@@ -250,6 +254,181 @@ const createCanvasAnimationOccurrenceIndex = (
   });
 };
 
+/** 绑定可见性监听与 rAF 节流激活循环，支持注册期间同步重入 cleanup 的原子回收 */
+const bindCanvasVisibilityListeners = (deps: VisibilityBindingDeps): void => {
+  const visibleIds = collectCanvasVisibleAnimationIds(deps.scene);
+  if (!deps.canSchedule() || visibleIds.size === 0 || typeof window === 'undefined') return;
+
+  const activated = new Set(Array.from(visibleIds).filter(id => deps.registry.isActive(id)));
+  const scrollRegistration: ListenerRegistration = { state: 'idle', cleanupRequested: false };
+  const resizeRegistration: ListenerRegistration = { state: 'idle', cleanupRequested: false };
+  let scheduled: number | undefined;
+  let scheduleInProgress = false;
+
+  const activate = (): void => {
+    scheduled = undefined;
+    if (!deps.canSchedule()) return;
+
+    let changed = false;
+    for (const id of visibleIds) {
+      if (activated.has(id) || !isCanvasAnimationIdVisible(deps.host, deps.scene, id)) continue;
+
+      deps.registry.restart(id, deps.getClockTime());
+      activated.add(id);
+      changed = true;
+    }
+
+    if (changed) deps.onActivateChanged();
+  };
+
+  /** 清理 listener；注册尚未返回时先关闭发布资格，由注册方在返回后接管清理 */
+  const removeListener = (registration: ListenerRegistration, remove: () => void): void => {
+    if (registration.state === 'idle') return;
+    if (registration.state === 'registering') {
+      registration.cleanupRequested = true;
+      return;
+    }
+
+    remove();
+    registration.state = 'idle';
+    registration.cleanupRequested = false;
+  };
+
+  const teardown = (): void => {
+    runBestEffortCleanup([
+      () => removeListener(scrollRegistration, () => window.removeEventListener('scroll', schedule, true)),
+      () => removeListener(resizeRegistration, () => window.removeEventListener('resize', schedule)),
+      () => {
+        const frame = scheduled;
+        if (frame === undefined) return;
+
+        window.cancelAnimationFrame(frame);
+        if (scheduled === frame) scheduled = undefined;
+      },
+    ]);
+  };
+
+  /** 外部 listener 注册返回后重新读取 registration 与 visibility gate */
+  const canPublishListener = (registration: ListenerRegistration): boolean =>
+    !registration.cleanupRequested && deps.canSchedule();
+
+  const registerListener = (registration: ListenerRegistration, register: () => void): boolean => {
+    registration.state = 'registering';
+    registration.cleanupRequested = false;
+
+    try {
+      register();
+    } catch (cause) {
+      registration.state = 'registered';
+      throw cause;
+    }
+
+    registration.state = 'registered';
+    if (canPublishListener(registration)) return true;
+
+    deps.setVisibleTeardown(teardown);
+
+    try {
+      teardown();
+      deps.clearVisibleTeardownIf(teardown);
+    } catch (cause) {
+      deps.markNotDisposed();
+      throw cause;
+    }
+
+    return false;
+  };
+
+  const schedule = (): void => {
+    if (!deps.canSchedule() || scheduled !== undefined || scheduleInProgress) return;
+
+    scheduleInProgress = true;
+
+    try {
+      const registration = { consumed: false, frame: undefined as number | undefined };
+      const frame = window.requestAnimationFrame(() => {
+        registration.consumed = true;
+        if (scheduled === registration.frame) scheduled = undefined;
+        activate();
+      });
+      registration.frame = frame;
+      if (registration.consumed) return;
+
+      scheduled = frame;
+      if (deps.canSchedule()) return;
+
+      try {
+        window.cancelAnimationFrame(frame);
+        if (scheduled === frame) scheduled = undefined;
+      } catch (cause) {
+        deps.setVisibleTeardown(teardown);
+        deps.markNotDisposed();
+        throw cause;
+      }
+    } finally {
+      scheduleInProgress = false;
+    }
+  };
+
+  deps.setVisibleTeardown(teardown);
+
+  try {
+    if (!registerListener(scrollRegistration, () => window.addEventListener('scroll', schedule, true))) return;
+    if (!registerListener(resizeRegistration, () => window.addEventListener('resize', schedule))) return;
+    schedule();
+  } catch (cause) {
+    try {
+      teardown();
+      deps.clearVisibleTeardownIf(teardown);
+    } catch (cleanupCause) {
+      throw createCanvasVisibilitySetupError(cause, cleanupCause);
+    }
+
+    throw cause;
+  }
+};
+
+/** 创建 renderer 生命周期内的 Canvas animation 清理队列 */
+export const createCanvasAnimationCleanupQueue = (): CanvasAnimationCleanupQueue => {
+  const pending = new Set<CanvasAnimationState>();
+
+  const dispose = (state: CanvasAnimationState): void => {
+    try {
+      state.dispose();
+      pending.delete(state);
+    } catch (cause) {
+      pending.add(state);
+      throw cause;
+    }
+  };
+
+  const retain = (state: CanvasAnimationState): void => {
+    pending.add(state);
+  };
+
+  const disposePending = (): void => {
+    runBestEffortCleanup([...pending].map(state => () => dispose(state)));
+  };
+
+  return Object.freeze({ dispose, retain, disposePending });
+};
+
+/** 恢复 Canvas animation setup 双重失败中的 primary cause 与 retryable state */
+export const recoverCanvasAnimationSetupFailure = (
+  cause: unknown,
+): Readonly<{ cause: unknown; state: CanvasAnimationState }> | undefined => {
+  if (!(cause instanceof RetikzRenderError)) return undefined;
+  return canvasAnimationSetupFailures.get(cause);
+};
+
+/** 恢复 Canvas animation clock 替换与回滚双重失败中的 primary cause 与 retryRollback */
+export const recoverCanvasAnimationCommitFailure = (
+  cause: unknown,
+): Readonly<{ cause: unknown; retryRollback: () => void }> | undefined => {
+  if (!(cause instanceof RetikzRenderError)) return undefined;
+  return canvasAnimationCommitRecoveryFailures.get(cause);
+};
+
 /** 创建共享 coarse clock 与独立 per-id clock registry 驱动的 Canvas 动画 */
 export const createCanvasAnimation = (
   host: HTMLCanvasElement,
@@ -268,13 +447,18 @@ export const createCanvasAnimation = (
 
   let tokenSequence = 0;
   const allocateToken = (): string => `retikz-canvas-animation-${tokenSequence++}`;
-  let occurrenceIndex = createCanvasAnimationOccurrenceIndex(snapshot, undefined, allocateToken);
-  let animationSnapshot = snapshot;
-  let scene = occurrenceIndex.scene;
-  let animationConfig = config;
-  let registry: IdClockRegistry = createIdClockRegistry();
-  let timelineEndByToken = new Map<string, number | null>();
-  let rootTimelineStart = 0;
+  const initialOccurrenceIndex = createCanvasAnimationOccurrenceIndex(snapshot, undefined, allocateToken);
+
+  const committed: CommittedAnimationSnapshot = {
+    occurrenceIndex: initialOccurrenceIndex,
+    animationSnapshot: snapshot,
+    scene: initialOccurrenceIndex.scene,
+    animationConfig: config,
+    registry: createIdClockRegistry(),
+    timelineEndByToken: new Map<string, number | null>(),
+    rootTimelineStart: 0,
+  };
+
   let clock: AnimationControls;
   let clockEnd: number | null = 0;
   let visibleTeardown: (() => void) | undefined;
@@ -288,182 +472,55 @@ export const createCanvasAnimation = (
 
   /** 外部 animation callback 返回后重新读取 renderer animation gate */
   const isAnimationStateActive = (): boolean => enabled && !cleanupStarted;
-  const resolveWithRegistry = (candidate: IdClockRegistry, id: string | undefined, time: number) =>
-    id !== undefined && candidate.isStopped(id)
-      ? ({ mode: 'skip' } as const)
-      : ({
-          mode: 'at',
-          time: candidate.timeFor(id, time),
-          includeNonAutoplay: candidate.isActive(id),
-        } as const);
 
   const renderFrame = (time = clock.time): void => {
     if (!enabled || cleanupStarted) return;
 
-    renderToCanvas(host, scene, {
+    renderToCanvas(host, committed.scene, {
       devicePixelRatio: options.devicePixelRatio,
       time,
-      rootAnimationTime: Math.max(0, time - rootTimelineStart),
-
-      resolvePrimAnimation: id => resolveWithRegistry(registry, id, time),
+      rootAnimationTime: Math.max(0, time - committed.rootTimelineStart),
+      resolvePrimAnimation: id => resolveWithRegistry(committed.registry, id, time),
       getImage,
     });
+  };
+
+  /** 计算当前 Scene root 与各 occurrence timeline 的全局 envelope 终点 */
+  const animationEnvelopeEnd = (): number | null => {
+    const sceneDuration = sceneAnimationDurationMs(committed.scene);
+    const rootDuration = sceneAnimationDurationMs({ ...committed.scene, primitives: [] });
+    const occurrenceEnds = [...committed.timelineEndByToken.values()];
+    if (sceneDuration === null || rootDuration === null || occurrenceEnds.includes(null)) return null;
+
+    const finiteOccurrenceEnds = occurrenceEnds.filter((value): value is number => value !== null);
+
+    return Math.max(sceneDuration, committed.rootTimelineStart + rootDuration, ...finiteOccurrenceEnds);
   };
 
   const bindVisibility = (): void => {
     visibleTeardown?.();
     visibleTeardown = undefined;
-    const visibleIds = collectCanvasVisibleAnimationIds(scene);
-    if (!enabled || cleanupStarted || visibleIds.size === 0 || typeof window === 'undefined') return;
 
-    const activated = new Set(Array.from(visibleIds).filter(id => registry.isActive(id)));
-    let scheduled: number | undefined;
-    let scheduleInProgress = false;
-
-    const activate = (): void => {
-      scheduled = undefined;
-      if (!enabled || cleanupStarted) return;
-
-      let changed = false;
-
-      for (const id of visibleIds) {
-        if (activated.has(id) || !isCanvasAnimationIdVisible(host, scene, id)) continue;
-
-        registry.restart(id, clock.time);
-        activated.add(id);
-        changed = true;
-      }
-
-      if (changed) {
+    bindCanvasVisibilityListeners({
+      host,
+      scene: committed.scene,
+      registry: committed.registry,
+      getClockTime: () => clock.time,
+      canSchedule: () => enabled && !cleanupStarted,
+      onActivateChanged: () => {
         startActiveTimelines();
         renderFrame();
-      }
-    };
-
-    /** 外部 rAF 注册前后都重新读取 visibility gate */
-    const canSchedule = (): boolean => enabled && !cleanupStarted;
-    type ListenerRegistration = { state: 'idle' | 'registering' | 'registered'; cleanupRequested: boolean };
-    const scrollRegistration: ListenerRegistration = { state: 'idle', cleanupRequested: false };
-    const resizeRegistration: ListenerRegistration = { state: 'idle', cleanupRequested: false };
-
-    /** 外部 listener 注册返回后重新读取 registration 与 visibility gate */
-    const canPublishListener = (registration: ListenerRegistration): boolean =>
-      !registration.cleanupRequested && canSchedule();
-
-    /** 清理 listener；注册尚未返回时先关闭发布资格，由注册方在返回后接管清理 */
-    const removeListener = (registration: ListenerRegistration, remove: () => void): void => {
-      if (registration.state === 'idle') return;
-      if (registration.state === 'registering') {
-        registration.cleanupRequested = true;
-        return;
-      }
-
-      remove();
-      registration.state = 'idle';
-      registration.cleanupRequested = false;
-    };
-
-    const teardown = (): void => {
-      runBestEffortCleanup([
-        () => removeListener(scrollRegistration, () => window.removeEventListener('scroll', schedule, true)),
-        () => removeListener(resizeRegistration, () => window.removeEventListener('resize', schedule)),
-        () => {
-          const frame = scheduled;
-          if (frame === undefined) return;
-
-          window.cancelAnimationFrame(frame);
-          if (scheduled === frame) scheduled = undefined;
-        },
-      ]);
-    };
-
-    /** 注册 listener，并在注册期间同步 cleanup 后立即回收可能已安装的 listener */
-    const registerListener = (registration: ListenerRegistration, register: () => void): boolean => {
-      registration.state = 'registering';
-      registration.cleanupRequested = false;
-
-      try {
-        register();
-      } catch (cause) {
-        registration.state = 'registered';
-        throw cause;
-      }
-
-      registration.state = 'registered';
-      if (canPublishListener(registration)) return true;
-
-      visibleTeardown = teardown;
-
-      try {
-        teardown();
+      },
+      setVisibleTeardown: teardown => {
+        visibleTeardown = teardown;
+      },
+      clearVisibleTeardownIf: teardown => {
         if (visibleTeardown === teardown) visibleTeardown = undefined;
-      } catch (cause) {
+      },
+      markNotDisposed: () => {
         disposed = false;
-        throw cause;
-      }
-
-      return false;
-    };
-
-    const schedule = (): void => {
-      if (!canSchedule() || scheduled !== undefined || scheduleInProgress) return;
-
-      scheduleInProgress = true;
-
-      try {
-        const registration = { consumed: false, frame: undefined as number | undefined };
-        const frame = window.requestAnimationFrame(() => {
-          registration.consumed = true;
-          if (scheduled === registration.frame) scheduled = undefined;
-          activate();
-        });
-        registration.frame = frame;
-        if (registration.consumed) return;
-
-        scheduled = frame;
-        if (canSchedule()) return;
-
-        try {
-          window.cancelAnimationFrame(frame);
-          if (scheduled === frame) scheduled = undefined;
-        } catch (cause) {
-          visibleTeardown = teardown;
-          disposed = false;
-          throw cause;
-        }
-      } finally {
-        scheduleInProgress = false;
-      }
-    };
-
-    visibleTeardown = teardown;
-
-    try {
-      if (!registerListener(scrollRegistration, () => window.addEventListener('scroll', schedule, true))) return;
-      if (!registerListener(resizeRegistration, () => window.addEventListener('resize', schedule))) return;
-      schedule();
-    } catch (cause) {
-      try {
-        teardown();
-        if (visibleTeardown === teardown) visibleTeardown = undefined;
-      } catch (cleanupCause) {
-        throw createCanvasVisibilitySetupError(cause, cleanupCause);
-      }
-
-      throw cause;
-    }
-  };
-
-  /** 计算当前 Scene root 与各 occurrence timeline 的全局 envelope 终点 */
-  const animationEnvelopeEnd = (): number | null => {
-    const sceneDuration = sceneAnimationDurationMs(scene);
-    const rootDuration = sceneAnimationDurationMs({ ...scene, primitives: [] });
-    const occurrenceEnds = [...timelineEndByToken.values()];
-    if (sceneDuration === null || rootDuration === null || occurrenceEnds.includes(null)) return null;
-
-    const finiteOccurrenceEnds = occurrenceEnds.filter((value): value is number => value !== null);
-
-    return Math.max(sceneDuration, rootTimelineStart + rootDuration, ...finiteOccurrenceEnds);
+      },
+    });
   };
 
   /** 外部 cleanup 返回后重新读取 replacement gate，避免闭包状态被同步重入改写 */
@@ -499,16 +556,20 @@ export const createCanvasAnimation = (
     if (!enabled || cleanupStarted) return;
 
     const currentTime = clock.time;
-
-    for (const node of animationSnapshot.topology) {
-      const token = occurrenceIndex.tokenByIdentity.get(node.identity);
-      if (token === undefined || !registry.isActive(token)) continue;
-      const primitive = primitiveAtPath(animationSnapshot, node.primitivePath);
+    for (const node of committed.animationSnapshot.topology) {
+      const token = committed.occurrenceIndex.tokenByIdentity.get(node.identity);
+      if (token === undefined || !committed.registry.isActive(token)) continue;
+      const primitive = primitiveAtPath(committed.animationSnapshot, node.primitivePath);
       if (primitive === undefined) continue;
-      const duration = primitiveAnimationDurationMs(primitive, animationSnapshot);
-      const effectiveTime = registry.timeFor(token, currentTime);
-      timelineEndByToken.set(token, duration === null ? null : currentTime + Math.max(0, duration - effectiveTime));
+
+      const duration = primitiveAnimationDurationMs(primitive, committed.animationSnapshot);
+      const effectiveTime = committed.registry.timeFor(token, currentTime);
+      committed.timelineEndByToken.set(
+        token,
+        duration === null ? null : currentTime + Math.max(0, duration - effectiveTime),
+      );
     }
+
     const requiredEnd = animationEnvelopeEnd();
     const requiresReplacement = requiredEnd === null ? clockEnd !== null : clockEnd !== null && requiredEnd > clockEnd;
     if (requiresReplacement) replaceClock(currentTime, true);
@@ -516,13 +577,13 @@ export const createCanvasAnimation = (
   };
 
   for (const node of snapshot.topology) {
-    const token = occurrenceIndex.tokenByIdentity.get(node.identity);
+    const token = committed.occurrenceIndex.tokenByIdentity.get(node.identity);
     const primitive = primitiveAtPath(snapshot, node.primitivePath);
     if (token !== undefined && primitive !== undefined)
-      timelineEndByToken.set(token, primitiveAnimationDurationMs(primitive, snapshot));
+      committed.timelineEndByToken.set(token, primitiveAnimationDurationMs(primitive, snapshot));
   }
 
-  clockEnd = sceneAnimationDurationMs(scene);
+  clockEnd = sceneAnimationDurationMs(committed.scene);
   clock = createClock({ durationMs: clockEnd, onFrame: renderFrame });
 
   const dispose = (): void => {
@@ -579,39 +640,44 @@ export const createCanvasAnimation = (
   /** 以 renderer-private token 与默认 public id 创建一组 per-id hydration controls */
   const createHydrationControls = (defaultId: string): HydrationAnimationControls =>
     createCanvasIdAnimationControls({
-      registry,
+      registry: committed.registry,
       clockTime: () => clock.time,
       ensurePlaying: startActiveTimelines,
       renderFrame: () => renderFrame(),
       defaultId,
-      resolveIds: publicId => occurrenceIndex.tokensByPublicId.get(publicId),
+      resolveIds: publicId => committed.occurrenceIndex.tokensByPublicId.get(publicId),
     });
+
   const state: CanvasAnimationState = Object.freeze({
     controls,
     createHydrationControls: target => {
       if (!enabled || cleanupStarted) return createClockAnimationControls(undefined);
 
-      const defaultToken = occurrenceIndex.tokenByIdentity.get(target.identity);
+      const defaultToken = committed.occurrenceIndex.tokenByIdentity.get(target.identity);
       if (defaultToken === undefined) return createClockAnimationControls(undefined);
 
       return createHydrationControls(target.publicId ?? defaultToken);
     },
     makeHydrationControlsForPublicId: publicId => {
       if (!enabled || cleanupStarted) return createClockAnimationControls(undefined);
-      const defaultToken = occurrenceIndex.tokensByPublicId.get(publicId)?.[0];
+      const defaultToken = committed.occurrenceIndex.tokensByPublicId.get(publicId)?.[0];
       return defaultToken === undefined ? createClockAnimationControls(undefined) : createHydrationControls(publicId);
     },
     stage: (nextSnapshot, nextConfig, diff) => {
-      const nextOccurrenceIndex = createCanvasAnimationOccurrenceIndex(nextSnapshot, occurrenceIndex, allocateToken);
+      const nextOccurrenceIndex = createCanvasAnimationOccurrenceIndex(
+        nextSnapshot,
+        committed.occurrenceIndex,
+        allocateToken,
+      );
       const candidateRegistry = createIdClockRegistry();
-      candidateRegistry.restore(registry.capture());
-      const candidateTimelineEndByToken = new Map(timelineEndByToken);
+      candidateRegistry.restore(committed.registry.capture());
+      const candidateTimelineEndByToken = new Map(committed.timelineEndByToken);
       const candidateTime = clock.time;
-      const candidateRootTimelineStart = diff.rootChanged ? candidateTime : rootTimelineStart;
+      const candidateRootTimelineStart = diff.rootChanged ? candidateTime : committed.rootTimelineStart;
       let restartedAutoplay = diff.rootChanged && runtimeAnimationsHaveAutoplay(nextSnapshot.scene.animations);
 
       for (const change of diff.occurrences) {
-        const currentToken = occurrenceIndex.tokenByIdentity.get(change.identity);
+        const currentToken = committed.occurrenceIndex.tokenByIdentity.get(change.identity);
         const nextToken = nextOccurrenceIndex.tokenByIdentity.get(change.identity);
         if (change.kind === SceneAnimationOccurrenceChangeKind.Removed) {
           if (currentToken !== undefined) {
@@ -629,11 +695,12 @@ export const createCanvasAnimation = (
           candidateRegistry.restartTimeline(nextToken, candidateTime);
           const node = nextSnapshot.topology.find(item => sceneIdentityEquals(item.identity, change.identity));
           const primitive = node === undefined ? undefined : primitiveAtPath(nextSnapshot, node.primitivePath);
-          if (primitive === undefined)
+          if (primitive === undefined) {
             throw new RetikzRenderError(
               RetikzRenderErrorCode.Runtime,
               'Canvas animation occurrence topology is incomplete',
             );
+          }
 
           const duration = primitiveAnimationDurationMs(primitive, nextSnapshot);
           candidateTimelineEndByToken.set(nextToken, duration === null ? null : candidateTime + duration);
@@ -650,40 +717,36 @@ export const createCanvasAnimation = (
       return Object.freeze({
         ...candidateFrame,
         commit: () => {
-          const previousOccurrenceIndex = occurrenceIndex;
-          const previousAnimationSnapshot = animationSnapshot;
-          const previousScene = scene;
-          const previousConfig = animationConfig;
-          const previousRegistry = registry;
-          const previousTimelineEndByToken = timelineEndByToken;
-          const previousRootTimelineStart = rootTimelineStart;
+          const previousSnapshot: CommittedAnimationSnapshot = { ...committed };
           const previousTime = clock.time;
           const previousRunning = clock.running;
-          const previousAutoplay = sceneHasAutoplayTrigger(scene);
-          occurrenceIndex = nextOccurrenceIndex;
-          animationSnapshot = nextSnapshot;
-          scene = nextOccurrenceIndex.scene;
-          animationConfig = nextConfig;
-          registry = candidateRegistry;
-          timelineEndByToken = candidateTimelineEndByToken;
-          rootTimelineStart = candidateRootTimelineStart;
-          const nextAutoplay = sceneHasAutoplayTrigger(scene);
+          const previousAutoplay = sceneHasAutoplayTrigger(committed.scene);
+
+          Object.assign(committed, {
+            occurrenceIndex: nextOccurrenceIndex,
+            animationSnapshot: nextSnapshot,
+            scene: nextOccurrenceIndex.scene,
+            animationConfig: nextConfig,
+            registry: candidateRegistry,
+            timelineEndByToken: candidateTimelineEndByToken,
+            rootTimelineStart: candidateRootTimelineStart,
+          });
+
+          const nextAutoplay = sceneHasAutoplayTrigger(committed.scene);
           const shouldPlay =
             coarsePlayRequested ||
-            registry.hasActive() ||
+            committed.registry.hasActive() ||
             restartedAutoplay ||
             (nextAutoplay && (previousAutoplay ? previousRunning : true));
+
+          const restoreCommitted = (): void => {
+            Object.assign(committed, previousSnapshot);
+          };
 
           try {
             replaceClock(previousTime, shouldPlay);
           } catch (cause) {
-            occurrenceIndex = previousOccurrenceIndex;
-            animationSnapshot = previousAnimationSnapshot;
-            scene = previousScene;
-            animationConfig = previousConfig;
-            registry = previousRegistry;
-            timelineEndByToken = previousTimelineEndByToken;
-            rootTimelineStart = previousRootTimelineStart;
+            restoreCommitted();
             const retryRollback = (): void => replaceClock(previousTime, previousRunning);
 
             try {
@@ -696,13 +759,7 @@ export const createCanvasAnimation = (
           }
 
           return () => {
-            occurrenceIndex = previousOccurrenceIndex;
-            animationSnapshot = previousAnimationSnapshot;
-            scene = previousScene;
-            animationConfig = previousConfig;
-            registry = previousRegistry;
-            timelineEndByToken = previousTimelineEndByToken;
-            rootTimelineStart = previousRootTimelineStart;
+            restoreCommitted();
             replaceClock(previousTime, previousRunning);
           };
         },
@@ -737,7 +794,7 @@ export const createCanvasAnimation = (
 
   try {
     bindVisibility();
-    if (sceneHasAutoplayTrigger(scene)) clock.play();
+    if (sceneHasAutoplayTrigger(committed.scene)) clock.play();
   } catch (cause) {
     const setupCause =
       cause instanceof RetikzRenderError ? (canvasVisibilitySetupFailures.get(cause)?.cause ?? cause) : cause;

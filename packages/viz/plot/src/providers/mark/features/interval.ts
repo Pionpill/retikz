@@ -30,9 +30,8 @@ import type { IRPlotPositionInput, IRPlotIntervalBound, IRPlotIntervalMark, IRPl
 import { IntervalBoundKind, IntervalMarkSchema, BuiltinPlotCoordinate, BuiltinPlotMark } from '../../../schemas';
 import type { CartesianCoordinateFrame } from '../../coordinate';
 import { isCartesianCoordinateFrame, isGenericCoordinateFrame, isPolarCoordinateFrame } from '../../coordinate';
-import { cellGeometryNode, cellLayer } from '../private';
-import type { MarkPaint } from '../shared';
-import { mappedRoleValue } from '../shared';
+import type { MarkPaint } from '../_shared';
+import { mappedRoleValue } from '../_shared';
 import {
   applyNodeChannelDeliveries,
   attachMarkAnchor,
@@ -46,7 +45,8 @@ import {
   failLoudMessage,
   nodeChannelKinds,
   resolveNodeMarkLabels,
-} from '../shared';
+} from '../_shared';
+import { cellGeometryNode, cellLayer } from '../private';
 import type { MarkDefinition } from '../types';
 
 type IntervalRoleContext = NonNullable<IntervalContext['byRole'][string]>;

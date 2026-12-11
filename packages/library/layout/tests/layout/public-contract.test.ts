@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 import {
   compileFlexLayout,
   contentRectOf,
-  createLayoutArtifactContainer,
   placeLayoutChild,
   replayLayoutChildren,
   resolveLayoutAxisSize,
@@ -18,7 +17,6 @@ describe('Layout 公共布局组合契约', () => {
     expect(resolveLayoutAxisSize).toBeTypeOf('function');
     expect(placeLayoutChild).toBeTypeOf('function');
     expect(replayLayoutChildren).toBeTypeOf('function');
-    expect(createLayoutArtifactContainer).toBeTypeOf('function');
     expect(unionLayoutArtifactRects).toBeTypeOf('function');
   });
 

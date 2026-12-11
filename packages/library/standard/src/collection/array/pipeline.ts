@@ -8,8 +8,8 @@ import type {
 import { compileCells, measureCell } from '../_cell';
 import type { CellPlacement, MeasuredCell } from '../_cell';
 import { measureCollectionIndex } from '../_index';
-import { ArrayDirection, ArrayIndexPosition } from './constants';
 import { resolveArray } from './resolve';
+import { ArrayDirection, ArrayIndexPosition } from './schema';
 import type { IRArray } from './schema';
 
 /** 按轴累加单格尺寸与间距，内容只测量一次并复用 */

@@ -600,7 +600,7 @@ export declare const createGraphDefinitions: (options?: GraphDefinitionOptions) 
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createGraphProviders"} path={"packages/schematic/graph/src/pipeline/definitions.ts"} startLine={44}>createGraphProviders</ApiSourceLink>
+#### <ApiSourceLink label={"createGraphProviders"} path={"packages/schematic/graph/src/pipeline/definitions.ts"} startLine={41}>createGraphProviders</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -715,7 +715,7 @@ export declare const defineRelationRole: (definition: RelationRoleDefinition) =>
 
 ## 持久化配置
 
-#### <ApiSourceLink label={"IRGraphRelation"} path={"packages/schematic/graph/src/schemas/relation/types.ts"} startLine={12}>IRGraphRelation</ApiSourceLink> / <ApiSourceLink label={"RelationSchema"} path={"packages/schematic/graph/src/schemas/relation/schema.ts"} startLine={93}>RelationSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRGraphRelation"} path={"packages/schematic/graph/src/schemas/relation.ts"} startLine={163}>IRGraphRelation</ApiSourceLink> / <ApiSourceLink label={"RelationSchema"} path={"packages/schematic/graph/src/schemas/relation.ts"} startLine={107}>RelationSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -816,7 +816,7 @@ export type IRGraphRelation = ZodInfer<typeof RelationSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRGraphRelationMarkerAppearance"} path={"packages/schematic/graph/src/schemas/relation/types.ts"} startLine={18}>IRGraphRelationMarkerAppearance</ApiSourceLink> / <ApiSourceLink label={"GraphRelationMarkerAppearanceSchema"} path={"packages/schematic/graph/src/schemas/relation/schema.ts"} startLine={74}>GraphRelationMarkerAppearanceSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRGraphRelationMarkerAppearance"} path={"packages/schematic/graph/src/schemas/relation.ts"} startLine={169}>IRGraphRelationMarkerAppearance</ApiSourceLink> / <ApiSourceLink label={"GraphRelationMarkerAppearanceSchema"} path={"packages/schematic/graph/src/schemas/relation.ts"} startLine={88}>GraphRelationMarkerAppearanceSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -862,7 +862,7 @@ export type IRGraphRelationMarkerAppearance = ZodInfer<typeof GraphRelationMarke
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRGraphRelationMarkerRecipe"} path={"packages/schematic/graph/src/schemas/relation/types.ts"} startLine={16}>IRGraphRelationMarkerRecipe</ApiSourceLink>
+#### <ApiSourceLink label={"IRGraphRelationMarkerRecipe"} path={"packages/schematic/graph/src/schemas/relation.ts"} startLine={167}>IRGraphRelationMarkerRecipe</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -891,7 +891,7 @@ export type IRGraphRelationMarkerRecipe = ZodInfer<typeof GraphRelationMarkerRec
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRGraphRelationRoleTokenRecipe"} path={"packages/schematic/graph/src/schemas/relation/types.ts"} startLine={20}>IRGraphRelationRoleTokenRecipe</ApiSourceLink>
+#### <ApiSourceLink label={"IRGraphRelationRoleTokenRecipe"} path={"packages/schematic/graph/src/schemas/relation.ts"} startLine={171}>IRGraphRelationRoleTokenRecipe</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -919,7 +919,7 @@ export type IRGraphRelationRoleTokenRecipe = ZodInfer<typeof GraphRelationRoleTo
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRGraphRelationRouteStep"} path={"packages/schematic/graph/src/schemas/relation/types.ts"} startLine={14}>IRGraphRelationRouteStep</ApiSourceLink> / <ApiSourceLink label={"GraphRelationRouteStepSchema"} path={"packages/schematic/graph/src/schemas/relation/schema.ts"} startLine={51}>GraphRelationRouteStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRGraphRelationRouteStep"} path={"packages/schematic/graph/src/schemas/relation.ts"} startLine={165}>IRGraphRelationRouteStep</ApiSourceLink> / <ApiSourceLink label={"GraphRelationRouteStepSchema"} path={"packages/schematic/graph/src/schemas/relation.ts"} startLine={65}>GraphRelationRouteStepSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -939,7 +939,7 @@ export type IRGraphRelationRouteStep = ZodInfer<typeof GraphRelationRouteStepSch
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRGraphRelationStructureTokenOverrides"} path={"packages/schematic/graph/src/schemas/relation/types.ts"} startLine={22}>IRGraphRelationStructureTokenOverrides</ApiSourceLink>
+#### <ApiSourceLink label={"IRGraphRelationStructureTokenOverrides"} path={"packages/schematic/graph/src/schemas/relation.ts"} startLine={173}>IRGraphRelationStructureTokenOverrides</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -967,19 +967,19 @@ export type IRGraphRelationStructureTokenOverrides = ZodInfer<typeof GraphRelati
 
 </DocTabs>
 
-#### <ApiSourceLink label={"RelationRoleSchema"} path={"packages/schematic/graph/src/schemas/relation/schema.ts"} startLine={35}>RelationRoleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"RelationRoleSchema"} path={"packages/schematic/graph/src/schemas/relation.ts"} startLine={49}>RelationRoleSchema</ApiSourceLink>
 
 <ZodSchema name="RelationRoleSchema" description="开放关系角色 key，内置值提供提示，自定义 key 必须注册" />
 
 内置角色为 association、dependency、generalization、flow、influence。role 不是自由的展示字符串。
 
-#### <ApiSourceLink label={"RelationKindSchema"} path={"packages/schematic/graph/src/schemas/relation/schema.ts"} startLine={40}>RelationKindSchema</ApiSourceLink>
+#### <ApiSourceLink label={"RelationKindSchema"} path={"packages/schematic/graph/src/schemas/relation.ts"} startLine={54}>RelationKindSchema</ApiSourceLink>
 
 <ZodSchema name="RelationKindSchema" description="开放关系子类型 key，使用时必须匹配所属 role" />
 
 kind 是非空字符串，在关系 registry 内全局唯一，并且必须属于选定 role。没有内置 kind，所有 key 都需要用户显式注册，见[自定义](/schematic/graph/relation/custom)。
 
-#### <ApiSourceLink label={"RelationDirectionSchema"} path={"packages/schematic/graph/src/schemas/relation/schema.ts"} startLine={32}>RelationDirectionSchema</ApiSourceLink>
+#### <ApiSourceLink label={"RelationDirectionSchema"} path={"packages/schematic/graph/src/schemas/relation.ts"} startLine={46}>RelationDirectionSchema</ApiSourceLink>
 
 <ZodSchema name="RelationDirectionSchema" description="none、forward、reverse、both 四种语义方向" />
 
@@ -987,7 +987,7 @@ Schema 提供完整词汇，role 与 kind 可以收窄允许集合；none 不代
 
 ## 执行与辅助契约
 
-#### <ApiSourceLink label={"BuiltinRelationRole"} path={"packages/schematic/graph/src/shared/constants.ts"} startLine={45}>BuiltinRelationRole</ApiSourceLink>
+#### <ApiSourceLink label={"BuiltinRelationRole"} path={"packages/schematic/graph/src/shared.ts"} startLine={37}>BuiltinRelationRole</ApiSourceLink>
 
 ```ts
 export const BuiltinRelationRole = {
@@ -1001,7 +1001,7 @@ export const BuiltinRelationRole = {
 export type BuiltinRelationRole = ValueOf<typeof BuiltinRelationRole>;
 ```
 
-#### <ApiSourceLink label={"GraphStatus"} path={"packages/schematic/graph/src/shared/constants.ts"} startLine={59}>GraphStatus</ApiSourceLink>
+#### <ApiSourceLink label={"GraphStatus"} path={"packages/schematic/graph/src/shared.ts"} startLine={51}>GraphStatus</ApiSourceLink>
 
 ```ts
 export const GraphStatus = {
@@ -1014,7 +1014,7 @@ export const GraphStatus = {
 export type GraphStatus = ValueOf<typeof GraphStatus>;
 ```
 
-#### <ApiSourceLink label={"RelationDirection"} path={"packages/schematic/graph/src/schemas/relation/constants.ts"} startLine={4}>RelationDirection</ApiSourceLink>
+#### <ApiSourceLink label={"RelationDirection"} path={"packages/schematic/graph/src/schemas/relation.ts"} startLine={26}>RelationDirection</ApiSourceLink>
 
 ```ts
 export const RelationDirection = {

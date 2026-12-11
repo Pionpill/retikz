@@ -1,10 +1,238 @@
 ---
 title: Custom usage
-description: Encapsulate Block content with an independent code entity Source and Definition while reusing themes, layout, and three host entries.
+description: Package domain-specific cards with a custom schema, defineCodeBlock, and createCodeBlockContribution across React, Vanilla, and IR.
 ---
 
-Import `CodeBlockPropsSchema` from `@retikz/standard/block` and use `safeExtend` to add a namespace, discriminator and domain fields. The `compose` callback in `defineCodeBlock` returns ordered content. Standard creates the single Block root and owns its size, placement and identity; do not return a second root.
+## When to use custom blocks
 
-Use `resolveTokens(theme)` to override internal colors and fonts for the effective Core theme. Register the custom root and its Standard dependencies with `createCodeBlockContribution(definition)`; React and Vanilla reuse the same contribution. Content from other packages needs its own providers.
+Reuse [Base Block](/library/standard/block/basic) or the eight built-in code entity presets whenever they already match your diagram. Reach for `defineCodeBlock` when you want a serializable domain-specific IR contract (such as service nodes, protocol frames, or state cards) that participates in Core themes and shares React, Vanilla, and IR entry paths. Defining custom blocks requires `@retikz/standard` and `zod` (plus `@retikz/vanilla` when authoring host adapters).
+
+The example below defines `example.serviceBlock` and renders it under both light and dark themes:
 
 <ComponentPreview files={['code-block-extension', 'code-block-extension.i18n.ts']} size="md" />
+
+Custom blocks lower to base `Block` parts during compilation and share the same theme tokens and field anchoring as built-in presets.
+
+## Define the capability
+
+Custom code entities use the same registration and compilation path as built-in presets:
+
+<DocSteps>
+<DocStep title="Extend the serializable schema">
+
+Import `CodeBlockPropsSchema` from `@retikz/standard/block` (providing shared `id`, `position`, `size`, `theme`, `name`, `description`, plus Header prefix/suffix `icon` and `trail` slots) and call `safeExtend` to add your `namespace`, `type`, and JSON-safe domain fields. `CodeLogicSchema` supports both `{ kind: 'text', text }` and `{ kind: 'steps', steps }` bodies. Derive `ServiceSource` from the schema so host wrappers stay type-safe:
+
+```ts
+import { CodeBlockPropsSchema, CodeLogicSchema } from '@retikz/standard/block';
+import { literal } from 'zod';
+import type { infer as ZodInfer } from 'zod';
+
+export const ServiceSchema = CodeBlockPropsSchema.safeExtend({
+  namespace: literal('example'),
+  type: literal('serviceBlock'),
+  logic: CodeLogicSchema,
+});
+
+export type ServiceSource = ZodInfer<typeof ServiceSchema>;
+```
+
+</DocStep>
+<DocStep title="Declare tokens and composition with defineCodeBlock">
+
+Pass `namespace`, `type`, `schema`, optional `resolveTokens(theme)`, and `compose(source, context)` to `defineCodeBlock`. Return only the ordered inner `BlockHeader` / `BlockSection` / `BlockField` list; Standard creates the sole `Block` root and manages its size, position, and identity.
+
+```ts
+import {
+  blockDescription,
+  blockField,
+  blockHeader,
+  blockSection,
+  blockTitle,
+  defineCodeBlock,
+} from '@retikz/standard/block';
+
+export const serviceDefinition = defineCodeBlock({
+  namespace: 'example',
+  type: 'serviceBlock',
+  schema: ServiceSchema,
+  resolveTokens: theme => ({
+    textColor: theme.mode === 'dark' ? '#e2e8f0' : '#0f172a',
+    sectionBackground: { fill: theme.mode === 'dark' ? '#243047' : '#eaf0f8' },
+  }),
+  compose: (source, { codeBlockTokens: tokens }) => [
+    blockHeader({
+      children: [
+        blockTitle({ text: source.name, style: { textColor: tokens.textColor } }),
+        ...(source.description ? [blockDescription({ text: source.description })] : []),
+      ],
+    }),
+    blockSection({
+      id: source.logic.id,
+      title: source.logic.title,
+      background: tokens.sectionBackground,
+      children: [blockField({ value: source.logic.body.kind === 'text' ? source.logic.body.text : '...' })],
+    }),
+  ],
+});
+```
+
+</DocStep>
+<DocStep title="Bundle the provider contribution">
+
+Call `createCodeBlockContribution(serviceDefinition)` to bundle your custom definition together with Block, Surface, Flex, Grid, and Clip dependencies into one `CoreProviderContribution`:
+
+```ts
+import { createCodeBlockContribution } from '@retikz/standard/block';
+
+export const serviceContribution = createCodeBlockContribution(serviceDefinition);
+```
+
+</DocStep>
+</DocSteps>
+
+## Register and use
+
+Both React and Vanilla hosts recognize custom Tier 2 components through `@retikz/vanilla`'s `InputEmbedAdapter` bridge, which turns component props into JSON IR nodes and attaches `serviceContribution` to the compilation automatically.
+
+<DocTabs defaultValue="react">
+<DocTab value="react" label="React + JSX">
+
+Wrap `serviceContribution` in an `InputEmbedAdapter` and attach it to a component marked `isTier2Embeddable: true`:
+
+```tsx
+import { Layout } from '@retikz/react';
+import type { InputEmbedAdapter } from '@retikz/vanilla';
+import type { FC } from 'react';
+
+const adapter: InputEmbedAdapter<ServiceSource> = {
+  kind: 'example.serviceBlock',
+  lower: source => ({ node: { ...source }, providerDependencies: serviceContribution }),
+};
+
+const ServiceBlock = Object.assign((() => null) as FC<ServiceSource>, {
+  displayName: 'ServiceBlock',
+  isTier2Embeddable: true,
+  inputEmbedAdapter: adapter,
+});
+
+export const Example = () => (
+  <Layout>
+    <ServiceBlock
+      namespace="example"
+      type="serviceBlock"
+      name="UserService"
+      logic={{ title: 'Flow', body: { kind: 'text', text: 'handle()' } }}
+    />
+  </Layout>
+);
+```
+
+</DocTab>
+<DocTab value="vanilla" label="Vanilla API">
+
+Bind the same `adapter` with `embed` from `@retikz/vanilla`:
+
+```ts
+import { compileToScene, embed, renderToSvg, scene } from '@retikz/vanilla';
+
+const serviceBlock = (props: ServiceSource) => embed({ adapter, props, id: props.id });
+const compileResult = compileToScene(
+  scene({
+    children: [
+      serviceBlock({
+        namespace: 'example',
+        type: 'serviceBlock',
+        name: 'UserService',
+        logic: { title: 'Flow', body: { kind: 'text', text: 'handle()' } },
+      }),
+    ],
+  }),
+);
+const svg = renderToSvg(compileResult.scene);
+```
+
+</DocTab>
+<DocTab value="ir" label="IR">
+
+Pass `serviceContribution.providers` into `compile.providers` when compiling JSON IR directly:
+
+```ts
+import { compileToScene, renderToSvg } from '@retikz/vanilla';
+
+const compileResult = compileToScene(
+  {
+    type: 'scene',
+    version: 1,
+    children: [
+      {
+        namespace: 'example',
+        type: 'serviceBlock',
+        name: 'UserService',
+        logic: { title: 'Flow', body: { kind: 'text', text: 'handle()' } },
+      },
+    ],
+  },
+  { compile: { providers: serviceContribution.providers } },
+);
+const svg = renderToSvg(compileResult.scene);
+```
+
+</DocTab>
+</DocTabs>
+
+## Errors and limitations
+
+- `compose` returns inner children of the root `Block`; do not wrap the return value in another `block(...)` root.
+- Each `(namespace, type)` pair must be unique in a compilation; omitting `serviceContribution` when compiling direct IR reports `COMPOSITE_NOT_REGISTERED`.
+- If `compose` embeds components from other packages, merge their providers into your contribution (for example, `{ roots: [...serviceContribution.roots, ...extra.roots], providers: [...serviceContribution.providers, ...extra.providers] }`).
+
+## Related props
+
+See the [Block API Reference](/library/standard/block/reference) for full declarations.
+
+<ComponentProps
+  items={[
+    {
+      name: 'CodeBlockPropsSchema',
+      kind: 'constant',
+      type: 'ZodObject',
+      description: 'Shared base schema for custom code entities; extend with safeExtend.',
+    },
+    {
+      name: 'CodeLogicSchema',
+      kind: 'constant',
+      type: 'ZodObject',
+      description: 'Reusable schema for text or step-based logic sections.',
+    },
+    {
+      name: 'defineCodeBlock',
+      kind: 'function',
+      type: '(options: DefineCodeBlockOptions) => CompositeDefinition',
+      description: 'Declare a custom code entity schema, theme token resolver, and child composer.',
+    },
+    {
+      name: 'createCodeBlockContribution',
+      kind: 'function',
+      type: '(definition: CompositeDefinition) => CoreProviderContribution',
+      description: 'Bundle a custom definition with all underlying Block dependencies.',
+    },
+  ]}
+/>
+
+## Further reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Base Block',
+      description: 'Explore all Block parts available inside compose',
+      url: '/library/standard/block/basic',
+    },
+    { title: 'Blocks', description: 'Return to the Blocks family overview', url: '/library/standard/block' },
+    {
+      title: 'API Reference',
+      description: 'Look up all code-entity extension contracts',
+      url: '/library/standard/block/reference',
+    },
+  ]}
+/>

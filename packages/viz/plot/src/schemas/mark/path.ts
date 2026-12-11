@@ -1,14 +1,14 @@
 import {
   CssColorSchema,
-  OpacitySchema,
-  PathDecorationSchema,
-  PathStrokeSchema,
-  PathTransformSchema,
-  GraphicOpacityValueSchema,
   GraphicEffectsSchema,
   GraphicFillSchema,
+  GraphicOpacityValueSchema,
   GraphicStrokeSchema,
+  OpacitySchema,
+  PathDecorationSchema,
   PathFillSchema,
+  PathStrokeSchema,
+  PathTransformSchema,
 } from '@retikz/core';
 import { CenterlineRibbonPathOptionsSchema, RibbonLabelSchema } from '@retikz/extension';
 import { NonBlankStringSchema, NonNegativeNumberSchema } from '@retikz/foundation';
@@ -17,52 +17,28 @@ import {
   array,
   boolean,
   discriminatedUnion,
-  enum as zodEnum,
   literal,
   never,
   number,
   strictObject,
-  union,
   string,
+  union,
+  enum as zodEnum,
 } from 'zod';
-import type { infer as ZodInfer } from 'zod';
+import type { RefinementCtx, infer as ZodInfer } from 'zod';
 
 import { CoordinateConnection, PolarInterpolation } from '../coordinate';
-import { PathEncodingSchema, PositionEncodingSchema, ChannelSchema } from '../encoding';
+import { ChannelSchema, PathEncodingSchema, PositionEncodingSchema } from '../encoding';
 import { AnchorIdSchema, hasValidAnchorSource, PathEndpointSchema } from './anchor';
 import { BuiltinPlotMark, markBase } from './base';
 import { MarkPathLabelListSchema } from './label';
 import { PlotPathStepSchema } from './path-step';
 
-/** 数据路径的中心线带状选项；宽度也可由通道提供 */
-export const PlotPathRibbonSchema = CenterlineRibbonPathOptionsSchema.omit({ mode: true, label: true }).partial();
-
 /** PathMark 支持的路径几何种类 */
 export const PathMarkKind = { Stroke: 'stroke', Ribbon: 'ribbon' } as const;
+
+/** PathMark 支持的路径几何种类取值 */
 export type PathMarkKind = ValueOf<typeof PathMarkKind>;
-
-const ribbonLabel = RibbonLabelSchema.extend({
-  text: RibbonLabelSchema.shape.text.optional(),
-  displayFormat: NonBlankStringSchema.optional(),
-});
-const ribbonLabels = union([string(), ribbonLabel, array(union([string(), ribbonLabel])).min(1)]);
-
-/** PathMark 外观绑定，附加中心线带宽通道 */
-export const PathMarkAppearanceEncodingSchema = PathEncodingSchema.extend({
-  ribbon: strictObject({ width: ChannelSchema.optional(), endWidth: ChannelSchema.optional() })
-    .optional()
-    .describe('Ribbon widths in drawing units after optional channel scaling'),
-});
-
-/** 使用路径简写时可与几何独立提供的外观编码 */
-export type IRPlotPathAppearanceEncoding = ZodInfer<typeof PathMarkAppearanceEncodingSchema>;
-
-/** 开放轨迹跨缺值连接段的常量描边覆盖 */
-export const PlotPathConnectNullsStyleSchema = PathStrokeSchema.extend({
-  stroke: CssColorSchema.optional(),
-  strokeOpacity: OpacitySchema.optional(),
-  dashPattern: PathStrokeSchema.shape.dashPattern.unwrap().default([6, 4]).optional(),
-}).describe('Stroke overrides for bridges across missing projected points in an open unfilled path');
 
 /**
  * PathMark 相邻点连接方式
@@ -91,6 +67,9 @@ export const PathCurve = {
   Natural: 'natural',
 } as const;
 
+/** PathMark 相邻点连接方式取值 */
+export type PathCurve = ValueOf<typeof PathCurve>;
+
 /**
  * PathMark 闭合策略关键字
  * @description cycle 首尾闭合；baseline 回到常量基线；stack 回到逐行基线字段，适合堆叠面积
@@ -104,11 +83,19 @@ export const PathClosureKind = {
   Stack: 'stack',
 } as const;
 
-/** PathMark 相邻点连接方式 */
-export type PathCurve = ValueOf<typeof PathCurve>;
-
-/** PathMark 闭合策略 */
+/** PathMark 闭合策略取值 */
 export type PathClosureKind = ValueOf<typeof PathClosureKind>;
+
+const PlotRibbonLabelSchema = RibbonLabelSchema.extend({
+  text: RibbonLabelSchema.shape.text.optional(),
+  displayFormat: NonBlankStringSchema.optional(),
+});
+
+const PlotRibbonLabelsSchema = union([
+  string(),
+  PlotRibbonLabelSchema,
+  array(union([string(), PlotRibbonLabelSchema])).min(1),
+]);
 
 const PathCycleClosureSchema = strictObject({
   kind: literal(PathClosureKind.Cycle).describe('Cycle closure: connect the final point back to the first point'),
@@ -132,6 +119,23 @@ const PathStackClosureSchema = strictObject({
 }).describe(
   'Path stack closure: closes the upper outline against a per-row lower-bound field; set fill to render an area',
 );
+
+/** 数据路径的中心线带状选项；宽度也可由通道提供 */
+export const PlotPathRibbonSchema = CenterlineRibbonPathOptionsSchema.omit({ mode: true, label: true }).partial();
+
+/** PathMark 外观绑定，附加中心线带宽通道 */
+export const PathMarkAppearanceEncodingSchema = PathEncodingSchema.extend({
+  ribbon: strictObject({ width: ChannelSchema.optional(), endWidth: ChannelSchema.optional() })
+    .optional()
+    .describe('Ribbon widths in drawing units after optional channel scaling'),
+});
+
+/** 开放轨迹跨缺值连接段的常量描边覆盖 */
+export const PlotPathConnectNullsStyleSchema = PathStrokeSchema.extend({
+  stroke: CssColorSchema.optional(),
+  strokeOpacity: OpacitySchema.optional(),
+  dashPattern: PathStrokeSchema.shape.dashPattern.unwrap().default([6, 4]).optional(),
+}).describe('Stroke overrides for bridges across missing projected points in an open unfilled path');
 
 /** 校验循环、基线或逐行堆叠基线闭合策略；几何闭合不自动开启填充 */
 export const PathClosureSchema = discriminatedUnion('kind', [
@@ -183,7 +187,7 @@ export const PathPropertiesSchema = strictObject({
   anchorId: AnchorIdSchema.optional().describe(
     'Stable id rule for generated per-datum core Coordinates along this path',
   ),
-  label: union([MarkPathLabelListSchema, ribbonLabels])
+  label: union([MarkPathLabelListSchema, PlotRibbonLabelsSchema])
     .optional()
     .describe('Host labels using the selected path kind contract'),
 }).describe('Fixed data path properties and construction rules');
@@ -222,66 +226,71 @@ export const PathMarkEncodingSchema = union([
   }),
 ]);
 
-/** 校验按系列与顺序连接数据顶点的路径 */
-export const PathMarkSchema = strictObject({
+const PathMarkBaseSchema = strictObject({
   ...markBase,
   type: literal(BuiltinPlotMark.Path),
   encodings: PathMarkEncodingSchema,
   properties: PathPropertiesSchema.optional(),
+});
+
+const refinePathMark = (mark: ZodInfer<typeof PathMarkBaseSchema>, context: RefinementCtx): void => {
+  const { properties } = mark;
+  const binding = mark.encodings.ribbon;
+  const issue = (path: Array<string | number>, message: string) => context.addIssue({ code: 'custom', path, message });
+  const labels =
+    properties?.label === undefined ? [] : Array.isArray(properties.label) ? properties.label : [properties.label];
+
+  if (properties?.kind !== 'ribbon') {
+    if (properties?.ribbon !== undefined) issue(['properties', 'ribbon'], 'Ribbon options require kind=ribbon');
+    if (binding !== undefined) issue(['encodings', 'ribbon'], 'Ribbon channels require kind=ribbon');
+    for (const label of labels) {
+      if (typeof label !== 'string' && 'placement' in label)
+        issue(['properties', 'label'], 'Ribbon placement requires kind=ribbon');
+    }
+  } else {
+    const width = properties.ribbon?.width;
+    if (width === undefined && binding?.width === undefined)
+      issue(['properties', 'ribbon', 'width'], 'Ribbon requires a width rule or width binding');
+    if (binding !== undefined && (width?.kind === 'profile' || width?.kind === 'stops'))
+      issue(['encodings', 'ribbon'], 'Width bindings cannot override profile or stops');
+    if (binding?.endWidth !== undefined && width !== undefined && width.kind !== 'taper')
+      issue(['encodings', 'ribbon', 'endWidth'], 'endWidth requires a taper width rule');
+
+    for (const field of ['closed', 'closure', 'connectNulls', 'cornerRadius', 'marks', 'arrow'] as const) {
+      if (properties[field] !== undefined) issue(['properties', field], `Ribbon cannot use ${field}`);
+    }
+    if (mark.encodings.cornerRadius !== undefined)
+      issue(['encodings', 'cornerRadius'], 'Ribbon cannot use cornerRadius');
+
+    for (const label of labels) {
+      if (typeof label !== 'string' && ('interrupt' in label || 'gap' in label))
+        issue(['properties', 'label'], 'Ribbon labels cannot interrupt the path');
+    }
+    mark.encodings.steps?.forEach((step, index) => {
+      if ('label' in step && step.label !== undefined)
+        issue(['encodings', 'steps', index, 'label'], 'Ribbon cannot use step labels');
+    });
+  }
+
+  if (mark.encodings.steps === undefined) return;
+  for (const field of ['curve', 'closure', 'closed', 'connectNulls', 'interpolation', 'connection'] as const) {
+    if (mark.properties?.[field] !== undefined) issue(['properties', field], `Explicit steps cannot use ${field}`);
+  }
+};
+
+/** 校验按系列与顺序连接数据顶点的路径 */
+export const PathMarkSchema = PathMarkBaseSchema.refine(hasValidAnchorSource, {
+  path: ['properties', 'anchorId'],
+  message: 'anchorId requires exactly one of field, template, or generator',
 })
-  .refine(hasValidAnchorSource, {
-    path: ['properties', 'anchorId'],
-    message: 'anchorId requires exactly one of field, template, or generator',
-  })
-  .superRefine((mark, context) => {
-    const properties = mark.properties;
-    const binding = mark.encodings.ribbon;
-    const issue = (path: Array<string | number>, message: string) =>
-      context.addIssue({ code: 'custom', path, message });
-    const labels =
-      properties?.label === undefined ? [] : Array.isArray(properties.label) ? properties.label : [properties.label];
-    if (properties?.kind !== 'ribbon') {
-      if (properties?.ribbon !== undefined) issue(['properties', 'ribbon'], 'Ribbon options require kind=ribbon');
-      if (binding !== undefined) issue(['encodings', 'ribbon'], 'Ribbon channels require kind=ribbon');
-      for (const label of labels)
-        if (typeof label !== 'string' && 'placement' in label)
-          issue(['properties', 'label'], 'Ribbon placement requires kind=ribbon');
-    } else {
-      const width = properties.ribbon?.width;
-      if (width === undefined && binding?.width === undefined)
-        issue(['properties', 'ribbon', 'width'], 'Ribbon requires a width rule or width binding');
-      if (binding !== undefined && (width?.kind === 'profile' || width?.kind === 'stops'))
-        issue(['encodings', 'ribbon'], 'Width bindings cannot override profile or stops');
-      if (binding?.endWidth !== undefined && width !== undefined && width.kind !== 'taper')
-        issue(['encodings', 'ribbon', 'endWidth'], 'endWidth requires a taper width rule');
-      for (const field of ['closed', 'closure', 'connectNulls', 'cornerRadius', 'marks', 'arrow'] as const) {
-        if (properties[field] !== undefined) issue(['properties', field], `Ribbon cannot use ${field}`);
-      }
-      if (mark.encodings.cornerRadius !== undefined)
-        issue(['encodings', 'cornerRadius'], 'Ribbon cannot use cornerRadius');
-      for (const label of labels)
-        if (typeof label !== 'string' && ('interrupt' in label || 'gap' in label))
-          issue(['properties', 'label'], 'Ribbon labels cannot interrupt the path');
-      mark.encodings.steps?.forEach((step, index) => {
-        if ('label' in step && step.label !== undefined)
-          issue(['encodings', 'steps', index, 'label'], 'Ribbon cannot use step labels');
-      });
-    }
-    if (mark.encodings.steps === undefined) return;
-    for (const field of ['curve', 'closure', 'closed', 'connectNulls', 'interpolation', 'connection'] as const) {
-      if (mark.properties?.[field] !== undefined)
-        context.addIssue({
-          code: 'custom',
-          path: ['properties', field],
-          message: `Explicit steps cannot use ${field}`,
-        });
-    }
-  })
+  .superRefine(refinePathMark)
   .transform(mark => {
     if (mark.encodings.steps !== undefined) return mark;
     if (mark.properties === undefined || mark.properties.connection !== undefined) return mark;
+
     const referencesMark =
       mark.encodings.from !== undefined && ('mark' in mark.encodings.from || 'mark' in mark.encodings.to);
+
     return {
       ...mark,
       properties: {
@@ -291,6 +300,9 @@ export const PathMarkSchema = strictObject({
     };
   })
   .describe('Data path mark; segment appearance uses its first row');
+
+/** 使用路径简写时可与几何独立提供的外观编码 */
+export type IRPlotPathAppearanceEncoding = ZodInfer<typeof PathMarkAppearanceEncodingSchema>;
 
 /** PathMark 闭合策略配置 */
 export type IRPlotPathClosure = ZodInfer<typeof PathClosureSchema>;

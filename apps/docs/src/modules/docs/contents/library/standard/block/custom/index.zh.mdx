@@ -1,10 +1,234 @@
 ---
 title: 自定义用法
-description: 用独立代码实体 Source 与 Definition 封装 Block 内容，复用主题、布局和三种宿主入口。
+description: 用独立代码实体 Schema、defineCodeBlock 与 contribution 封装领域专用卡片，复用主题与三种宿主入口。
 ---
 
-从 `@retikz/standard/block` 导入 `CodeBlockPropsSchema`，用 `safeExtend` 添加自己的命名空间、判别字段和领域数据。`defineCodeBlock` 的 `compose` 返回有序内容；Standard 创建唯一的 Block 根，负责尺寸、位置和身份。不要在回调内再创建一个根。
+## 适用边界
 
-`resolveTokens(theme)` 可根据当前 Core 主题覆盖内部颜色和字体。用 `createCodeBlockContribution(definition)` 将自定义根和它的 Standard 依赖一起注册；React 与 Vanilla 复用同一份 contribution。嵌入其他包的组件时，由其提供自己的依赖。
+当现有的[基础结构块](/library/standard/block/basic)组合或 8 种内置代码实体足以表达图形时，直接复用它们即可。只有当你希望为特定领域沉淀可序列化的专属 IR 契约（如服务节点、协议帧或状态卡片），并让它自动响应当前 Core 主题与 React / Vanilla / IR 三条入口时，才使用 `defineCodeBlock`。自定义扩展需安装 `@retikz/standard` 与 `zod`；编写宿主组件或工厂适配层时另需 `@retikz/vanilla`。
+
+下面示例定义了自定义的 `example.serviceBlock`，并在同一场景中分别以浅色与深色主题渲染：
 
 <ComponentPreview files={['code-block-extension', 'code-block-extension.i18n.ts']} size="md" />
+
+自定义块与内置代码实体一样，在编译期展开为基础 `Block` 并共享同一套主题 token 与字段连线机制。
+
+## 定义能力
+
+自定义代码实体与内置 8 种实体走完全一致的注册与编译路径，分三步完成：
+
+<DocSteps>
+<DocStep title="扩展可序列化 Schema">
+
+从 `@retikz/standard/block` 导入 `CodeBlockPropsSchema`（包含 `id`、`position`、`size`、`theme`、`name`、`description` 以及 Header 前后插槽 `icon` / `trail` 等公共字段），调用 `safeExtend` 声明自己的 `namespace`、`type` 与领域字段（其中 `CodeLogicSchema` 支持 `{ id?, title?, body: { kind: 'text', text } | { kind: 'steps', steps } }` 两种逻辑形态），并推导 `ServiceSource` 类型。所有字段必须 100% JSON 可序列化。
+
+```ts
+import { CodeBlockPropsSchema, CodeLogicSchema } from '@retikz/standard/block';
+import { literal } from 'zod';
+import type { infer as ZodInfer } from 'zod';
+
+export const ServiceSchema = CodeBlockPropsSchema.safeExtend({
+  namespace: literal('example'),
+  type: literal('serviceBlock'),
+  logic: CodeLogicSchema,
+});
+
+export type ServiceSource = ZodInfer<typeof ServiceSchema>;
+```
+
+</DocStep>
+<DocStep title="用 defineCodeBlock 声明主题与内容组合">
+
+`defineCodeBlock` 接收 `namespace`、`type`、`schema`、可选的 `resolveTokens(theme)` 以及 `compose(source, context)`。`compose` 只返回有序的内部 `BlockHeader` / `BlockSection` / `BlockField` 数组；Standard 会自动创建唯一的 `Block` 根容器并负责尺寸、位置与身份。
+
+```ts
+import {
+  blockDescription,
+  blockField,
+  blockHeader,
+  blockSection,
+  blockTitle,
+  defineCodeBlock,
+} from '@retikz/standard/block';
+
+export const serviceDefinition = defineCodeBlock({
+  namespace: 'example',
+  type: 'serviceBlock',
+  schema: ServiceSchema,
+  resolveTokens: theme => ({
+    textColor: theme.mode === 'dark' ? '#e2e8f0' : '#0f172a',
+    sectionBackground: { fill: theme.mode === 'dark' ? '#243047' : '#eaf0f8' },
+  }),
+  compose: (source, { codeBlockTokens: tokens }) => [
+    blockHeader({
+      children: [
+        blockTitle({ text: source.name, style: { textColor: tokens.textColor } }),
+        ...(source.description ? [blockDescription({ text: source.description })] : []),
+      ],
+    }),
+    blockSection({
+      id: source.logic.id,
+      title: source.logic.title,
+      background: tokens.sectionBackground,
+      children: [blockField({ value: source.logic.body.kind === 'text' ? source.logic.body.text : '...' })],
+    }),
+  ],
+});
+```
+
+</DocStep>
+<DocStep title="打包为可复用的 Provider Contribution">
+
+调用 `createCodeBlockContribution(serviceDefinition)` 生成同时包含自定义定义与底层 Block / Surface / Flex / Grid / Clip 依赖的 `CoreProviderContribution`，供 React、Vanilla 与直接 IR 复用：
+
+```ts
+import { createCodeBlockContribution } from '@retikz/standard/block';
+
+export const serviceContribution = createCodeBlockContribution(serviceDefinition);
+```
+
+</DocStep>
+</DocSteps>
+
+## 注入与使用
+
+React 与 Vanilla 宿主都通过 `@retikz/vanilla` 的 `InputEmbedAdapter` 桥梁识别自定义 Tier 2 组件：adapter 在遍历场景时把组件 props 转为 JSON IR 节点，并把 `serviceContribution` 挂入本次编译依赖。
+
+<DocTabs defaultValue="react">
+<DocTab value="react" label="React + JSX">
+
+将 `serviceContribution` 封装进 `InputEmbedAdapter`，挂在标记 `isTier2Embeddable: true` 的组件上，即可在 `<Layout>` 中像内置组件一样使用：
+
+```tsx
+import { Layout } from '@retikz/react';
+import type { InputEmbedAdapter } from '@retikz/vanilla';
+import type { FC } from 'react';
+
+const adapter: InputEmbedAdapter<ServiceSource> = {
+  kind: 'example.serviceBlock',
+  lower: source => ({ node: { ...source }, providerDependencies: serviceContribution }),
+};
+
+const ServiceBlock = Object.assign((() => null) as FC<ServiceSource>, {
+  displayName: 'ServiceBlock',
+  isTier2Embeddable: true,
+  inputEmbedAdapter: adapter,
+});
+
+export const Example = () => (
+  <Layout>
+    <ServiceBlock
+      namespace="example"
+      type="serviceBlock"
+      name="UserService"
+      logic={{ title: 'Flow', body: { kind: 'text', text: 'handle()' } }}
+    />
+  </Layout>
+);
+```
+
+</DocTab>
+<DocTab value="vanilla" label="Vanilla API">
+
+用 `@retikz/vanilla` 的 `embed` 绑定同一个 `adapter` 与 `serviceContribution`：
+
+```ts
+import { compileToScene, embed, renderToSvg, scene } from '@retikz/vanilla';
+
+const serviceBlock = (props: ServiceSource) => embed({ adapter, props, id: props.id });
+const compileResult = compileToScene(
+  scene({
+    children: [
+      serviceBlock({
+        namespace: 'example',
+        type: 'serviceBlock',
+        name: 'UserService',
+        logic: { title: 'Flow', body: { kind: 'text', text: 'handle()' } },
+      }),
+    ],
+  }),
+);
+const svg = renderToSvg(compileResult.scene);
+```
+
+</DocTab>
+<DocTab value="ir" label="IR">
+
+直接编译 JSON IR 时，将 `serviceContribution.providers` 传入 `compile.providers`：
+
+```ts
+import { compileToScene, renderToSvg } from '@retikz/vanilla';
+
+const compileResult = compileToScene(
+  {
+    type: 'scene',
+    version: 1,
+    children: [
+      {
+        namespace: 'example',
+        type: 'serviceBlock',
+        name: 'UserService',
+        logic: { title: 'Flow', body: { kind: 'text', text: 'handle()' } },
+      },
+    ],
+  },
+  { compile: { providers: serviceContribution.providers } },
+);
+const svg = renderToSvg(compileResult.scene);
+```
+
+</DocTab>
+</DocTabs>
+
+## 错误与限制
+
+- `compose` 返回的是根 `Block` 的内部子项列表，不得在回调中再包裹一层 `block(...)`，以免产生嵌套双外框与身份冲突。
+- 自定义 `namespace` 与 `type` 组合在同一次编译中必须唯一，重复注册会触发 Core composite 冲突错误；未传入 `serviceContribution` 时，手写 IR 会报 `COMPOSITE_NOT_REGISTERED`。
+- 若在 `compose` 内嵌入了其他扩展包组件，将其 provider 一并合并进 contribution（例如 `{ roots: [...serviceContribution.roots, ...extra.roots], providers: [...serviceContribution.providers, ...extra.providers] }`）。
+
+## 相关属性
+
+完整签名见 [Block API 参考](/library/standard/block/reference)。
+
+<ComponentProps
+  items={[
+    {
+      name: 'CodeBlockPropsSchema',
+      kind: 'constant',
+      type: 'ZodObject',
+      description: '自定义代码实体块的公共基础 Schema，通过 safeExtend 添加领域字段。',
+    },
+    {
+      name: 'CodeLogicSchema',
+      kind: 'constant',
+      type: 'ZodObject',
+      description: '可复用的文本或步骤型逻辑分区 Schema。',
+    },
+    {
+      name: 'defineCodeBlock',
+      kind: 'function',
+      type: '(options: DefineCodeBlockOptions) => CompositeDefinition',
+      description: '声明自定义代码实体的校验 Schema、主题 token 解析与内容组合函数。',
+    },
+    {
+      name: 'createCodeBlockContribution',
+      kind: 'function',
+      type: '(definition: CompositeDefinition) => CoreProviderContribution',
+      description: '将自定义实体定义与 Block 所需底层依赖打包为统一 provider 贡献。',
+    },
+  ]}
+/>
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    {
+      title: 'Block · 基础结构块',
+      description: '查看 compose 中可返回的全部 Block 部件',
+      url: '/library/standard/block/basic',
+    },
+    { title: 'block · 结构块', description: '回到结构块家族总纲对比内置预设', url: '/library/standard/block' },
+    { title: 'API 参考', description: '查询完整代码实体扩展契约与类型', url: '/library/standard/block/reference' },
+  ]}
+/>

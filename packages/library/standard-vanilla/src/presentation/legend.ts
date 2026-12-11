@@ -15,7 +15,7 @@ import type {
   InputEmbedAdapter,
 } from '@retikz/vanilla';
 
-import { standardLegendEmbedKind } from '../shared/constants';
+import { standardLegendEmbedKind } from '../constants';
 
 type InputLegendChild = InputChild;
 

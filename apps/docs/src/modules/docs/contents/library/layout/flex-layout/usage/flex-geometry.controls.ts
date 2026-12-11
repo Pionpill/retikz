@@ -2,11 +2,11 @@ import type { Lang } from '@/i18n';
 import type { PreviewControlContract } from '@/modules/docs/preview';
 import { definePreviewControls } from '@/modules/docs/preview';
 
-import { demoI18n } from './flex-geometry.i18n';
+import { flexGeometryI18n } from './flex-geometry.i18n';
 
 /** 当前语言的功能控件与稳定基线 */
 export const createPreviewControlContract = (lang: Lang) => {
-  const text = demoI18n[lang];
+  const text = flexGeometryI18n[lang];
   const controls = definePreviewControls({
     presentation: 'panel',
     title: text.title,

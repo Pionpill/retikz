@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { FlexLayoutWrap, LayoutAlignment, LayoutDistribution } from '../../src';
+import { resolveSpaceDistribution } from '../../src/_layout/distribution';
 import {
   formFlexLines,
   resolveFlexItemCrossSlotStart,
@@ -11,7 +12,6 @@ import {
   resolveFlexLinesCrossProfile,
   resolveFlexLinesMainProfile,
 } from '../../src/flex/engine';
-import { resolveSpaceDistribution } from '../../src/shared/distribution';
 
 const mainItem = (
   key: string,

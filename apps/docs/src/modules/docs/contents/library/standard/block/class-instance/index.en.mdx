@@ -1,0 +1,218 @@
+---
+title: Class / Instance
+description: Represent class declarations with visibility, static members, and constructors using ClassBlock, and concrete runtime instances with InstanceBlock.
+---
+
+`ClassBlock` and `InstanceBlock` use the green accent theme (`#15803d`) to represent class definitions (including visibility markers, constructor overloads, and static members) and concrete runtime instances.
+
+## Using this topic
+
+After [installation and first render](/library/standard/get-start), import from `/block` (the preview below shows the output shared by all four forms). React and Vanilla collect dependencies automatically; direct IR compilation installs `@retikz/standard` and registers `codeEntityContribution.providers` (`IRScene` type annotation is optional from `@retikz/core`).
+
+<ComponentPreview files="class-instance-entry" hideCode size="sm" />
+
+<DocTabs defaultValue="react-jsx">
+<DocTab value="react-jsx" label="React + JSX">
+
+```tsx
+import { Layout } from '@retikz/react';
+import { ClassBlock, InstanceBlock } from '@retikz/standard-react/block';
+
+export const Example = () => (
+  <Layout>
+    <ClassBlock
+      name="Counter"
+      attributes={[{ name: 'count', type: 'number', visibility: 'private' }]}
+      methods={[{ name: 'inc', returns: 'number', visibility: 'public' }]}
+    />
+    <InstanceBlock position={[240, 0]} name="hits" className="Counter" attributes={[{ name: 'count', value: 12 }]} />
+  </Layout>
+);
+```
+
+</DocTab>
+<DocTab value="react-ir" label="React + IR">
+
+```tsx
+import type { IRScene } from '@retikz/core';
+import { Layout } from '@retikz/react';
+import { codeEntityContribution, createClassBlock, createInstanceBlock } from '@retikz/standard/block';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [
+    createClassBlock({
+      name: 'Counter',
+      attributes: [{ name: 'count', type: 'number', visibility: 'private' }],
+      methods: [{ name: 'inc', returns: 'number', visibility: 'public' }],
+    }),
+    createInstanceBlock({
+      position: [240, 0],
+      name: 'hits',
+      className: 'Counter',
+      attributes: [{ name: 'count', value: 12 }],
+    }),
+  ],
+};
+
+export const Example = () => <Layout ir={ir} compile={{ providers: codeEntityContribution.providers }} />;
+```
+
+</DocTab>
+<DocTab value="vanilla-api" label="Vanilla API">
+
+```ts
+import { classBlock, instanceBlock } from '@retikz/standard-vanilla/block';
+import { compileToScene, renderToSvg, scene } from '@retikz/vanilla';
+
+const input = scene({
+  children: [
+    classBlock({
+      name: 'Counter',
+      attributes: [{ name: 'count', type: 'number', visibility: 'private' }],
+      methods: [{ name: 'inc', returns: 'number', visibility: 'public' }],
+    }),
+    instanceBlock({
+      position: [240, 0],
+      name: 'hits',
+      className: 'Counter',
+      attributes: [{ name: 'count', value: 12 }],
+    }),
+  ],
+});
+const compileResult = compileToScene(input);
+const svg = renderToSvg(compileResult.scene);
+console.log(svg);
+```
+
+</DocTab>
+<DocTab value="vanilla-ir" label="Vanilla + IR">
+
+```ts
+import type { IRScene } from '@retikz/core';
+import { codeEntityContribution, createClassBlock, createInstanceBlock } from '@retikz/standard/block';
+import { compileToScene, renderToSvg } from '@retikz/vanilla';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [
+    createClassBlock({
+      name: 'Counter',
+      attributes: [{ name: 'count', type: 'number', visibility: 'private' }],
+      methods: [{ name: 'inc', returns: 'number', visibility: 'public' }],
+    }),
+    createInstanceBlock({
+      position: [240, 0],
+      name: 'hits',
+      className: 'Counter',
+      attributes: [{ name: 'count', value: 12 }],
+    }),
+  ],
+};
+const compileResult = compileToScene(ir, { compile: { providers: codeEntityContribution.providers } });
+const svg = renderToSvg(compileResult.scene);
+console.log(svg);
+```
+
+</DocTab>
+</DocTabs>
+
+## Basic usage
+
+### Compare ClassBlock and InstanceBlock
+
+| Component       | Default badge | Optional sections (default order)                                                        | Dedicated fields                                                 |
+| --------------- | ------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `ClassBlock`    | `Class`       | `templates`, `attributes`, `staticAttributes`, `constructor`, `methods`, `staticMethods` | `staticAttributes`, `staticMethods`, `constructor`               |
+| `InstanceBlock` | `Instance`    | `templates`, `attributes`, `constructors`, `methods`                                     | `className` (renders title as `name: className`), `constructors` |
+
+- **Constructors**: `ClassBlock.constructor` accepts multiple overloads, one per row, with its heading hidden by default (pass `hiddenSectionTitles={false}` to show all headings). You can also omit it and list `{ name: 'constructor', params: [...] }` inside `methods`.
+- **Static members**: `staticAttributes` and `staticMethods` use the same member format, visibility markers, and ID anchors as instance members in dedicated sections.
+- **Visibility markers**: member `visibility` defaults to `'public'`. Markers are omitted when all members are public, and automatically prefixed (`-`, `#`, `+`) whenever any member is `private` or `protected`. Set `showVisibility={true | false}` to override.
+
+Toggle visibility mode, static sections, method row direction, and instance `className` below:
+
+<ComponentPreview
+  files={['class-instance-playground', 'class-instance-playground.preview.tsx']}
+  defaultSourceFile="class-instance-playground.preview.tsx"
+  size="lg"
+/>
+
+## Extended usage
+
+### Section direction and field anchors
+
+`methods`, `staticMethods`, `constructor`, and `constructors` default to stacked (`column`) layout so signatures sit neatly beneath member names. Override any section via `sectionFieldDirections={{ methods: 'row' }}`.
+
+Attach an explicit `id` to any member row for `anchor: 'in'` / `'out'` connections, or set `sectionIds` to target an entire member section.
+
+## Errors and limitations
+
+- `ClassBlock` uses the singular key `constructor`, while `InstanceBlock` uses the plural key `constructors`.
+- Omitting `constructor` on a plain JS object does not collide with `Object.prototype.constructor`.
+- When `hiddenSectionTitles` is omitted, `ClassBlock` hides both `templates` and `constructor` headings by default; `InstanceBlock` hides only `templates`.
+
+## Related props
+
+See the [Block API Reference](/library/standard/block/reference) for full signatures and schemas.
+
+<ComponentProps
+  items={[
+    {
+      name: 'className',
+      kind: 'property',
+      type: 'string',
+      description: 'InstanceBlock only; renders header title as name: className when provided.',
+    },
+    {
+      name: 'showVisibility',
+      kind: 'property',
+      type: 'boolean',
+      description:
+        'Force visibility markers on or off; omit to display them automatically when any member is non-public.',
+    },
+    {
+      name: 'constructor / constructors',
+      kind: 'property',
+      type: "Array<string | { id?: string; params?: Array<string | { name: string; optional?: boolean; type?: string; defaultValue?: string | number | boolean | null }>; visibility?: 'private' | 'protected' | 'public' }>",
+      description: 'Constructor overload rows (constructor on ClassBlock, constructors on InstanceBlock).',
+    },
+    {
+      name: 'staticAttributes / staticMethods',
+      kind: 'property',
+      type: 'Array<string | AttributeMember | MethodMember>',
+      description:
+        'ClassBlock only; dedicated sections for static properties and methods using the same item shape as attributes / methods.',
+    },
+    {
+      name: 'sectionFieldDirections',
+      kind: 'property',
+      type: "Partial<Record<SectionKey, 'row' | 'column'>>",
+      description: 'Override row/column field layout per section; methods and constructors default to column.',
+    },
+  ]}
+/>
+
+## Further reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Object / Type',
+      description: 'Represent object values and type contracts',
+      url: '/library/standard/block/object-type',
+    },
+    {
+      title: 'Function / Logic',
+      description: 'Pair ClassBlock with LogicBlock for state transitions and rules',
+      url: '/library/standard/block/function-logic',
+    },
+    {
+      title: 'API Reference',
+      description: 'Look up ClassBlockSchema and InstanceBlockSchema',
+      url: '/library/standard/block/reference',
+    },
+  ]}
+/>

@@ -1,4 +1,5 @@
 import { PathSchema } from '@retikz/core';
+import type { input as ZodInput } from 'zod';
 import { literal, never, union } from 'zod';
 
 import { BoundaryRibbonPathOptionsSchema, CenterlineRibbonPathOptionsSchema } from './schema';
@@ -18,3 +19,6 @@ export const RibbonPathSchema = union([
     children: never().optional(),
   }),
 ]).describe('Complete ribbon subject: centerline requires children; boundary forbids children.');
+
+/** Extension Ribbon 完整 Path subject */
+export type IRRibbonPath = ZodInput<typeof RibbonPathSchema>;

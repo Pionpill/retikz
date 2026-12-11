@@ -8,13 +8,13 @@ import type {
   IRRelativeTarget,
   IRTarget,
 } from '../../../schemas';
+import type { ComposedScopeTransform } from '../../_shared';
+import { applyScopeTransform, composeScopeTransform, inverseScopeTransform } from '../../_shared';
 import type { BoundaryStore } from '../../boundary';
 import { evaluateBoundaryPoint, clipBoundaryPolyline, createBoundaryStore } from '../../boundary';
 import type { PositionTargetEvaluateContext } from '../../reference';
 import { evaluatePositionTarget } from '../../reference';
 import { serializeResourceContent } from '../../resource';
-import type { ComposedScopeTransform } from '../../shared';
-import { applyScopeTransform, composeScopeTransform, inverseScopeTransform } from '../../shared';
 import type { PathTargetView, TargetResolution } from '../types';
 
 /** 判断 target 是否为按 id 引用节点或坐标的对象目标 */

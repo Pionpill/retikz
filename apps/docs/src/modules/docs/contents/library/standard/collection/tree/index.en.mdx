@@ -5,42 +5,71 @@ description: Present static trees with text nodes, parent-child connections, and
 
 `Tree` presents an explicit hierarchy as nodes and parent-child connections, for binary-tree diagrams, hierarchies, and algorithm snapshots. Nodes default to circles and connections to straight lines without arrows. Input order determines child order.
 
-## Getting started
+## Using this topic
 
 After [installation and first rendering](/library/standard/get-start), import from the collection entry.
 
-<ComponentPreview files="tree-basic" size="md" />
+<ComponentPreview files="tree-basic" hideCode size="md" />
 
-<DocTabs defaultValue="react">
-<DocTab value="react" label="React + JSX">
+<DocTabs defaultValue="react-jsx">
+<DocTab value="react-jsx" label="React + JSX">
 
 ```tsx
 import { Layout } from '@retikz/react';
 import { Tree } from '@retikz/standard-react/collection';
 
-<Layout>
-  <Tree root={{ content: 'A', children: ['B', 'C'] }} />
-</Layout>;
+export const Example = () => (
+  <Layout>
+    <Tree root={{ content: 'A', children: ['B', 'C'] }} />
+  </Layout>
+);
 ```
 
 </DocTab>
-<DocTab value="vanilla" label="Vanilla API">
+<DocTab value="react-ir" label="React + IR">
+
+```tsx
+import type { IRScene } from '@retikz/core';
+import { Layout } from '@retikz/react';
+import { treeDefinition } from '@retikz/standard/collection';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [{ namespace: 'standard', type: 'tree', root: { content: 'A', children: ['B', 'C'] } }],
+};
+export const Example = () => <Layout ir={ir} composites={[treeDefinition]} />;
+```
+
+</DocTab>
+<DocTab value="vanilla-api" label="Vanilla API">
 
 ```ts
 import { tree } from '@retikz/standard-vanilla/collection';
 import { compileToScene, scene, renderToSvg } from '@retikz/vanilla';
 
-renderToSvg(compileToScene(scene({ children: [tree({ root: { content: 'A', children: ['B', 'C'] } })] })).scene);
+const compileResult = compileToScene(scene({ children: [tree({ root: { content: 'A', children: ['B', 'C'] } })] }));
+const svg = renderToSvg(compileResult.scene);
+console.log(svg);
 ```
 
 </DocTab>
-<DocTab value="ir" label="Source IR">
+<DocTab value="vanilla-ir" label="Vanilla + IR">
 
-```json
-{ "namespace": "standard", "type": "tree", "root": { "content": "A", "children": ["B", "C"] } }
+```ts
+import type { IRScene } from '@retikz/core';
+import { treeDefinition } from '@retikz/standard/collection';
+import { compileToScene, renderToSvg } from '@retikz/vanilla';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [{ namespace: 'standard', type: 'tree', root: { content: 'A', children: ['B', 'C'] } }],
+};
+const compileResult = compileToScene(ir, { compile: { composites: [treeDefinition] } });
+const svg = renderToSvg(compileResult.scene);
+console.log(svg);
 ```
-
-Register treeProvider when compiling IR directly. Shapes and arrows use the Core registries.
 
 </DocTab>
 </DocTabs>
@@ -98,7 +127,7 @@ Nodes are measured from their text and padding, and Tree uses the resulting outl
 
 ### Connection routes and node references
 
-defaultConnection.route accepts straight, `-|`, `|-`, `-|-`, and `|-|`. Three-segment folds accept fraction to position the middle segment; straight and two-segment routes do not. Routes target whole parent and child nodes. The first and last segment directions determine intersections with their actual outlines, rather than fixed anchors. Compose additional curves and annotations with external Draw elements.
+defaultConnection.route accepts straight, `-|`, `|-`, `-|-`, and `|-|`. Three-segment folds accept fraction to position the middle segment; straight and two-segment routes do not. Routes target whole parent and child nodes. The first and last segment directions determine intersections with their actual outlines, rather than fixed anchors. Compose additional curves and annotations with external paths (such as `Draw` or `Path`).
 
 <ComponentPreview
   files={['tree-connections', 'tree-connections.preview.tsx']}
@@ -107,10 +136,31 @@ defaultConnection.route accepts straight, `-|`, `|-`, `-|-`, and `|-|`. Three-se
   caption="This example starts with a three-segment fold and arrows enabled. The blue dashed line references C’s right boundary by node id; changing routes keeps nodes in place."
 />
 
-Explicit node ids in root can be referenced externally, for example `{ id: 'selected', anchor: 'right' }`. References target the actual Core Node boundary, without a cell: prefix. Tree-level id, transforms, theme, defaults, and label retain scope and overall annotation semantics.
+Explicit node ids in root can be referenced externally, for example `{ id: 'selected', anchor: 'right' }`. References target the actual Core Node boundary rather than a rectangular cell. Tree-level id, transforms, theme, defaults, and label retain scope and overall annotation semantics.
 
-Tree renders the supplied snapshot. Applications own insertion, deletion, search, balancing, and traversal state. Node content is text only; use existing layout capabilities for arbitrary drawing composition.
+## Errors and limitations
+
+- `root` is required (pass `root={null}` for an empty tree); the root node itself cannot configure an incoming `connection`.
+- `fraction` is valid only with three-segment routes (`-|-` and `|-|`); straight and two-segment routes reject `fraction`.
+- `Tree` accepts text nodes only, does not take JSX children, and does not manage insertion, balancing, or obstacle avoidance.
 
 ## API reference
 
 {/* @include library/standard/collection/tree/generated */}
+
+## Further reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Collections',
+      description: 'Compare all seven collection components',
+      url: '/library/standard/collection',
+    },
+    {
+      title: 'Implementation',
+      description: 'Understand Tree node measurement and subtree envelope placement',
+      url: '/library/standard/collection/mechanism',
+    },
+  ]}
+/>

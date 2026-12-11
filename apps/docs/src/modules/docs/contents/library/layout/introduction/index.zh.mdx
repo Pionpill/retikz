@@ -1,80 +1,208 @@
 ---
 title: 简介
-description: Layout 用容器安排子图形的位置和尺寸，提供一维弹性、二维网格与同区域叠加三种排版方式。
+description: Layout 用容器声明子图形的排列与空间分配，提供一维弹性、二维网格与同区域叠加三种排版方式。
 ---
 
-当标签数量、内容尺寸或可用空间发生变化时，逐个维护坐标很容易失效。Layout 让你声明容器尺寸、间距、对齐和子项约束，再根据子图形的测量结果计算它们的位置与尺寸。
+当标签变长、条目增减或可用空间发生变化时，逐个维护图元坐标很容易失效。Layout 让你用容器声明间距、对齐与尺寸约束，再根据子图形的测量结果自动计算它们的位置与尺寸。整套能力由宿主无关的求解核心 `@retikz/layout` 与 React、Vanilla 两个适配包构成，下图展示了它们与底层核心包 `@retikz/core` 的分工与依赖方向：
+
+<ComponentPreview files={['layout-package-overview', 'layout-package-overview.i18n.ts']} mode="simple" type="code" />
+
+其中 `@retikz/layout` 负责三种容器的约束求解、校验和辅助框绘制，React 与 Vanilla 适配包只负责按对应宿主语法收集声明并交给同一套求解器。
+
+## 从逐个定位到声明排列
+
+直接摆放多个 `Node` 时，作者需要手动指定各自的 `position`；画一两个固定位置的对象很直观，但只要前一个标签变宽或新增条目，后续对象的坐标都要跟着改动。使用 Layout 后，子图形放入布局子项，容器根据测量到的宽、高和约束统一分配空间。
+
+| 直接放置图元                   | 使用 Layout 容器                 |
+| ------------------------------ | -------------------------------- |
+| 为每个 `Node` 维护 `position`  | 声明子项顺序、间距与排列约束     |
+| 内容尺寸变化后手动调整后续坐标 | 根据测量尺寸重新分配空间与位置   |
+| 适合已知的独立位置             | 适合多个内容之间有排列关系的图形 |
+
+每个布局子项内部仍保持自己的局部坐标系：放进容器的 `Node` 可以省去 `position`，默认从局部 `[0, 0]` 开始。容器复用 Kernel（Retikz 底层核心绘图引擎）的内容测量能力取得子图形尺寸，文字变长或子项尺寸变化时会自动重新排布（文字测量结果仍受字体及字体加载状态影响）。
+
+Layout 只负责“这些内容如何排在一起”，不改变 `Node`、`Path` 本身的绘图含义，也不解释图表数据语义或根据节点关系生成流程图。已知固定位置时直接用 `Node` 的 `position`；需要数据映射与自动刻度时选用 [Plot](/viz/plot)；需要边关系驱动的自动布局时选用相应的结构图能力。
 
 ## 三种容器
 
-| 容器          | 排版方式                         | 典型用途                   |
-| ------------- | -------------------------------- | -------------------------- |
-| FlexLayout    | 沿一个方向分配空间，可伸缩、换行 | 标签带、图例条目、线性注释 |
-| GridLayout    | 用行列轨道分配二维区域，可跨行列 | 多面板、矩阵、结构化区域   |
-| OverlayLayout | 在同一区域内对齐和叠放           | 徽标、浮层、局部注释       |
+| 容器            | 排版方式                         | 典型用途                   |
+| --------------- | -------------------------------- | -------------------------- |
+| `FlexLayout`    | 沿一个方向分配空间，可伸缩、换行 | 标签带、图例条目、线性注释 |
+| `GridLayout`    | 用行列轨道分配二维区域，可跨行列 | 多面板、矩阵、结构化区域   |
+| `OverlayLayout` | 在同一区域内对齐和叠放           | 徽标、浮层、局部注释       |
 
-容器可以递归组合，例如先用 Flex 排列面板，再在面板内用 Grid 分区。布局负责排版，不决定图表数据含义，也不提供图关系的自动算法布局。
+`FlexLayoutItem`、`GridLayoutItem` 和 `OverlayLayoutItem` 分别为对应容器中的单个子图形声明排版约束（例如 Flex 中的 `grow`、Grid 中的跨行列或 Overlay 中的定位锚点）。容器本身也是普通子图形，可以按任意层级递归组合。
 
 ## 组合排版
 
-下面先用弹性布局分行、网格布局分列，再在右侧单元内用叠加布局放置徽标，展示三种容器如何作为普通子图形递归组合。
+下面的示例先用 `FlexLayout` 纵向分行，在下方区域用 `GridLayout` 均分两列，再在右侧单元内用 `OverlayLayout` 叠加右上角徽标，展示三种容器如何直接组合：
 
 <ComponentPreview
-  files="layout-nested"
+  files={['layout-nested', 'layout-nested.i18n.ts']}
   hideCode
   size="md"
-  caption="只有中间的 Grid 开启辅助框，可见两列轨道和列间距。"
+  caption="从最外层 Flex 开启 subtree 辅助框，可同时查看外层内边距与行间距、中层两列轨道与列间距，以及内层 Overlay 的定位目标与锚点。"
 />
 
-## 两种 Layout
+## 两种 Layout 与三个入口
 
-`@retikz/react` 的 `Layout` 是承载和渲染整张图的根容器；`@retikz/layout-react` 的 `FlexLayout` 等组件是放在其中的排版容器。通常两者配合使用。
+`@retikz/react` 提供的 `Layout` 是承载并渲染整张图的根容器；`@retikz/layout-react` 提供的 `FlexLayout`、`GridLayout` 和 `OverlayLayout` 是放在其中的排版容器，两者通常配合使用。
 
-`FlexLayoutItem`、`GridLayoutItem` 和 `OverlayLayoutItem` 分别为对应容器中的一个子图形声明布局约束。例如，在 Flex 中设置 `grow` 可以让该子项获得剩余空间。容器根据测量尺寸与约束求解，文字测量仍受字体及字体加载状态影响。
+三个发布包各司其职：
 
-## 选择入口
-
-- `@retikz/layout-react`：在 JSX 中组合容器与子项
-- `@retikz/layout-vanilla`：用普通 TypeScript 输入声明布局，通过 adapter 接入 Vanilla
-- `@retikz/layout`：布局数据校验、定义与宿主无关的求解能力
+- `@retikz/layout-react`：在 React JSX 中组合布局容器与子项
+- `@retikz/layout-vanilla`：用普通 TypeScript 输入声明布局，通过 adapter 嵌入 Vanilla 场景
+- `@retikz/layout`：提供布局 schema 校验、工厂、Definition 与宿主无关的求解能力
 
 ## 按容器显示辅助框
 
-给一个容器设置 `guides` 即可查看实际排版。下面的 Grid 即使没有子项，也会标出两个列轨道；父容器和兄弟容器不会一起开启。
+给任意容器传入 `guides` 即可在画布上查看它的轨道、间距或边界。下面的空 `GridLayout` 也会标出两列轨道，且不会影响父容器或兄弟容器：
+
+<DocTabs defaultValue="react">
+<DocTab value="react" label="React">
 
 ```tsx
 import { layoutGuides } from '@retikz/layout';
 import { GridLayout } from '@retikz/layout-react';
-import { gridLayout } from '@retikz/layout-vanilla';
+import { Layout } from '@retikz/react';
 
-const columns = [
-  { kind: 'fixed', value: 40 },
-  { kind: 'fixed', value: 60 },
-] as const;
-const rows = [{ kind: 'fixed', value: 24 }] as const;
-const guides = enabled ? layoutGuides : undefined;
-
-<GridLayout columns={[...columns]} rows={[...rows]} guides={guides} />;
-gridLayout({ columns: [...columns], rows: [...rows], guides });
+export const GridGuidesExample = () => (
+  <Layout>
+    <GridLayout
+      columns={[
+        { kind: 'fixed', value: 40 },
+        { kind: 'fixed', value: 60 },
+      ]}
+      rows={[{ kind: 'fixed', value: 24 }]}
+      guides={layoutGuides}
+    />
+  </Layout>
+);
 ```
 
-用同一个 `guides` 属性选择图层、颜色和作用范围。以下配置只画 gap，应用于当前容器和所有后代布局。子容器只传绘制函数时仅覆盖自身，更深的布局继续使用祖先配置。
+</DocTab>
+<DocTab value="vanilla" label="Vanilla">
+
+```ts
+import { layoutGuides } from '@retikz/layout';
+import { gridLayout } from '@retikz/layout-vanilla';
+import { compileToScene, renderToSvg, scene } from '@retikz/vanilla';
+
+const input = scene({
+  children: [
+    gridLayout({
+      columns: [
+        { kind: 'fixed', value: 40 },
+        { kind: 'fixed', value: 60 },
+      ],
+      rows: [{ kind: 'fixed', value: 24 }],
+      guides: layoutGuides,
+    }),
+  ],
+});
+
+const svg = renderToSvg(compileToScene(input).scene);
+```
+
+</DocTab>
+</DocTabs>
+
+需要自定义图层、颜色或作用范围时，用 `createLayoutGuides()` 生成投影函数，并通过 `{ draw, scope }` 控制是否透传到后代布局。下面只绘制 gap 并覆盖整棵子树；如果某个子容器单独传入绘制函数，仅覆盖自身，更深层的后代继续沿用祖先配置：
+
+<DocTabs defaultValue="react">
+<DocTab value="react" label="React">
 
 ```tsx
 import { createLayoutGuides } from '@retikz/layout';
-import { FlexLayout } from '@retikz/layout-react';
-import { flexLayout } from '@retikz/layout-vanilla';
+import { FlexLayout, FlexLayoutItem } from '@retikz/layout-react';
+import { Layout, Node } from '@retikz/react';
 
-const gaps = createLayoutGuides({ base: 'none', layers: { gap: { color: '#0284c7' } } });
-const guides = { draw: gaps, scope: 'subtree' } as const;
-<FlexLayout guides={guides}>{items}</FlexLayout>;
-flexLayout({ guides });
+const gapGuides = createLayoutGuides({
+  base: 'none',
+  layers: { gap: { color: '#0284c7' } },
+});
+
+export const GapGuidesExample = () => (
+  <Layout>
+    <FlexLayout gap={12} guides={{ draw: gapGuides, scope: 'subtree' }}>
+      <FlexLayoutItem>
+        <Node text="A" />
+      </FlexLayoutItem>
+      <FlexLayoutItem>
+        <Node text="B" />
+      </FlexLayoutItem>
+    </FlexLayout>
+  </Layout>
+);
 ```
 
-未覆盖颜色时，同一实例的辅助线共用当前主题的一种分类色。固定 gap 和 margin 用 −45° 斜纹，padding 用 +45° 斜纹；分配剩余空间只画虚线边界，不填色。
+</DocTab>
+<DocTab value="vanilla" label="Vanilla">
 
-Flex 区分固定 gap 和分配的剩余空间，Overlay 只为显式定位项标出目标和锚点。辅助框随布局一起裁剪和导出，不扩大视口，也不拦截指针。可传入自己的 `LayoutGuides` 函数，将当前 artifact 转成局部图元。函数不写入 IR；不引用默认投影时，支持 tree-shaking 的生产构建不会打包其代码或配色。运行时关闭显示与构建时裁剪不同。
+```ts
+import { createLayoutGuides } from '@retikz/layout';
+import { flexLayout } from '@retikz/layout-vanilla';
+import { compileToScene, node, renderToSvg, scene } from '@retikz/vanilla';
+
+const gapGuides = createLayoutGuides({
+  base: 'none',
+  layers: { gap: { color: '#0284c7' } },
+});
+
+const input = scene({
+  children: [
+    flexLayout({
+      gap: 12,
+      guides: { draw: gapGuides, scope: 'subtree' },
+      children: [
+        { kind: 'flex', child: node({ text: 'A' }) },
+        { kind: 'flex', child: node({ text: 'B' }) },
+      ],
+    }),
+  ],
+});
+
+const svg = renderToSvg(compileToScene(input).scene);
+```
+
+</DocTab>
+</DocTabs>
+
+未指定颜色时，同一容器的辅助线共用当前主题的一种分类色：固定 gap 和 margin 使用 −45° 斜纹，padding 使用 +45° 斜纹，分配的剩余空间只画虚线边界而不填色。Flex 会区分固定 gap 与剩余空间分配，Overlay 只为显式定位项标出目标位置和槽位锚点。
+
+辅助框随布局一起裁剪和导出，不会扩大视口，也不拦截指针事件。你也可以传入自定义的 `LayoutGuides` 函数，把当前布局产物（artifact，即容器与子项求解出的最终槽位与边界信息）转成局部图元；该函数不进入持久化 IR，支持 tree-shaking 的生产构建在未引用默认辅助函数时不会打包其代码与配色（运行时关闭显示与构建时裁剪不同）。
+
+<ComponentAlert
+  type="tip"
+  title="独立阅读与安装"
+  description="Layout 仅依赖 Core 基础契约，不依赖 @retikz/standard 或 @retikz/extension。排版容器可直接放进根 Layout 或 Vanilla 场景中使用，从快速开始即可完成安装与首例排版，无需先通读全部 Kernel 文档。"
+/>
 
 ## 延伸阅读
 
-从[快速开始](/library/layout/get-start)排列两个图形，再阅读[弹性布局](/library/layout/flex-layout)、[网格布局](/library/layout/grid-layout)或[叠加布局](/library/layout/overlay-layout)。版本变化见[更新日志](/library/layout/changelog)。
+<LinkedSections
+  items={[
+    {
+      title: '快速开始',
+      description: '安装 Layout，在 React 或 Vanilla 中将两个图形排成一行',
+      url: '/library/layout/get-start',
+    },
+    {
+      title: 'Flex · 弹性布局',
+      description: '沿一个方向排列子项、分配剩余空间与自动换行',
+      url: '/library/layout/flex-layout',
+    },
+    {
+      title: 'Grid · 网格布局',
+      description: '用行列轨道组织二维区域与跨行列单元',
+      url: '/library/layout/grid-layout',
+    },
+    {
+      title: 'Overlay · 叠加布局',
+      description: '在同一区域内对齐、叠放与定位浮层内容',
+      url: '/library/layout/overlay-layout',
+    },
+  ]}
+/>
+
+版本变化见[更新日志](/library/layout/changelog)。

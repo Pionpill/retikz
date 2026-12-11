@@ -1,7 +1,7 @@
 import type { IRStripChart } from '@retikz/chart/point';
 import type { FC } from 'react';
 
-import type { ChartMarkOf } from '../../authoring';
+import type { ChartMarkOf } from '../../_authoring';
 import { ChartDisplayName } from '../../display-name';
 
 /** Strip Chart mark 的精确 Source payload */

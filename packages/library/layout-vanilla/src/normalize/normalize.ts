@@ -1,9 +1,4 @@
-import type {
-  InputFlexLayoutItemConfig,
-  LayoutGuideInput,
-  InputGridLayoutItemConfig,
-  InputOverlayLayoutItemConfig,
-} from '@retikz/layout';
+import type { IRFlexLayoutItem, LayoutGuideInput, IRGridLayoutItem, IROverlayLayoutItem } from '@retikz/layout';
 import { RetikzLayoutError, RetikzLayoutErrorCode } from '@retikz/layout';
 import type {
   EmbedChildrenNormalizationResult,
@@ -13,7 +8,7 @@ import type {
   InputEmbedContribution,
 } from '@retikz/vanilla';
 
-type LayoutItem = InputFlexLayoutItemConfig | InputGridLayoutItemConfig | InputOverlayLayoutItemConfig;
+type LayoutItem = IRFlexLayoutItem | IRGridLayoutItem | IROverlayLayoutItem;
 
 type CoreProviderContribution = InputEmbedContribution['providerDependencies'];
 
