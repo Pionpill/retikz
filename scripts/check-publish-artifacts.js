@@ -616,7 +616,7 @@ async function main() {
       throw new Error(`Packed manifest validation failed:\n${packedDiagnostics.map(item => `- ${item}`).join('\n')}`);
     }
 
-    const smokeSource = `const specifiers = ${JSON.stringify(specifiers)}; await Promise.all(specifiers.map(specifier => import(specifier)));`;
+    const smokeSource = `const specifiers = ${JSON.stringify(specifiers)}; await Promise.all(specifiers.map(specifier => specifier.endsWith(".json") ? import(specifier, { with: { type: "json" } }) : import(specifier)));`;
     runCommand(process.execPath, ['--input-type=module', '--eval', smokeSource], fixtureDirectory);
     await runPackedTypeSmoke(fixtureDirectory, specifiers);
 
