@@ -1,0 +1,118 @@
+---
+title: Node 编程接口
+description: 在 Node.js 进程中导入 @retikz/cli，单次编译后复用 PreparedDiagram 输出 SVG / PNG，编程查询 Schema 并处理 RetikzCliError。
+---
+
+当构建脚本、文档管线或服务端任务需要在同一进程内批量处理多份 IR，或对同一份场景同时导出 SVG 与 PNG 时，可以直接从 `@retikz/cli` 根入口导入纯 TypeScript 函数，省去重复启动子进程与重复编译的开销。
+
+## 基础用法
+
+### 一次编译，多格式导出
+
+`prepareDiagram` 会完成输入大小与嵌套检查、`SceneSchema` 校验以及单次 `SceneReconciler` 编译，返回不持有活跃会话的 `PreparedDiagram`。随后可以任意组合调用 `renderPrepared`（同步输出 SVG）与 `renderPng`（异步输出 PNG），不触发二次编译：
+
+```ts
+import { readFile, writeFile } from 'node:fs/promises';
+
+import { prepareDiagram, renderPng, renderPrepared } from '@retikz/cli';
+
+const raw = JSON.parse(await readFile('scene.json', 'utf8'));
+
+// 显式主题优先于 IR 的 theme.mode；省略则保留 IR 自身设置（默认 'light'）
+const prepared = prepareDiagram(raw, 'light');
+
+const svg = renderPrepared(prepared);
+const png = await renderPng(prepared, { dpr: 2, background: '#ffffff' });
+
+await writeFile('figure.svg', svg.content, 'utf8');
+await writeFile('figure.png', png.content);
+```
+
+- `prepared.warnings` 包含编译阶段的结构化告警；`svg.warnings` 包含 SVG 渲染阶段的动画降级告警（`SVG_ANIMATION_WARN`）。
+- `prepared.measurer` 标明本次编译实际使用的文本度量后端（`'canvas'` 或 `'fallback'`）。
+- 只需要一步得到 SVG 字符串且不需要保留告警或复用场景时，直接调用 `renderSvg(raw, theme?)`。
+
+### 编程查询输入侧 Schema
+
+`describeSchema` 与命令行 `retikz schema` 共享同一套包注册与字段路径筛选实现，支持三级调用：
+
+```ts
+import { describeSchema } from '@retikz/cli';
+
+// 1. 列出受支持的包
+const packages = await describeSchema();
+
+// 2. 列出 core 包的可查询组件
+const catalog = await describeSchema('core');
+
+// 3. 按作者字段路径与深度获取组件 Schema 视图
+const fontView = await describeSchema('core', 'node', { path: 'style.font', depth: 1 });
+
+// 4. 获取带可达 $defs 的自包含完整契约
+const fullScene = await describeSchema('core', 'scene', { depth: 0 });
+```
+
+与命令行规则一致：`path` 和 `depth` 仅在同时传入 `packageId` 与 `name` 时有效；`depth` 省略时默认为 `1`，必须为非负安全整数。
+
+## 扩展用法
+
+### 捕获并分支处理 `RetikzCliError`
+
+所有参数、输入校验、编译、PNG 限制、包元数据或原生 Canvas 缺失失败都会抛出 `RetikzCliError`。通过 `isRetikzCliError` 收窄类型后，可以按 `error.code` 与 `error.details` 精确分流：
+
+```ts
+import { isRetikzCliError, prepareDiagram, renderPng, RetikzCliErrorCode } from '@retikz/cli';
+
+try {
+  const prepared = prepareDiagram(untrustedInput);
+  const { content } = await renderPng(prepared, { dpr: 2 });
+  // 写出 content (Uint8Array)
+} catch (error) {
+  if (!isRetikzCliError(error)) throw error;
+
+  switch (error.code) {
+    case RetikzCliErrorCode.Input:
+      // 读取结构化诊断与 JSON Pointer
+      for (const issue of error.details.diagnostics ?? []) {
+        console.error(issue.code, issue.path ?? '<unknown>', issue.message);
+      }
+      break;
+    case RetikzCliErrorCode.CanvasUnavailable:
+      console.error('当前环境未安装可用的 @napi-rs/canvas，无法导出 PNG');
+      break;
+    case RetikzCliErrorCode.PngOption:
+      console.error('PNG 选项超出支持范围:', error.message);
+      break;
+    default:
+      console.error(error.code, error.message);
+  }
+}
+```
+
+## 错误与限制
+
+- **仅限 Node.js 环境**：`@retikz/cli` 使用 `node:fs`、`node:path` 与模块解析探测已安装包清单，并按需动态导入 `@napi-rs/canvas`，不适用于浏览器打包。浏览器或无框架通用运行时请使用 [`@retikz/vanilla`](/kernel/packages/vanilla)。
+- **输入保持稳定**：在调用 `prepareDiagram` 与渲染期间，调用方应保持传入的 JSON 对象不被原地修改。
+- **单进程共享度量器**：模块首次加载时会尝试初始化一次原生 `@napi-rs/canvas` 文本度量上下文并复用；缺失时统一降级为 `'fallback'`，且不阻止 SVG 导出。
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    {
+      title: 'API 参考',
+      description: '查看 describeSchema、prepareDiagram、renderPrepared、renderPng 与全部类型定义',
+      url: '/kernel/packages/cli/reference',
+    },
+    {
+      title: '命令行与回执',
+      description: '了解 retikz 命令行参数、--json 回执与退出码映射',
+      url: '/kernel/packages/cli/commands',
+    },
+    {
+      title: 'vanilla · 集成组装',
+      description: '需要在浏览器 DOM 或增量更新会话中集成 Retikz 时查看 @retikz/vanilla',
+      url: '/kernel/packages/vanilla',
+    },
+  ]}
+/>

@@ -811,6 +811,47 @@ export const kernelSection: Array<Section> = [
           { id: 'hydration', label: 'kernel.pkgHydration', difficulty: DocDifficulty.Internals },
         ],
       },
+      {
+        id: 'cli',
+        label: 'kernel.pkgCli',
+        sidebarGroup: 'kernel.pkgGroupTooling',
+        children: [
+          {
+            id: 'usage',
+            label: 'kernel.pkgCliUsage',
+            difficulty: DocDifficulty.Beginner,
+            meta: { pageType: 'guide', audience: 'user', sourceOfTruth: 'runtime' },
+          },
+          {
+            id: 'commands',
+            label: 'kernel.pkgCliCommands',
+            difficulty: DocDifficulty.Beginner,
+            meta: { pageType: 'guide', audience: 'user', sourceOfTruth: 'runtime' },
+          },
+          {
+            id: 'node-api',
+            label: 'kernel.pkgCliNodeApi',
+            difficulty: DocDifficulty.Beginner,
+            meta: { pageType: 'guide', audience: 'integrator', sourceOfTruth: 'runtime' },
+          },
+          {
+            id: 'skills',
+            label: 'kernel.pkgCliSkills',
+            difficulty: DocDifficulty.Beginner,
+            meta: { pageType: 'guide', audience: 'user', sourceOfTruth: 'runtime' },
+          },
+          {
+            id: 'reference',
+            label: 'common.apiReference',
+            meta: {
+              pageType: 'reference',
+              audience: 'integrator',
+              capability: 'kernel.cli.api',
+              sourceOfTruth: 'runtime',
+            },
+          },
+        ],
+      },
     ],
   },
   {

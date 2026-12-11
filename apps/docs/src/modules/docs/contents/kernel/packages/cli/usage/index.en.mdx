@@ -1,0 +1,169 @@
+---
+title: Usage
+description: Run retikz to inspect the runtime environment, explore input schemas, validate JSON IR, and render SVG or PNG.
+---
+
+Use the `retikz` executable to check your environment, discover live input schemas, validate JSON IR, and export SVG or PNG without launching a browser. This guide walks through the end-to-end terminal workflow; see [Commands & Receipts](/kernel/packages/cli/commands) for every flag, receipt field, and exit code.
+
+## End-to-end workflow
+
+<DocSteps>
+<DocStep title="Inspect the environment and text measurer">
+
+Run `doctor` first to check installed versions, deliverable formats, and the active text measurement backend:
+
+```sh
+retikz doctor --json
+```
+
+Check `data.measurer` (`'canvas'` or `'fallback'`), `data.formats` (`['svg', 'png']` or `['svg']`), and `data.packages` (currently `['core']`). For font-sensitive layouts or PNG export, confirm `data.measurer` is `'canvas'`.
+
+</DocStep>
+<DocStep title="Explore input schemas in three levels">
+
+`retikz schema` exports live input-side views directly from installed packages' Zod schemas, narrowing from packages to components to author fields:
+
+```sh
+# 1. List supported short package keys (currently core)
+retikz schema
+
+# 2. List the 5 queryable components in core (scene / scope / node / coordinate / path)
+retikz schema core
+
+# 3. Inspect top-level author fields of a component (default --depth 1)
+retikz schema core node
+
+# 4. Drill into nested author fields or increase property depth
+retikz schema core node --path style.font
+retikz schema core node --path style --depth 2
+
+# 5. Request the full self-contained contract (with $defs) only when needed
+retikz schema core scene --depth 0
+```
+
+`--path` takes dot-separated author property names and traverses local `$ref` aliases, union branches, and array items automatically. `--depth` counts visible object property levels only. Bounded views are for discovery and do not replace `validate`.
+
+</DocStep>
+<DocStep title="Validate and test-compile JSON IR">
+
+Prepare a UTF-8 JSON scene file `scene.json` (for example, two connected nodes):
+
+```json
+{
+  "type": "scene",
+  "version": 1,
+  "viewBox": { "x": 0, "y": 0, "width": 360, "height": 120 },
+  "children": [
+    {
+      "type": "node",
+      "id": "a",
+      "position": [70, 60],
+      "text": "A",
+      "layout": { "minimumSize": { "width": 80, "height": 40 } },
+      "style": { "fill": "#e5f2f1", "textColor": "#183b39", "font": { "size": 18 } }
+    },
+    { "type": "node", "id": "b", "position": [290, 60], "text": "B" },
+    {
+      "type": "path",
+      "style": { "strokeWidth": 2 },
+      "arrow": { "end": { "shape": "stealth" } },
+      "label": { "text": "edge", "side": "top", "distance": 8, "font": { "size": 14 } },
+      "children": [
+        { "type": "step", "kind": "move", "to": { "id": "a", "anchor": "right" } },
+        { "type": "step", "kind": "line", "to": { "id": "b", "anchor": "left" } }
+      ]
+    }
+  ]
+}
+```
+
+Run `validate` to execute both schema parsing and a full compilation pass:
+
+```sh
+retikz validate scene.json --json
+```
+
+A valid scene exits with `0` and returns the effective `theme` and `measurer`. Failures exit with `3` and populate JSON Pointer `path` values in `errors` (such as `/children/0/position/1`) so you can edit the exact field and re-validate.
+
+</DocStep>
+<DocStep title="Render SVG or PNG">
+
+`render` picks SVG or PNG from the `-o` extension, compiles once per invocation, and atomically replaces the target file via a sibling temporary file:
+
+<DocTabs defaultValue="svg">
+<DocTab value="svg" label="Render SVG">
+
+```sh
+retikz render scene.json -o figure.svg
+retikz render scene.json -o figure-dark.svg --theme dark --json
+```
+
+</DocTab>
+<DocTab value="png" label="Render PNG">
+
+```sh
+retikz render scene.json -o figure.png
+retikz render scene.json -o figure@2x.png --dpr 2 --bg "#ffffff" --json
+```
+
+</DocTab>
+</DocTabs>
+
+</DocStep>
+</DocSteps>
+
+## Basic usage
+
+### Theme override and PNG flags
+
+- `--theme light|dark`: Overrides `theme.mode` for this `render` call; omitted preserves the IR's `theme.mode` (default `'light'`).
+- `--dpr <scale>`: PNG only; finite positive pixel ratio, default `1` (`dpr=1` matches scene units to pixels).
+- `--bg <color>`: PNG only; non-blank CSS color string; keeps transparency when omitted.
+
+<ComponentAlert
+  type="tip"
+  title="Built-in themes only in standalone CLI"
+  description="Preview theme names from the docs site are not automatically registered in the standalone CLI. Use built-in themes or declare explicit styles on elements."
+/>
+
+### Read IR from standard input
+
+Pass `-` as the input path to read UTF-8 JSON from stdin without creating temporary files:
+
+```sh
+cat scene.json | retikz validate - --json
+cat scene.json | retikz render - -o figure.svg --json
+```
+
+## Errors and limitations
+
+- **Fallback text metrics**: If `retikz doctor --json` reports `data.measurer` as `"fallback"` and you need native metrics or PNG, install optional dependencies in the CLI environment (for example `npm install --include=optional @retikz/cli@<version>`) and run `doctor` again to confirm `"canvas"`.
+- **Registered packages**: The standalone CLI currently registers `core` (`@retikz/core`) only; domain composites from Standard, Plot, or Graph require their own providers.
+- **Input and bitmap caps**: Inputs are capped at 8 MiB, 500,000 JSON values, and 128 nesting levels; see [Commands & Receipts](/kernel/packages/cli/commands#input-and-bitmap-limits) for PNG bounds.
+
+## Further reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Commands & Receipts',
+      description: 'Check every CLI flag, the --json receipt envelope, and exit codes 0-5',
+      url: '/kernel/packages/cli/commands',
+    },
+    {
+      title: 'Node API',
+      description: 'Reuse prepareDiagram in Node.js to emit multiple output formats from one compilation',
+      url: '/kernel/packages/cli/node-api',
+    },
+    {
+      title: 'Agent Skills',
+      description: 'Understand layered entry and domain Skills and view the shipped retikz Skill files',
+      url: '/kernel/packages/cli/skills',
+    },
+    {
+      title: 'Skill',
+      description: 'Read the retikz-core SKILL.md and manifest.json shipped with @retikz/core',
+      url: '/kernel/tooling/skill',
+    },
+  ]}
+/>
