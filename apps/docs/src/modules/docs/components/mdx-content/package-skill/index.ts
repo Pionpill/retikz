@@ -1,2 +1,3 @@
-export { PackageSkillFile } from './PackageSkillFile';
-export type { PackageSkillFileProps, PackageSkillName } from './PackageSkillFile';
+export { PackageSkill } from './PackageSkill';
+export type { PackageSkillProps } from './PackageSkill';
+export type { PackageSkillName } from './registry';

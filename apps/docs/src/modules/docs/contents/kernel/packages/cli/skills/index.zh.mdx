@@ -1,6 +1,6 @@
 ---
 title: Agent Skill
-description: 了解 @retikz/cli 随包入口 Skill 与各领域包 Skill 的分层协作机制，并查看 retikz Skill 源文件。
+description: 了解 @retikz/cli 随包入口 Skill 与各领域包 Skill 的分层协作机制，并浏览 retikz 随包 Skill 卡片。
 ---
 
 Retikz 的 Agent Skill 采用**随包分发、按包分层**的方式组织，随各 npm 包一起发布，始终与当前安装版本保持一致，不另存离线 Schema。
@@ -18,23 +18,17 @@ Retikz 的 Agent Skill 采用**随包分发、按包分层**的方式组织，�
 - **显式注册**：仅通过包管理器安装 npm 包不会自动向外部 Agent 宿主注册 Skill，需要按所用宿主的方式将 `node_modules/@retikz/<pkg>/skills/...` 接入技能目录。
 - **单一真源**：Skill 不内联完整 Schema，需要字段定义时一律通过 `retikz schema <package> <name> --path ...` 向当前已安装包实时查询。
 
+## 随包技能文件
+
+点击卡片在弹窗中查看 `@retikz/cli` 随包分发的入口 Skill 与包索引全文：
+
+<PackageSkill skill="retikz" />
+
 ## 已接入的领域 Skill
 
 | CLI 包短名 | npm 包         | 随包目录              | 技能文档                              |
 | ---------- | -------------- | --------------------- | ------------------------------------- |
 | `core`     | `@retikz/core` | `skills/retikz-core/` | [skill · 技能](/kernel/tooling/skill) |
-
-## SKILL.md
-
-随包路径：`packages/_tooling/cli/skills/retikz/SKILL.md`（以下内容直接引用包内源文件）。
-
-<PackageSkillFile skill="retikz" file="SKILL.md" />
-
-## references/packages.md
-
-随包路径：`packages/_tooling/cli/skills/retikz/references/packages.md`，汇总当前 CLI 支持查询与渲染的包及对应命令摘要。
-
-<PackageSkillFile skill="retikz" file="references/packages.md" />
 
 ## 延伸阅读
 
@@ -42,7 +36,7 @@ Retikz 的 Agent Skill 采用**随包分发、按包分层**的方式组织，�
   items={[
     {
       title: 'skill · 技能',
-      description: '查看 @retikz/core 随包分发的 retikz-core SKILL.md 与 manifest.json',
+      description: '浏览 @retikz/core 随包分发的 retikz-core Skill、manifest.json 与示例 JSON',
       url: '/kernel/tooling/skill',
     },
     {

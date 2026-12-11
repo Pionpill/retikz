@@ -1,37 +1,27 @@
 ---
 title: Skill
-description: Live view of the retikz-core SKILL.md and manifest.json shipped with @retikz/core.
+description: Browse the retikz-core SKILL.md, component manifest.json, and runnable JSON examples shipped with @retikz/core.
 ---
 
-`@retikz/core` ships `skills/retikz-core/` with authoring instructions and the queryable component catalog for AI agents generating Core JSON IR. When paired with [`@retikz/cli`](/kernel/packages/cli), installing the npm package does not automatically register the Skill with an agent host; point your host to the packaged `skills/retikz-core/` directory explicitly.
+`@retikz/core` ships `skills/retikz-core/` with authoring instructions, the queryable component catalog, and runnable Core JSON IR examples for AI agents. When paired with [`@retikz/cli`](/kernel/packages/cli), register the packaged `skills/retikz-core/` directory explicitly with your agent host.
 
-The blocks below are loaded directly from the package source files in this repository without duplicating their contents.
+Click any card to read the rendered document or copy the raw file in a dialog:
 
-## SKILL.md
-
-Package path: `packages/kernel/core/skills/retikz-core/SKILL.md`.
-
-<PackageSkillFile skill="retikz-core" file="SKILL.md" />
-
-## manifest.json
-
-Package path: `packages/kernel/core/skills/retikz-core/manifest.json`, read by `retikz schema core` to map component names to `@retikz/core`'s public Zod schema exports.
-
-<PackageSkillFile skill="retikz-core" file="manifest.json" />
+<PackageSkill skill="retikz-core" />
 
 ## Further reading
 
 <LinkedSections
   items={[
     {
+      title: 'Agent Skills',
+      description: 'Understand how the @retikz/cli entry Skill pairs with per-package domain Skills',
+      url: '/kernel/packages/cli/skills',
+    },
+    {
       title: 'cli',
       description: 'Read the @retikz/cli package overview, workflows, machine receipts, and Node API',
       url: '/kernel/packages/cli',
-    },
-    {
-      title: 'Usage',
-      description: 'Run retikz doctor, schema, validate, and render end to end from the terminal',
-      url: '/kernel/packages/cli/usage',
     },
   ]}
 />

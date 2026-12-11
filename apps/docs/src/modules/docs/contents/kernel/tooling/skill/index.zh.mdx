@@ -1,37 +1,27 @@
 ---
 title: skill · 技能
-description: 直接引用 @retikz/core 随包分发的 retikz-core Skill 原文与组件清单 manifest.json。
+description: 浏览 @retikz/core 随包分发的 retikz-core Skill、组件清单 manifest.json 与官方示例 IR。
 ---
 
-`@retikz/core` 随包分发 `skills/retikz-core/`，面向编写 Core JSON IR 的 AI Agent 提供绘图规则与可查询组件清单。配合 [`@retikz/cli`](/kernel/packages/cli) 使用时，安装 npm 包不会自动向宿主注册 Skill，需按所用 Agent 宿主的方式显式引入包内 `skills/retikz-core/` 目录。
+`@retikz/core` 随包分发 `skills/retikz-core/`，面向编写 Core JSON IR 的 AI Agent 提供绘图规则、可查询组件清单与最小可运行示例。配合 [`@retikz/cli`](/kernel/packages/cli) 使用时，需按所用 Agent 宿主的方式显式引入包内 `skills/retikz-core/` 目录。
 
-下方内容直接引用当前仓库中的包内源文件，不另行维护副本。
+点击任意卡片在弹窗中阅读渲染后的全文或复制源文件：
 
-## SKILL.md
-
-随包路径：`packages/kernel/core/skills/retikz-core/SKILL.md`。
-
-<PackageSkillFile skill="retikz-core" file="SKILL.md" />
-
-## manifest.json
-
-随包路径：`packages/kernel/core/skills/retikz-core/manifest.json`，由 `retikz schema core` 读取并映射到 `@retikz/core` 的公开 Zod Schema 导出。
-
-<PackageSkillFile skill="retikz-core" file="manifest.json" />
+<PackageSkill skill="retikz-core" />
 
 ## 延伸阅读
 
 <LinkedSections
   items={[
     {
+      title: 'Agent Skill',
+      description: '了解 @retikz/cli 入口 Skill 与领域包 Skill 的分层协作机制',
+      url: '/kernel/packages/cli/skills',
+    },
+    {
       title: 'cli · 命令行',
       description: '了解 @retikz/cli 工具包的安装、命令工作流、机器回执与 Node 编程接口',
       url: '/kernel/packages/cli',
-    },
-    {
-      title: '使用指南',
-      description: '用 retikz doctor、schema、validate 与 render 跑通命令行校验与导出',
-      url: '/kernel/packages/cli/usage',
     },
   ]}
 />

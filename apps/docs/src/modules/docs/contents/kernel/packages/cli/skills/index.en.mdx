@@ -1,6 +1,6 @@
 ---
 title: Agent Skills
-description: Understand how the @retikz/cli entry Skill pairs with per-package domain Skills, and inspect the shipped retikz Skill source files.
+description: Understand how the @retikz/cli entry Skill pairs with per-package domain Skills, and browse the shipped retikz Skill files.
 ---
 
 Retikz distributes Agent Skills alongside each npm package in a layered model so every Skill stays aligned with the installed package version without duplicating offline schemas.
@@ -18,23 +18,17 @@ As more domain packages integrate with the CLI, Skills are split into two layers
 - **Explicit host registration**: Installing the npm packages alone does not automatically register Skills with your agent host; point your host to the packaged `skills/` directories under `node_modules/@retikz/<pkg>/`.
 - **Live schema source**: Skills do not embed full schemas. Always inspect fields against the installed version via `retikz schema <package> <name> --path ...`.
 
+## Shipped skill files
+
+Click a card to read the rendered `@retikz/cli` entry Skill or package index in a dialog:
+
+<PackageSkill skill="retikz" />
+
 ## Available domain Skills
 
 | CLI package key | npm package    | Shipped directory     | Skill reference                |
 | --------------- | -------------- | --------------------- | ------------------------------ |
 | `core`          | `@retikz/core` | `skills/retikz-core/` | [Skill](/kernel/tooling/skill) |
-
-## SKILL.md
-
-Package path: `packages/_tooling/cli/skills/retikz/SKILL.md` (loaded directly from the source file).
-
-<PackageSkillFile skill="retikz" file="SKILL.md" />
-
-## references/packages.md
-
-Package path: `packages/_tooling/cli/skills/retikz/references/packages.md`, listing supported packages and command summaries for the installed CLI.
-
-<PackageSkillFile skill="retikz" file="references/packages.md" />
 
 ## Further reading
 
@@ -42,7 +36,7 @@ Package path: `packages/_tooling/cli/skills/retikz/references/packages.md`, list
   items={[
     {
       title: 'Skill',
-      description: 'Inspect the retikz-core SKILL.md and manifest.json shipped with @retikz/core',
+      description: 'Browse the retikz-core Skill, manifest.json, and example JSON files shipped with @retikz/core',
       url: '/kernel/tooling/skill',
     },
     {

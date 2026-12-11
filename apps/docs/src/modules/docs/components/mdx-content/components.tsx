@@ -20,11 +20,12 @@ import { ExamplePrompt } from './example-prompt';
 import { LinkedCard } from './linked-card';
 import { LinkedSections } from './linked-sections';
 import { PackageManagerInstall } from './package-manager-install';
-import { PackageSkillFile } from './package-skill';
 import { ApiSourceLink } from './source-links';
 import { StaticCssColorCatalog } from './static-css-color-catalog';
 
 const ApiValues = lazy(() => import('./api-values').then(module => ({ default: module.ApiValues })));
+
+const PackageSkill = lazy(() => import('./package-skill').then(module => ({ default: module.PackageSkill })));
 
 const ZodSchema = lazy(() => import('./zod-schema').then(module => ({ default: module.ZodSchema })));
 
@@ -227,7 +228,11 @@ export const mdxComponents: MDXComponents = {
   Sparkles,
   LinkedSections,
   PackageManagerInstall,
-  PackageSkillFile,
+  PackageSkill: props => (
+    <Suspense fallback={null}>
+      <PackageSkill {...props} />
+    </Suspense>
+  ),
   StaticCssColorCatalog,
   ShowcaseGallery: props => (
     <Suspense fallback={null}>
