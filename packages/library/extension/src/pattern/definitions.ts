@@ -5,7 +5,14 @@ import { BuiltinExtensionPatternName } from './constants';
 
 const DEFAULT_STROKE_WIDTH = 1;
 
-/** 按需在图元列表底层追加 tileSize × tileSize 背景矩形 */
+/**
+ * 按需在图案图元列表底层前置一个平铺单元大小的背景矩形
+ *
+ * @param context 图案绘制上下文
+ * @param tileSize 当前正方形平铺单元的边长
+ * @param motif 前景纹样图元列表
+ * @returns 包含可选背景与前景纹样的完整图元列表
+ */
 const withBackground = (
   context: PatternEmitContext,
   tileSize: number,
@@ -15,7 +22,14 @@ const withBackground = (
     ? [...motif]
     : [{ type: 'rect', x: 0, y: 0, width: tileSize, height: tileSize, fill: context.background }, ...motif];
 
-/** 构造图案描边样式字段 */
+/**
+ * 从图案绘制上下文提取描边颜色、线宽与虚线等描边样式字段
+ *
+ * 未显式提供 `stroke` 时回退使用 `color`，未提供 `strokeWidth` 时回退使用 `1`
+ *
+ * @param context 图案绘制上下文
+ * @returns 路径图元可用的描边样式字段集合
+ */
 const strokeStyleOf = (
   context: PatternEmitContext,
 ): Pick<
@@ -43,7 +57,13 @@ const strokeStyleOf = (
   ...(context.lineJoin === undefined ? {} : { lineJoin: context.lineJoin }),
 });
 
-/** 构造线框图案路径图元 */
+/**
+ * 构造无填充的线框纹样路径图元
+ *
+ * @param context 图案绘制上下文
+ * @param commands 纹样路径命令序列
+ * @returns 仅描边的路径图元
+ */
 const strokeMotifPath = (context: PatternEmitContext, commands: Array<PathCommand>): PathPrimitive => ({
   type: 'path',
   commands,
@@ -51,7 +71,7 @@ const strokeMotifPath = (context: PatternEmitContext, commands: Array<PathComman
   ...strokeStyleOf(context),
 });
 
-/** 2×2 交替填充棋盘格图案（tileSize = size * 2） */
+/** 2×2 交替填充棋盘格图案定义，完整平铺单元边长为 `size` 的两倍，默认 `size` 为 `8` */
 export const checkerboardPatternDefinition = definePattern({
   name: BuiltinExtensionPatternName.Checkerboard,
   defaultSize: 8,
@@ -78,7 +98,7 @@ export const checkerboardPatternDefinition = definePattern({
   },
 });
 
-/** 错行砌砖线框图案（单砖宽高比 2:1，tileSize = size * 2） */
+/** 错行砌砖线框图案定义，单块砖宽高比为 2 比 1，完整平铺单元边长为 `size` 的两倍，默认 `size` 为 `8` */
 export const bricksPatternDefinition = definePattern({
   name: BuiltinExtensionPatternName.Bricks,
   defaultSize: 8,
@@ -109,7 +129,7 @@ export const bricksPatternDefinition = definePattern({
   },
 });
 
-/** 45° 错位点阵图案 */
+/** 45 度错位点阵图案定义，在平铺单元对角四分点放置圆点，默认 `size` 为 `10`，圆点半径默认取单元边长的八分之一 */
 export const staggeredDotsPatternDefinition = definePattern({
   name: BuiltinExtensionPatternName.StaggeredDots,
   defaultSize: 10,
@@ -136,7 +156,7 @@ export const staggeredDotsPatternDefinition = definePattern({
   },
 });
 
-/** 五角星平铺图案 */
+/** 五角星平铺图案定义，在平铺单元中心绘制实心五角星，默认 `size` 为 `12` */
 export const starsPatternDefinition = definePattern({
   name: BuiltinExtensionPatternName.Stars,
   defaultSize: 12,
@@ -173,7 +193,7 @@ export const starsPatternDefinition = definePattern({
   },
 });
 
-/** 蜂窝六边形网格图案（正方形 tile 无缝平铺） */
+/** 蜂窝六边形网格图案定义，通过正方形平铺单元的边缘斜线实现无缝平铺，默认 `size` 为 `12` */
 export const honeycombPatternDefinition = definePattern({
   name: BuiltinExtensionPatternName.Honeycomb,
   defaultSize: 12,
@@ -218,7 +238,7 @@ export const honeycombPatternDefinition = definePattern({
   },
 });
 
-/** 连续正弦波浪纹图案（首尾切线连续无缝） */
+/** 连续波浪纹图案定义，由两段三次贝塞尔曲线组成首尾切线平滑衔接的正弦波形，默认 `size` 为 `12` */
 export const wavesPatternDefinition = definePattern({
   name: BuiltinExtensionPatternName.Waves,
   defaultSize: 12,
@@ -240,7 +260,7 @@ export const wavesPatternDefinition = definePattern({
   },
 });
 
-/** 锯齿人字折线纹图案 */
+/** 锯齿人字折线纹图案定义，在平铺单元内绘制单峰折线并首尾无缝衔接，默认 `size` 为 `10` */
 export const chevronPatternDefinition = definePattern({
   name: BuiltinExtensionPatternName.Chevron,
   defaultSize: 10,
@@ -260,7 +280,7 @@ export const chevronPatternDefinition = definePattern({
   },
 });
 
-/** 三角网格图案（正方形 tile 无缝平铺） */
+/** 三角网格图案定义，由水平线与正负 45 度斜线在正方形平铺单元内无缝拼接而成，默认 `size` 为 `10` */
 export const trianglesPatternDefinition = definePattern({
   name: BuiltinExtensionPatternName.Triangles,
   defaultSize: 10,
@@ -277,12 +297,12 @@ export const trianglesPatternDefinition = definePattern({
       { kind: 'line', to: [end, q1] },
       { kind: 'move', to: [0, q3] },
       { kind: 'line', to: [end, q3] },
-      // +45° 连续斜线（经 (mid, q1) 与 (0, q3) ≡ (end, q3) 六线共点）
+      // 正 45 度连续斜线，在周期边界处与水平线及负 45 度斜线共点衔接
       { kind: 'move', to: [q1, 0] },
       { kind: 'line', to: [end, q3] },
       { kind: 'move', to: [0, q3] },
       { kind: 'line', to: [q1, end] },
-      // -45° 连续斜线
+      // 负 45 度连续斜线
       { kind: 'move', to: [q3, 0] },
       { kind: 'line', to: [0, q3] },
       { kind: 'move', to: [end, q3] },
@@ -293,7 +313,7 @@ export const trianglesPatternDefinition = definePattern({
   },
 });
 
-/** 十字平铺图案（配合 rotation: 45 可表达 × 平铺） */
+/** 十字平铺图案定义，在平铺单元中心绘制等臂十字线框，默认 `size` 为 `10`，配合 45 度旋转可形成叉号平铺效果 */
 export const crossesPatternDefinition = definePattern({
   name: BuiltinExtensionPatternName.Crosses,
   defaultSize: 10,

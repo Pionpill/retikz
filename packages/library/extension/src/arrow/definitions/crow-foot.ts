@@ -4,7 +4,11 @@ import { defineArrow } from '@retikz/core';
 import { BuiltinExtensionArrowName } from '../constants';
 import { buildOpenStrokePath } from './marker-path';
 
-/** 可选 CrowFoot 箭头 Definition */
+/**
+ * 三叉端点定义（`crowFoot`）
+ *
+ * 由三条从尾部公共起点向尖端扇形展开的描边直线组成，采用空心描边样式，连线衔接到三叉汇合的尾部顶点
+ */
 export const crowFootArrowDefinition = defineArrow({
   name: BuiltinExtensionArrowName.CrowFoot,
   hollow: true,
@@ -20,7 +24,7 @@ export const crowFootArrowDefinition = defineArrow({
   ],
 });
 
-/** CrowFoot 箭头的静态 Core provider */
+/** 三叉端点（`crowFoot`）的静态 Core 依赖提供者，用于向 Core 注册 `crowFootArrowDefinition` */
 export const crowFootArrowProvider: CoreDependencyProvider = Object.freeze({
   key: Object.freeze({ capability: 'arrow', name: crowFootArrowDefinition.name }),
   makeDefinition: () => crowFootArrowDefinition,

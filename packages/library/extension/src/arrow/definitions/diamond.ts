@@ -4,7 +4,11 @@ import { defineArrow } from '@retikz/core';
 import { BuiltinExtensionArrowName } from '../constants';
 import { buildFilledPath, buildHollowPath } from './marker-path';
 
-/** 可选实心菱形箭头 Definition */
+/**
+ * 实心菱形箭头定义（`diamond`）
+ *
+ * 绘制前后对称的闭合实心菱形端点，连线衔接到尾部顶点，默认长度为 `11`、默认宽度为 `6`
+ */
 export const diamondArrowDefinition = defineArrow({
   name: BuiltinExtensionArrowName.Diamond,
   backX: 0,
@@ -21,13 +25,17 @@ export const diamondArrowDefinition = defineArrow({
   ],
 });
 
-/** Diamond 箭头的静态 Core provider */
+/** 实心菱形箭头（`diamond`）的静态 Core 依赖提供者，用于向 Core 注册 `diamondArrowDefinition` */
 export const diamondArrowProvider: CoreDependencyProvider = Object.freeze({
   key: Object.freeze({ capability: 'arrow', name: diamondArrowDefinition.name }),
   makeDefinition: () => diamondArrowDefinition,
 });
 
-/** 可选空心菱形箭头 Definition */
+/**
+ * 空心菱形箭头定义（`openDiamond`）
+ *
+ * 绘制前后对称的闭合空心菱形端点，默认使用圆角拐点描边，连线衔接到尾部顶点，默认长度为 `11`、默认宽度为 `6`
+ */
 export const openDiamondArrowDefinition = defineArrow({
   name: BuiltinExtensionArrowName.OpenDiamond,
   hollow: true,
@@ -50,7 +58,7 @@ export const openDiamondArrowDefinition = defineArrow({
   ],
 });
 
-/** OpenDiamond 箭头的静态 Core provider */
+/** 空心菱形箭头（`openDiamond`）的静态 Core 依赖提供者，用于向 Core 注册 `openDiamondArrowDefinition` */
 export const openDiamondArrowProvider: CoreDependencyProvider = Object.freeze({
   key: Object.freeze({ capability: 'arrow', name: openDiamondArrowDefinition.name }),
   makeDefinition: () => openDiamondArrowDefinition,

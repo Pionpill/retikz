@@ -19,10 +19,20 @@ import {
   scaleEllipticCapParams,
 } from './elliptic-cap';
 
-/** Elliptic Capsule 形状参数 */
+/**
+ * 椭圆端胶囊形状（`ellipticCapsule`）的参数类型
+ *
+ * 支持通过 `axis` 指定胶囊主轴方向（`'vertical'` 或 `'horizontal'`），
+ * 以及通过 `capDepth` 指定两端半椭圆端盖沿主轴方向的深度（用户单位，为 `0` 时退化为矩形）
+ */
 export type EllipticCapsuleShapeParams = EllipticCapShapeParams;
 
-/** 仅由闭合半椭圆端外轮廓组成的 Elliptic Capsule Definition */
+/**
+ * 椭圆端胶囊形状定义（`ellipticCapsule`）
+ *
+ * 由两段直线主体与两段半椭圆端盖平滑连接而成的闭合外轮廓，适用于胶囊标签与起止节点等扁平造型。
+ * 包裹内容时会沿主轴方向向外增加端盖深度，支持标准八方向外接矩形锚点；当 `capDepth` 为 `0` 时退化为普通矩形
+ */
 export const ellipticCapsuleShapeDefinition = defineShape<EllipticCapsuleShapeParams>({
   name: BuiltinExtensionShapeName.EllipticCapsule,
   paramsSchema: EllipticCapShapeParamsSchema,
@@ -40,7 +50,7 @@ export const ellipticCapsuleShapeDefinition = defineShape<EllipticCapsuleShapePa
   scaleParams: scaleEllipticCapParams,
 });
 
-/** Elliptic Capsule 的静态 Core provider */
+/** 椭圆端胶囊形状（`ellipticCapsule`）的静态 Core 依赖提供者，用于向 Core 注册 `ellipticCapsuleShapeDefinition` */
 export const ellipticCapsuleShapeProvider: CoreDependencyProvider = Object.freeze<CoreDependencyProvider>({
   key: { capability: 'shape', name: ellipticCapsuleShapeDefinition.name },
   makeDefinition: () => ellipticCapsuleShapeDefinition,

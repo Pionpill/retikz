@@ -21,7 +21,12 @@ import {
   trapezoidShapeProvider,
 } from './definitions';
 
-/** Extension 提供的全部可选形状 Definition */
+/**
+ * `@retikz/extension` 提供的全部可选节点形状定义集合
+ *
+ * 包含自定义轮廓、十字、扇区、星形、梯形、平行四边形、长六边形、圆柱形与椭圆端胶囊形，
+ * 可批量注册到 Core 的形状注册表中
+ */
 export const extensionShapeDefinitions: ReadonlyArray<ShapeDefinition> = [
   contourShapeDefinition,
   crossShapeDefinition,
@@ -34,7 +39,11 @@ export const extensionShapeDefinitions: ReadonlyArray<ShapeDefinition> = [
   ellipticCapsuleShapeDefinition,
 ];
 
-/** Extension 提供的全部形状 Provider */
+/**
+ * `@retikz/extension` 提供的全部可选节点形状静态依赖提供者集合
+ *
+ * 与 `extensionShapeDefinitions` 一一对应，用于向 Core 依赖容器批量注入节点形状能力
+ */
 export const extensionShapeProviders: ReadonlyArray<CoreDependencyProvider> = [
   contourShapeProvider,
   crossShapeProvider,

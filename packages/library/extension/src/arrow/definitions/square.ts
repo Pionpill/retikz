@@ -4,7 +4,11 @@ import { defineArrow } from '@retikz/core';
 import { BuiltinExtensionArrowName } from '../constants';
 import { buildFilledPath, buildHollowPath } from './marker-path';
 
-/** 可选实心方形箭头 Definition */
+/**
+ * 实心方形箭头定义（`square`）
+ *
+ * 绘制闭合实心正方形端点，连线衔接到方形后侧中点
+ */
 export const squareArrowDefinition = defineArrow({
   name: BuiltinExtensionArrowName.Square,
   backX: 0,
@@ -19,13 +23,17 @@ export const squareArrowDefinition = defineArrow({
   ],
 });
 
-/** Square 箭头的静态 Core provider */
+/** 实心方形箭头（`square`）的静态 Core 依赖提供者，用于向 Core 注册 `squareArrowDefinition` */
 export const squareArrowProvider: CoreDependencyProvider = Object.freeze({
   key: Object.freeze({ capability: 'arrow', name: squareArrowDefinition.name }),
   makeDefinition: () => squareArrowDefinition,
 });
 
-/** 可选空心方形箭头 Definition */
+/**
+ * 空心方形箭头定义（`openSquare`）
+ *
+ * 绘制闭合空心正方形端点，默认使用圆角拐点描边，连线衔接到方形后侧中点
+ */
 export const openSquareArrowDefinition = defineArrow({
   name: BuiltinExtensionArrowName.OpenSquare,
   hollow: true,
@@ -46,7 +54,7 @@ export const openSquareArrowDefinition = defineArrow({
   ],
 });
 
-/** OpenSquare 箭头的静态 Core provider */
+/** 空心方形箭头（`openSquare`）的静态 Core 依赖提供者，用于向 Core 注册 `openSquareArrowDefinition` */
 export const openSquareArrowProvider: CoreDependencyProvider = Object.freeze({
   key: Object.freeze({ capability: 'arrow', name: openSquareArrowDefinition.name }),
   makeDefinition: () => openSquareArrowDefinition,

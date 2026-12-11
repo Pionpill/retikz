@@ -4,7 +4,11 @@ import { defineArrow } from '@retikz/core';
 import { BuiltinExtensionArrowName } from '../constants';
 import { buildFilledPath, buildHollowPath } from './marker-path';
 
-/** 可选实心风筝形箭头 Definition */
+/**
+ * 实心风筝形箭头定义（`kite`）
+ *
+ * 绘制前端较长、后端较短的不对称闭合实心菱形端点，最宽处偏向尾部，连线衔接到尾部顶点，默认长度为 `11`、默认宽度为 `6`
+ */
 export const kiteArrowDefinition = defineArrow({
   name: BuiltinExtensionArrowName.Kite,
   backX: 0,
@@ -21,13 +25,17 @@ export const kiteArrowDefinition = defineArrow({
   ],
 });
 
-/** Kite 箭头的静态 Core provider */
+/** 实心风筝形箭头（`kite`）的静态 Core 依赖提供者，用于向 Core 注册 `kiteArrowDefinition` */
 export const kiteArrowProvider: CoreDependencyProvider = Object.freeze({
   key: Object.freeze({ capability: 'arrow', name: kiteArrowDefinition.name }),
   makeDefinition: () => kiteArrowDefinition,
 });
 
-/** 可选空心风筝形箭头 Definition */
+/**
+ * 空心风筝形箭头定义（`openKite`）
+ *
+ * 绘制前端较长、后端较短的不对称闭合空心菱形端点，默认使用圆角拐点描边，连线衔接到尾部顶点，默认长度为 `11`、默认宽度为 `6`
+ */
 export const openKiteArrowDefinition = defineArrow({
   name: BuiltinExtensionArrowName.OpenKite,
   hollow: true,
@@ -50,7 +58,7 @@ export const openKiteArrowDefinition = defineArrow({
   ],
 });
 
-/** OpenKite 箭头的静态 Core provider */
+/** 空心风筝形箭头（`openKite`）的静态 Core 依赖提供者，用于向 Core 注册 `openKiteArrowDefinition` */
 export const openKiteArrowProvider: CoreDependencyProvider = Object.freeze({
   key: Object.freeze({ capability: 'arrow', name: openKiteArrowDefinition.name }),
   makeDefinition: () => openKiteArrowDefinition,

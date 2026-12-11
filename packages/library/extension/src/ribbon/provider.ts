@@ -10,15 +10,21 @@ import type { RibbonWidthProfileDefinition } from './profile-types';
 
 const ribbonKey: CoreProviderKey = { capability: 'path', name: 'ribbon' };
 
-/** Ribbon 提供者的注册参数 */
+/** 流带依赖提供者在合并多个贡献项时传递的扩展参数 */
 export type RibbonProviderParams = Readonly<{
-  /** 宽度函数定义 */
+  /** 参与合并的宽度函数定义列表（包含内置与追加定义） */
   profiles: ReadonlyArray<RibbonWidthProfileDefinition>;
-  /** 自定义端帽定义 */
+  /** 参与合并的自定义端帽定义列表 */
   caps: ReadonlyArray<RibbonCapDefinition>;
 }>;
 
-/** 去重相同定义引用后，交给 Ribbon 注册表诊断同名定义冲突 */
+/**
+ * 合并多个流带提供者贡献的宽度函数与端帽定义并生成最终路径定义
+ *
+ * 先按对象引用去除重复项，再交由 `createRibbonPathDefinition` 执行名称合法性与冲突校验
+ * @param contributions 来自不同来源的流带提供者参数列表
+ * @returns 合并后的 `ribbon` 路径定义
+ */
 const makeRibbonDefinition: CoreDependencyProvider<RibbonProviderParams>['makeDefinition'] = contributions => {
   const profiles = new Set<RibbonWidthProfileDefinition>();
   const caps = new Set<RibbonCapDefinition>();
@@ -30,21 +36,22 @@ const makeRibbonDefinition: CoreDependencyProvider<RibbonProviderParams>['makeDe
 };
 
 /**
- * 创建供 Core 依赖解析器装配 Ribbon Path 的贡献项
- * @description 包含 ribbon 根依赖与内置定义，调用方可追加宽度函数和端帽；不自动注入编译器
- * @param options 扩展注册项，默认 {}；profiles 与 caps 默认 []，仍保留全部内置定义
- * @returns 包含 ribbon 根依赖及对应 provider 的贡献项，交给 resolveCoreProviderDependencies 装配
- * @throws RetikzExtensionError：不同宽度函数定义同名，或端帽注册名重复时
+ * 创建供 Core 依赖解析器装配流带（`ribbon`）路径的提供者贡献项
+ *
+ * 返回的贡献项包含 `ribbon` 路径根依赖及对应的提供者定义，内置全部默认宽度函数与端帽，并可追加自定义扩展；传入 `resolveCoreProviderDependencies` 后完成装配
+ * @param options 扩展注册配置，默认为空对象；其中 `profiles` 与 `caps` 均默认为空数组，调用后始终保留全部内置定义
+ * @returns 包含 `ribbon` 根依赖与提供者的贡献项对象
+ * @throws 当任意宽度函数或端帽名称为空或仅含空白字符、不同宽度函数定义同名，或端帽名称重复时抛出 `RetikzExtensionError`（错误码 `RegistryConflict`）
  */
 export const createRibbonProviderContribution = (
   options: Readonly<{
     /**
-     * 追加的宽度函数定义；不能以不同定义覆盖内置或已注册名称
+     * 追加的自定义宽度函数定义列表，不得以不同定义覆盖内置或已注册的同名函数
      * @default []
      */
     profiles?: ReadonlyArray<RibbonWidthProfileDefinition>;
     /**
-     * 追加的端帽定义；名称不能与内置或其它端帽重复
+     * 追加的自定义端帽定义列表，名称不得与内置端帽或其他自定义端帽重复
      * @default []
      */
     caps?: ReadonlyArray<RibbonCapDefinition>;

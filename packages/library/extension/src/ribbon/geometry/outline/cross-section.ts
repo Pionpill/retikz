@@ -8,28 +8,34 @@ import type { RibbonCrossSection } from '../types';
 
 /** 计算带状路径单个横截面所需的中心线采样、宽度函数与端点轴向 */
 type InputRibbonCrossSection = {
-  /** 中心线当前位置及单位切向量 */
+  /** 中心线当前采样点的位置及单位切向量 */
   sample: CurveSegmentSample;
   /** 沿中心线累计长度归一化后的采样位置，范围为 0 到 1 */
   offset: number;
-  /** 接收归一化位置并返回有限非负宽度的已解析函数 */
+  /** 接收 0 到 1 归一化位置并返回有限非负带宽的求值函数 */
   widthAt: (offset: number) => number;
-  /** 已归一化的显式端面轴向，仅在起点或终点使用 */
+  /** 已归一化的显式端面轴向覆盖，仅在起点或终点生效 */
   endpointAxes: {
-    /** 起点横截面的显式轴向 */
+    /** 起点横截面的显式单位轴向 */
     start?: Vector2;
-    /** 终点横截面的显式轴向 */
+    /** 终点横截面的显式单位轴向 */
     end?: Vector2;
   };
-  /** 宽度相对中心线分配到左侧、右侧或两侧的方式 */
+  /** 带宽相对中心线分配到左侧、右侧或两侧居中对齐的方式 */
   align: RibbonAlignment;
-  /** 统一处理输出坐标精度的函数 */
+  /** 统一处理输出坐标精度的取整函数 */
   round: (n: number) => number;
 };
 
 /**
- * 计算中心线某一点的 ribbon 横截面
- * @description 宽度按 offset 求值；align 决定宽度分配到左右两侧的比例；显式端点方向仅影响端点横截面
+ * 计算中心线指定采样点处的带状路径横截面几何
+ *
+ * 默认沿中心线切向的法线方向展开横截面；若在起点或终点配置了显式端面轴向，
+ * 则自动将其定向到与默认法线同侧，避免横截面翻转。带宽根据对齐方式 `align` 分配到中心线左右两侧
+ *
+ * @param input 横截面计算输入，包含采样点 `sample`、归一化位置 `offset`、宽度函数 `widthAt`、端点轴向 `endpointAxes`、对齐方式 `align` 与取整函数 `round`
+ * @returns 包含取整后的中心点、左右边界点、切向、横截面单位轴向与带宽的横截面结果
+ * @throws 当显式端面方向与中心线切向平行，或计算出的左右边界点包含非有限坐标时抛出 `RetikzExtensionError`
  */
 export const ribbonCrossSection = ({
   sample,
