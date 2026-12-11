@@ -21,7 +21,10 @@ export type ChartRenderResult = Readonly<{
   compileResult: CompileResult;
 }>;
 
-/** Chart 异步服务端渲染选项 */
+/**
+ * Chart 异步服务端渲染选项
+ * @template TSource 数据执行器消费的原生源句柄类型，默认为 `never`
+ */
 export type ChartRenderAsyncOptions<TSource = never> = ChartRenderOptions &
   InputChartHostTheme &
   Omit<PlotDataPreparationOptions<TSource>, 'lineage'> & {
@@ -35,7 +38,7 @@ export type ChartRenderAsyncOptions<TSource = never> = ChartRenderOptions &
 
 type InputChartRender = AnyInputEmbed & { props: InputChartHostTheme & { layout?: IRChartSource['layout'] } };
 
-/** 两种入口共用相同的Scene与Core配置 */
+/** 为同步与异步渲染组装一致的 Scene 与 Core 编译选项 */
 const chartRenderRequest = (input: InputChartRender, compile: ChartRenderOptions['compile']) => {
   const themeDefinitions =
     input.props.themeDefinitions === undefined
@@ -57,7 +60,12 @@ const chartRenderRequest = (input: InputChartRender, compile: ChartRenderOptions
   };
 };
 
-/** 通过一次同步Core编译渲染Chart */
+/**
+ * 通过单次同步 Core 编译将图表节点渲染为 SVG 字符串并返回完整编译结果
+ * @param input 由各具体图表工厂函数（如 `scatterChart`、`lineChart`）创建的 `InputEmbed` 节点
+ * @param options 可选的 SVG 序列化与 Core 编译选项，默认为空对象
+ * @returns 包含渲染出的 SVG 字符串与对应 `CompileResult` 的结果对象
+ */
 export const renderChart = (input: InputChartRender, options: ChartRenderOptions = {}): ChartRenderResult => {
   const { compile, ...renderOptions } = options;
   const request = chartRenderRequest(input, compile);
@@ -66,7 +74,13 @@ export const renderChart = (input: InputChartRender, options: ChartRenderOptions
   return { svg: renderToSvg(result.scene, renderOptions), compileResult: result };
 };
 
-/** 只等待显式 Chart 领域计算，再同步编译同一份就绪结果 */
+/**
+ * 先异步准备 Chart Source 所需的全部 Plot 数据，再同步编译并渲染为 SVG
+ * @template TSource 数据执行器消费的原生源句柄类型，默认为 `never`
+ * @param source 已组装的 Chart Source IR
+ * @param options 包含对应配方 provider、数据源绑定、主题与渲染配置的异步选项
+ * @returns 解析为 SVG 字符串与对应 `CompileResult` 的 Promise
+ */
 export const renderChartAsync = async <TSource = never>(
   source: IRChartSource,
   options: ChartRenderAsyncOptions<TSource>,

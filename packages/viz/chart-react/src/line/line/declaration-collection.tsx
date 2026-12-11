@@ -16,7 +16,11 @@ type CollectedLineChartDeclarations = CollectedTypedChartDeclarations<
   LineChartMark
 >;
 
-/** 收集 LineChart 的 encodings、properties 与 mark 声明 */
+/**
+ * 收集 `<LineChart>` 的公共子声明与折线图专属的 encodings、properties、mark 声明
+ * @param children `<LineChart>` 的 JSX 子节点
+ * @returns 收集到的折线图子声明集合
+ */
 export const collectLineChartDeclarations = (children: ReactNode): CollectedLineChartDeclarations =>
   collectTypedChartDeclarations(children, {
     encodingsComponent: LineEncodings,

@@ -9,15 +9,21 @@ import { resolveTransformRegistry } from './definitions';
 import type { DataTransformResolution } from './plan';
 import { createStatisticPlanContext } from './statistic-plan';
 
-/** 已经由各 Definition 唯一解析的声明；仅在当前请求内消费 */
+/** 经对应语义定义 Schema 校验后的变换声明 */
 export type ParsedDataTransformDeclaration = Readonly<{
   /** 与声明匹配的数据变换语义定义 */
   definition: AnyTransformDefinition;
-  /** 已通过精确 schema 解析的数据变换声明 */
+  /** 已通过精确 Schema 解析的数据变换声明 */
   declaration: IRDataTransformDeclaration;
 }>;
 
-/** 只解析作者参数，后续模型解析和计算不再重跑 schema */
+/**
+ * 使用变换注册表逐项校验变换声明参数，供后续模型推导与计算复用
+ * @param declarations 待校验的变换声明列表
+ * @param registry 变换语义定义注册表
+ * @returns 绑定了定义与规范参数的解析结果列表
+ * @throws {RetikzDataError} 变换类型未注册或参数 Schema 校验失败时抛出
+ */
 export const parseDataTransformDeclarations = (
   declarations: ReadonlyArray<IRDataTransformDeclaration>,
   registry: ReadonlyMap<string, AnyTransformDefinition>,
@@ -39,19 +45,19 @@ export const parseDataTransformDeclarations = (
     }
   });
 
-/** 解析时使用的语义定义集合 */
+/** 语义解析阶段使用的注册表集合 */
 export type DataTransformResolveOptions = Omit<TransformSemanticContext, 'model'> &
   Readonly<{
-    /** 内置与用户 Definition 的唯一注册表 */
+    /** 内置与自定义数据变换定义的注册表 */
     transformRegistry?: ReadonlyMap<string, AnyTransformDefinition>;
   }>;
 
 /**
- * 从唯一 outputModel 推进完整字段模型
- * @param input 当前完整字段模型
+ * 根据单阶段的 `outputModel` 语义声明推进完整字段模型
+ * @param input 当前阶段输入的完整字段模型
  * @param output 本阶段保留或替换字段的语义声明
- * @returns 推进后的完整字段模型，不修改输入数组
- * @throws {RetikzDataError} 输出字段重复或类型继承引用不存在的输入字段
+ * @returns 推进后的新字段模型数组
+ * @throws {RetikzDataError} 输出字段重复或类型继承引用不存在的输入字段时抛出
  */
 export const resolveDataTransformOutputModel = (input: FieldModel, output: DataTransformOutputModel): FieldModel => {
   const fields =
@@ -84,7 +90,14 @@ export const resolveDataTransformOutputModel = (input: FieldModel, output: DataT
   return [...fields.values()];
 };
 
-/** 逐声明解析全部语义和统计依赖，不读取 rows 或查询引擎 */
+/**
+ * 逐阶段解析已校验变换声明的输入字段、统计依赖与输出字段模型
+ * @param declarations 已通过参数校验的变换声明列表
+ * @param inputModel 首阶段可见的完整字段模型
+ * @param options 可选统计与变换注册表；省略时使用内置注册表
+ * @returns 包含全部阶段语义、依赖与预期输出模型的变换计划
+ * @throws {RetikzDataError} 输入字段缺失、参数语义校验失败或依赖未注册时抛出
+ */
 export const resolveParsedDataTransforms = (
   declarations: ReadonlyArray<ParsedDataTransformDeclaration>,
   inputModel: FieldModel,
@@ -129,12 +142,12 @@ export const resolveParsedDataTransforms = (
 };
 
 /**
- * 公开纯语义入口，按精确 schema 一次解析并逐阶段推进模型
- * @param declarations 按执行顺序排列的变换声明
+ * 解析并校验整条数据变换链的语义与字段模型演进，不执行行级计算
+ * @param declarations 按执行顺序排列的变换声明列表
  * @param inputModel 首阶段可见的完整字段模型
- * @param options 请求内的语义注册表；省略时使用内置定义
- * @returns 包含全部阶段、精确操作与预期输出模型的计划，不计算行数据
- * @throws {RetikzDataError} 变换未注册、参数无效、输入字段缺失或语义回调失败
+ * @param options 请求级语义注册表；省略时使用内置定义
+ * @returns 包含全部阶段、规范操作与预期输出模型的变换计划
+ * @throws {RetikzDataError} 变换未注册、参数无效、输入字段缺失或语义校验失败时抛出
  */
 export const resolveDataTransforms = (
   declarations: ReadonlyArray<IRDataTransformDeclaration>,

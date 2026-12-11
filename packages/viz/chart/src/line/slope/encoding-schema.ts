@@ -5,19 +5,19 @@ import { strictObject, union } from 'zod';
 import { ChartPartitionEncodingSchema, ChartPositionScaleBindingSchema } from '../../_chart/schemas';
 import { createChartDirectMappingSchema, createChartScaleBindingSchema } from '../../_chart/schemas';
 
-/** 坡度图数值字段；不对配对行进行隐式聚合 */
+/** 坡度图端点数值字段的直接映射及可选位置比例尺绑定 schema */
 export const SlopeValueEncodingSchema = union([
   NonBlankStringSchema,
   createChartDirectMappingSchema(ChartPositionScaleBindingSchema),
 ]);
 
-/** 坡度图分类颜色字段 */
+/** 坡度图分类颜色字段的直接映射及可选序数比例尺绑定 schema */
 export const SlopeColorEncodingSchema = union([
   NonBlankStringSchema,
   createChartDirectMappingSchema(createChartScaleBindingSchema(OrdinalScaleSchema)),
 ]);
 
-/** 坡度图精确字段角色 */
+/** 坡度图的精确字段映射 schema */
 export const SlopeChartEncodingsSchema = strictObject({
   entity: union([NonBlankStringSchema, createChartDirectMappingSchema()]),
   start: SlopeValueEncodingSchema,

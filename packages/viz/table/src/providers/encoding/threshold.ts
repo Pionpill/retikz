@@ -16,7 +16,7 @@ const thresholdsSchema = array(number()).superRefine((thresholds, context) => {
 
 const rangeSchema = array(CssColorSchema).min(1);
 
-/** 阈值分档颜色 scale */
+/** 按递增数值阈值分档映射颜色的内置视觉比例尺 */
 export const THRESHOLD_COLOR_CELL_VISUAL_SCALE = defineCellVisualScale({
   name: BuiltinTableCellVisualScale.ThresholdColor,
   optionsSchema: strictObject({

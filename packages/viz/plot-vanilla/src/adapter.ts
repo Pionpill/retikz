@@ -31,7 +31,7 @@ const wrapPlotPanel = (node: IRPlot, panel: InputPlotEmbed['panel']): IRPlot | I
   };
 };
 
-/** 将 Plot authoring input 下沉为 Core contribution 的 InputEmbed adapter */
+/** 将 Plot 编写输入或 IR 规范下沉为 Core 节点与依赖提供者的 `InputEmbed` 适配器 */
 export const plotInputEmbedAdapter = {
   kind: PLOT_NAMESPACE,
   lower: (props: InputPlotEmbed, _context: InputEmbedContext) => {

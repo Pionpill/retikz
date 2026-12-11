@@ -4,7 +4,12 @@ import { createDetailTableIR, createManualTableIR, TABLE_NAMESPACE, TableComposi
 import type { InputTable } from './types';
 import { InputTableKind } from './types';
 
-/** 将 Table authoring 输入归一化为唯一的 Table Source IR */
+/**
+ * 将无框架表格作者输入归一化为顶层表格组合 IR
+ *
+ * @param table 明细、手工或自定义结构表格作者输入
+ * @returns 规范化的顶层表格组合 IR
+ */
 export const normalizeTable = (table: InputTable): IRTable => {
   switch (table.kind) {
     case InputTableKind.Detail:

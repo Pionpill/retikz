@@ -5,19 +5,19 @@ import { RetikzTableError } from '../../../error';
 import { deepFreeze } from '../../../shared';
 import type { CompiledTableBorderAtom, TableBorderEdge, TableBorderVertex } from './types';
 
-/** 判断 style 是否允许保持 paint bbox 与 dash phase 不变地合并 */
+/** 判断线条样式是否为实线纯色，允许合并共线原子边段而不改变绘制结果 */
 const isMergeableSolidStyle = (style: TableBorderLine): boolean =>
   typeof style.stroke === 'string' && style.stroke !== 'none' && style.dashPattern === undefined;
 
 const vertexKey = (vertex: TableBorderVertex): string => `${vertex.x}:${vertex.y}`;
 
-/** 判断运行时输入是否为 Border Graph 支持的 mode */
+/** 判断运行时输入是否为边框图支持的拓扑模式 */
 const isTableBorderMode = (value: unknown): value is 'collapse' | 'separate' =>
   value === 'collapse' || value === 'separate';
 
 const sideRank = { top: 0, right: 1, bottom: 2, left: 3 } as const;
 
-/** 按 orientation、numeric boundary 或 separate side 排列 draw order */
+/** 按方向、边界下标或独立模式单元格边顺序确定可见原子边段的绘制顺序 */
 const compareVisibleAtoms = (left: CompiledTableBorderAtom, right: CompiledTableBorderAtom): number => {
   if (left.orientation !== right.orientation && left.key.startsWith('c:') && right.key.startsWith('c:')) {
     return left.orientation === 'horizontal' ? -1 : 1;
@@ -45,7 +45,7 @@ const compareVisibleAtoms = (left: CompiledTableBorderAtom, right: CompiledTable
   return left.key.localeCompare(right.key);
 };
 
-/** 把单个可见 atom 转成未合并 edge */
+/** 将单个可见原子边段包装为未合并的边框线段 */
 const edgeOf = (atom: CompiledTableBorderAtom): TableBorderEdge => {
   if (atom.winner.kind !== 'line') {
     throw new RetikzTableError(`table: visible Border Graph atom "${atom.key}" must have a line winner`);
@@ -67,7 +67,14 @@ const edgeOf = (atom: CompiledTableBorderAtom): TableBorderEdge => {
   };
 };
 
-/** 把可见 resolved atoms 确定性合并为 lowering edges */
+/**
+ * 将已解析的可见原子边段按拓扑模式确定性合并为供下沉使用的边框线段列表
+ *
+ * @param atoms 已完成冲突解析的原子边段列表
+ * @param mode 边框拓扑模式；`separate` 保留逐边独立线段，`collapse` 合并无垂直交点的共线实线
+ * @returns 按稳定绘制顺序排列并递归冻结的可见边框线段列表
+ * @throws {RetikzTableError} 当拓扑模式非法或可见原子边段缺少合法线条胜出项时抛出
+ */
 export const mergeTableBorderAtoms = (
   atoms: ReadonlyArray<CompiledTableBorderAtom>,
   mode: 'collapse' | 'separate',

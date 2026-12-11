@@ -2,31 +2,31 @@ import type { AnyCellPresentationDefinition } from '../../contract';
 import type { IRTableCellAppearance, IRTablePresentationRef } from '../../schemas';
 import type { DeepReadonly } from '../../shared';
 
-/** presentation 阶段消费的最终 Cell carrier */
+/** 呈现阶段消费的单个单元格呈现载体 */
 export type InputTableCellPresentation =
   | Readonly<{
-      /** value Cell 判别字段 */
+      /** 标量值单元格判别字段 */
       kind: 'value';
-      /** 对应 formatted / semantic Cell 可选 id */
+      /** 对应单元格的可选标识 */
       cellId?: string;
-      /** 实际执行的 presentation provider 引用 */
+      /** 实际执行的呈现器引用 */
       presentation: IRTablePresentationRef;
-      /** 已完成上游级联的最终视觉输入 */
+      /** 级联解析完成的最终单元格外观 */
       appearance: DeepReadonly<IRTableCellAppearance>;
     }>
   | Readonly<{
-      /** direct content Cell 判别字段 */
+      /** 直接内容单元格判别字段 */
       kind: 'content';
-      /** 对应 formatted / semantic Cell 可选 id */
+      /** 对应单元格的可选标识 */
       cellId?: string;
-      /** 已完成上游级联的最终视觉输入 */
+      /** 级联解析完成的最终单元格外观 */
       appearance: DeepReadonly<IRTableCellAppearance>;
     }>;
 
-/** presentation 阶段的 canonical-order-aligned carrier 与 provider options */
+/** 表格呈现阶段的对齐载体与自定义呈现器选项 */
 export type PresentTableOptions = Readonly<{
-  /** 与 formatted Cells 等长同序，显式 id 也必须一致的最终 carrier */
+  /** 与格式化单元格等长且同序的呈现载体列表，显式标识须逐项一致 */
   cells?: ReadonlyArray<InputTableCellPresentation>;
-  /** 当前 Table 可用的自定义 presentation definitions */
+  /** 自定义单元格呈现器定义列表 */
   presentationDefinitions?: ReadonlyArray<AnyCellPresentationDefinition>;
 }>;

@@ -28,65 +28,65 @@ import type {
 /** 比例尺类型，支持内置名称和已注册的自定义名称 */
 export type PlotScaleType = OpenString<BuiltinPlotScale>;
 
-/** 分类标量：类别取值 */
+/** 分类标量取值 */
 export type IRPlotCategoryValue = ZodInfer<typeof CategoryValueSchema>;
 
-/** position scale 的 domain padding */
+/** 位置比例尺的定义域留白配置 */
 export type IRPlotDomainPadding = ZodInfer<typeof DomainPaddingSchema>;
 
-/** 线性 scale */
+/** 线性比例尺 IR */
 export type IRPlotLinearScale = ZodInfer<typeof LinearScaleSchema>;
 
-/** 将离散类别映射为带宽区间的比例尺 */
+/** 将离散类别映射为等宽区间的带状比例尺 IR */
 export type IRPlotBandScale = ZodInfer<typeof BandScaleSchema>;
 
-/** 将离散类别映射为等距点的比例尺 */
+/** 将离散类别映射为等距点的点比例尺 IR */
 export type IRPlotPointScale = ZodInfer<typeof PointScaleSchema>;
 
-/** ordinal scale（分类 → 离散输出，颜色） */
+/** 序数比例尺 IR，将离散类别映射到离散视觉输出（如颜色） */
 export type IRPlotOrdinalScale = ZodInput<typeof OrdinalScaleSchema>;
 
-/** time scale（连续时间，epoch ms） */
+/** 时间比例尺 IR，映射毫秒时间戳 */
 export type IRPlotTimeScale = ZodInfer<typeof TimeScaleSchema>;
 
-/** log scale（连续对数，domain 全正） */
+/** 对数比例尺 IR，定义域须全为正数 */
 export type IRPlotLogScale = ZodInfer<typeof LogScaleSchema>;
 
-/** pow scale（连续幂） */
+/** 幂比例尺 IR */
 export type IRPlotPowScale = ZodInfer<typeof PowScaleSchema>;
 
-/** sqrt scale（连续平方根，面积感知；size 通道默认派生目标） */
+/** 平方根比例尺 IR，面积感知且为 `size` 通道默认派生目标 */
 export type IRPlotSqrtScale = ZodInfer<typeof SqrtScaleSchema>;
 
-/** symlog scale（对称对数，近零线性、尾部对数；跨零 / 含负的宽幅数据） */
+/** 对称对数比例尺 IR，适用于跨零或含负值的宽幅数据 */
 export type IRPlotSymlogScale = ZodInfer<typeof SymlogScaleSchema>;
 
-/** radial scale（径向，面积感知半径；极坐标 / 玫瑰图值轴） */
+/** 径向比例尺 IR，输出面积感知半径，适用于极坐标或玫瑰图 */
 export type IRPlotRadialScale = ZodInfer<typeof RadialScaleSchema>;
 
-/** sequential color scale（连续顺序色阶；continuous / temporal color 主力） */
+/** 连续顺序色阶比例尺 IR */
 export type IRPlotSequentialColorScale = ZodInfer<typeof SequentialColorScaleSchema>;
 
-/** diverging color scale（连续发散色阶；有中点的量两侧异色） */
+/** 连续发散色阶比例尺 IR，围绕中点向两侧发散 */
 export type IRPlotDivergingColorScale = ZodInfer<typeof DivergingColorScaleSchema>;
 
-/** quantize color scale（等宽离散化；连续 domain 等宽切档 → 离散色） */
+/** 等宽分箱色阶比例尺 IR */
 export type IRPlotQuantizeColorScale = ZodInfer<typeof QuantizeColorScaleSchema>;
 
-/** threshold color scale（阈值离散化；自定义升序断点切档 → 离散色） */
+/** 阈值分箱色阶比例尺 IR，按自定义升序断点切分颜色档位 */
 export type IRPlotThresholdColorScale = ZodInfer<typeof ThresholdColorScaleSchema>;
 
-/** quantile color scale（分位离散化；按数据分位切档 → 离散色，无显式数值 domain） */
+/** 分位分箱色阶比例尺 IR，按数据分位数切分颜色档位 */
 export type IRPlotQuantileColorScale = ZodInfer<typeof QuantileColorScaleSchema>;
 
-/** 比例尺联合，包含连续、离散、时间、颜色及分段映射类型 */
+/** 内置比例尺联合，包含连续、离散、时间、颜色及分箱映射类型 */
 export type IRPlotScale = ZodInput<typeof ScaleSchema>;
 
-/** 自定义 scale operation（运行时由 ScaleDefinition 精确校验并解析；type 排除内置） */
+/** 自定义比例尺配置，运行时由 `ScaleDefinition` 精确校验并解析 */
 export type IRPlotCustomScale = ZodInfer<typeof CustomScaleSchema>;
 
-/** scale operation（内置精确 13-union ∪ 自定义 type 开放配置） */
+/** 比例尺操作，包含内置比例尺配置或自定义比例尺配置 */
 export type IRPlotScaleOperation = ZodInput<typeof ScaleOperationSchema>;
 
-/** 图元驱动的自动留白声明 */
+/** 图元驱动的自动留白配置 */
 export type IRPlotMarkDomainPadding = Extract<IRPlotDomainPadding, { kind: 'mark' }>;

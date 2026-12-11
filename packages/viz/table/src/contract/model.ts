@@ -19,79 +19,79 @@ import type { TableCellSource } from './structure';
 
 /** 规范化后的表格行 */
 export type SemanticTableRow = Readonly<{
-  /** 可选稳定 row id */
+  /** 可选稳定行标识 */
   id?: string;
-  /** canonical 声明顺序 */
+  /** 规范行声明下标 */
   index: number;
-  /** row 语义类型 */
+  /** 行语义类型 */
   kind: TableRowKind;
-  /** detail row 对应的外部数据索引 */
+  /** 明细行对应的外部数据记录下标 */
   sourceIndex?: number;
 }>;
 
 /** 规范化后的表格列 */
 export type SemanticTableColumn = Readonly<{
-  /** 可选稳定 column id */
+  /** 可选稳定列标识 */
   id?: string;
-  /** canonical 声明顺序 */
+  /** 规范列声明下标 */
   index: number;
-  /** detail column 对应的字段路径 */
+  /** 明细列绑定的外部字段路径 */
   field?: string;
 }>;
 
-/** 已物化默认值的 Cell 矩形跨度 */
+/** 已补全默认值的单元格矩形跨度 */
 export type CanonicalTableCellSpan = Readonly<{
-  /** 连续覆盖的 row 数量 */
+  /** 连续覆盖的行数 */
   rows: number;
-  /** 连续覆盖的 column 数量 */
+  /** 连续覆盖的列数 */
   columns: number;
 }>;
 
-/** 已物化默认值的 Cell 布局策略 */
+/** 已补全默认值的单元格布局策略 */
 export type CanonicalTableCellLayout = Readonly<{
-  /** Core 同源的四边 padding */
+  /** 单元格四边内边距 */
   padding: Readonly<BoundsInsets>;
-  /** content box 内横向对齐 */
+  /** 内容区横向对齐方式 */
   horizontalAlign: TableHorizontalAlignment;
-  /** content box 内纵向对齐 */
+  /** 内容区纵向对齐方式 */
   verticalAlign: TableVerticalAlignment;
-  /** 是否请求宽度约束重排 */
+  /** 是否请求按内容区宽度约束重排 */
   wrap: boolean;
-  /** 最终内容缩放策略 */
+  /** 内容缩放适配策略 */
   fit: TableCellFit;
-  /** 最终内容溢出策略 */
+  /** 内容溢出处理策略 */
   overflow: TableCellOverflow;
-  /** 可选 Cell 四侧 border 候选 */
+  /** 可选单元格四边边框候选 */
   borders?: DeepReadonly<IRTableCellBorders>;
 }>;
 
 /** 规范化后的表格单元格 */
 export type SemanticTableCell = Readonly<{
-  /** 可选稳定 Cell id */
+  /** 可选稳定单元格标识 */
   id?: string;
-  /** 可选所属 row id */
+  /** 可选所属行标识 */
   rowId?: string;
-  /** 可选所属 column id */
+  /** 可选所属列标识 */
   columnId?: string;
-  /** 所属 row 的 canonical index */
+  /** 起始行的规范下标 */
   rowIndex: number;
-  /** 所属 column 的 canonical index */
+  /** 起始列的规范下标 */
   columnIndex: number;
-  /** Cell 语义位置 */
+  /** 单元格所属语义区域 */
   location: TableCellLocation;
-  /** Cell 语义角色 */
+  /** 单元格语义角色列表 */
   roles: ReadonlyArray<TableCellRole>;
-  /** Cell value 或直接内容 */
+  /** 单元格标量值或直接内容载荷 */
   payload: DeepReadonly<IRTableCellPayload>;
-  /** 已解析的矩形跨度 */
+  /** 已补全默认值的矩形跨度 */
   span: CanonicalTableCellSpan;
-  /** 已解析的 Cell 布局策略 */
+  /** 已补全默认值的布局策略 */
   layout: CanonicalTableCellLayout;
-  /** 可用的最小来源信息 */
+  /** 可选最小数据或结构来源信息 */
   source?: TableCellSource;
 }>;
 
-/** 所有 structure 共同输出的 canonical Table 语义模型 */
+/** 所有表格结构统一输出的规范语义模型 */
 export type SemanticTableModel = Readonly<{
   /** 规范化后的行集合 */
   rows: ReadonlyArray<SemanticTableRow>;
@@ -101,92 +101,92 @@ export type SemanticTableModel = Readonly<{
   cells: ReadonlyArray<SemanticTableCell>;
 }>;
 
-/** formatter 与 presentation 共用的最小 Cell 上下文 */
+/** 格式化器与呈现器共用的最小只读单元格上下文 */
 export type TableCellContext = Readonly<{
-  /** 可选稳定 Cell id */
+  /** 可选稳定单元格标识 */
   cellId?: string;
-  /** 可选所属 row id */
+  /** 可选所属行标识 */
   rowId?: string;
-  /** 可选所属 column id */
+  /** 可选所属列标识 */
   columnId?: string;
   /** 规范行下标 */
   rowIndex: number;
   /** 规范列下标 */
   columnIndex: number;
-  /** Cell 语义位置 */
+  /** 单元格所属语义区域 */
   location: TableCellLocation;
-  /** Cell 语义角色 */
+  /** 单元格语义角色列表 */
   roles: ReadonlyArray<TableCellRole>;
   /** 可选最小来源信息 */
   source?: TableCellSource;
 }>;
 
-/** formatter 阶段完成的 Cell */
+/** 经格式化阶段处理后的单元格结果 */
 export type FormattedTableCell =
   | Readonly<{
-      /** value Cell 判别字段 */
+      /** 标量值单元格判别字段 */
       kind: 'value';
-      /** 对应 semantic Cell 的可选 id */
+      /** 对应语义单元格的可选标识 */
       cellId?: string;
-      /** formatter 前的 canonical scalar */
+      /** 格式化前的原始标量值 */
       rawValue: IRDataScalarValue;
-      /** formatter 产生的展示 scalar */
+      /** 格式化后供呈现的展示标量值 */
       value: IRDataScalarValue;
-      /** 实际执行的 formatter 名称 */
+      /** 实际执行的格式化器名称 */
       formatterName: string;
     }>
   | Readonly<{
-      /** direct content Cell 判别字段 */
+      /** 直接内容单元格判别字段 */
       kind: 'content';
-      /** 对应 semantic Cell 的可选 id */
+      /** 对应语义单元格的可选标识 */
       cellId?: string;
-      /** detached、递归冻结的 Core child */
+      /** 独立且递归冻结的 Core 子节点 */
       content: IRChild;
     }>;
 
-/** 保留 canonical identity 与顺序的 formatter 阶段模型 */
+/** 保留规范身份与顺序的格式化阶段表格模型 */
 export type FormattedTableModel = Readonly<{
-  /** formatter 输入的 canonical semantic model */
+  /** 输入的规范语义模型 */
   semantic: SemanticTableModel;
-  /** 与 semantic Cells 等长、同序的 formatter 结果 */
+  /** 与语义单元格等长且同序的格式化结果列表 */
   cells: ReadonlyArray<FormattedTableCell>;
 }>;
 
-/** 已解析为 Core 内容并保留 provider trace 的 Cell */
+/** 已转为 Core 内容并保留能力溯源的呈现阶段单元格 */
 export type PresentedTableCell =
   | Readonly<{
-      /** value Cell 判别字段 */
+      /** 标量值单元格判别字段 */
       kind: 'value';
-      /** 对应 semantic Cell 的可选 id */
+      /** 对应语义单元格的可选标识 */
       cellId?: string;
-      /** formatter 前的 canonical scalar */
+      /** 格式化前的原始标量值 */
       rawValue: IRDataScalarValue;
-      /** formatter 产生的展示 scalar */
+      /** 格式化后的展示标量值 */
       value: IRDataScalarValue;
-      /** 实际执行的 formatter 名称 */
+      /** 实际执行的格式化器名称 */
       formatterName: string;
-      /** 实际执行的 presentation 名称 */
+      /** 实际执行的呈现器名称 */
       presentationName: string;
-      /** detached、递归冻结的最终视觉输入 */
+      /** 独立且递归冻结的最终单元格外观 */
       appearance: DeepReadonly<IRTableCellAppearance>;
-      /** detached、递归冻结的 Core 内容 */
+      /** 独立且递归冻结的 Core 子节点内容 */
       content: IRChild;
     }>
   | Readonly<{
-      /** direct content Cell 判别字段 */
+      /** 直接内容单元格判别字段 */
       kind: 'content';
-      /** 对应 semantic Cell 的可选 id */
+      /** 对应语义单元格的可选标识 */
       cellId?: string;
-      /** detached、递归冻结的最终视觉输入 */
+      /** 独立且递归冻结的最终单元格外观 */
       appearance: DeepReadonly<IRTableCellAppearance>;
-      /** detached、递归冻结的 Core 内容 */
+      /** 独立且递归冻结的 Core 子节点内容 */
       content: IRChild;
     }>;
 
-/** 保留 canonical identity 的 Table presentation 视图 */
+/** 保留规范身份与顺序的呈现阶段表格模型 */
 export type PresentedTableModel = Readonly<{
-  /** formatter snapshot 中同一个递归冻结的 canonical model 引用 */
+  /** 与格式化阶段共享的同一只读规范语义模型引用 */
   semantic: SemanticTableModel;
-  /** 与 semantic Cells 等长、同序的呈现内容 */
+  /** 与语义单元格等长且同序的呈现结果列表 */
   cells: ReadonlyArray<PresentedTableCell>;
 }>;

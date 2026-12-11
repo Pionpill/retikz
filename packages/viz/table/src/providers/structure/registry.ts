@@ -5,7 +5,13 @@ import { RetikzTableError } from '../../error';
 import { RESERVED_TABLE_STRUCTURE_KINDS } from '../../schemas';
 import { BUILTIN_TABLE_STRUCTURES } from './definitions';
 
-/** 从 definition schema 的 kind literal 提取唯一 registry key */
+/**
+ * 从结构定义的 schema 中提取唯一的 `kind` 字面量键
+ *
+ * @param definition 表格结构定义
+ * @returns 非空的结构类型名称
+ * @throws {RetikzTableError} 当 schema 不是包含非空字面量 `kind` 的对象 schema 时抛出
+ */
 export const extractTableStructureKind = (definition: AnyTableStructureDefinition): string => {
   if (!(definition.schema instanceof ZodObject)) {
     throw new RetikzTableError('table: structure definition schema must be a ZodObject with a literal kind');
@@ -21,7 +27,13 @@ export const extractTableStructureKind = (definition: AnyTableStructureDefinitio
 
 const BUILTIN_STRUCTURE_KINDS = new Set(BUILTIN_TABLE_STRUCTURES.map(extractTableStructureKind));
 
-/** 合并内置与用户 Table structure definitions */
+/**
+ * 合并内置与自定义表格结构定义并构建只读注册表
+ *
+ * @param custom 可选的自定义表格结构定义列表
+ * @returns 按结构类型名索引的只读注册表
+ * @throws {RetikzTableError} 当自定义定义与内置名、保留名冲突或存在重复注册时抛出
+ */
 export const resolveTableStructureRegistry = (
   custom?: ReadonlyArray<AnyTableStructureDefinition>,
 ): ReadonlyMap<string, AnyTableStructureDefinition> => {
@@ -51,7 +63,14 @@ export const resolveTableStructureRegistry = (
   return registry;
 };
 
-/** 从 registry 读取具名 Table structure definition */
+/**
+ * 从注册表中查找指定类型的表格结构定义
+ *
+ * @param kind 表格结构类型名
+ * @param registry 已解析的表格结构注册表
+ * @returns 匹配的表格结构定义
+ * @throws {RetikzTableError} 当指定结构类型未在注册表中注册时抛出
+ */
 export const requireTableStructureDefinition = (
   kind: string,
   registry: ReadonlyMap<string, AnyTableStructureDefinition>,

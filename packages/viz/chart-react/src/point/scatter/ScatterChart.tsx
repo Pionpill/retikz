@@ -7,12 +7,10 @@ import { createTypedChartComponent, createTypedChartInput } from '../../_authori
 import { ChartDisplayName } from '../../display-name';
 import { collectScatterChartDeclarations } from './declaration-collection';
 
-/**
- * ScatterChart React 根属性
- */
+/** `ScatterChart` 组件的根级属性 */
 export type ScatterChartProps = TypedChartCommonProps<IRScatterChart>;
 
-/** Scatter 具体类型的 Chart React 组件 */
+/** 散点图 React 组件，支持独立渲染或嵌入外层 `<Layout>`，可通过根属性或子声明配置数据、编码与样式 */
 export const ScatterChart = createTypedChartComponent<ScatterChartProps, IRScatterChart, ScatterChartOptions>(
   ChartDisplayName.ScatterChart,
   props =>

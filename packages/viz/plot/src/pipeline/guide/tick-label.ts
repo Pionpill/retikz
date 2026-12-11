@@ -38,6 +38,7 @@ type TickLabelLayoutOptions = {
 const axisTickLabelsTokenOf = (guide: IRPlotAxisGuide): AxisTickLabelsToken | undefined =>
   guide.tickLabels !== undefined && guide.tickLabels !== false ? guide.tickLabels : undefined;
 
+/** 计算文本节点按指定角度旋转后的轴对齐包围盒尺寸 */
 export const rotatedLabelSizeOf = (
   node: IRNode,
   fontSize: number,
@@ -52,6 +53,7 @@ export const rotatedLabelSizeOf = (
   return { width: width * cos + height * sin, height: width * sin + height * cos };
 };
 
+/** 提取节点的二维数值坐标，非数值坐标时回退 `[0, 0]` */
 export const nodePointOf = (node: IRNode): [number, number] => {
   const position = node.position;
   return Array.isArray(position) && typeof position[0] === 'number' && typeof position[1] === 'number'
@@ -270,6 +272,7 @@ const alignRotatedTickLabelEndpoint = (
   return { ...node, position: [x + sideNormal[0] * shift, y + sideNormal[1] * shift] };
 };
 
+/** 按坐标轴刻度标签布局策略执行自动旋转、重叠隐藏与边界收敛 */
 export const layoutTickLabelNodes = (
   guide: IRPlotAxisGuide,
   nodes: ReadonlyArray<IRNode>,

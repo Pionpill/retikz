@@ -3,34 +3,34 @@ import { RetikzError } from '@retikz/foundation';
 
 /** Chart 包稳定错误码 */
 export const RetikzChartErrorCode = {
-  /** 未被更精确分类覆盖的 Chart 错误 */
+  /** 未被更精确分类覆盖的通用 Chart 错误 */
   Default: 'CHART_ERROR',
 
-  /** Chart type 未知 */
+  /** 未知的 Chart 类型 */
   ProviderTypeUnknown: 'CHART_PROVIDER_TYPE_UNKNOWN',
-  /** Chart family / chartType / mark Definition registry 冲突 */
+  /** Chart provider 的 family、chartType 或 mark 注册表配置无效 */
   ProviderRegistryInvalid: 'CHART_PROVIDER_REGISTRY_INVALID',
-  /** Definition key 重复 */
+  /** 重复注册了同名的 recipe、mark 或 theme 定义 */
   ProviderDefinitionDuplicate: 'CHART_PROVIDER_DEFINITION_DUPLICATE',
-  /** Definition 依赖缺失 */
+  /** 依赖的 recipe、mark 或父主题定义缺失 */
   ProviderDependencyMissing: 'CHART_PROVIDER_DEPENDENCY_MISSING',
-  /** Theme base 继承环 */
+  /** 命名主题的 base 继承链存在循环 */
   ProviderThemeCycle: 'CHART_PROVIDER_THEME_CYCLE',
-  /** Source family 与 recipe family 不匹配 */
+  /** Chart Source 的 family 与当前 provider 所属 family 不匹配 */
   ProviderFamilyMismatch: 'CHART_PROVIDER_FAMILY_MISMATCH',
-  /** Source 中未知 recipe / mark / theme key */
+  /** Chart Source 引用了未注册的 recipe、mark 或 theme 名称 */
   ProviderDefinitionUnknown: 'CHART_PROVIDER_DEFINITION_UNKNOWN',
 
-  /** Chart Source IR 无效 */
+  /** Chart Source IR 输入无效 */
   ResolveInputInvalid: 'CHART_RESOLVE_INPUT_INVALID',
-  /** Chart 解析后的 Plot 无效 */
+  /** Chart 解析生成的 Plot IR 无效 */
   ResolvePlotInvalid: 'CHART_RESOLVE_PLOT_INVALID',
 } as const;
 
 /** Chart 包稳定错误码取值 */
 export type RetikzChartErrorCode = ValueOf<typeof RetikzChartErrorCode>;
 
-/** Chart 包运行时错误的可选构造参数 */
+/** Chart 包运行时错误的构造参数 */
 export type RetikzChartErrorOptions = Readonly<{
   /** 稳定错误码 */
   code: RetikzChartErrorCode;
@@ -48,9 +48,16 @@ const EMPTY_DETAILS = Object.freeze({});
 
 /** Chart 包统一的结构化错误 */
 export class RetikzChartError extends RetikzError<RetikzChartErrorCode> {
-  /** 使用默认错误码创建 Chart 错误 */
+  /**
+   * 使用默认错误码创建 Chart 错误
+   * @param message 面向调用方的错误消息
+   * @param options 可选的原始异常信息
+   */
   constructor(message: string, options?: RetikzChartErrorCauseOptions);
-  /** 使用结构化参数创建 Chart 错误 */
+  /**
+   * 使用结构化参数创建 Chart 错误
+   * @param options 包含错误码、消息、详情与原因的结构化选项
+   */
   constructor(options: RetikzChartErrorOptions);
   constructor(optionsOrMessage: RetikzChartErrorOptions | string, causeOptions: RetikzChartErrorCauseOptions = {}) {
     const options: RetikzChartErrorOptions =

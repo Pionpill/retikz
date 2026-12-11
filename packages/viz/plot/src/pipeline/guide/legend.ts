@@ -8,9 +8,8 @@ import { PlotLayerZIndex } from '../../schemas';
 import { guideTextSourceProps } from '../../shared';
 
 /**
- * 一个离散 legend 条目：swatch 视觉量 + 标签
- * @description color = 色块填充；shape = glyph 名（形状 swatch）；radius = size 梯度符号半径；opacity = 透明度块。
- *   一个条目按 channel 取其中一种视觉量；label 是已格式化的文本（formatter 在 expand 侧据 fieldType 选定）
+ * 离散图例条目：包含符号视觉属性与格式化标签
+ * @description 每个条目按对应通道提供填充色、形状、半径、透明度或复合符号之一，`label` 为已格式化文本
  */
 export type LegendEntry = {
   /** 按声明顺序叠加的分类图例符号 */
@@ -48,34 +47,33 @@ export type LegendRamp = {
 };
 
 /**
- * lowerLegend 入参：已解析的 legend 内容（形态 + 条目 / ramp + 摆放）
- * @description 形态选择（swatch / ramp）与颜色 / 代表值由 expand 据 descriptor + scale 求好后传入；
- *   本函数只管几何摆放与 core 节点产出（关注点分离：求值在 expand、绘制在 guide）
+ * `lowerLegend` 入参：已解析的图例形态、条目或色带内容与摆放位置
+ * @description 形态选择、颜色与代表值在 expand 阶段求值后传入，此处仅负责几何排版与 Core 节点下沉
  */
 export type LegendLoweringOptions = {
-  /** 形态：swatch（离散 / 分箱 / size / opacity）或 ramp（连续色带） */
+  /** 图例形态：`swatch` 表示离散、分箱、尺寸或透明度条目，`ramp` 表示连续色带 */
   form: 'swatch' | 'ramp';
-  /** 绑定通道（决定 swatch 视觉量取色 / 形状 / 半径 / 透明度） */
+  /** 绑定通道，决定条目使用的视觉量 */
   channel: LegendChannelValue;
-  /** 标题（缺省 = 绑定字段名；undefined → 不画标题） */
+  /** 图例标题；省略时不绘制标题 */
   title?: IRNode['text'];
-  /** 离散条目（form==='swatch'） */
+  /** 离散条目列表（`form === 'swatch'` 时使用） */
   entries: Array<LegendEntry>;
-  /** 连续色带（form==='ramp'） */
+  /** 连续色带配置（`form === 'ramp'` 时使用） */
   ramp?: LegendRamp;
-  /** 摆放位置（预留带所在边） */
+  /** 图例所在边位置 */
   position: LegendPosition;
   /** 条目排布方向 */
   orient: LegendOrient;
-  /** label 字号 */
+  /** 标签字号 */
   fontSize: number;
-  /** 预留带矩形（plotArea 旁的 legend 带；条目从带左上角起摆） */
+  /** 绘图区旁的预留带矩形，条目从左上角起排布 */
   band: BoundsRect;
-  /** legend scope id（稳定，'legend' 前缀；anchor / 识别用） */
+  /** 图例作用域 ID，用于锚点与识别 */
   id?: string;
-  /** legend 语义图层的 core zIndex */
+  /** 图例语义图层的 Core `zIndex` */
   zIndex?: number;
-  /** 已按 resolved Plot defaults < LegendGuide.style 合并的视觉 token */
+  /** 已按主题默认值与图例样式覆盖合并后的视觉令牌 */
   style: CanonicalLegendGuideTokens;
 };
 

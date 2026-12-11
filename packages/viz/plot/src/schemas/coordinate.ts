@@ -4,17 +4,17 @@ import { discriminatedUnion, enum as zodEnum, literal, looseObject, number, stri
 import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
 /**
- * 坐标系类型关键字（暴露给用户；成员值即 IR 判别串，裸字面量 `'cartesian2D'` 同样可用）
- * @description discriminated union 判别字段，成员里写 z.literal(BuiltinPlotCoordinate.x)（不用 z.enum）；命名按空间几何 + 维度
+ * 内置坐标系类型常量
+ * @description 成员值即 IR 中 `coordinate.type` 的判别字符串，也可直接书写对应字面量（如 `'cartesian2D'`）
  */
 export const BuiltinPlotCoordinate = {
-  /** 2D 笛卡尔空间（x 水平 / y 垂直） */
+  /** 二维笛卡尔空间（x 水平、y 垂直） */
   Cartesian2D: 'cartesian2D',
-  /** 2D 极坐标空间（angle 角向 / radius 径向；默认 x→angle、y→radius） */
+  /** 二维极坐标空间（angle 为角向、radius 为径向；默认由 x 映射 angle、y 映射 radius） */
   Polar2D: 'polar2D',
-  /** 1D 笛卡尔直线（单维落一条轴线，另一屏幕维塌缩到固定基线；rug / timeline） */
+  /** 一维笛卡尔直线（单维沿轴线展开，另一屏幕维度固定在基线上，适用于 rug 或时间轴） */
   Cartesian1D: 'cartesian1D',
-  /** 1D 极坐标圆周（单角向维落固定半径圆周；周期 / 循环数据） */
+  /** 一维极坐标圆周（单角向维度分布在固定半径的圆周上，适用于周期或循环数据） */
   Polar1D: 'polar1D',
 } as const;
 
@@ -30,27 +30,29 @@ export const PolarInterpolation = {
 } as const;
 
 /**
- * cartesian1D 轴向关键字（暴露给用户；裸字面量 `'horizontal'` 同样可用）
- * @description 决定一维直线沿哪个屏幕轴铺：horizontal 沿 x（基线在底）、vertical 沿 y（基线在左）；省略默认 horizontal（lowering 给）
+ * 一维笛卡尔坐标系轴向常量
+ * @description 决定一维直线沿哪个屏幕方向展开：`horizontal` 沿 x 轴且基线在底边，`vertical` 沿 y 轴且基线在左边；省略时默认取 `horizontal`
  */
 export const Cartesian1DOrientation = {
-  /** 水平：数据沿 x 轴线，塌缩维基线在底边 */
+  /** 水平排列：数据沿 x 轴展开，固定基线位于底边 */
   Horizontal: 'horizontal',
-  /** 垂直：数据沿 y 轴线，塌缩维基线在左边 */
+  /** 垂直排列：数据沿 y 轴展开，固定基线位于左边 */
   Vertical: 'vertical',
 } as const;
 
-/** 内置坐标系 type 集：供自定义 coordinate operation 排除内置判别串 */
+/** 内置坐标系类型集合，用于自定义坐标系排除内置保留标识 */
 export const BUILTIN_COORDINATE_TYPES = new Set<string>(Object.values(BuiltinPlotCoordinate));
 
-/** 坐标系类型 */
+/** 内置坐标系类型取值 */
 export type BuiltinPlotCoordinate = ValueOf<typeof BuiltinPlotCoordinate>;
 
-/** Polar2D 相邻位置的连接空间 */
+/** Polar2D 相邻位置的连接空间取值 */
 export type PolarInterpolation = ValueOf<typeof PolarInterpolation>;
 
-/** 几何连接遵循坐标空间或投影后直连 */
+/** 几何连线的连接模式常量 */
 export const CoordinateConnection = { Coordinate: 'coordinate', Straight: 'straight' } as const;
+
+/** 几何连线的连接模式取值：沿坐标空间插值或投影后直线连接 */
 export type CoordinateConnection = ValueOf<typeof CoordinateConnection>;
 
 /** 校验二维笛卡尔坐标系及其 x、y 位置比例尺绑定 */
@@ -169,23 +171,23 @@ export const CoordinateOperationSchema = union([CoordinateSchema, CustomCoordina
   'Coordinate operation union: built-in coordinate configs plus custom type open config operations validated by a runtime CoordinateDefinition',
 );
 
-/** cartesian1D 轴向 */
+/** 一维笛卡尔坐标系轴向取值 */
 export type Cartesian1DOrientationType = ValueOf<typeof Cartesian1DOrientation>;
 
-/** 内置坐标系（cartesian2D | polar2D | cartesian1D | polar1D） */
+/** 内置坐标系配置（cartesian2D、polar2D、cartesian1D 或 polar1D） */
 export type IRPlotCoordinate = ZodInput<typeof CoordinateSchema>;
 
-/** 自定义坐标系 operation（投影由运行时 CoordinateDefinition 提供） */
+/** 自定义坐标系配置，其投影行为由运行时 `CoordinateDefinition` 提供 */
 export type IRPlotCustomCoordinate = ZodInfer<typeof CustomCoordinateSchema>;
 
-/** 坐标系 operation（内置 ∪ 自定义 type 开放配置） */
+/** 坐标系配置，包含内置坐标系或自定义坐标系 */
 export type IRPlotCoordinateOperation = IRPlotCoordinate | IRPlotCustomCoordinate;
 
-/** 一维直线坐标系（cartesian1D） */
+/** 一维笛卡尔直线坐标系配置（cartesian1D） */
 export type IRPlotCartesian1DCoordinate = ZodInfer<typeof Cartesian1DSchema>;
 
-/** 一维圆周坐标系（polar1D） */
+/** 一维极坐标圆周坐标系配置（polar1D） */
 export type IRPlotPolar1DCoordinate = ZodInfer<typeof Polar1DSchema>;
 
-/** 二维极坐标系（polar2D） */
+/** 二维极坐标系配置（polar2D） */
 export type IRPlotPolar2DCoordinate = ZodInput<typeof Polar2DSchema>;

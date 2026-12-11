@@ -6,7 +6,12 @@ import { normalizePathArrow } from '@retikz/vanilla';
 import { RetikzPlotVanillaError } from '../../error';
 import type { InputPlotPathMark } from './input-marks';
 
-/** 将路径作者简写统一归一为持久化步骤与路径标记 */
+/**
+ * 将路径图元的编写简写（`way`、`children`、`arrow`）归一化为可持久化的路径步骤与属性
+ * @param input 路径图元编写输入
+ * @returns 不含 `type` 字段的规范 `IRPlotPathMark` 结构
+ * @throws {RetikzPlotVanillaError} 几何来源不唯一、显式步骤与曲线配置冲突、带状路径使用箭头简写或解析失败时抛出
+ */
 export const normalizePlotPathMark = (input: InputPlotPathMark): Omit<IRPlotPathMark, 'type'> => {
   const { way, children, arrow, encodings, properties, resolveLabel: _resolveLabel, ...rest } = input;
   if (properties?.kind === 'ribbon' && arrow !== undefined)

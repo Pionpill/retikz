@@ -3,9 +3,9 @@ import type { FC } from 'react';
 
 import { ChartDisplayName } from '../../display-name';
 
-/** Regression 拟合与常量外观属性声明 */
+/** `RegressionProperties` 组件的属性 */
 export type RegressionPropertiesProps = IRRegressionChartProperties;
 
-/** 声明 Regression recipe 的拟合与常量外观属性 */
+/** 声明回归图的拟合方法、采样区间、观测点与趋势线属性，作为 `<RegressionChart>` 的直接子声明使用 */
 export const RegressionProperties: FC<RegressionPropertiesProps> = () => null;
 RegressionProperties.displayName = ChartDisplayName.RegressionProperties;

@@ -16,13 +16,13 @@ import type { TableCellPlanResolution } from './rule';
 
 const errorMessageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
-/** 把单个 canonical Cell 转换为 formatter 阶段结果 */
+/** 将单个规范单元格转换为格式化阶段结果 */
 const formatCell = (
   cell: SemanticTableCell,
   plan: TableCellPlanResolution,
   registry: ReadonlyMap<string, AnyCellFormatterDefinition>,
 ): FormattedTableCell => {
-  /** 从 canonical Cell 构造 detached、递归冻结的 formatter context */
+  // 从规范单元格构造独立且递归冻结的格式化上下文
   const formatterContextOf = (sourceCell: SemanticTableCell): TableCellContext =>
     deepFreeze({
       ...(sourceCell.id === undefined ? {} : { cellId: sourceCell.id }),
@@ -40,7 +40,7 @@ const formatCell = (
     return deepFreeze({
       kind: TableCellPayloadKind.Content,
       ...(cell.id === undefined ? {} : { cellId: cell.id }),
-      // Source 已校验；独立副本解除 semantic model 的只读投影，不再次 parse
+      // 拷贝内容副本以解除语义模型的只读投影
       content: structuredClone(parsedPayload.content) as IRChild,
     });
   }
@@ -71,17 +71,24 @@ const formatCell = (
   }
 };
 
-/** formatter 阶段消费的 canonical-order-aligned Cell plans */
+/** 格式化阶段消费的单元格计划与自定义格式化器选项 */
 type FormatTableOptions = Readonly<{
-  /** 与 canonical Cells 等长同序，显式 id 也必须一致的 resolved plans */
+  /** 与规范单元格等长且同序的单元格计划列表，显式标识须逐项一致 */
   cells: ReadonlyArray<TableCellPlanResolution>;
-  /** 用户自定义 Cell formatter definitions */
+  /** 自定义单元格格式化器定义列表 */
   formatterDefinitions?: ReadonlyArray<AnyCellFormatterDefinition>;
 }>;
 
-/** 把 canonical Table Cells 格式化为同 identity、同顺序的展示值模型 */
+/**
+ * 按单元格计划格式化表格标量值并生成格式化阶段模型
+ *
+ * @param model 规范语义表格模型
+ * @param options 对齐的单元格计划与可选自定义格式化器定义
+ * @returns 保留原始语义模型与单元格顺序的只读格式化模型
+ * @throws {RetikzTableError} 当计划与单元格数量、标识或载荷类型不匹配，或格式化器执行失败时抛出
+ */
 export const formatTable = (model: SemanticTableModel, options: FormatTableOptions): FormattedTableModel => {
-  /** 校验 formatter plans 与 canonical Cells 同长同序，并校验显式 identity / kind */
+  // 校验单元格计划与规范单元格的数量、标识及载荷类型逐项对齐
   const assertPlanAlignment = (
     sourceModel: SemanticTableModel,
     plans: ReadonlyArray<TableCellPlanResolution>,

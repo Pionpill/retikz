@@ -19,7 +19,7 @@ export type CanonicalChartLayout = Readonly<{
 export type ChartPresentationResolution = Readonly<{
   /** 包含 Chart shell padding 与 canvas 的 Standard Surface */
   surface: IRSurface;
-  /** 外部 Chart border-box allocation；不写入 IRPlot */
+  /** 外部图表 border-box 布局尺寸 */
   layout: CanonicalChartLayout;
   /** 固定顺序的已消费 presentation slot 名称 */
   slots: ReadonlyArray<'title' | 'subtitle' | 'plot' | 'note' | 'source'>;
@@ -54,7 +54,7 @@ export type SelectedChartResolveContext<TSource extends IRChartSource = IRChartS
   recipe: ChartRecipeDefinition<TSource>;
   /** 当前编译边界可见的 Chart 主题定义 */
   chartThemeDefinitions: ReadonlyArray<ChartThemeDefinition>;
-  /** 与当前Plot lowering共享的owner Definition注册表 */
+  /** 与当前 Plot lowering 共享的 Definition 注册表 */
   runtime: ChartEncodingRuntime;
 }>;
 

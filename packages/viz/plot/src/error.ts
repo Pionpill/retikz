@@ -18,7 +18,11 @@ type RetikzPlotErrorOptions = Readonly<{
 
 /** Plot 包未细分领域错误的统一结构化错误 */
 export class RetikzPlotError extends RetikzError<RetikzPlotErrorCode, Readonly<{ message: string }>> {
-  /** 创建保留原始消息与 cause 的 Plot 包错误 */
+  /**
+   * 创建保留原始消息与原因的 Plot 错误
+   * @param message 错误消息
+   * @param options 可选构造参数，可传入原始异常 `cause`
+   */
   constructor(message: string, options?: RetikzPlotErrorOptions) {
     super({
       code: RetikzPlotErrorCode.Default,

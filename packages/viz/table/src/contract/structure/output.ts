@@ -13,7 +13,7 @@ import {
 import type { DeepReadonly } from '../../shared';
 import { TableCellSourceKind } from '../../shared';
 
-/** Cell 最小来源信息 schema */
+/** 校验运行时单元格最小来源信息 */
 export const TableCellSourceSchema = union([
   strictObject({
     kind: literal(TableCellSourceKind.Manual).describe(
@@ -36,7 +36,7 @@ export const TableCellSourceSchema = union([
   }),
 ]).describe('Runtime-only Table Cell source identity.');
 
-/** Structure Definition runtime output 的完整 guard */
+/** 校验表格结构定义产出的声明式行列与单元格输出 */
 const TableStructureOutputSchema = strictObject({
   rows: array(
     strictObject({
@@ -66,8 +66,8 @@ const TableStructureOutputSchema = strictObject({
   ).describe('Ordered canonical Cell candidates.'),
 }).describe('Validated runtime output produced by a Table structure definition.');
 
-/** Cell 最小来源信息 */
+/** 单元格最小来源信息 */
 export type TableCellSource = DeepReadonly<ZodInfer<typeof TableCellSourceSchema>>;
 
-/** Structure Definition 的声明式 runtime output */
+/** 表格结构定义产出的声明式输出 */
 export type TableStructureOutput = DeepReadonly<ZodOutput<typeof TableStructureOutputSchema>>;

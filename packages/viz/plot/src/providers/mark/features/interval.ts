@@ -52,9 +52,11 @@ import type { MarkDefinition } from '../types';
 type IntervalRoleContext = NonNullable<IntervalContext['byRole'][string]>;
 
 /**
- * 解析某 interval mark 在某位置 role 的有效区间来源（缺省推断）
- * @description 显式 bounds 优先；省略时按惯例推断——primary（x）band、secondary（y）span(baseline 0)。
- *   lowering 与 scale 推断共用此单一真源，杜绝两处各推各的漂移
+ * 解析区间图元在指定坐标角色上的有效区间来源
+ * @description 显式配置优先；省略时 `x` 默认推断为 `band`，其他角色默认推断为基线 `0` 的 `span`
+ * @param mark 区间图元声明
+ * @param role 目标位置角色名
+ * @returns 该坐标角色的有效区间来源配置
  */
 export const resolveIntervalBound = (mark: IRPlotIntervalMark, role: DimensionRole): IRPlotIntervalBound => {
   const explicit = (mark.properties?.bounds as Record<string, IRPlotIntervalBound | undefined> | undefined)?.[role];
@@ -107,7 +109,13 @@ const assertProportionalWidth = (field: string, value: unknown): number | null =
   return value;
 };
 
-/** 按数据权重构造每行对应的比例累计区间 */
+/**
+ * 按权重字段累加计算每行数据对应的比例区间
+ * @param field 提供非负数值宽度的权重字段名
+ * @param rows 有序数据行列表
+ * @returns 每行到 `[start, end]` 累计区间的映射；无效数值行映射为 `[NaN, NaN]`
+ * @throws {RetikzPlotError} 当字段值为负或累计求和溢出非有限数时抛出
+ */
 export const buildProportionalIntervals = (
   field: string,
   rows: Array<DataRecord>,
@@ -136,7 +144,13 @@ export const buildProportionalIntervals = (
   return intervals;
 };
 
-/** 收集比例区间需要贡献给位置比例尺的域值 */
+/**
+ * 收集比例区间累计端点，供位置比例尺推断数值定义域
+ * @param field 提供非负数值宽度的权重字段名
+ * @param rows 有序数据行列表
+ * @returns 以 `0` 起始的累计区间端点数值列表
+ * @throws {RetikzPlotError} 当字段值为负或累计求和溢出非有限数时抛出
+ */
 export const proportionalIntervalDomainValues = (field: string, rows: Array<DataRecord>): Array<number> => {
   const values: Array<number> = [0];
   let cursor = 0;
@@ -176,9 +190,13 @@ const buildProportionalContext = (
 };
 
 /**
- * 建某 interval mark 的摆放上下文（每 mark 一次；lowering 与 locator 同源）
- * @description 内置 cartesian / polar frame 有固定 x/y role，因此总能建立 role band 上下文；
- *   generic frame 只在 `bounds.<role>=band{group}` 时需要上下文，其余 interval 直接由 roleScales 构造 cell
+ * 构造区间图元摆放上下文，供图元下沉与定位器共用
+ * @description 内置二维笛卡尔与极坐标帧构建 `x`/`y` 带宽与比例区间上下文；自定义帧仅在存在分组带宽或比例区间时构建
+ * @param mark 区间图元声明
+ * @param frame 当前运行时坐标帧
+ * @param rows 当前图元的数据行列表
+ * @returns 区间摆放上下文；无需上下文时返回 `undefined`
+ * @throws {RetikzPlotError} 当自定义坐标帧缺少分组带宽角色对应的 `roleScales` 时抛出
  */
 export const buildIntervalContext = (
   mark: IRPlotIntervalMark,
@@ -314,9 +332,13 @@ const boundOutputInterval = (
 };
 
 /**
- * interval mark 某行 → 正交 cell（lowering 摆放与 locator 锚点的共享单一真源；坐标系无关）
- * @description primary = bounds.x、secondary = bounds.y 各经 boundOutputInterval 解析。任一非有限 → null（跳过该行）；
- *   polar 下 primary（角度）或 secondary（半径）跨度退化（< DEFAULT_EPSILON）→ null（与旧 sector / radial bar 守卫一致）
+ * 将单个数据行解析为二维笛卡尔或极坐标系下的正交单元
+ * @description 任一角色映射非有限，或极坐标下角度/半径跨度小于 `DEFAULT_EPSILON` 时返回 `null`
+ * @param mark 区间图元声明
+ * @param row 当前数据行；独立实例为 `undefined`
+ * @param frame 二维笛卡尔或极坐标运行时帧
+ * @param ctx 区间图元摆放上下文
+ * @returns 正交单元描述；无法生成有效单元时返回 `null`
  */
 export const intervalCell = (
   mark: IRPlotIntervalMark,
@@ -432,9 +454,12 @@ const genericIntervalCell = (
 };
 
 /**
- * 某 mark 的某行 → cell（坐标系相关）；非 interval mark / 退化行 → null
- * @description interval → intervalCell（cartesian / polar）或通用 coordinate cell；其余 mark → null（非 cell 类）。
- *   interval 在无对应正交 cell 的坐标系（1D / 无 projectCell 的 custom）返回 null，由 mark.ts fail-loud
+ * 按当前坐标帧为区间图元单行构造逻辑正交单元
+ * @param mark 图元声明；非区间图元返回 `null`
+ * @param row 当前数据行；独立实例为 `undefined`
+ * @param frame 当前运行时坐标帧
+ * @param ctx 区间图元摆放上下文
+ * @returns 正交单元描述；非区间图元、坐标帧不支持单元投影或行无效时返回 `null`
  */
 export const markCell = (
   mark: IRPlotMark,
@@ -492,7 +517,16 @@ const paddedPolarCell = (cell: Cell, mark: IRPlotIntervalMark): Cell => {
   };
 };
 
-/** 解析单行 interval 在当前坐标帧中的 cell 几何 */
+/**
+ * 解析单行区间图元在当前坐标帧中投影得到的单元几何形态
+ * @param mark 区间图元声明
+ * @param row 当前数据行；独立实例为 `undefined`
+ * @param frame 当前运行时坐标帧
+ * @param ctx 区间图元摆放上下文
+ * @param pull 可选的极坐标径向偏移覆盖值
+ * @returns 投影后的单元几何形态；坐标帧不支持单元投影或行无效时返回 `null`
+ * @throws {RetikzPlotError} 当非 `polar2D` 坐标系配置了 `interpolation` 或 `pull` 时抛出
+ */
 export const intervalCellGeometry = (
   mark: IRPlotIntervalMark,
   row: DataRecord | undefined,
@@ -629,7 +663,16 @@ const lowerCells = (
     : cellLayer(placed, kind, mark, colorOf, defaultFill, defaultStroke);
 };
 
-/** interval mark 图层下沉：坐标系守卫 + IntervalContext + lowerCells（cell 类单路径） */
+/**
+ * 将区间图元下沉为 Core IR 图层 Scope
+ * @param mark 待下沉的图元声明；非区间图元返回 `null`
+ * @param instances 区间图元实例来源
+ * @param frame 当前运行时坐标帧
+ * @param channels 已解析的图元通道集合
+ * @param ctx 图元下沉上下文
+ * @returns 图元图层 Scope；无可绘制图元时返回 `null`
+ * @throws {RetikzPlotError} 当坐标帧未提供 `projectCell` 能力时抛出
+ */
 export const lowerIntervalLayer = (
   mark: IRPlotMark,
   instances: InputMarkInstance,
@@ -639,7 +682,7 @@ export const lowerIntervalLayer = (
 ): IRChild | null => {
   if (mark.type !== BuiltinPlotMark.Interval) return null;
 
-  // interval 需要坐标帧提供 cell 几何投影；内置和自定义帧都走同一 projectCell 契约。
+  // interval 需要坐标帧提供 cell 几何投影；内置和自定义帧都走同一 projectCell 契约
   if (!hasProjectCell(frame)) {
     throw new RetikzPlotError(failLoudMessage(mark.type, frame.type));
   }

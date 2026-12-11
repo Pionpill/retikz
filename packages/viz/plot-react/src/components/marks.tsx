@@ -26,10 +26,10 @@ export type IntervalMarkProps = InputPlotIntervalMark;
 /** 数据标签声明的 React 作者属性 */
 export type DatumLabelProps = InputPlotDatumLabel;
 
-/** 声明数据绑定路径步骤，由 PathMark 收集后统一交给 Vanilla */
+/** 声明数据绑定路径步骤，供 `PathMark` 收集组装 */
 export const PlotPathStep: FC<PlotPathStepProps> = () => null;
 
-/** 折线图层声明组件 */
+/** 路径图层声明组件 */
 export const PathMark: FC<PathMarkProps> = () => null;
 
 /** 散点或文本图层声明组件 */

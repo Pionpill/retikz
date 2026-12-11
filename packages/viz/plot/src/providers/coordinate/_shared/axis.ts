@@ -9,11 +9,20 @@ import { AxisCardinalSide, AxisPlacementKind } from '../../../schemas';
  */
 export type AxisRoleOf = (dimension: string) => string;
 
-/** origin axis 未显式 tickSide 时按维度归一到实际下沉默认值 */
+/**
+ * 返回原点坐标轴未显式指定 `tickSide` 时的默认刻度侧
+ * @param dimension 坐标轴绑定的维度或角色名
+ * @returns `x` 维度默认返回 `bottom`，其余维度默认返回 `left`
+ */
 export const defaultOriginAxisTickSideOf = (dimension: string): AxisCardinalSide =>
   dimension === 'x' ? AxisCardinalSide.Bottom : AxisCardinalSide.Left;
 
-/** axis placement 的归一化 key；offset 是同一 key 上的几何位移，不参与唯一性 */
+/**
+ * 计算坐标轴放置位置的归一化唯一键（`offset` 仅作几何位移，不参与唯一性判定）
+ * @param guide 坐标轴引导组件配置
+ * @param roleOf 将 `guide.dimension` 归一化为坐标角色的映射函数，默认原样返回
+ * @returns 用于检测同位置重复坐标轴的归一化键
+ */
 export const axisPlacementKeyOf = (guide: IRPlotAxisGuide, roleOf: AxisRoleOf = dimension => dimension): string => {
   const role = roleOf(guide.dimension);
   const placement = guide.placement;
@@ -27,8 +36,11 @@ export const axisPlacementKeyOf = (guide: IRPlotAxisGuide, roleOf: AxisRoleOf = 
 };
 
 /**
- * 校验同一定位 role + placement key 只声明一根 axis
- * @description 同一 role 可放在不同 side / edge；完全相同 placement key 才视为重复
+ * 校验同一坐标角色与放置位置上至多只声明一根坐标轴
+ * @description 同一角色可放置在不同边或原生边上，仅完全相同的归一化放置键视为重复
+ * @param guides 当前视图内的坐标轴引导组件列表
+ * @param roleOf 将 `guide.dimension` 归一化为坐标角色的映射函数，默认原样返回
+ * @throws {RetikzPlotError} 当存在两根坐标轴生成相同放置键时抛出
  */
 export const assertUniqueAxisPlacement = (
   guides: ReadonlyArray<IRPlotAxisGuide>,

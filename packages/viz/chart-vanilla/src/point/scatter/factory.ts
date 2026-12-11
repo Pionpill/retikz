@@ -19,14 +19,16 @@ const buildScatterChartRuntime = (input: ScatterChartOptions) => {
   );
 };
 
-/** 绑定当前配方的同步转换 */
+/** 散点图的同步 `InputEmbed` 适配器 */
 export const scatterChartInputEmbedAdapter = {
   kind: 'chart.scatter',
   lower: (input: ScatterChartOptions, _context: InputEmbedContext) => lowerChartInput(buildScatterChartRuntime(input)),
 };
 
 /**
- * 创建可直接组合到 Vanilla Scene 的 Scatter 节点
+ * 创建可直接嵌入 Vanilla Scene 的散点图节点
+ * @param options 散点图数据、字段映射、展示区域与样式配置
+ * @returns 绑定散点图适配器的 `InputEmbed` 节点
  */
 export const scatterChart = (options: ScatterChartOptions): InputEmbed<ScatterChartOptions> =>
   embed({

@@ -33,8 +33,13 @@ const assertConsumedSlots = (
 };
 
 /**
- * 解析数据准备与正式编译共用的 Plot 声明
- * @template TSource 当前 chartType 的精确 Chart 输入声明类型，关联 recipe 与运行时组装
+ * 解析数据准备与正式编译共用的完整 Plot IR 与非致命告警
+ * @template TSource 当前 chartType 的精确 Chart Source IR 类型
+ * @param source 待解析的 Chart Source IR
+ * @param context 包含已选配方与编码运行期注册表的解析上下文
+ * @param defaultPlot 可选的来自主题继承链的 Plot 默认片段
+ * @returns 生成的完整 `IRPlot` 与编译告警列表
+ * @throws {RetikzChartError} 当配方解析、图元绑定、槽位消费检查或 Plot 校验失败时抛出
  */
 export const resolveSelectedChartPlot = <TSource extends IRChartSource>(
   source: TSource,
@@ -85,7 +90,14 @@ export const resolveSelectedChartPlot = <TSource extends IRChartSource>(
   return { plot, warnings: semanticMarkResolution.warnings };
 };
 
-/** 解析主题及其影响的 Plot 图元；presentation 在内容确定之后才布局 */
+/**
+ * 解析图表主题与受其影响的完整 Plot IR
+ * @template TSource 当前 chartType 的精确 Chart Source IR 类型
+ * @param source 待解析的 Chart Source IR
+ * @param context 包含 Core 主题、配方定义、命名主题链与运行期注册表的上下文
+ * @returns 包含主题解析结果、完整 `IRPlot` 与编译告警的对象
+ * @throws {RetikzChartError} 当配方解析或 Plot 校验失败时抛出
+ */
 export const resolveChartContent = <TSource extends IRChartSource>(
   source: TSource,
   context: SelectedChartResolveContext<TSource>,
@@ -95,7 +107,14 @@ export const resolveChartContent = <TSource extends IRChartSource>(
   return { theme, plot, warnings };
 };
 
-/** 只向编译阶段交付最终外观与需要发布的诊断 */
+/**
+ * 执行已选定配方的完整图表解析，输出展示层 Surface 与编译告警
+ * @template TSource 当前 chartType 的精确 Chart Source IR 类型
+ * @param source 待解析的 Chart Source IR
+ * @param context 包含 Core 主题、配方定义、命名主题链与运行期注册表的上下文
+ * @returns 包含编译告警与展示层解析结果的 `ChartResolution`
+ * @throws {RetikzChartError} 当配方解析或 Plot 校验失败时抛出
+ */
 export const resolveSelectedChart = <TSource extends IRChartSource>(
   source: TSource,
   context: SelectedChartResolveContext<TSource>,

@@ -36,7 +36,7 @@ type PlotRootNormalizationContext = PlotAuthoringContext & {
   deferPositionScaleInference?: boolean;
 };
 
-/** 将已收集成员归一化为完整 Plot-root fragment 与 runtime sidecar */
+/** 将已收集的声明成员归一化为完整的 Plot 根级片段与运行时附属对象 */
 export const normalizePlotRoot = (
   context: PlotAuthoringContext,
   collected: PlotDeclarationNormalizationState,

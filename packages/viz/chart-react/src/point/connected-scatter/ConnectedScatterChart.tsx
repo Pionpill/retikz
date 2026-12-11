@@ -7,12 +7,10 @@ import { createTypedChartComponent, createTypedChartInput } from '../../_authori
 import { ChartDisplayName } from '../../display-name';
 import { collectConnectedScatterChartDeclarations } from './declaration-collection';
 
-/**
- * Connected Scatter Chart React 属性
- */
+/** `ConnectedScatterChart` 组件的根级属性 */
 export type ConnectedScatterChartProps = TypedChartCommonProps<IRConnectedScatterChart>;
 
-/** 组装 Connected Scatter 声明并复用 Vanilla factory 的 React Chart 组件 */
+/** 连接散点图 React 组件，支持独立渲染或嵌入外层 `<Layout>`，可通过根属性或子声明配置数据、编码与样式 */
 export const ConnectedScatterChart = createTypedChartComponent<
   ConnectedScatterChartProps,
   IRConnectedScatterChart,

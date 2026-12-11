@@ -3,9 +3,9 @@ import type { FC } from 'react';
 
 import { ChartDisplayName } from '../../display-name';
 
-/** RangedDotEncodings React 属性 */
+/** `RangedDotEncodings` 组件的属性 */
 export type RangedDotEncodingsProps = IRRangedDotChartEncodings;
 
-/** Ranged Dot 精确字段映射声明组件 */
+/** 声明范围点图的精确字段映射，作为 `<RangedDotChart>` 的直接子声明使用 */
 export const RangedDotEncodings: FC<RangedDotEncodingsProps> = () => null;
 RangedDotEncodings.displayName = ChartDisplayName.RangedDotEncodings;

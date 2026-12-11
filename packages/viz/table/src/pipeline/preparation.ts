@@ -33,7 +33,7 @@ import type { TableDataOptions, TableDataPreparation, TableDataPreparationOption
 import { RetikzTableError } from '../error';
 import type { IRDetailTable, IRTable } from '../schemas';
 
-/** 所有Table数据入口复用相同Data语义与本地实现 */
+/** 构建所有表格数据入口共享的 Data 语义注册表与默认上下文 */
 const tableDataRegistries = (options: TableDataOptions) => {
   const transformRegistry = resolveTransformRegistry(options.transformDefinitions);
   const context = {
@@ -46,7 +46,7 @@ const tableDataRegistries = (options: TableDataOptions) => {
   return { transformRegistry, context };
 };
 
-/** 仅原始rows进入源格式解析，完整模型随后成为消费事实源 */
+/** 对原始数据行应用源格式解析并构造完整数据视图结果 */
 const tableRowsResult = (spec: IRTable, rows: Array<DataRecord>, options: TableDataOptions): DataTransformResult => {
   const fields = new Set(spec.data?.model?.map(field => field.name) ?? rows.flatMap(row => Object.keys(row)));
   const registries = tableDataRegistries(options);
@@ -101,13 +101,13 @@ const tableRowsResult = (spec: IRTable, rows: Array<DataRecord>, options: TableD
   return { rows: view.rows, model: view.model };
 };
 
-/** 没有绑定的Custom不能声明数据变换，Manual通过schema禁止数据声明 */
+/** 校验未绑定外部数据集的表格不得声明数据变换或执行配置 */
 const assertTableDataScope = (spec: IRTable): void => {
   if (spec.data === undefined && (spec.transform !== undefined || spec.dataExecution !== undefined))
     throw new RetikzTableError('Table transform/dataExecution requires a bound dataset');
 };
 
-/** 同步Table仅运行明确内置策略，所有外部需求在任何计算前失败 */
+/** 在同步路径中校验并执行内置数据格式解析与数据变换 */
 const resolveTableDataImpl = (
   spec: IRTable,
   datasets: ExternalDatasets,
@@ -169,7 +169,7 @@ const resolveTableDataImpl = (
   return { rows: view.rows, model: view.model };
 };
 
-/** 先预检全部阶段，执行后把实际结果交给同步Table结构与布局 */
+/** 预检全部异步数据准备阶段并返回单次执行句柄 */
 const prepareTableDataImpl = async <TSource = never>(
   spec: IRTable,
   request: TableDataPreparationOptions<TSource>,
@@ -266,7 +266,7 @@ const prepareTableDataImpl = async <TSource = never>(
   };
 };
 
-/** 保留Data/外部异常作为cause，并附Table数据作用域 */
+/** 包装数据与外部执行异常为带表格数据作用域的 `RetikzTableError` */
 const tableDataError = (spec: IRTable, cause: unknown): RetikzTableError =>
   cause instanceof RetikzTableError
     ? cause
@@ -275,7 +275,15 @@ const tableDataError = (spec: IRTable, cause: unknown): RetikzTableError =>
         { cause },
       );
 
-/** 同步数据边界：规范结果在结构解析前就绪 */
+/**
+ * 同步解析表格所需的外部数据格式与内置数据变换
+ *
+ * @param spec 顶层表格组合 IR
+ * @param datasets 按数据集引用名索引的外部行数据集
+ * @param options 数据格式、顺序、变换语义定义及同步计算实现
+ * @returns 已规范化的数据结果；表格未绑定数据，或仅使用原始数据且无需格式解析与变换时返回 `undefined`
+ * @throws {RetikzTableError} 当数据集缺失、未绑定数据却声明变换、包含需异步执行的外部/混合变换或数据校验失败时抛出
+ */
 export const resolveTableData = (
   spec: IRTable,
   datasets: ExternalDatasets,
@@ -289,8 +297,14 @@ export const resolveTableData = (
 };
 
 /**
- * 全阶段预检完成后提供单次执行，失败保留原始cause
- * @template TSource 原生数据源句柄类型，关联数据绑定与执行器支持的源；默认 never 表示不接入原生源
+ * 预检表格异步数据准备流程并返回单次执行句柄
+ *
+ * @template TSource 原生数据源句柄类型，关联数据绑定与执行器支持的源，默认为 `never`
+ * @param spec 顶层表格组合 IR
+ * @param request 包含数据绑定、可选变换执行器、取消信号与血缘选项的准备请求
+ * @param options 数据格式、顺序、变换语义定义及同步计算实现
+ * @returns 完成预检的单次执行句柄；其 `execute()` 仅允许调用一次
+ * @throws {RetikzTableError} 当数据绑定缺失、模型与绑定冲突、执行器不支持或请求被取消时抛出
  */
 export const prepareTableData = async <TSource = never>(
   spec: IRTable,

@@ -3,9 +3,9 @@ import type { FC } from 'react';
 
 import { ChartDisplayName } from '../../display-name';
 
-/** Bubble 常量属性声明 */
+/** `BubbleProperties` 组件的属性 */
 export type BubblePropertiesProps = IRBubbleChartProperties;
 
-/** 声明 Bubble recipe 不含尺寸的常量属性 */
+/** 声明气泡图的常量视觉与留白属性（不含常量 `size`），作为 `<BubbleChart>` 的直接子声明使用 */
 export const BubbleProperties: FC<BubblePropertiesProps> = () => null;
 BubbleProperties.displayName = ChartDisplayName.BubbleProperties;

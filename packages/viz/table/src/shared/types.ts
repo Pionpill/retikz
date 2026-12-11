@@ -1,6 +1,7 @@
 /**
- * 把 JSON 风格对象递归映射为只读类型
- * @template T 需要递归映射为只读结构的输入类型
+ * 将对象与数组类型递归映射为只读结构
+ *
+ * @template T 需要递归转为只读的输入类型
  */
 export type DeepReadonly<T> = T extends string | number | boolean | bigint | symbol | null | undefined
   ? T

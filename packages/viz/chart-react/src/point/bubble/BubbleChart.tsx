@@ -7,12 +7,10 @@ import { createTypedChartComponent, createTypedChartInput } from '../../_authori
 import { ChartDisplayName } from '../../display-name';
 import { collectBubbleChartDeclarations } from './declaration-collection';
 
-/**
- * BubbleChart React 根属性
- */
+/** `BubbleChart` 组件的根级属性 */
 export type BubbleChartProps = TypedChartCommonProps<IRBubbleChart>;
 
-/** Bubble 具体类型的 Chart React 组件 */
+/** 气泡图 React 组件，支持独立渲染或嵌入外层 `<Layout>`，可通过根属性或子声明配置数据、编码与样式 */
 export const BubbleChart = createTypedChartComponent<BubbleChartProps, IRBubbleChart, BubbleChartOptions>(
   ChartDisplayName.BubbleChart,
   props =>

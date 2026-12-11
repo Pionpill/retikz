@@ -7,9 +7,15 @@ import { visitTableChildren } from './child-traversal';
 import type { DetailColumnProps } from './DetailColumn';
 import { DetailColumn } from './DetailColumn';
 
-/** 从 DetailColumn marker children 构造有序 plain columns */
+/**
+ * 从 JSX 子节点中的 `<DetailColumn>` 声明收集有序明细列配置
+ *
+ * @param children 传给 `<DetailTable>` 的 React 子节点
+ * @returns 按声明顺序排列的明细列输入列表
+ * @throws {RetikzTableReactError} 当子节点包含非 `<DetailColumn>` 元素或未声明任何列时抛出
+ */
 export const buildDetailColumns = (children: ReactNode): Array<InputTableDetailColumn> => {
-  /** 判断节点是否为 DetailColumn marker */
+  // 判断节点是否为 DetailColumn 声明标记
   const isDetailColumnElement = (child: ReactNode): child is ReactElement<DetailColumnProps, typeof DetailColumn> =>
     isValidElement(child) && child.type === DetailColumn;
 

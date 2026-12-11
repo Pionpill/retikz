@@ -22,7 +22,7 @@ type Occupancy = ReadonlyArray<ReadonlyArray<InputTableBorderCell | undefined>>;
 
 const sideOrder: ReadonlyArray<TableBorderSide> = ['top', 'right', 'bottom', 'left'];
 
-/** 验证 canonical track 几何并拒绝重叠或非有限 endpoint */
+/** 校验规范轨道几何顺序与有限非负边界，拒绝相邻轨道重叠 */
 const assertTracks = (tracks: ReadonlyArray<CompiledTableTrackLayout>, axis: 'row' | 'column'): void => {
   tracks.forEach((track, index) => {
     if (track.index !== index) {
@@ -44,15 +44,15 @@ const assertTracks = (tracks: ReadonlyArray<CompiledTableTrackLayout>, axis: 'ro
   });
 };
 
-/** 判断运行时输入是否为 Border Graph 支持的 mode */
+/** 判断运行时输入是否为边框图支持的拓扑模式 */
 const isTableBorderMode = (value: unknown): value is 'collapse' | 'separate' =>
   value === 'collapse' || value === 'separate';
 
-/** 从未知 candidate 读取 runtime discriminator */
+/** 从未知边框候选对象中读取判别字段 `kind` */
 const candidateKindOf = (candidate: unknown): unknown =>
   typeof candidate === 'object' && candidate !== null ? Reflect.get(candidate, 'kind') : undefined;
 
-/** 物化 candidate 的有限 priority 与完整 resolved line */
+/** 校验并规范化单条边框候选的优先级、默认值溯源及完整线条样式 */
 const resolveBorderCandidate = (candidate: TableBorderCandidateResolution): TableBorderCandidateResolution => {
   const kind = candidateKindOf(candidate);
   if (kind !== 'none' && kind !== 'line') {
@@ -86,7 +86,7 @@ const resolveBorderCandidate = (candidate: TableBorderCandidateResolution): Tabl
   };
 };
 
-/** 构造 atom-local、transaction-unique contribution */
+/** 构造原子边段内唯一的边框贡献记录 */
 const contributionOf = (
   atomKey: string,
   source: TableBorderSource,
@@ -129,7 +129,7 @@ const contributionOf = (
   };
 };
 
-/** 建立 canonical occupancy 并验证 Cell span 不越界或重叠 */
+/** 构建规范网格占用矩阵，并校验单元格跨度不越界且互不重叠 */
 const buildOccupancy = (
   rowCount: number,
   columnCount: number,
@@ -184,7 +184,7 @@ const buildOccupancy = (
   return { cells, occupancy };
 };
 
-/** 计算 collapse logical boundary 坐标 */
+/** 计算合并模式下各逻辑网格边界线的坐标 */
 const boundaryCoordinates = (tracks: ReadonlyArray<CompiledTableTrackLayout>): ReadonlyArray<number> => {
   if (tracks.length === 0) return [];
 
@@ -211,7 +211,7 @@ const cellSource = (cell: InputTableBorderCell, side: TableBorderSide): TableBor
   side,
 });
 
-/** 为 collapse atom 收集 default 与相邻真实 Cell side 候选 */
+/** 为合并模式的原子边段收集表格默认边框与两侧相邻单元格的候选贡献 */
 const collapseContributors = (
   input: InputTableBorderGraph,
   atomKey: string,
@@ -254,7 +254,7 @@ const collapseContributors = (
   return contributors;
 };
 
-/** 构造 collapse logical atoms */
+/** 构造合并模式下的全部逻辑原子边段 */
 const buildCollapseAtoms = (input: InputTableBorderGraph, occupancy: Occupancy): ReadonlyArray<TableBorderAtom> => {
   const rowBoundaries = boundaryCoordinates(input.rows);
   const columnBoundaries = boundaryCoordinates(input.columns);
@@ -303,7 +303,7 @@ const buildCollapseAtoms = (input: InputTableBorderGraph, occupancy: Occupancy):
   return atoms;
 };
 
-/** 返回 separate side 缺省候选及其 canonical source */
+/** 返回独立模式下某单元格物理边缺省时回退使用的默认候选及其来源 */
 const separateFallback = (
   input: InputTableBorderGraph,
   cell: InputTableBorderCell,
@@ -338,7 +338,7 @@ const separateFallback = (
     : { candidate: input.defaults.vertical, source: { kind: 'default', scope: 'vertical', boundaryIndex } };
 };
 
-/** 计算 spanning Cell 的物理 side segment */
+/** 计算跨行列单元格单条物理边的起止线段几何 */
 const separateSegment = (
   input: InputTableBorderGraph,
   cell: InputTableBorderCell,
@@ -365,7 +365,7 @@ const separateSegment = (
   }
 };
 
-/** 构造 separate per-Cell side atoms */
+/** 构造独立模式下逐单元格物理边的原子边段 */
 const buildSeparateAtoms = (
   input: InputTableBorderGraph,
   cells: ReadonlyArray<InputTableBorderCell>,
@@ -391,7 +391,13 @@ const buildSeparateAtoms = (
     }),
   );
 
-/** 从 canonical tracks、occupancy 与 border candidates 构造确定 Border Graph */
+/**
+ * 根据规范轨道几何、单元格占用与边框候选构建确定性的表格边框图
+ *
+ * @param input 行列轨道、单元格边框候选、拓扑模式与表格默认边框配置
+ * @returns 已递归冻结的边框图，包含全部已解析原子边段与按绘制顺序合并后的可见边段
+ * @throws {RetikzTableError} 当轨道、模式、候选或单元格跨度不合法时抛出
+ */
 export const buildTableBorderGraph = (input: InputTableBorderGraph): TableBorderGraph => {
   assertTracks(input.rows, 'row');
   assertTracks(input.columns, 'column');

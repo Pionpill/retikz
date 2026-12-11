@@ -21,23 +21,23 @@ import { BuiltinPlotMark, markBase } from './base';
 import { MarkNodeLabelListSchema } from './label';
 
 /**
- * interval 单维区间来源关键字（暴露给用户；裸 `'band'` 等同样可用）
- * @description interval 各位置 role 的区间 [lo,hi] 怎么来：band（band 宽）/ span（baseline→值）/ extent（两字段区间）/ full（满域）
+ * 区间图元单维区间来源类型常量
+ * @description 指定每个坐标角色如何构造 `[lo, hi]` 区间：按分类带宽（`band`）、从基线延伸到值（`span`）、显式上下界字段（`extent`）、按权重连续累加（`proportional`）或占满坐标域（`full`）
  */
 export const IntervalBoundKind = {
-  /** 中心取位置通道、宽取 band scale bandwidth；可选 group 字段把 band 切等分子带（分组柱 / dodge） */
+  /** 以位置通道为中心、以 band 比例尺带宽为宽度；配置 `group` 字段时可将带宽等分为子带（分组柱状图） */
   Band: 'band',
-  /** baseline（默认 0）→ 位置通道值；经典柱高 / 径向柱 */
+  /** 从基线（默认 `0`）延伸至位置通道值，适用于常规柱状图或径向柱状图 */
   Span: 'span',
-  /** 两字段显式区间：histogram 箱边 / 堆叠 y0,y1 / 累积饼角 start,end */
+  /** 由显式起止位置定义区间，适用于直方图、堆叠柱或累积饼图角度 */
   Extent: 'extent',
-  /** 按数值字段累加出的连续比例区间：variable-width bar / mosaic */
+  /** 按数值权重字段累加生成连续变宽区间，适用于不等宽柱状图或马赛克图 */
   Proportional: 'proportional',
-  /** 满铺该 role 的坐标域（极坐标 inner→outer 半径；饼 / 环半径方向） */
+  /** 占满该坐标角色的完整坐标域，适用于极坐标饼图或环图的径向范围 */
   Full: 'full',
 } as const;
 
-/** interval 单维区间来源 */
+/** 区间图元单维区间来源类型取值 */
 export type IntervalBoundKind = ValueOf<typeof IntervalBoundKind>;
 
 const BandBoundSchema = strictObject({
@@ -154,11 +154,11 @@ export const IntervalMarkSchema = strictObject({
   })
   .describe('Data interval mark');
 
-/** interval 单维区间来源 */
+/** 区间图元单个坐标角色的区间来源配置 */
 export type IRPlotIntervalBound = ZodInfer<typeof IntervalBoundSchema>;
 
-/** interval per-role 区间来源 */
+/** 区间图元按坐标角色声明的区间来源配置 */
 export type IRPlotIntervalBounds = ZodInfer<typeof IntervalBoundsSchema>;
 
-/** interval mark（柱 / histogram / heatmap / 径向柱 / 饼环） */
+/** 区间图元 IR，用于绘制柱状图、直方图、热力图、径向柱或饼环图 */
 export type IRPlotIntervalMark = ZodInfer<typeof IntervalMarkSchema>;

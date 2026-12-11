@@ -4,53 +4,53 @@ import { deepFreeze } from '../../shared';
 import { collectTableTrackContributions, computeTableTracks } from './track-computation';
 import type { CanonicalTableTrackSize, TableTrackContribution } from './types';
 
-/** 单个 spanning Cell 对一个 canonical 轴的自然尺寸要求 */
+/** 单个跨轨道单元格在单一规范轴上的外部尺寸要求 */
 type TableSpanConstraint = Readonly<{
   /** 可选的单元格语义标识 */
   cellId?: string;
-  /** span 起始 canonical track index */
+  /** 跨度起始规范轨道下标 */
   startIndex: number;
-  /** 连续覆盖的 canonical track 数量 */
+  /** 连续覆盖的规范轨道数量 */
   length: number;
-  /** 不含内部 grid gap 的 finite nonnegative 外部尺寸 */
+  /** 含单元格内边距的有限非负外部尺寸要求 */
   requiredOuterSize: number;
 }>;
 
-/** span contribution 传播输入 */
+/** 跨轨道尺寸贡献传播输入 */
 type InputTableSpanContributions = Readonly<{
-  /** 与 canonical 轨道同序的 resolved size */
+  /** 与规范轨道同序的已解析轨道尺寸 */
   tracks: ReadonlyArray<CanonicalTableTrackSize>;
-  /** 非 spanning Cell 形成的数值 contribution */
+  /** 单轨道单元格产生的数值尺寸贡献 */
   contributions: ReadonlyArray<TableTrackContribution>;
-  /** spanning Cell 的轴向约束 */
+  /** 跨轨道单元格的轴向尺寸约束 */
   constraints: ReadonlyArray<TableSpanConstraint>;
-  /** 相邻轨道间 finite nonnegative gap */
+  /** 相邻轨道间的有限非负间距 */
   gap: number;
 }>;
 
-/** 单个 Cell 仍未被轨道自然尺寸覆盖的外部尺寸 */
+/** 跨轨道单元格未能被轨道自然尺寸吸收的剩余外部尺寸 */
 type TableSpanUnmetSize = Readonly<{
   /** 可选的单元格语义标识 */
   cellId?: string;
-  /** finite nonnegative 未满足尺寸 */
+  /** 有限非负未满足尺寸 */
   size: number;
 }>;
 
-/** span contribution 传播结果 */
+/** 跨轨道尺寸贡献传播结果 */
 type TableSpanContributionResult = Readonly<{
-  /** 与 canonical 轨道同序且每轨恰一项的 contribution */
+  /** 与规范轨道同序且每轨一项的尺寸贡献 */
   contributions: ReadonlyArray<TableTrackContribution>;
-  /** 按 canonical constraint 顺序保留 Cell 归属的未满足尺寸 */
+  /** 按规范约束顺序记录的各单元格未满足尺寸 */
   unmet: ReadonlyArray<TableSpanUnmetSize>;
 }>;
 
-/** span natural-size growth 阶段中的单轨候选 */
+/** 跨轨道自然尺寸增长阶段中的单轨道候选 */
 type SpanGrowthCandidate = Readonly<{
   /** 规范轨道下标 */
   index: number;
-  /** natural size 增长上限 */
+  /** 自然尺寸增长上限 */
   limit: number;
-  /** flex 阶段的正权重；非 flex 阶段为 0 */
+  /** 弹性增长阶段使用的正权重；非弹性轨道为 0 */
   weight: number;
 }>;
 
@@ -77,14 +77,14 @@ const assertConstraint = (constraint: TableSpanConstraint, trackCount: number): 
   assertFiniteNonnegative(constraint.requiredOuterSize, `span Cell "${label}" requiredOuterSize`);
 };
 
-/** 按 span length、start index 与 Cell id 形成确定的 constraint 顺序 */
+/** 按跨度长度、起始下标与单元格标识确定跨度约束的处理顺序 */
 const compareConstraint = (a: TableSpanConstraint, b: TableSpanConstraint): number => {
   if (a.length !== b.length) return a.length - b.length;
   if (a.startIndex !== b.startIndex) return a.startIndex - b.startIndex;
   return (a.cellId ?? '').localeCompare(b.cellId ?? '');
 };
 
-/** 把 resolved track 分类为非增长、等额增长或 flex 增长候选 */
+/** 将已解析轨道分类为不可增长、等额增长或按权重弹性增长候选 */
 const growthCandidateOf = (track: CanonicalTableTrackSize, index: number): SpanGrowthCandidate | undefined => {
   switch (track.kind) {
     case TableTrackSizeKind.Fixed:
@@ -106,7 +106,7 @@ const growthCandidateOf = (track: CanonicalTableTrackSize, index: number): SpanG
   }
 };
 
-/** 等额增长非 flex natural sizes，并返回 flex 阶段仍需消费的 deficit */
+/** 等额增长非弹性轨道自然尺寸，返回交由弹性阶段继续吸收的剩余差额 */
 const growEqualNaturalSizes = (
   contributionSizes: Array<number>,
   naturalSizes: Array<number>,
@@ -154,7 +154,7 @@ const growEqualNaturalSizes = (
   return remaining;
 };
 
-/** 按正权重增长 flex natural sizes；不可表示的有限 residual 视为已耗尽 */
+/** 按归一化正权重增长弹性轨道自然尺寸，浮点不可表示的极小余量视为已耗尽 */
 const growFlexibleNaturalSizes = (
   contributionSizes: Array<number>,
   naturalSizes: Array<number>,
@@ -207,7 +207,13 @@ const growFlexibleNaturalSizes = (
   return 0;
 };
 
-/** 把 spanning Cell 的自然尺寸要求传播为 canonical per-track contributions */
+/**
+ * 将跨轨道单元格的外部尺寸要求传播为逐轨道尺寸贡献
+ *
+ * @param input 规范轨道尺寸、单轨道贡献、跨轨道约束与轨道间距
+ * @returns 已冻结的逐轨道贡献与各跨轨道单元格未满足尺寸
+ * @throws {RetikzTableError} 当跨度下标、长度、范围或外部尺寸非法时抛出
+ */
 export const computeTableSpanContributions = (input: InputTableSpanContributions): TableSpanContributionResult => {
   const contributionSizes = [...collectTableTrackContributions(input.tracks.length, input.contributions)];
 

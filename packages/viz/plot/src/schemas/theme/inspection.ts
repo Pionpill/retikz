@@ -6,7 +6,7 @@ import { array, enum as zodEnum, strictObject } from 'zod';
 import { PlotColorPaletteSchema, PlotDefaultsSchema, PlotShapePaletteSchema } from './schema';
 import { PlotAxisRuleSchema } from './token-rule';
 
-/** Plot 默认来源在 resolver inspection 中的稳定分类 */
+/** Plot 主题默认来源在解析检查结果中的稳定分类 */
 export const PlotThemeLayerKind = {
   Neutral: 'neutral',
   Style: 'style',
@@ -14,14 +14,14 @@ export const PlotThemeLayerKind = {
   Source: 'source',
 } as const;
 
-/** 一个实际参与 Plot defaults cascade 的来源层 */
+/** 校验参与 Plot 默认值级联的单个来源层记录 */
 export const PlotDefaultsSourceRecordSchema = strictObject({
   kind: zodEnum(PlotThemeLayerKind).describe('Kind of Plot defaults source'),
   path: NonBlankStringSchema.describe('Stable path for this Plot defaults source'),
   defaults: PlotDefaultsSchema.optional().describe('Sparse defaults contributed by this source'),
 }).describe('One Plot defaults source preserved in effective cascade order');
 
-/** 一个实际参与 Axis 规则 cascade 的来源记录 */
+/** 校验参与坐标轴规则级联的单个来源记录 */
 export const PlotAxisRuleSourceRecordSchema = strictObject({
   kind: zodEnum(PlotThemeLayerKind).describe('Kind of Plot rule source'),
   sourcePath: NonBlankStringSchema.describe('Stable path of the Plot defaults source that owns this rule'),
@@ -29,7 +29,7 @@ export const PlotAxisRuleSourceRecordSchema = strictObject({
   rule: PlotAxisRuleSchema.describe('Axis rule preserved in effective cascade order'),
 }).describe('One Axis rule and its actual Plot source');
 
-/** scale、mark 与 legend 共享的完整 Plot palette */
+/** 校验比例尺、图元与图例共享的完整 Plot 调色板解析结果 */
 export const PlotPaletteResolutionSchema = strictObject({
   categorical: PlotColorPaletteSchema.describe('Resolved categorical palette'),
   series: PlotColorPaletteSchema.describe('Resolved mark and series palette'),
@@ -38,7 +38,7 @@ export const PlotPaletteResolutionSchema = strictObject({
   shape: PlotShapePaletteSchema.describe('Resolved categorical shape palette'),
 }).describe('Complete Plot palette after the defaults cascade');
 
-/** Plot-owned defaults resolution 与 inspection 契约 */
+/** 校验 Plot 主题默认值的解析与检查结果 */
 export const PlotThemeResolutionSchema = strictObject({
   name: NonBlankStringSchema.optional().describe('Optional Core Theme selecting a Plot definition'),
   mode: zodEnum(ThemeMode).describe('Effective Core Theme mode selecting the Neutral Plot defaults'),
@@ -72,5 +72,5 @@ export const PlotThemeResolutionSchema = strictObject({
   })
   .describe('Stable JSON-safe Plot defaults resolution and inspection result');
 
-/** Plot defaults inspection 来源分类 */
+/** Plot 主题默认值来源分类取值 */
 export type PlotThemeLayerKind = ValueOf<typeof PlotThemeLayerKind>;

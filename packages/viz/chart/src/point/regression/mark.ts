@@ -66,7 +66,13 @@ const constantPathPropertiesOf = (properties: IRRegressionChartProperties): Json
   return result;
 };
 
-/** 把一个 Regression semantic mark 解析为可选观测 Point、主趋势与有序额外趋势 */
+/**
+ * 将回归图语义图元展开为可选观测点、主拟合趋势线与额外拟合趋势线 Plot mark 序列
+ * @param encodings 经编码解析后的直接字段映射对象
+ * @param properties 合并后的回归拟合与外观属性
+ * @param showPoints 是否输出原始观测点图元
+ * @returns 包含可选观测点与趋势线的非空 Plot mark 元组
+ */
 export const resolveRegressionMarkGroup = (
   encodings: JsonObject,
   properties: IRRegressionChartProperties,
@@ -87,7 +93,7 @@ export const resolveRegressionMarkGroup = (
     pointEncodings.color = { field: series.field, scale: series.scale };
   }
 
-  /** 在共享数据上创建一条 mark-local 趋势，仅额外项显式 stroke 可覆盖分类色 */
+  // 在共享数据上创建一条 mark 局部趋势线，仅额外趋势显式指定 stroke 时覆盖系列颜色
   const createTrend = (settings: IRRegressionChartProperties, explicitStroke = false): IRPlotMark => {
     const smooth: IRDataTransform = {
       kind: BuiltinDataTransform.Smooth,

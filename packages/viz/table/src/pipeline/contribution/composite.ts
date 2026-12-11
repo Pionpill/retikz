@@ -43,22 +43,22 @@ const DATA_OPTIONS_KEYS = new Set([
   'regressionImplementations',
 ]);
 
-/** Table 提供者的运行时参数 */
+/** 表格组合提供者的运行时参数 */
 export type TableProviderParams = Readonly<{
-  /** 按引用名索引的行数据集 */
+  /** 按引用名索引的外部行数据集 */
   datasets: ExternalDatasets;
-  /** Table 编译选项 */
+  /** 表格编译与扩展选项 */
   lowerOptions: TablesLoweringOptions;
 }>;
 
-/** Table Composite provider 的公开完整 key */
+/** 表格组合提供者在宿主依赖注册中的公开键 */
 export const tableProviderKey: CompositeCoreProviderKey = Object.freeze({
   capability: 'composite',
   namespace: TABLE_NAMESPACE,
   type: TableComposite.Table,
 });
 
-/** 按稳定 key 合并对象列表；同 key 只接受同一对象引用 */
+/** 按稳定键合并多个定义列表，同键条目必须指向同一对象引用 */
 const mergeByIdentity = <T>(
   values: ReadonlyArray<ReadonlyArray<T> | undefined>,
   keyOf: (value: T) => string,
@@ -81,7 +81,7 @@ const mergeByIdentity = <T>(
   return [...merged.values()];
 };
 
-/** 合并当前与未来的非 definition lowering options */
+/** 合并除注册定义外的其余表格编译选项并在值冲突时抛出错误 */
 const mergeSharedLowerOptions = (optionSets: ReadonlyArray<TablesLoweringOptions>): Record<string, unknown> => {
   const merged: Record<string, unknown> = {};
 
@@ -109,7 +109,7 @@ const mergeSharedLowerOptions = (optionSets: ReadonlyArray<TablesLoweringOptions
   return merged;
 };
 
-/** 合并多个 Table 贡献的编译选项 */
+/** 合并多份表格贡献中的编译选项 */
 const mergeLowerOptions = (optionSets: ReadonlyArray<TablesLoweringOptions>): TablesLoweringOptions => {
   const structureDefinitions = mergeByIdentity<AnyTableStructureDefinition>(
     optionSets.map(options => options.structureDefinitions),
@@ -197,14 +197,14 @@ const mergeLowerOptions = (optionSets: ReadonlyArray<TablesLoweringOptions>): Ta
   };
 };
 
-/** 合并 Table 所属数据集与编译选项并物化唯一定义 */
+/** 合并表格贡献的数据集与编译选项并生成唯一的表格组合定义 */
 const makeTableDefinition: CoreDependencyProvider<TableProviderParams>['makeDefinition'] = contributions =>
   createTableCompositeDefinitions(
     mergeExternalDatasets(contributions.map(params => params.datasets)),
     mergeLowerOptions(contributions.map(params => params.lowerOptions)),
   )[0];
 
-/** 同键嵌套提供者只接受同一定义引用 */
+/** 校验同键嵌套组合定义指向同一对象引用后返回该定义 */
 const makeNestedDefinition: CoreDependencyProvider<AnyCompositeDefinition>['makeDefinition'] = definitions => {
   const definition = definitions[0];
   if (definitions.some(candidate => candidate !== definition)) {
@@ -213,7 +213,13 @@ const makeNestedDefinition: CoreDependencyProvider<AnyCompositeDefinition>['make
   return definition;
 };
 
-/** 创建携带具名参数的 Table 提供者 */
+/**
+ * 创建携带数据集与编译选项的表格组合依赖提供者
+ *
+ * @param data 按数据集引用名索引的外部行数据集
+ * @param lowerOptions 表格结构、格式化、呈现、视觉编码、主题与数据扩展选项
+ * @returns 已冻结的 Core 依赖提供者，供宿主聚合生成唯一表格组合定义
+ */
 export const createTableProvider = (
   data: ExternalDatasets,
   lowerOptions: TablesLoweringOptions,
@@ -224,7 +230,12 @@ export const createTableProvider = (
     makeDefinition: makeTableDefinition,
   });
 
-/** 以参数直接携带 Cell 内嵌的复合定义 */
+/**
+ * 创建用于透传单元格内嵌组合定义的依赖提供者
+ *
+ * @param definition 单元格内容所需的外部 Tier 2 组合定义
+ * @returns 已冻结的 Core 依赖提供者
+ */
 export const createTableNestedDefinitionProvider = (
   definition: AnyCompositeDefinition,
 ): CoreDependencyProvider<AnyCompositeDefinition> =>

@@ -18,7 +18,7 @@ import { createChartSourceSchema, ChartRecipeGuidesSchema } from '../../_chart/s
 import { LineChartFamily, LineChartType } from '../constants';
 import { LineChartEncodingsSchema } from './encoding-schema';
 
-/** 折线中不携带图层归属的点成员常量 */
+/** 折线图中观测点成员的常量视觉属性 schema */
 export const LinePointPropertiesSchema = PointPropertiesSchema.pick({
   size: true,
   shape: true,
@@ -28,13 +28,16 @@ export const LinePointPropertiesSchema = PointPropertiesSchema.pick({
   opacity: true,
 }).describe('Line Point constant properties without zIndex');
 
-/** 折线中的路径成员常量 */
+/** 折线图中路径成员的常量视觉与连接属性 schema */
 export const LinePathPropertiesSchema = strictObject({
   /** 相邻观测点的连接方式，省略时使用直线 */
   curve: PathPropertiesSchema.shape.curve,
-  /** 固定路径颜色，优先于系列颜色 */
+  /** 固定路径描边颜色，优先于系列颜色 */
   stroke: CssColorSchema.optional(),
-  /** 路径线宽 @default 2 */
+  /**
+   * 路径描边宽度
+   * @default 2
+   */
   strokeWidth: StrokeWidthSchema.default(2).optional(),
   /** 整体或独立通道透明度 */
   opacity: GraphicOpacityValueSchema.optional(),
@@ -42,19 +45,25 @@ export const LinePathPropertiesSchema = strictObject({
   lineCap: PathLineCapSchema.optional(),
   /** 路径转角样式 */
   lineJoin: PathLineJoinSchema.optional(),
-  /** 描边虚线节奏 */
+  /** 描边虚线模式 */
   dashPattern: StrokeDashPatternSchema.optional(),
   /** 路径阴影 */
   shadow: union([zodEnum(ShadowPreset), DropShadowSchema]).optional(),
   /** 路径混合模式 */
   blendMode: zodEnum(BlendMode).optional(),
-  /** 跨缺值桥接，不补充观测值 @default false */
+  /**
+   * 是否跨空值点直接连线桥接
+   * @default false
+   */
   connectNulls: PathPropertiesSchema.shape.connectNulls,
 }).describe('Line open Path constant properties');
 
-/** 折线标记的作者侧成员属性 */
+/** 折线图作者侧图元的成员属性 schema */
 const LineMarkPropertiesSchema = strictObject({
-  /** 观测点开关或常量外观；true 或对象开启，false 关闭 @default false */
+  /**
+   * 观测点显示开关或常量外观；设为 `true` 或样式对象时显示观测点，`false` 时隐藏
+   * @default false
+   */
   point: union([boolean(), LinePointPropertiesSchema])
     .default(false)
     .optional()

@@ -4,18 +4,18 @@ import { RetikzTableError } from '../../error';
 import { deepFreeze } from '../../shared';
 import type { TableCellTranslation } from './cell';
 
-/** Cell 内容 fit 计算支持的策略 */
+/** 单元格内容缩放计算支持的策略 */
 export type TableCellFit = 'none' | 'contain' | 'cover' | 'stretch';
 
-/** replay root 局部坐标系使用的非负轴向缩放 */
+/** 重放根节点局部坐标系使用的非负轴向缩放比例 */
 export type TableCellFitScale = Readonly<{
-  /** 横向缩放 */
+  /** 横向缩放比例 */
   x: number;
-  /** 纵向缩放 */
+  /** 纵向缩放比例 */
   y: number;
 }>;
 
-/** 验证 bounds 字段、尺寸和 max endpoint 均为可计算的有限值 */
+/** 校验矩形坐标、尺寸及右下端点均为有限非负值 */
 const assertBoundsRect = (rect: BoundsRect, name: string): void => {
   if (
     !Number.isFinite(rect.x) ||
@@ -31,18 +31,26 @@ const assertBoundsRect = (rect: BoundsRect, name: string): void => {
   }
 };
 
-/** 验证 fit scale 两轴均为有限非负数 */
+/** 校验轴向缩放比例的两个分量均为有限非负数 */
 const assertScale = (scale: TableCellFitScale): void => {
   if (!Number.isFinite(scale.x) || !Number.isFinite(scale.y) || scale.x < 0 || scale.y < 0) {
     throw new RetikzTableError('table: Cell fit scale must contain finite nonnegative x and y');
   }
 };
 
-/** 只为正 source 轴计算 ratio，让零 source 轴保持零面积 */
+/** 仅在源尺寸为正时计算单轴缩放比，源尺寸为 0 时返回 `undefined` */
 const ratioForPositiveSourceAxis = (targetSize: number, sourceSize: number): number | undefined =>
   sourceSize > 0 ? targetSize / sourceSize : undefined;
 
-/** 根据 source allocation 与 content box 计算轴向 fit scale */
+/**
+ * 根据内容分配边界、内容区边界与适配策略计算轴向缩放比例
+ *
+ * @param sourceAllocationBounds 内容缩放前的分配边界
+ * @param contentBox 单元格内容区边界
+ * @param fit 内容缩放适配策略
+ * @returns 已冻结的轴向缩放比例
+ * @throws {RetikzTableError} 当边界非法或计算出的缩放比例非有限非负值时抛出
+ */
 export const calculateTableCellFitScale = (
   sourceAllocationBounds: BoundsRect,
   contentBox: BoundsRect,
@@ -82,7 +90,15 @@ export const calculateTableCellFitScale = (
   return deepFreeze(scale);
 };
 
-/** 按 replay-root local scale 与 Table-local translation 投影 bounds */
+/**
+ * 将内容边界经轴向缩放与表格局部平移投影到目标坐标系
+ *
+ * @param bounds 待投影的原始矩形边界
+ * @param scale 相对重放根节点的轴向缩放比例
+ * @param translation 表格局部坐标系平移量
+ * @returns 已冻结的投影后矩形边界
+ * @throws {RetikzTableError} 当输入或投影结果非有限非负值时抛出
+ */
 export const projectTableCellBounds = (
   bounds: BoundsRect,
   scale: TableCellFitScale,

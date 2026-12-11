@@ -6,7 +6,15 @@ import type { TableStructureContext } from '../../contract';
 import { RetikzTableError } from '../../error';
 import { deepFreeze } from '../../shared';
 
-/** 构造不暴露原始 row 对象的 Structure Definition context */
+/**
+ * 构造供表格结构定义读取的只读数据访问上下文，仅通过受控方法暴露标量字段与测量类型
+ *
+ * @param data 表格根绑定的外部数据引用；无数据时返回空上下文
+ * @param datasets 按数据集引用名索引的外部行数据集
+ * @param preparedData 可选的已完成预处理的数据结果
+ * @returns 已冻结的只读表格结构数据上下文
+ * @throws {RetikzTableError} 当未提供预处理结果且外部数据集中缺少目标引用时抛出
+ */
 export const createTableStructureContext = (
   data: IRDataReference | undefined,
   datasets: ExternalDatasets,

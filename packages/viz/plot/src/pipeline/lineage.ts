@@ -28,11 +28,11 @@ import type { PlotStandaloneOptions } from './expand/standalone';
 import { lowerStandalonePlot } from './expand/standalone';
 import { buildPlotLocatorFromDataArtifact } from './locator';
 
-/** lowerPlotWithLineage 选项 */
+/** `lowerPlotWithLineage` 与 `createPlotLineageLocator` 的运行时选项 */
 export type PlotLineageLowerOptions = PlotStandaloneOptions & {
-  /** plot lineage 开关；false 时关闭可选摘要，只返回最小结构 */
+  /** Plot 溯源采集开关；设为 `false` 时关闭全部可选摘要，仅返回最小骨架 */
   lineage?: false | PlotLineageOptions;
-  /** 宿主提供的 JSON-safe lineage metadata */
+  /** 宿主传入的可序列化溯源元数据 */
   hostLineageMetadata?: PlotHostLineageMetadata;
 };
 
@@ -283,7 +283,13 @@ const buildPlotLineage = (
   };
 };
 
-/** 从绘制使用的同一份就绪数据读取域事件及行样本；不解释几何、不重复执行变换 */
+/**
+ * 从已完成的数据准备结果中读取数据变换事件与行样本，构建 Plot 溯源产物
+ * @param spec Plot IR 节点
+ * @param prepared 与本次绘制共享的已准备数据结果
+ * @param options 溯源采集开关与宿主元数据
+ * @returns 完整的 Plot 溯源记录
+ */
 export const readPreparedPlotLineage = (
   spec: IRPlot,
   prepared: PreparedPlotData,
@@ -322,7 +328,14 @@ export const readPreparedPlotLineage = (
   });
 };
 
-/** 下沉单个 plot spec 并返回 runtime-only lineage artifact */
+/**
+ * 下沉单个 Plot IR 节点并同步生成运行时溯源记录
+ * @param spec Plot IR 节点
+ * @param datasets 外部数据集映射表
+ * @param options 布局、扩展定义、主题与溯源选项
+ * @param preparedData 可选的已准备数据结果；传入时跳过重复数据变换
+ * @returns 包含下沉生成的 Core IR 子节点与完整溯源记录的结果
+ */
 export const lowerPlotWithLineage = (
   spec: IRPlot,
   datasets: ExternalDatasets,
@@ -334,7 +347,13 @@ export const lowerPlotWithLineage = (
   return { children: [lowered.child], lineage: buildPlotLineage(spec, options, lowered.dataArtifact) };
 };
 
-/** 创建带 lineage 的 plot locator */
+/**
+ * 创建同时解析场景锚点与数据溯源信息的 Plot 定位器
+ * @param spec Plot IR 节点
+ * @param datasets 外部数据集映射表
+ * @param options 布局、扩展定义、主题与溯源选项
+ * @returns 支持按数据项、系列值或点路径地址查询锚点与溯源信息的定位器
+ */
 export const createPlotLineageLocator = (
   spec: IRPlot,
   datasets: ExternalDatasets,

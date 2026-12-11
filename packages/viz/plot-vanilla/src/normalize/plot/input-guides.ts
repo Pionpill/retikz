@@ -3,59 +3,64 @@ import type { IRPlotAxisGuide, IRPlotLegendGuide } from '@retikz/plot';
 import type { PlotViewBinding } from './input';
 import type { InputPlotPositionScaleType } from './input-scales';
 
-/** <PlotAxis> props：坐标轴配置；网格走 axis-level `grid`（与 IR axis.grid 对应，非独立 <Grid> 组件） */
+/** 坐标轴配置输入；网格通过轴级 `grid` 开启 */
 export type InputPlotAxis = PlotViewBinding<'coordinateView' | 'facetId' | 'scaffoldId' | 'trackId'> & {
   /**
-   * 装饰哪个定位维度：cartesian 的 x（水平）/ y（垂直）；polar 的 x（角向）/ y（径向）；
-   * custom coordinate 使用 definition 声明的 role。维度须匹配坐标系合法集，否则 lowering fail-loud
+   * 绑定的定位维度：笛卡尔坐标下为 `x`（水平）或 `y`（垂直），极坐标下为 `x`（角向）或 `y`（径向），自定义坐标系使用对应 `CoordinateDefinition` 声明的角色名；不匹配合法维度集时在下沉阶段报错
    */
   dimension: string;
-  /** 位置 scale 快捷配置；对可缩放维度等价于同维度的 <PlotScale dimension={dimension} type={scale} /> */
+  /** 位置比例尺快捷配置；对内置维度等价于为同维度声明对应的位置比例尺 */
   scale?: InputPlotPositionScaleType;
-  /** 轴线样式；false 隐藏轴线但保留 ticks / labels / grid */
+  /** 轴线样式；`false` 隐藏轴线但保留刻度、标签与网格 */
   line?: IRPlotAxisGuide['line'];
-  /** 刻度来源和刻度线样式；grid 复用同一批 ticks */
+  /** 刻度来源与刻度线样式；网格线复用同一批刻度 */
   ticks?: IRPlotAxisGuide['ticks'];
-  /** 轴线交叉值处的 tick / label 冲突策略 */
+  /** 轴线交叉处的刻度与标签冲突处理策略 */
   crossing?: IRPlotAxisGuide['crossing'];
-  /** 刻度标签开关、格式化和文本样式；false 隐藏刻度标签，缺省显示 */
+  /**
+   * 刻度标签开关、格式化与文本样式；`false` 隐藏刻度标签
+   * @default true
+   */
   tickLabels?: IRPlotAxisGuide['tickLabels'];
-  /** 是否画对齐本轴刻度的网格线，以及在组合坐标中投放到哪些目标；缺省 = false */
+  /**
+   * 是否绘制对齐本轴刻度的网格线，或在组合坐标中指定网格投放目标
+   * @default false
+   */
   grid?: IRPlotAxisGuide['grid'];
-  /** 控制轴线的放置侧或交叉位置 */
+  /** 轴线的放置侧或交叉位置 */
   placement?: IRPlotAxisGuide['placement'];
   /** 坐标轴标题的内容与外观 */
   title?: IRPlotAxisGuide['title'];
-  /** 语义图层覆盖；控制坐标轴外层 scope 在 plot 内的 zIndex */
+  /** 语义图层覆盖，控制坐标轴外层作用域在 Plot 内的 `zIndex` */
   layer?: IRPlotAxisGuide['layer'];
-  /** 可选 guide 句柄，用于稳定标识生成的坐标轴 */
+  /** 可选引导元素句柄，用于稳定标识生成的坐标轴 */
   id?: string;
 };
 
-/** <PlotLegend> props：图例配置；channel 指定非位置通道，颜色形态来自 scale，其它形态来自 ChannelDefinition.legend */
+/** 图例配置输入；`channel` 指定非位置通道，视觉形态由颜色比例尺或通道定义决定 */
 export type InputPlotLegend = {
-  /** 可视化哪个非位置通道：color（颜色）/ size（尺寸）/ opacity（透明度）/ shape（形状） */
+  /** 要展示的非位置通道，如 `color`、`size`、`opacity` 或 `shape` */
   channel: string;
-  /** 消歧 scale name（同通道被多个 scale 驱动时指定；省略 = 该通道唯一 scale，多于一个且省略 → lowering fail-loud） */
+  /** 消歧用的比例尺名称；同通道被多个比例尺驱动且省略此字段时在下沉阶段报错 */
   scale?: string;
-  /** 图例标题；支持字符串、多行文本和 styled text block */
+  /** 图例标题，支持字符串、多行文本与富文本块 */
   title?: IRPlotLegendGuide['title'];
-  /** 图例位置（预留带所在边）；缺省 = right */
+  /**
+   * 图例所在边位置
+   * @default 'right'
+   */
   position?: 'right' | 'left' | 'top' | 'bottom';
-  /** 条目排布方向；省略 = 按 position（左右→vertical、上下→horizontal） */
+  /** 条目排布方向；省略时左右边默认 `vertical`，上下边默认 `horizontal` */
   orient?: 'vertical' | 'horizontal';
-  /** ramp 的完整刻度来源；size 只读取 count，离散色块和 shape 忽略 */
+  /** 连续色带的刻度来源；尺寸图例仅读取 `count`，离散色块与形状图例忽略此字段 */
   ticks?: IRPlotLegendGuide['ticks'];
-  /** 是否显示条目 / 刻度标签，以及 ramp 的标签格式；缺省 = true */
+  /**
+   * 是否显示条目或刻度标签，以及连续色带的标签格式
+   * @default true
+   */
   tickLabels?: IRPlotLegendGuide['tickLabels'];
-  /** 图例本地视觉 token；覆盖 Plot theme.legend */
+  /** 图例本地视觉令牌，覆盖 Plot 主题中的图例默认值 */
   style?: IRPlotLegendGuide['style'];
-  /** 语义图层覆盖；控制图例外层 scope 在 plot 内的 zIndex */
+  /** 语义图层覆盖，控制图例外层作用域在 Plot 内的 `zIndex` */
   layer?: IRPlotLegendGuide['layer'];
 };
-
-/**
- * 图例声明组件
- * @description 配置载体：不进 React render 栈、不渲染（返回 null），由 <Plot> 同步内省其 props 装配进 IRPlot.guides；
- *   <PlotLegend> 不抑制默认坐标轴（与 <PlotAxis> 区分），图例与默认轴共存
- */

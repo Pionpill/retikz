@@ -19,7 +19,7 @@ import type { InputPlotGuide } from './input';
 import type { InputPlotFacet, InputPlotMark } from './input';
 import type { InputPlotScale } from './input-scales';
 
-/** `<Plot coordinate>` 入口形态：字符串简写、内置对象配置或自定义坐标配置 */
+/** Plot 坐标系编写输入：字符串简写、内置对象配置或自定义坐标配置 */
 export type InputPlotCoordinate =
   | 'polar2D'
   | 'cartesian1D'
@@ -27,15 +27,18 @@ export type InputPlotCoordinate =
   | {
       /** 2D 极坐标 */
       type: 'polar2D';
-      /** 环图内半径占外半径比例，`0` 表示实心饼
+      /**
+       * 环图内半径占外半径比例，`0` 表示实心饼图
        * @default 0
        */
       innerRadius?: number;
-      /** 角向起始角，单位为度
+      /**
+       * 角向起始角，单位为度
        * @default 0
        */
       startAngle?: number;
-      /** 角向终止角，单位为度
+      /**
+       * 角向终止角，单位为度
        * @default 360
        */
       endAngle?: number;
@@ -45,23 +48,27 @@ export type InputPlotCoordinate =
   | {
       /** 1D 笛卡尔直线 */
       type: 'cartesian1D';
-      /** 轴向，`horizontal` 沿 x，`vertical` 沿 y
-       * @default horizontal
+      /**
+       * 轴向，`horizontal` 沿 x，`vertical` 沿 y
+       * @default 'horizontal'
        */
       orientation?: 'horizontal' | 'vertical';
     }
   | {
       /** 1D 极坐标圆周 */
       type: 'polar1D';
-      /** 圆周半径占可用半径比例
+      /**
+       * 圆周半径占可用半径比例
        * @default 1
        */
       radius?: number;
-      /** 角向起始角，单位为度
+      /**
+       * 角向起始角，单位为度
        * @default 0
        */
       startAngle?: number;
-      /** 角向终止角，单位为度
+      /**
+       * 角向终止角，单位为度
        * @default 360
        */
       endAngle?: number;
@@ -75,119 +82,121 @@ export type InputPlotCoordinate =
 /** 2D 极坐标入口配置 */
 export type InputPlotPolar2DCoordinate = Extract<InputPlotCoordinate, { type: 'polar2D' }>;
 
-/** 单个 mark transform shortcut 的装配上下文 */
+/** 单个图元变换简写的装配上下文 */
 export type MarkTransformShortcutContext = {
-  /** 当前 mark */
+  /** 当前图元 */
   mark: IRPlotMark;
-  /** 当前 mark 索引 */
+  /** 当前图元索引 */
   markIndex: number;
-  /** Plot 内全部 marks */
+  /** Plot 内全部图元列表 */
   marks: ReadonlyArray<IRPlotMark>;
 };
 
-/** 把特定 mark 转换为 Plot-level transforms 的作者侧扩展 */
+/** 将特定图元形态转换为根级数据变换的简写扩展定义 */
 export type MarkTransformShortcutDefinition = {
-  /** 匹配的 mark type */
+  /** 匹配的图元类型 */
   markType: string;
-  /** 构造普通 Plot transforms */
+  /** 根据当前图元上下文构造根级数据变换 */
   build: (context: MarkTransformShortcutContext) => Array<IRDataTransform> | undefined;
 };
 
-/** `buildPlotIR` 的坐标、数据模型和根级装配选项 */
+/** Plot 根级装配选项，涵盖坐标系、数据模型、变换与主题覆盖 */
 export type PlotBuildOptions = {
-  /** 作为整张图外部 anchor 句柄的 IRPlot id */
+  /** 作为整张图外部锚点句柄的 `IRPlot` 标识 */
   id?: string;
-  /** 组合场景下每张 Plot 自描述的固有宽度 */
+  /** 组合场景下当前 Plot 自描述的固有宽度 */
   width?: number;
-  /** 组合场景下每张 Plot 自描述的固有高度 */
+  /** 组合场景下当前 Plot 自描述的固有高度 */
   height?: number;
-  /** 坐标系选择
-   * @default cartesian2D
+  /**
+   * 坐标系选择
+   * @default 'cartesian2D'
    */
   coordinate?: InputPlotCoordinate;
   /** Plot 组合布局 */
   composition?: IRPlot['composition'];
-  /** 数据字段模型，声明后写入 `data.model`，并让未显式声明的位置比例尺按字段类型派生 */
+  /** 数据字段模型；声明后写入 `data.model`，并使未显式声明的位置比例尺按字段类型派生 */
   model?: IRDataModel;
-  /** 直传的根级数据变换，装配在 `<PlotTransform>` 收集结果与自动 mark shortcut 之前 */
+  /** 直传的根级数据变换，装配在子声明收集结果与自动图元简写之前 */
   transforms?: Array<IRDataTransformDeclaration>;
   /** 宿主拥有的全部数据变换的稀疏执行默认值 */
   dataExecution?: IRPlot['dataExecution'];
-  /** 把 mark 形态转换为普通 Plot-level transforms 的作者侧简写 */
+  /** 将图元形态转换为根级数据变换的作者侧简写 */
   markTransformShortcuts?: Array<MarkTransformShortcutDefinition>;
-  /** Plot-owned Source-shaped visual defaults 稀疏覆盖 */
+  /** Plot 级视觉默认值的稀疏覆盖 */
   defaultPlot?: IRPlot['defaultPlot'];
-  /** 按 Axis dimension 覆盖 Plot-owned defaults 的有序规则 */
+  /** 按坐标轴维度覆盖 Plot 视觉默认值的有序规则 */
   plotRules?: IRPlot['plotRules'];
-  /** 是否省略未显式声明的位置比例尺绑定，让 lowering 按实际字段类型派生
+  /**
+   * 是否延后未显式声明的位置比例尺绑定，交由下沉阶段按实际字段类型派生
    * @default true
    */
   deferPositionScaleInference?: boolean;
 };
 
-/** Plot composition 的规范 IR 形态 */
+/** Plot 组合布局的规范 IR 形态 */
 export type PlotComposition = NonNullable<IRPlot['composition']>;
 
-/** React declaration 的结构化来源路径 */
+/** 声明节点在输入树中的结构化来源路径 */
 export type PlotDeclarationPath = ReadonlyArray<string | number>;
 
 /**
- * 带来源路径的显式 Plot declaration 值
- * @template T 携带作者路径的具体声明值类型
+ * 带来源路径的显式 Plot 声明值
+ * @template T 携带来源路径的具体声明值类型
  */
 export type PlotDeclarationSource<T> = {
-  /** declaration 值 */
+  /** 声明值 */
   value: T;
-  /** declaration 来源路径 */
+  /** 声明来源路径 */
   path: PlotDeclarationPath;
 };
 
-/** Plot declaration normalization 的完整宿主上下文 */
+/** Plot 声明归一化的宿主上下文 */
 export type PlotAuthoringContext = {
   /** 当前 Plot 数据引用 */
   data: IRDataReference;
   /** 可选数据模型 */
   model?: IRDataModel;
-  /** 显式 scale 集合来源 */
+  /** 显式比例尺集合来源 */
   scales?: PlotDeclarationSource<ReadonlyArray<IRPlotScaleOperation>>;
   /** 显式坐标系来源 */
   coordinate?: PlotDeclarationSource<InputPlotCoordinate>;
   /** 显式组合布局来源 */
   composition?: PlotDeclarationSource<PlotComposition>;
-  /** 显式 guide 集合来源 */
+  /** 显式引导元素集合来源 */
   guides?: PlotDeclarationSource<ReadonlyArray<IRPlotGuide>>;
-  /** 显式 mark 集合来源 */
+  /** 显式图元集合来源 */
   marks?: PlotDeclarationSource<ReadonlyArray<IRPlotMark>>;
   /** 根级数据变换 */
   dataTransforms?: Array<IRDataTransformDeclaration>;
-  /** mark 作者侧变换简写 */
+  /** 图元变换简写定义 */
   markTransformShortcuts?: Array<MarkTransformShortcutDefinition>;
-  /** 规范化模式 */
+  /** 归一化模式 */
   mode: 'plot-root' | 'chart-extension';
 };
 
-/** `normalizePlotDeclarations` 产出的 JSON-safe Plot member fragment */
+/** `normalizePlotDeclarations` 产出的可序列化 Plot 成员片段 */
 export type PlotMemberFragment = {
-  /** 根级变换 */
+  /** 根级数据变换 */
   transform?: Array<IRDataTransformDeclaration>;
   /** Plot 比例尺 */
   scales?: Array<IRPlotScaleOperation>;
-  /** 单坐标系根 */
+  /** 单坐标系配置 */
   coordinate?: IRPlotCoordinateOperation;
-  /** 组合布局根 */
+  /** 组合布局配置 */
   composition?: PlotComposition;
-  /** Plot guide 集合 */
+  /** Plot 引导元素集合 */
   guides?: Array<IRPlotGuide>;
-  /** Plot mark 集合 */
+  /** Plot 图元集合 */
   marks?: Array<IRPlotMark>;
 };
 
-/** 运行时 datum label 解析器 */
+/** 运行时数据标签解析器映射表 */
 export type LabelResolverByField = Record<string, (row: DataRecord) => string>;
 
-/** declaration normalization 产生的 runtime-only sidecar */
+/** 声明归一化产生的运行时附属对象 */
 export type PlotAuthoringRuntime = {
-  /** 按 mark id 归一化的运行时标签解析器 */
+  /** 按图元 ID 索引的运行时标签解析器 */
   resolveLabel?: LabelResolverByField;
 };
 
@@ -260,7 +269,7 @@ export type PlotDeclarationScopeContext = {
   trackId?: string;
 };
 
-/** collector 可识别的 React declaration kind */
+/** 声明收集器可识别的声明种类 */
 export type PlotDeclarationKind =
   | 'facet'
   | 'scaffold'
@@ -274,37 +283,37 @@ export type PlotDeclarationKind =
   | 'transform'
   | 'unsupported';
 
-/** collector 保存的单个 JSON-safe React declaration */
+/** 收集器保存的单个可序列化 Plot 声明 */
 export type PlotAuthoringDeclaration = {
-  /** 稳定组件 kind */
+  /** 稳定声明种类 */
   kind: PlotDeclarationKind;
-  /** 已移除 React children 与 runtime function 的 plain props */
+  /** 已剥离嵌套子节点与运行时函数的纯属性对象 */
   props: JsonObject;
-  /** 组件在原始 ReactNode tree 中的结构化路径 */
+  /** 声明在原始组件树中的结构化路径 */
   path: PlotDeclarationPath;
-  /** PlotFacet、PlotScaffold 或 PlotTrack 提供的声明上下文 */
+  /** 由外层分面、布局骨架或轨道提供的声明上下文 */
   context?: PlotDeclarationScopeContext;
 };
 
-/** collector 保存的有序 React declarations */
+/** 收集器保存的有序 Plot 声明列表 */
 export type PlotAuthoringDeclarations = Array<PlotAuthoringDeclaration>;
 
-/** 从 declaration props 分离出的 runtime-only source */
+/** 从声明属性中分离出的运行时数据源 */
 export type PlotAuthoringRuntimeSource = {
   /** 运行时数据源种类 */
   kind: 'resolve-label';
-  /** 原始 callback prop 路径 */
+  /** 原始回调属性在输入树中的路径 */
   path: PlotDeclarationPath;
-  /** callback 绑定的 mark id */
+  /** 回调绑定的图元 ID */
   markId?: string;
   /** 仅在运行时使用的标签解析函数 */
   resolveLabel: (row: DataRecord) => string;
 };
 
-/** raw ReactNode collector 的完整输出 */
+/** 声明收集器的完整输出 */
 export type PlotDeclarationCollection = {
   /** 可 JSON 序列化的声明集合 */
   declarations: PlotAuthoringDeclarations;
-  /** 与 declarations 分离的 runtime-only sources */
+  /** 与声明分离的运行时数据源 */
   runtimeSources: Array<PlotAuthoringRuntimeSource>;
 };

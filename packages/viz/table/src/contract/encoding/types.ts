@@ -5,38 +5,51 @@ import type { infer as ZodInfer, ZodType } from 'zod';
 import type { DeepReadonly } from '../../shared';
 import type { TableLegendDescriptorSchema } from './schema';
 
-/** Visual scale 解析时可用的同次 Table style palette */
+/** 解析视觉比例尺时可读取的表格样式默认调色板 */
 export type CellVisualScaleResolveContext = Readonly<{
-  /** 分类颜色序列 */
+  /** 默认分类调色板 */
   categoricalColors?: ReadonlyArray<string>;
-  /** 连续颜色端点 */
+  /** 默认连续双色端点 */
   sequentialColors?: readonly [string, string];
 }>;
 
-/** 单个 visual scale 的运行时解析结果 */
+/** 单个单元格视觉比例尺的运行时解析结果 */
 export type CellVisualScaleResolution = Readonly<{
-  /** 把一个 canonical raw scalar 映射为颜色 */
+  /**
+   * 将单元格原始标量值映射为颜色字符串
+   *
+   * @param value 规范单元格的原始标量值
+   * @returns 映射得到的 CSS 颜色；不在定义域内或无法映射时返回 `undefined`
+   */
   of: (value: IRDataScalarValue) => string | undefined;
-  /** Legend 表达形态 */
+  /** 图例表现形式，连续色带或离散色块 */
   legendForm: 'ramp' | 'swatch';
-  /** 同源 descriptor domain */
+  /** 与图例描述共享的已解析值域 */
   domain: ReadonlyArray<IRDataScalarValue>;
-  /** 同源 descriptor color range */
+  /** 与图例描述共享的已解析颜色范围 */
   range: ReadonlyArray<string>;
-  /** 可选 threshold edges */
+  /** 阈值分段比例尺使用的严格递增边界值列表 */
   edges?: ReadonlyArray<number>;
 }>;
 
 /**
- * Table Cell visual scale 作者契约
- * @template TOptions optionsSchema 解析后交给能力回调的 JSON 选项类型；默认 JsonObject
+ * 单元格视觉比例尺的扩展定义契约
+ *
+ * @template TOptions 经 `optionsSchema` 校验后传入 `resolve` 的 JSON 选项类型，默认为 `JsonObject`
  */
 export type CellVisualScaleDefinition<TOptions extends JsonObject = JsonObject> = Readonly<{
-  /** 稳定 registry 名称 */
+  /** 视觉比例尺在注册表中的唯一名称 */
   name: string;
-  /** definition 自有 JSON options schema */
+  /** 校验 JSON 选项的运行时 schema */
   optionsSchema: ZodType<TOptions>;
-  /** 从 selected raw values 与 style palette 构造单次 resolution */
+  /**
+   * 根据选项、命中单元格的原始值与样式调色板构建单次解析结果
+   *
+   * @param options 经 `optionsSchema` 校验后的比例尺选项
+   * @param values 当前视觉编码选中的单元格原始标量值列表
+   * @param context 同次编译解析出的表格样式调色板上下文
+   * @returns 解析成功时返回比例尺实例；输入不足以构建映射时返回 `undefined`
+   */
   resolve: (
     options: TOptions,
     values: ReadonlyArray<IRDataScalarValue>,
@@ -44,11 +57,18 @@ export type CellVisualScaleDefinition<TOptions extends JsonObject = JsonObject> 
   ) => CellVisualScaleResolution | undefined;
 }>;
 
-/** 擦除 options 泛型后的 visual scale definition */
+/** 擦除选项泛型后的单元格视觉比例尺定义，供注册表统一持有 */
 export type AnyCellVisualScaleDefinition = Omit<CellVisualScaleDefinition, 'optionsSchema' | 'resolve'> & {
-  /** 异构 registry 消费的 options schema */
+  /** 供异构注册表统一校验的选项 schema */
   optionsSchema: ZodType;
-  /** options 经对应 schema 收窄后以 never 调用 */
+  /**
+   * 运行时比例尺解析函数，由注册表在 `optionsSchema` 校验后调用
+   *
+   * @param options 经 `optionsSchema` 校验后的选项值
+   * @param values 当前视觉编码选中的单元格原始标量值列表
+   * @param context 同次编译解析出的表格样式调色板上下文
+   * @returns 解析成功时返回比例尺实例；否则返回 `undefined`
+   */
   resolve: (
     options: never,
     values: ReadonlyArray<IRDataScalarValue>,
@@ -56,5 +76,5 @@ export type AnyCellVisualScaleDefinition = Omit<CellVisualScaleDefinition, 'opti
   ) => CellVisualScaleResolution | undefined;
 };
 
-/** Table 向通用 Legend 层交接的领域 descriptor */
+/** 表格视觉比例尺产出的领域图例描述 */
 export type TableLegendDescriptor = DeepReadonly<ZodInfer<typeof TableLegendDescriptorSchema>>;

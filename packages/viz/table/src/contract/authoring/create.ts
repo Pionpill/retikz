@@ -2,7 +2,7 @@ import type { IRDetailTable, IRManualTable, IRTableDetailColumn } from '../../sc
 import { TABLE_NAMESPACE, TableCellPayloadKind, TableComposite, TableStructureKind } from '../../schemas';
 import type { InputDetailTableConfig, InputManualTableConfig, InputTableDetailColumn } from './types';
 
-/** 把 detail column 的字符串列头规范化为 value payload */
+/** 将明细列的字符串列头规范化为标量值载荷 */
 const buildDetailColumn = (column: InputTableDetailColumn): IRTableDetailColumn => {
   const { header, ...fields } = column;
   if (header === undefined) return fields;
@@ -13,7 +13,12 @@ const buildDetailColumn = (column: InputTableDetailColumn): IRTableDetailColumn 
   };
 };
 
-/** 从 plain detail 输入构造独立的稀疏 Table Source */
+/**
+ * 根据明细表格配置构造独立的明细表格 IR
+ *
+ * @param input 明细表格作者输入配置，包含外部数据引用与列定义
+ * @returns 深拷贝后的独立明细表格 IR
+ */
 export const createDetailTableIR = (input: InputDetailTableConfig): IRDetailTable => {
   const { dataRef, model, columns, header, ...root } = input;
   return structuredClone({
@@ -32,7 +37,12 @@ export const createDetailTableIR = (input: InputDetailTableConfig): IRDetailTabl
   });
 };
 
-/** 从 plain manual 输入构造独立的稀疏 Table Source */
+/**
+ * 根据手工表格配置构造独立的手工表格 IR
+ *
+ * @param input 手工表格作者输入配置，包含二维单元格矩阵与可选行类型
+ * @returns 深拷贝后的独立手工表格 IR
+ */
 export const createManualTableIR = (input: InputManualTableConfig): IRManualTable => {
   const { rows, rowKinds, ...root } = input;
   return structuredClone({

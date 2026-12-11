@@ -1,4 +1,3 @@
-// 组合 DSL：mark / guide 声明组件
 export { PlotFacet, PlotScaffold, PlotTrack } from './composition';
 export type { PlotFacetProps, PlotScaffoldProps, PlotTrackProps } from './composition';
 export { PlotAxis, PlotLegend } from './guides';

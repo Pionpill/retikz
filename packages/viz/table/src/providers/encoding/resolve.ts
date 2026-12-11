@@ -10,19 +10,19 @@ import type { IRTableVisualScaleRef } from '../../schemas';
 import { deepFreeze } from '../../shared';
 import { requireCellVisualScaleDefinition } from './registry';
 
-/** package-private visual scale 消费输入 */
+/** 包内解析单次视觉比例尺的输入参数 */
 type InputCellVisualScaleResolution = Readonly<{
-  /** 已解析的 encoding scale ref */
+  /** 视觉编码引用的比例尺名称与选项 */
   ref: IRTableVisualScaleRef;
-  /** canonical selector 命中的 non-null raw scalars */
+  /** 视觉编码选择器命中的非空原始标量值列表 */
   values: ReadonlyArray<IRDataScalarValue>;
-  /** 同次 resolved style palette */
+  /** 同次编译解析出的样式调色板上下文 */
   context: CellVisualScaleResolveContext;
-  /** built-in/custom 统一 registry */
+  /** 合并内置与自定义定义后的比例尺注册表 */
   registry: ReadonlyMap<string, AnyCellVisualScaleDefinition>;
 }>;
 
-/** 收窄自定义 definition 返回的 resolution，并包装自然调用的 evaluator 输出 */
+/** 校验视觉比例尺解析结果的结构不变量，并为求值函数添加确定性守卫 */
 const guardResolution = (name: string, resolution: CellVisualScaleResolution): CellVisualScaleResolution => {
   const domain = [...resolution.domain];
   const range = [...resolution.range];
@@ -77,7 +77,13 @@ const guardResolution = (name: string, resolution: CellVisualScaleResolution): C
   });
 };
 
-/** 解析一次 visual scale definition 并守卫 options、resolution 与 evaluator */
+/**
+ * 解析单元格视觉比例尺并校验选项、结果结构与求值确定性
+ *
+ * @param input 视觉比例尺引用、命中标量值、调色板上下文与注册表
+ * @returns 已冻结的比例尺解析结果；当比例尺因输入不足返回 `undefined` 时透传 `undefined`
+ * @throws {RetikzTableError} 当比例尺未注册或返回结果违反图例与映射不变量时抛出
+ */
 export const resolveCellVisualScale = (
   input: InputCellVisualScaleResolution,
 ): CellVisualScaleResolution | undefined => {

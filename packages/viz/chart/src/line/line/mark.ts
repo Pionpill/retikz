@@ -14,7 +14,12 @@ const fieldOf = (encodings: JsonObject, slot: string): string => {
   return typeof value === 'string' ? value : (value as ChartResolvedFieldMapping).field;
 };
 
-/** 将 Line 语义组下沉为开放路径和可选观测点 */
+/**
+ * 将折线图语义图元展开为开放路径与可选观测点 Plot mark 序列
+ * @param encodings 经编码解析后的直接字段映射
+ * @param properties 合并后的折线图路径与观测点属性
+ * @returns 包含路径及可选观测点的非空 Plot mark 元组
+ */
 export const resolveLineMarkGroup = (
   encodings: JsonObject,
   properties: IRLineChartProperties,
