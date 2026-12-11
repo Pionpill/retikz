@@ -28,3 +28,4 @@ description: Use for Retikz documentation writing, rewriting, restructuring and 
 
 - 普通文档遵循[表达与可读性](standard/writing.md)、[页面与双语契约](standard/page-contract.md)和[验证标准](standard/validation.md)；站点改动先读[文档站指南](../../../apps/docs/AGENTS.md)。
 - 页面里使用组件看 [MDX 组件](reference/mdx-components.md)，做交互示例看 [demo 与 controls](reference/demos-and-controls.md)，画机制图看 [Retikz 插图](figures/SKILL.md)。修改组件本身才看站点 UI 规范。
+- 启用经用户确认的[多 Agent 阶段协同](../llm/collaboration.md)时，文档阶段固定由 Gemini 承担并按本技能与[独立读者评审](flow/review.md)执行；上游非 Gemini 实现方不再派同源 subagent 处理文档。
