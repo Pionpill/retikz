@@ -313,6 +313,38 @@ describe('Canvas 命中测试', () => {
     expect(hitTest(scene, { x: 50, y: 54 }, { context2d: ctx(), strokeTolerance: 5 })).toBe('line');
   });
 
+  it('显式零线宽路径即使提供 strokeTolerance 也不命中描边与端点箭头', () => {
+    const scene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
+      layout: { x: 0, y: 0, width: 100, height: 100 },
+      primitives: [
+        {
+          type: 'path',
+          id: 'zero-stroke',
+          commands: [
+            { kind: 'move', to: [10, 50] },
+            { kind: 'line', to: [90, 50] },
+          ],
+          fill: 'none',
+          stroke: '#000',
+          strokeWidth: 0,
+          arrowEnd: {
+            shape: 'test',
+            baseSize: 10,
+            refX: 10,
+            markerWidth: 10,
+            markerHeight: 10,
+            marker: [{ type: 'rect', x: 0, y: 0, width: 10, height: 10, fill: '#000' }],
+          },
+        },
+      ],
+    };
+
+    expect(hitTest(scene, { x: 50, y: 50 }, { context2d: ctx(), strokeTolerance: 5 })).toBeNull();
+    expect(hitTest(scene, { x: 88, y: 50 }, { context2d: ctx(), strokeTolerance: 5 })).toBeNull();
+  });
+
   it('nested-group-id：命中 GroupPrimitive 子图元 → 返回最近 id-bearing 祖先（group）id', () => {
     const scene: Scene = {
       resources: { paints: [], clips: [] },

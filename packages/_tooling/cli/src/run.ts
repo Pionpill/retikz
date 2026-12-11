@@ -11,11 +11,13 @@ import { describeSchema } from './core/registry.js';
 import { inspectRuntime } from './doctor.js';
 
 const usage =
-  'Usage: retikz doctor | schema [<package> [<name>]] | validate <file|-> | render <file|-> -o <output.svg|output.png> [--theme light|dark]. PNG options: --dpr <scale> --bg <color>. Add --json for a machine receipt.';
+  'Usage: retikz doctor | schema [<package> [<name> [--path <field.path>] [--depth <levels>]]] | validate <file|-> | render <file|-> -o <output.svg|output.png> [--theme light|dark]. Schema depth: 1 by default, 0 for full detail. PNG options: --dpr <scale> --bg <color>. Add --json for a machine receipt.';
 
-const VALUE_OPTIONS = new Set(['-o', '--output', '--theme', '--dpr', '--bg']);
+const VALUE_OPTIONS = new Set(['-o', '--output', '--theme', '--dpr', '--bg', '--path', '--depth']);
 
 const PARSE_OPTIONS = {
+  path: { type: 'string' },
+  depth: { type: 'string' },
   help: { type: 'boolean', short: 'h' },
   json: { type: 'boolean' },
   output: { type: 'string', short: 'o' },
@@ -117,7 +119,7 @@ const writeArtifact = async (output: string, content: string | Uint8Array): Prom
 const executeParsed = async (
   command: string,
   positionals: ReadonlyArray<string>,
-  values: { output?: string; theme?: string; dpr?: string; bg?: string },
+  values: { output?: string; theme?: string; dpr?: string; bg?: string; path?: string; depth?: string },
   stdin: Readable,
 ): Promise<CommandResult> => {
   const source = positionals.at(0);
@@ -140,6 +142,9 @@ const executeParsed = async (
     throw createArgumentError(usage);
   }
 
+  if ((values.path !== undefined || values.depth !== undefined) && (command !== 'schema' || count !== 2)) {
+    throw createArgumentError('--path and --depth require schema <package> <name>.');
+  }
   switch (command) {
     case 'doctor': {
       if (count !== 0) throw createArgumentError(usage);
@@ -147,7 +152,14 @@ const executeParsed = async (
     }
     case 'schema': {
       if (count > 2) throw createArgumentError(usage);
-      return { data: await describeSchema(source, positionals.at(1)) };
+      if (values.depth !== undefined && !/^\d+$/.test(values.depth))
+        throw createArgumentError('--depth must be a non-negative integer.');
+      return {
+        data: await describeSchema(source, positionals.at(1), {
+          path: values.path,
+          depth: values.depth === undefined ? undefined : Number(values.depth),
+        }),
+      };
     }
     case 'validate':
     case 'render': {

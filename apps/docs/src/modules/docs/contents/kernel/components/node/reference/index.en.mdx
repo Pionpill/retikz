@@ -5,4 +5,6 @@ description: Look up public React, Vanilla, shape, and boundary-extension APIs f
 
 This reference collects the public node-family entries: React `Node` / `Text` / `Coordinate` and props, Vanilla `node` / `coordinate` and input types, Core shape and boundary extension contracts, and persistent schemas. Start with [Usage](/kernel/components/node/usage); see [Hydration](/kernel/packages/render/hydration) for shared event contexts.
 
+With the installed CLI, `retikz schema core node` lists direct input fields. Use `retikz schema core node --path style.font` to see font properties. Depth is relative to the selected field: `--depth 2` shows two property levels; `--depth 0` returns the complete schema.
+
 {/* @include kernel/components/node/reference/generated */}

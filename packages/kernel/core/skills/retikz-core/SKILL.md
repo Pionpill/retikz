@@ -3,7 +3,17 @@ name: retikz-core
 description: Draw a Kernel JSON scene with nodes, coordinates, paths and scopes, without a framework or diagram provider.
 ---
 
-Use the [request and response example](examples/showcase.json) as a working drawing. Follow the solid arrows from Client through Gateway to Service; the dashed return path bypasses Gateway. It uses all four built-in Kernel scene child types:
+Start with the [anchored connection example](examples/anchored-connection.json) for a minimal fixed-frame scene with styled text and a labeled arrow between two nodes.
+
+Scale the frame and layout in scene units; PNG at DPR 1 gives the frame's pixel dimensions. Built-in arrowhead length and width scale with the host path's stroke width: increasing the stroke already enlarges the head. For ordinary connectors leave the head dimensions unset initially. A label has its own `font` and `textColor`, not a node `style` object.
+
+To draw a filled outline, see the [path steps example](examples/path-steps.json). Each entry in the path's `children` is a step; provide at least two. Read the example in drawing order:
+
+1. `move` places the cursor at `[20, 76]` without drawing. `line` draws straight up to `[20, 50]`.
+2. `curve` bends toward one control point and ends at `[80, 32]` (quadratic Bézier). `cubic` continues from there to `[140, 76]`: `control1` sets the direction leaving the start and `control2` sets the direction approaching the end. The controls shape the curves; they are not waypoints.
+3. `cycle` draws the closing edge back to the last `move`, forming the bottom of the outline. Omit it for an open route.
+
+For grouped or anchored routes see the [request and response example](examples/showcase.json). It uses all four built-in Kernel scene child types:
 
 | Element      | How the example uses it                                                                                                                                                                                                                       |
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -14,11 +24,13 @@ Use the [request and response example](examples/showcase.json) as a working draw
 
 Keep the scene envelope (`type: "scene"`, `version: 1`, `children`). Change a node's text without changing its ID: endpoints reference the node's boundary, not a precomputed pixel position. Curve control points and the waypoint are local coordinates; adjust them when rerouting.
 
-Save the edited scene as `scene.json` and use the Retikz CLI:
+Write the complete scene to `scene.json` as compact UTF-8 JSON. For example, use `writeFileSync('scene.json', JSON.stringify(scene), 'utf8')` with Node's `node:fs`. Serialize the whole scene once, without indentation or per-element line breaks; leave whitespace inside text values intact. Verify the saved file directly if formatting matters: successful validation or rendering does not check compactness.
 
 ```sh
 retikz validate scene.json --json
 retikz render scene.json -o drawing.svg
 ```
 
-Choose an exact name from the [component manifest](manifest.json), then query its input contract with `retikz schema core <name>`. If the installed version differs, list its names with `retikz schema core`. Domain composites require their own registered provider; they are not Kernel primitives.
+Start with the example for fields you already have; query only the part you need to change. The CLI package key is `core`, not the npm name `@retikz/core`. If the component is known, go directly to its author field: `retikz schema core node --path style.font` gives the font fields together. For several adjacent unknowns, query their common parent once at the needed depth; don't re-query children already shown. Use the [component manifest](manifest.json) for unknown names. Avoid `--depth 0` for ordinary field lookup.
+
+Domain composites require their own registered provider; they are not Kernel primitives.
