@@ -19,6 +19,8 @@ Source defaults `content.defaults.style` reuse Core cascading style fields, incl
 
 The upper half of the figure is a candidate cascade, not value execution order. The built-in preset establishes the appearance baseline and Source defaults replace formal IR leaves. Cell configuration then supplies formatter and presentation references plus local appearance, encodings write color channels, and ordered rules apply the last matching overrides. Once the Cell plan contains the winning references and final `appearance`, the lower half runs the formatter on the raw value. Presentation then receives `rawValue`, formatted `value`, `context`, and that final `appearance` before producing the styled child.
 
+The Cell plan's `trace.appearance` records the winning source by leaf path. It covers content defaults such as `textWrap` and `textOverflow` for Node body text and Node or Path labels, `fillRule` for Node styles, and `fillRule`, `blendMode`, and `shadow` for Path arrows. For example, `/content/defaults/node/layout/textOverflow` identifies the source of the winning body text overflow policy.
+
 Selectors and encodings always read the canonical raw value, not formatted text. Displaying `-3` as `−3` therefore changes neither numeric rule matching nor a scale domain.
 
 ## Two content paths
