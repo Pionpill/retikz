@@ -202,7 +202,7 @@ export const resolveMarkChannels = (mark: IRPlotMark, context: ChannelResolveCon
 
     nodeDeliveries.push({
       channel: definition.channel,
-      resolver: resolution.resolver,
+      resolver: row => (row === undefined ? undefined : resolution.resolver(row)),
       deliver: (node, value, deliveryContext) => definition.deliver(node, value as never, deliveryContext),
     });
     registerDescriptor(resolution.descriptor);
