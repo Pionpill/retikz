@@ -6,10 +6,10 @@ import { compileFlexLayout } from './pipeline';
 import { FlexLayoutArtifactSchema, FlexLayoutSchema } from './schema';
 import type { FlexLayoutArtifact, IRFlexLayout } from './schema';
 
-/** 创建 FlexLayout 时允许省略固定 discriminator 与可选字段的输入 */
+/** 供 `createFlexLayout` 使用的输入配置，省略固定的 `namespace` 与 `type` 字段，其余可选字段在 Schema 解析阶段补全默认值 */
 export type InputFlexLayoutConfig = Omit<IRFlexLayout, 'namespace' | 'type'>;
 
-/** Layout FlexLayout 的官方 Core layout-aware composite definition */
+/** Flex 布局的复合组件定义，关联输入校验 Schema、编译管线与编译产物 Schema */
 export const flexLayoutDefinition: CompositeDefinition<
   IRFlexLayout,
   typeof LAYOUT_NAMESPACE,
@@ -23,12 +23,14 @@ export const flexLayoutDefinition: CompositeDefinition<
   artifactSchema: FlexLayoutArtifactSchema,
 });
 
-/** FlexLayout definition 推导出的公开 compile artifact envelope */
+/** Flex 布局经核心编译器处理后产出的完整编译产物类型，封装 `FlexLayoutArtifact` 数据与复合组件元信息 */
 export type FlexLayoutCompileArtifact = CompositeArtifactOf<typeof flexLayoutDefinition>;
 
-/** 创建保留省略字段与简写的 FlexLayout 持久化输入
- * @param input 容器与子项配置；静态默认值由 Schema 解析时应用
- * @returns 带 layout 命名空间与容器类型的 Source IR，不修改 input
+/**
+ * 创建 Flex 布局的源 IR 对象，保留调用方省略的可选字段与简写形式
+ *
+ * @param input Flex 容器与子项配置，省略的可选字段在 Schema 校验解析时补全默认值
+ * @returns 包含布局命名空间与 `flexLayout` 类型的 `IRFlexLayout` 对象
  */
 export const createFlexLayout = (input: InputFlexLayoutConfig): IRFlexLayout => ({
   namespace: LAYOUT_NAMESPACE,
@@ -36,5 +38,5 @@ export const createFlexLayout = (input: InputFlexLayoutConfig): IRFlexLayout => 
   ...input,
 });
 
-/** FlexLayout 的 Core Composite dependency provider */
+/** 向核心编译器注册 Flex 布局复合组件的依赖提供器 */
 export const flexLayoutProvider: CoreDependencyProvider = createLayoutCompositeProvider(flexLayoutDefinition);

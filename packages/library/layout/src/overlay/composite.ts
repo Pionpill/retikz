@@ -6,10 +6,10 @@ import { compileOverlayLayout } from './pipeline';
 import { OverlayLayoutArtifactSchema, OverlayLayoutSchema } from './schema';
 import type { IROverlayLayout, OverlayLayoutArtifact } from './schema';
 
-/** OverlayLayout factory 接受的作者输入 */
+/** 调用 `createOverlayLayout` 创建叠放布局输入时接受的作者配置，省略由工厂自动填充的命名空间与类型字段 */
 export type InputOverlayLayoutConfig = Omit<IROverlayLayout, 'namespace' | 'type'>;
 
-/** Layout OverlayLayout 的官方 Core layout-aware composite definition */
+/** 叠放布局在核心编译管线中的复合节点定义，关联输入校验模式、编译函数与产物校验模式 */
 export const overlayLayoutDefinition: CompositeDefinition<
   IROverlayLayout,
   typeof LAYOUT_NAMESPACE,
@@ -23,12 +23,15 @@ export const overlayLayoutDefinition: CompositeDefinition<
   artifactSchema: OverlayLayoutArtifactSchema,
 });
 
-/** OverlayLayout definition 推导出的公开 compile artifact envelope */
+/** 从 `overlayLayoutDefinition` 推导出的叠放布局完整编译产物封装类型 */
 export type OverlayLayoutCompileArtifact = CompositeArtifactOf<typeof overlayLayoutDefinition>;
 
-/** 创建保留省略字段与简写的 OverlayLayout 持久化输入
- * @param input 容器与子项配置；静态默认值由 Schema 解析时应用
- * @returns 带 layout 命名空间与容器类型的 Source IR，不修改 input
+/**
+ * 创建叠放布局的可持久化输入节点，保留作者省略的字段与简写形式
+ *
+ * 未填写的可选字段会在后续校验与解析阶段补齐默认值
+ * @param input 叠放容器及子项配置
+ * @returns 附带布局命名空间与 `overlayLayout` 类型标识的叠放布局输入对象
  */
 export const createOverlayLayout = (input: InputOverlayLayoutConfig): IROverlayLayout => ({
   namespace: LAYOUT_NAMESPACE,
@@ -36,5 +39,5 @@ export const createOverlayLayout = (input: InputOverlayLayoutConfig): IROverlayL
   ...input,
 });
 
-/** OverlayLayout 的 Core Composite dependency provider */
+/** 用于向核心编译器注册叠放布局复合节点的依赖提供者 */
 export const overlayLayoutProvider: CoreDependencyProvider = createLayoutCompositeProvider(overlayLayoutDefinition);

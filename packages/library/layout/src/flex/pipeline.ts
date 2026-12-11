@@ -49,7 +49,14 @@ import { resolveFlexLayout } from './resolve';
 import { FlexLayoutDirection, FlexLayoutWrap } from './schema';
 import type { FlexLayoutArtifact, IRFlexLayout } from './schema';
 
-/** 为一条已 placement 的 row line 选择稳定 outgoing baseline */
+/**
+ * 为已完成定位的水平 Flex 行解析向外暴露的首基线或末基线位置
+ *
+ * @param name 需要解析的内建基线对齐参考线名称
+ * @param line 目标水平行的状态信息
+ * @param placedBySource 按原始输入索引排列的已定位子项列表
+ * @returns 该行在容器坐标系中对外暴露的基线纵坐标
+ */
 const outgoingLineGuide = (
   name: BuiltinLayoutAlignmentGuideName,
   line: FlexLineState,
@@ -62,12 +69,24 @@ const outgoingLineGuide = (
   return resolveOutgoingPlacedGuide(traversal, name, 'flex');
 };
 
-/** 编译 Layout FlexLayout 的完整 probe、求解、placement 与 replay 流程 */
+/**
+ * 编译 Flex 布局容器，依次完成子项测量、换行分行、主轴与交叉轴尺寸求解、子项定位及结果重放
+ *
+ * @param sourceLayout 待编译的 Flex 布局源 IR 配置
+ * @param context 处于完整布局求值模式下的复合组件编译上下文
+ * @returns 包含裁剪作用域、容器分配边界、水平行对外基线及 `FlexLayoutArtifact` 的完整编译结果
+ */
 export function compileFlexLayout(
   sourceLayout: IRFlexLayout,
   context: CompositeCompileContext & { evaluation: Readonly<{ kind: 'layout' }> },
 ): CompositeCompileResult<FlexLayoutArtifact>;
-/** 根据统一求值需求返回完整布局或指定轴贡献 */
+/**
+ * 按当前编译上下文的求值模式编译 Flex 布局，返回完整布局结果或指定坐标轴的尺寸贡献
+ *
+ * @param sourceLayout 待编译的 Flex 布局源 IR 配置
+ * @param context 复合组件编译上下文，决定执行完整布局还是单轴尺寸贡献查询
+ * @returns 完整布局模式返回 `CompositeCompileResult<FlexLayoutArtifact>`，贡献查询模式返回对应坐标轴的尺寸贡献
+ */
 export function compileFlexLayout(
   sourceLayout: IRFlexLayout,
   context: CompositeCompileContext,

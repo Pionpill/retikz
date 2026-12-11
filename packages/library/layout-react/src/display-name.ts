@@ -1,4 +1,4 @@
-/** Layout React 组件与 marker 在开发工具和诊断中的名称 */
+/** Layout React 容器与子项组件在开发工具和错误诊断中显示的 `displayName` 常量表 */
 export const LayoutDisplayName = {
   FlexLayout: 'RetikzLayoutFlexLayout',
   FlexLayoutItem: 'RetikzLayoutFlexLayoutItem',

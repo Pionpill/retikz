@@ -19,6 +19,7 @@ import type {
   PairedFlowSlot,
 } from './types';
 
+/** 单个成对内容项在某一测量模式下的合成尺寸轮廓 */
 type PairProfile = {
   width: number;
   height: number;
@@ -27,11 +28,13 @@ type PairProfile = {
   hasSecondary: boolean;
 };
 
+/** 单个成对内容项在最小与自然两种测量模式下的尺寸轮廓 */
 type ItemPairProfiles = {
   minimum: PairProfile;
   natural: PairProfile;
 };
 
+/** 校验成对流布局数值为有限非负数，否则抛出几何无效错误 */
 const assertFiniteNonNegative = (value: number, label: string): number => {
   if (!Number.isFinite(value) || value < 0) {
     throw new RetikzLayoutError({
@@ -44,6 +47,7 @@ const assertFiniteNonNegative = (value: number, label: string): number => {
   return value;
 };
 
+/** 校验成对流配置中的间距与可选主轴可用尺寸均为有限非负数 */
 const validatePairedFlowOptions = (options: PairedFlowOptions): void => {
   assertFiniteNonNegative(options.pairGap, 'pair gap');
   assertFiniteNonNegative(options.gap.column, 'column gap');
@@ -53,6 +57,7 @@ const validatePairedFlowOptions = (options: PairedFlowOptions): void => {
   }
 };
 
+/** 计算单个成对内容项在指定固有测量模式下的合成宽高与主次宽度 */
 const pairProfileOf = (item: PairedFlowItem, pairGap: number, mode: LayoutIntrinsicMode): PairProfile => {
   const primary = item.primary[mode];
   const primaryWidth = assertFiniteNonNegative(primary.width, 'primary width');
@@ -80,12 +85,14 @@ const pairProfileOf = (item: PairedFlowItem, pairGap: number, mode: LayoutIntrin
   };
 };
 
+/** 为所有输入项批量构建最小与自然两种模式下的成对尺寸轮廓 */
 const buildItemPairProfiles = (items: ReadonlyArray<PairedFlowItem>, pairGap: number): Array<ItemPairProfiles> =>
   items.map(item => ({
     minimum: pairProfileOf(item, pairGap, 'minimum'),
     natural: pairProfileOf(item, pairGap, 'natural'),
   }));
 
+/** 将成对内容项映射为供弹性分行算法消费的主轴项目列表 */
 const mainItemsOf = (
   items: ReadonlyArray<PairedFlowItem>,
   profiles: ReadonlyArray<ItemPairProfiles>,
@@ -108,6 +115,7 @@ const mainItemsOf = (
     };
   });
 
+/** 计算单条成对流物理行在交叉轴上的总尺寸，以及垂直排列时共享的主内容轨道宽度 */
 const lineCrossProfileOf = (
   profiles: ReadonlyArray<ItemPairProfiles>,
   indexes: ReadonlyArray<number>,
@@ -142,6 +150,7 @@ const lineCrossProfileOf = (
   };
 };
 
+/** 汇总单条成对流物理行的主轴与交叉轴最小及自然尺寸轮廓 */
 const profileLine = (
   profiles: ReadonlyArray<ItemPairProfiles>,
   mainItems: ReadonlyArray<FlexMainItem>,
@@ -163,7 +172,15 @@ const profileLine = (
   };
 };
 
-/** 将 paired flow 的纯分配结果平移到新的结构 origin */
+/**
+ * 将成对内容流布局规划整体平移到新的局部坐标原点
+ *
+ * 根据目标原点与当前整体边界起点的差值，同步平移 `bounds` 以及每个项目的 `primary` 和 `secondary` 槽位，返回新的规划对象
+ *
+ * @param plan 待平移的成对内容流布局规划
+ * @param origin 期望整体边界起点对齐到的目标坐标原点
+ * @returns 平移后的新成对内容流布局规划
+ */
 export const translatePairedFlowPlan = (
   plan: PairedFlowPlan,
   origin: Readonly<{ x: number; y: number }>,
@@ -191,7 +208,15 @@ export const translatePairedFlowPlan = (
   };
 };
 
-/** 读取 paired flow 在未确定换行预算前的主轴 minimum/natural profile */
+/**
+ * 计算成对内容流在尚未确定换行空间预算时的主轴最小与自然尺寸轮廓
+ *
+ * 不换行时最小与自然尺寸均按全部项目排成单行计算；允许换行时自然尺寸仍为单行总长，最小尺寸则取单项最小主轴尺寸的最大值
+ *
+ * @param options 成对内容流布局配置与待排布的内容项列表
+ * @returns 主轴方向的最小尺寸（`minimum`）与自然尺寸（`natural`）
+ * @throws {RetikzLayoutError} 当间距、主轴可用尺寸或子项尺寸非有限非负时抛出 `RetikzLayoutErrorCode.GeometryInvalid`
+ */
 export const resolvePairedFlowIntrinsicMainProfile = (
   options: PairedFlowOptions & Readonly<{ items: ReadonlyArray<PairedFlowItem> }>,
 ): Readonly<{ minimum: number; natural: number }> => {
@@ -210,7 +235,15 @@ export const resolvePairedFlowIntrinsicMainProfile = (
   };
 };
 
-/** 使用 Flex line formation 与双轨对齐解析两段式顺序流 */
+/**
+ * 求解成对内容流的完整纯几何布局规划，包括分行分列结果与每个项目的主次槽位
+ *
+ * 水平方向按行依次排列成对项并在允许换行时折行；垂直方向按列排列，同列内所有项的主内容共享统一轨道宽度以保证次内容沿纵轴整齐对齐
+ *
+ * @param options 成对内容流的方向、换行、间距、对齐方式配置及待排布的项目列表
+ * @returns 包含整体边界、各行或各列尺寸轮廓、主次槽位以及整体主轴与交叉轴尺寸的布局规划
+ * @throws {RetikzLayoutError} 当间距、主轴可用尺寸或任一子项测量尺寸非有限非负时抛出 `RetikzLayoutErrorCode.GeometryInvalid`
+ */
 export const resolvePairedFlowPlan = (
   options: PairedFlowOptions & Readonly<{ items: ReadonlyArray<PairedFlowItem> }>,
 ): PairedFlowPlan => {

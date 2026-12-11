@@ -1,6 +1,6 @@
 import type { LayoutAlignment, LayoutRect } from '../_layout';
 
-/** 一个已取得 minimum/natural 结构尺寸的布局 child */
+/** 已测得最小与自然结构尺寸的成对内容流子项尺寸信息 */
 export type PairedFlowMeasuredChild = Readonly<{
   /** 子内容的最小结构尺寸 */
   minimum: Readonly<{
@@ -18,7 +18,7 @@ export type PairedFlowMeasuredChild = Readonly<{
   }>;
 }>;
 
-/** 由主 child 与可选次 child 组成的顺序流 item */
+/** 成对内容流中的单个排布项，由主内容与可选的次内容组成 */
 export type PairedFlowItem = Readonly<{
   /** 成对内容项的稳定身份键 */
   key: string;
@@ -30,46 +30,46 @@ export type PairedFlowItem = Readonly<{
   secondary?: PairedFlowMeasuredChild;
 }>;
 
-/** paired flow 的物理方向 */
+/** 成对内容流的主排布方向，可选水平按行排布或垂直按列排布 */
 export type PairedFlowDirection = 'horizontal' | 'vertical';
 
-/** paired flow 的换行策略 */
+/** 成对内容流在超出主轴可用尺寸时的换行或换列策略 */
 export type PairedFlowWrap = 'nowrap' | 'wrap';
 
-/** paired flow 支持的次 child 交叉轴对齐方式 */
+/** 成对内容流中主内容与次内容在槽位纵轴上支持的对齐方式 */
 export type PairedFlowAlignment = Extract<LayoutAlignment, 'start' | 'center' | 'end'>;
 
-/** paired flow 的输入参数 */
+/** 成对内容流布局求解器的配置选项 */
 export type PairedFlowOptions = Readonly<{
-  /** 成对内容流的水平或垂直排布方向 */
+  /** 成对内容流的水平或垂直主排布方向 */
   direction: PairedFlowDirection;
-  /** 是否允许按可用主轴空间换行 */
+  /** 主轴空间不足时是否允许换行或换列 */
   wrap: PairedFlowWrap;
-  /** 物理行列方向上的项间距 */
+  /** 相邻行与相邻列之间的物理间距 */
   gap: Readonly<{
-    /** 物理行方向的间距 */
+    /** 相邻两行之间的垂直物理间距 */
     row: number;
-    /** 物理列方向的间距 */
+    /** 相邻两列之间的水平物理间距 */
     column: number;
   }>;
-  /** 同一项主内容与次内容之间的间距 */
+  /** 同一项中主内容与次内容之间的水平间距 */
   pairGap: number;
   /**
-   * 主内容在对应槽位内的对齐方式
+   * 主内容在当前项高度内的垂直对齐方式
    * @default LayoutAlignment.Start
    */
   primaryAlignment?: PairedFlowAlignment;
-  /** 次内容在对应槽位内的对齐方式 */
+  /** 次内容在参照高度内的垂直对齐方式 */
   secondaryAlignment: PairedFlowAlignment;
   /**
-   * 次内容交叉轴对齐时参照主内容或完整内容对
+   * 次内容垂直对齐时采用的参照高度，可选以主内容高度或完整内容对高度为基准
    * @default 'primary'
    */
   secondaryAlignmentBasis?: 'primary' | 'pair';
-  /** 用于决定换行的有限主轴可用尺寸 */
+  /** 允许换行或换列时用于判断折行的有限主轴可用尺寸 */
   availableMainSize?: number;
   /**
-   * 将最终结构平移到的局部坐标原点
+   * 最终布局规划整体边界起点所在的局部坐标原点
    * @default { x: 0, y: 0 }
    */
   origin?: Readonly<{
@@ -80,39 +80,39 @@ export type PairedFlowOptions = Readonly<{
   }>;
 }>;
 
-/** paired flow 一条物理 line 的结构结果 */
+/** 成对内容流中单条物理行或物理列的尺寸轮廓与成员索引 */
 export type PairedFlowLine = Readonly<{
-  /** 当前行包含的输入项索引，保持输入顺序 */
+  /** 当前行或当前列包含的输入项索引，保持输入顺序 */
   itemIndexes: ReadonlyArray<number>;
-  /** 当前行的最小主轴尺寸 */
+  /** 当前行或当前列的最小主轴尺寸 */
   minimumMainSize: number;
-  /** 当前行的自然主轴尺寸 */
+  /** 当前行或当前列的自然主轴尺寸 */
   naturalMainSize: number;
-  /** 当前行的最小交叉轴尺寸 */
+  /** 当前行或当前列的最小交叉轴尺寸 */
   minimumCrossSize: number;
-  /** 当前行的自然交叉轴尺寸 */
+  /** 当前行或当前列的自然交叉轴尺寸 */
   naturalCrossSize: number;
-  /** 当前行共享的主内容轨道尺寸 */
+  /** 垂直排布时当前列所有项共享的主内容轨道宽度；水平排布时为 `0` */
   primaryTrackSize: number;
 }>;
 
-/** paired flow 一个 item 的 primary/secondary 最终 slot */
+/** 单个成对内容项求解后得到的主内容与次内容槽位矩形 */
 export type PairedFlowSlot = Readonly<{
   /** 对应作者数组的零基索引 */
   sourceIndex: number;
   /** 主内容的最终结构槽位 */
   primary: LayoutRect;
-  /** 次内容的最终结构槽位，无次内容时为 null */
+  /** 次内容的最终结构槽位，无次内容时为 `null` */
   secondary: LayoutRect | null;
 }>;
 
-/** paired flow 的纯布局结果，不包含 replay token 或 Scene 输出 */
+/** 成对内容流求解得到的纯几何布局规划，包含整体边界、各行或各列轮廓与全部主次槽位 */
 export type PairedFlowPlan = Readonly<{
   /** 所有内容槽位的整体结构边界 */
   bounds: LayoutRect;
-  /** 按布局行序排列的结构尺寸结果 */
+  /** 按排布顺序排列的各物理行或物理列尺寸轮廓 */
   lines: ReadonlyArray<PairedFlowLine>;
-  /** 各内容项的主次槽位及来源索引 */
+  /** 与输入顺序一致的各内容项主次槽位及来源索引 */
   slots: ReadonlyArray<PairedFlowSlot>;
   /** 整个内容流的最小主轴尺寸 */
   minimumMainSize: number;

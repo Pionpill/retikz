@@ -18,22 +18,26 @@ import {
   refineUniqueLayoutItemKeys,
 } from '../_layout';
 
-/** Overlay item 的 placement 模式 */
+/** 叠放布局子项的放置模式 */
 export const OverlayPlacementKind = {
+  /** 在容器内容区域内按水平与垂直对齐规则放置 */
   Aligned: 'aligned',
+  /** 按相对内容区域起点的局部坐标与归一化锚点定位 */
   Positioned: 'positioned',
 } as const;
 
-/** Overlay placement 判别值 */
+/** 叠放布局子项放置模式的可选值 */
 export type OverlayPlacementKind = ValueOf<typeof OverlayPlacementKind>;
 
-/** Overlay item 是否参与 container intrinsic size */
+/** 叠放子项是否参与容器固有尺寸计算 */
 export const LayoutSizeParticipation = {
+  /** 将子项计入容器的最小与自然内容尺寸 */
   Include: 'include',
+  /** 仅叠放渲染该子项，不撑大容器固有尺寸 */
   Exclude: 'exclude',
 } as const;
 
-/** Overlay 结构尺寸参与策略值 */
+/** 叠放子项尺寸参与策略的可选值 */
 export type LayoutSizeParticipation = ValueOf<typeof LayoutSizeParticipation>;
 
 const OverlayAtPointSchema = strictObject({
@@ -63,7 +67,7 @@ const OverlayPositionedPlacementSchema = strictObject({
   height: NonNegativeNumberSchema.optional().describe('Optional exact child slot height.'),
 }).describe('Positioned OverlayLayout placement.');
 
-/** 校验叠放子项的对齐或定位模式；缺省采用对齐模式 */
+/** 校验叠放子项的放置配置，支持对齐模式与坐标锚点定位模式，省略时默认采用对齐模式 */
 export const OverlayPlacementSchema = discriminatedUnion('kind', [
   OverlayAlignedPlacementSchema,
   OverlayPositionedPlacementSchema,
@@ -95,7 +99,7 @@ const OverlayPositionedLayoutItemSchema = OverlayLayoutItemCommonSchema.extend({
   ),
 }).describe('Sparse JSON-safe positioned item owned by OverlayLayout.');
 
-/** 校验 Overlay 子项的放置方式、偏移与尺寸参与策略 */
+/** 校验叠放布局子项的放置模式、对齐覆写、放置后偏移、尺寸参与策略与堆叠层级 */
 export const OverlayLayoutItemSchema = union([
   OverlayAlignedLayoutItemSchema,
   OverlayPositionedLayoutItemSchema,
@@ -116,7 +120,13 @@ const OverlayLayoutBaseSchema = CompositeBaseSchema.extend({
 
 type InputOverlayLayoutRefinement = ZodInfer<typeof OverlayLayoutBaseSchema>;
 
-/** 校验 Overlay item identity 与 effective baseline 语义 */
+/**
+ * 校验叠放容器子项标识唯一性，以及基线对齐相关的跨字段约束
+ *
+ * 坐标定位子项在生效垂直对齐为基线时必须显式改为边对齐；基线对齐的对齐模式子项垂直偏移必须为 0
+ * @param layout 已通过基础字段校验的叠放容器输入
+ * @param context Zod 附加校验上下文，用于上报跨字段错误
+ */
 const refineOverlayLayout = (layout: InputOverlayLayoutRefinement, context: RefinementCtx): void => {
   refineUniqueLayoutItemKeys(layout.children, context, 'OverlayLayout');
   layout.children.forEach((item, index) => {
@@ -140,7 +150,7 @@ const refineOverlayLayout = (layout: InputOverlayLayoutRefinement, context: Refi
   });
 };
 
-/** 校验 Overlay 容器输入及叠放相关的跨字段约束 */
+/** 校验叠放布局容器的完整输入配置，包括默认对齐策略、子项配置与基线跨字段约束 */
 export const OverlayLayoutSchema = OverlayLayoutBaseSchema.superRefine(refineOverlayLayout).describe(
   'Sparse JSON-safe Layout OverlayLayout composite.',
 );
@@ -169,7 +179,7 @@ const OverlayLayoutArtifactItemSchema = discriminatedUnion('placement', [
   OverlayPositionedArtifactItemSchema,
 ]).describe('OverlayLayout item placement artifact.');
 
-/** 校验 Overlay 编译产物中的容器与子项布局观测结果 */
+/** 校验叠放布局编译产物的完整结构，包含容器边界以及按作者顺序排列的子项定位信息 */
 export const OverlayLayoutArtifactSchema = strictObject({
   kind: literal(LayoutItemKind.Overlay).describe('Discriminator for an OverlayLayout artifact payload.'),
   container: LayoutArtifactContainerSchema.describe('Resolved container geometry.'),
@@ -178,19 +188,20 @@ export const OverlayLayoutArtifactSchema = strictObject({
 
 type DistributiveItemIR<TInput> = TInput extends unknown ? Omit<TInput, 'child'> & { child: IRChild } : never;
 
-/** Overlay placement 的 canonical JSON IR */
+/** 叠放子项放置配置的输入类型 */
 export type IROverlayPlacement = ZodInput<typeof OverlayPlacementSchema>;
 
-/** OverlayLayout item 的 canonical JSON IR */
+/** 叠放布局子项的输入类型 */
 export type IROverlayLayoutItem = DistributiveItemIR<ZodInput<typeof OverlayLayoutItemSchema>>;
 
-/** OverlayLayout 的 canonical JSON IR */
+/** 叠放布局容器的完整输入类型 */
 export type IROverlayLayout = Omit<ZodInput<typeof OverlayLayoutSchema>, 'children'> & {
-  /** 作者声明的直属子项，省略时按空列表处理
+  /**
+   * 作者声明的直属叠放子项，按稳定标识顺序排列
    * @default []
    */
   children?: Array<IROverlayLayoutItem>;
 };
 
-/** OverlayLayout 的 JSON-safe compile artifact payload */
+/** 叠放布局编译产物的数据结构，记录容器边界与各子项的定位和锚点解析结果 */
 export type OverlayLayoutArtifact = ZodInfer<typeof OverlayLayoutArtifactSchema>;

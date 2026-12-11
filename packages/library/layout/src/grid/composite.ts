@@ -6,10 +6,10 @@ import { compileGridLayout } from './pipeline';
 import { GridLayoutArtifactSchema, GridLayoutSchema } from './schema';
 import type { GridLayoutArtifact, IRGridLayout } from './schema';
 
-/** GridLayout factory 接受的作者输入 */
+/** 调用 `createGridLayout` 创建网格布局输入时接受的作者配置，省略由工厂自动填充的命名空间与类型字段 */
 export type InputGridLayoutConfig = Omit<IRGridLayout, 'namespace' | 'type'>;
 
-/** Layout GridLayout 的官方 Core layout-aware composite definition */
+/** 网格布局在核心编译管线中的复合节点定义，关联输入校验模式、编译函数与产物校验模式 */
 export const gridLayoutDefinition: CompositeDefinition<
   IRGridLayout,
   typeof LAYOUT_NAMESPACE,
@@ -23,12 +23,15 @@ export const gridLayoutDefinition: CompositeDefinition<
   artifactSchema: GridLayoutArtifactSchema,
 });
 
-/** GridLayout definition 推导出的公开 compile artifact envelope */
+/** 从 `gridLayoutDefinition` 推导出的网格布局完整编译产物封装类型 */
 export type GridLayoutCompileArtifact = CompositeArtifactOf<typeof gridLayoutDefinition>;
 
-/** 创建保留省略字段与简写的 GridLayout 持久化输入
- * @param input 容器与子项配置；静态默认值由 Schema 解析时应用
- * @returns 带 layout 命名空间与容器类型的 Source IR，不修改 input
+/**
+ * 创建网格布局的可持久化输入节点，保留作者省略的字段与简写形式
+ *
+ * 未填写的可选字段会在后续校验与解析阶段补齐默认值
+ * @param input 网格容器及子项配置
+ * @returns 附带布局命名空间与 `gridLayout` 类型标识的网格布局输入对象
  */
 export const createGridLayout = (input: InputGridLayoutConfig): IRGridLayout => ({
   namespace: LAYOUT_NAMESPACE,
@@ -36,5 +39,5 @@ export const createGridLayout = (input: InputGridLayoutConfig): IRGridLayout => 
   ...input,
 });
 
-/** GridLayout 的 Core Composite dependency provider */
+/** 用于向核心编译器注册网格布局复合节点的依赖提供者 */
 export const gridLayoutProvider: CoreDependencyProvider = createLayoutCompositeProvider(gridLayoutDefinition);

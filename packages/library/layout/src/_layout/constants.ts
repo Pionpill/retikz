@@ -1,37 +1,37 @@
 import type { ValueOf } from '@retikz/foundation';
 
-/** Layout composite 共用的 Core 命名空间 */
+/** Layout 复合组件在 Core 中注册使用的命名空间 */
 export const LAYOUT_NAMESPACE = 'layout' as const;
 
-/** 单轴容器尺寸策略 */
+/** 容器在单条物理轴上的尺寸策略种类 */
 export const LayoutAxisSizeKind = {
-  /** 根据内容贡献确定尺寸 */
+  /** 根据子内容尺寸贡献决定容器尺寸 */
   Content: 'content',
-  /** 使用作者指定的固定尺寸 */
+  /** 使用作者显式指定的固定尺寸 */
   Fixed: 'fixed',
-  /** 填充父布局提供的有限空间 */
+  /** 填满父布局提供的有限可用空间 */
   Fill: 'fill',
 } as const;
 
-/** 布局项目所属的容器种类 */
+/** 布局子项所属容器的种类标识 */
 export const LayoutItemKind = {
-  /** Flex 容器 */
+  /** 弹性布局容器 */
   Flex: 'flex',
-  /** Grid 容器 */
+  /** 网格布局容器 */
   Grid: 'grid',
-  /** Overlay 容器 */
+  /** 叠层布局容器 */
   Overlay: 'overlay',
 } as const;
 
-/** 物理轴上的项目对齐方式 */
+/** 子项在物理轴可用空间内的对齐方式 */
 export const LayoutAlignment = {
-  /** 与起始边对齐 */
+  /** 与轴起始边对齐 */
   Start: 'start',
-  /** 与轴中心对齐 */
+  /** 在轴上居中对齐 */
   Center: 'center',
-  /** 与结束边对齐 */
+  /** 与轴结束边对齐 */
   End: 'end',
-  /** 拉伸以填满可用空间 */
+  /** 沿轴拉伸以填满可用空间 */
   Stretch: 'stretch',
   /** 与首行基线对齐 */
   FirstBaseline: 'first-baseline',
@@ -39,47 +39,47 @@ export const LayoutAlignment = {
   LastBaseline: 'last-baseline',
 } as const;
 
-/** 剩余空间分布方式 */
+/** 沿物理轴分配剩余空间的方式 */
 export const LayoutDistribution = {
-  /** 将剩余空间放在末尾 */
+  /** 子项紧靠轴起始边，将剩余空间留在末尾 */
   Start: 'start',
-  /** 将剩余空间均分到两端 */
+  /** 子项居中排列，将剩余空间均分到两端 */
   Center: 'center',
-  /** 将剩余空间放在起始侧 */
+  /** 子项紧靠轴结束边，将剩余空间留在起始侧 */
   End: 'end',
-  /** 拉伸项目以填满剩余空间 */
+  /** 拉伸子项或轨道以吸收剩余空间 */
   Stretch: 'stretch',
-  /** 仅在项目之间分配剩余空间 */
+  /** 首尾紧贴容器边界，仅在相邻项之间均分剩余空间 */
   SpaceBetween: 'space-between',
-  /** 在项目两侧分配剩余空间 */
+  /** 在每个子项两侧分配等量剩余空间，两端空间为项间空间的一半 */
   SpaceAround: 'space-around',
-  /** 在项目及两端均匀分配剩余空间 */
+  /** 在相邻项之间与容器两端均分等量剩余空间 */
   SpaceEvenly: 'space-evenly',
 } as const;
 
-/** 容器视觉溢出策略 */
+/** 内容超出容器分配区域时的视觉溢出策略 */
 export const LayoutOverflow = {
-  /** 保留容器边界外的可见内容 */
+  /** 保留并绘制超出容器分配边界的内容 */
   Visible: 'visible',
-  /** 裁剪容器边界外的可见内容 */
+  /** 按容器分配边界裁剪超出部分的内容 */
   Clip: 'clip',
 } as const;
 
-/** 布局产物中间距区域的语义种类 */
+/** 布局产物中间距区域的语义类型 */
 export const LayoutSpacingKind = {
-  /** 项目之间的固定间距 */
+  /** 由布局配置指定的相邻项固定间距 */
   Gap: 'gap',
-  /** 由布局规则分配出的间距 */
+  /** 由剩余空间分布规则产生的弹性间距 */
   Distributed: 'distributed',
 } as const;
 
-/** 单轴容器尺寸策略判别值 */
+/** 单轴容器尺寸策略取值 */
 export type LayoutAxisSizeKind = ValueOf<typeof LayoutAxisSizeKind>;
 
-/** LayoutItem 容器种类判别值 */
+/** 布局子项所属容器种类取值 */
 export type LayoutItemKind = ValueOf<typeof LayoutItemKind>;
 
-/** item 对齐方式取值 */
+/** 子项对齐方式取值 */
 export type LayoutAlignment = ValueOf<typeof LayoutAlignment>;
 
 /** 剩余空间分布方式取值 */
@@ -88,5 +88,5 @@ export type LayoutDistribution = ValueOf<typeof LayoutDistribution>;
 /** 容器视觉溢出策略取值 */
 export type LayoutOverflow = ValueOf<typeof LayoutOverflow>;
 
-/** 布局产物中间距区域的语义取值 */
+/** 布局产物中间距区域的语义类型取值 */
 export type LayoutSpacingKind = ValueOf<typeof LayoutSpacingKind>;

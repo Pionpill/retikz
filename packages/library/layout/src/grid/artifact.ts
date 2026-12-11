@@ -6,7 +6,20 @@ import type { MeasuredGridItem, PlacedGridItem } from './layout-state';
 import type { CanonicalGridLayout } from './resolve';
 import type { GridLayoutArtifact } from './schema';
 
-/** 从最终放置记录投影 Grid 的只读布局产物，不再测量子项 */
+/**
+ * 根据最终定位结果生成网格布局的只读编译产物
+ *
+ * 产物记录容器的分配边界与内容边界、按作者顺序排列的子项位置与行列跨度、已定位的列轨道与行轨道，以及按坐标排序的间距片段
+ * @param params 组装网格布局产物所需的最终布局数据
+ * @param params.placedBySource 按作者顺序排列的已定位网格子项
+ * @param params.allocation 网格容器的完整分配区域
+ * @param params.content 扣除容器内边距后的内容区域
+ * @param params.node 已解析的网格容器配置，用于读取固定列间距与行间距
+ * @param params.measured 与最终定位结果对应的网格子项记录，用于读取子项标识 `key`
+ * @param params.positionedRows 已完成坐标定位的物理行轨道列表
+ * @param params.positionedColumns 已完成坐标定位的物理列轨道列表
+ * @returns 可供布局检查与辅助线生成的只读网格布局产物
+ */
 export const createGridLayoutArtifact = ({
   placedBySource,
   allocation,

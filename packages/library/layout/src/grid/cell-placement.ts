@@ -4,31 +4,44 @@ import type { MeasuredGridItem } from './layout-state';
 import type { CanonicalGridLayoutItem } from './resolve';
 import { GRID_LAYOUT_MAX_TRACKS_PER_AXIS, GridAutoFlow, GridOverlap } from './schema';
 
-/** Grid placement solver 接受的 canonical item 摘要 */
+/** 网格单元格放置求解器所需的子项位置摘要 */
 type GridPlacementItem = Pick<KeyedLayoutItem<CanonicalGridLayoutItem>, 'key' | 'column' | 'row'> &
   Pick<MeasuredGridItem, 'sourceIndex'>;
 
-/** Grid item 求解后的零基 track 区域 */
+/** 单个网格子项经放置求解后得到的零基行列区域 */
 type CompiledGridPlacement = Pick<KeyedLayoutItem<CanonicalGridLayoutItem>, 'key'> & Omit<MeasuredGridItem, 'authored'>;
 
-/** Grid placement solver 的完整 extent 与 authored-order 结果 */
+/** 网格单元格放置求解器的输出结果，包含最终网格维度与逐项位置 */
 type GridPlacementResult = {
-  /** 包含自动扩展轨道的最终列数 */
+  /** 包含自动扩展隐式列在内的最终列数 */
   columnCount: number;
-  /** 包含自动扩展轨道的最终行数 */
+  /** 包含自动扩展隐式行在内的最终行数 */
   rowCount: number;
-  /** 保持作者顺序的逐项放置结果 */
+  /** 按作者顺序排列的子项行列放置结果 */
   items: Array<CompiledGridPlacement>;
 };
 
+/** 已被子项占用的零基半开网格区域 */
 type OccupiedRect = {
+  /** 起始列索引（含） */
   columnStart: number;
+  /** 结束列索引（不含） */
   columnEnd: number;
+  /** 起始行索引（含） */
   rowStart: number;
+  /** 结束行索引（不含） */
   rowEnd: number;
 };
 
-/** 在任何加法前校验单轴 start/span 不超过 track guard */
+/**
+ * 计算单轴放置区域的结束轨道索引，并在相加前校验不超出单轴轨道上限
+ * @param start 零基起始轨道索引
+ * @param span 正整数轨道跨度
+ * @param axis 当前校验的轨道轴方向
+ * @param key 子项标识，用于构造错误信息
+ * @returns 结束轨道索引（不含）
+ * @throws 当起始索引与跨度之和超出 `GRID_LAYOUT_MAX_TRACKS_PER_AXIS` 时抛出 `RetikzLayoutError`（错误码 `PlacementInvalid`）
+ */
 const guardedEnd = (start: number, span: number, axis: 'column' | 'row', key: string): number => {
   if (start > GRID_LAYOUT_MAX_TRACKS_PER_AXIS - span) {
     throw new RetikzLayoutError({
@@ -41,7 +54,12 @@ const guardedEnd = (start: number, span: number, axis: 'column' | 'row', key: st
   return start + span;
 };
 
-/** 按登记顺序查找首个占位冲突 */
+/**
+ * 按已登记顺序查找与候选区域相交的第一个已占用区域
+ * @param candidate 待检测的候选网格区域
+ * @param occupied 已登记的占用区域列表
+ * @returns 首个发生重叠的已占用区域；无冲突时返回 `undefined`
+ */
 const firstOverlap = (candidate: OccupiedRect, occupied: ReadonlyArray<OccupiedRect>): OccupiedRect | undefined =>
   occupied.find(
     rect =>
@@ -51,7 +69,19 @@ const firstOverlap = (candidate: OccupiedRect, occupied: ReadonlyArray<OccupiedR
       rect.rowStart < candidate.rowEnd,
   );
 
-/** 求解 explicit、partial 与 non-dense auto placement */
+/**
+ * 求解网格子项的最终行列位置与跨度
+ *
+ * 求解分三个阶段顺序执行：先登记行列起点均已显式指定的子项，再放置仅指定单轴起点的子项，最后按非紧凑游标沿自动流向放置完全自动定位的子项，并在需要时扩展隐式轨道数量
+ * @param items 按作者顺序排列的待放置网格子项摘要
+ * @param options 显式轨道数量、自动放置流向与显式重叠策略配置
+ * @param options.explicitColumns 容器显式声明的列轨道数量
+ * @param options.explicitRows 容器显式声明的行轨道数量，初始行维度至少保留 1 行
+ * @param options.autoFlow 完全自动定位子项的填充方向
+ * @param options.overlap 行列均显式定位的子项发生区域重叠时的处理策略
+ * @returns 包含最终列数、行数以及按作者顺序排列的子项放置结果
+ * @throws 当显式定位子项在禁止重叠策略下发生冲突，或任意子项的轨道范围超出 `GRID_LAYOUT_MAX_TRACKS_PER_AXIS` 时抛出 `RetikzLayoutError`（错误码 `PlacementInvalid`）
+ */
 export const solveGridPlacements = (
   items: ReadonlyArray<GridPlacementItem>,
   options: {

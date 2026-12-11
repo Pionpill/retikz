@@ -5,21 +5,21 @@ import { RetikzLayoutError, RetikzLayoutErrorCode } from '../errors';
 import { LayoutAlignment, LayoutAxisSizeKind } from './constants';
 import type { IRLayoutAxisSize } from './schema';
 
-/** Layout solver 使用的有限非负矩形 */
+/** 布局求解器使用的只读矩形，坐标有限且宽高为非负有限数 */
 export type LayoutRect = Readonly<BoundsRect>;
 
-/** Layout solver 使用的四边 spacing */
+/** 布局求解器使用的只读四边边距，依次描述上、右、下、左四个方向的间距 */
 export type LayoutInsets = Readonly<BoundsInsets>;
 
-/** 物理轴上的起点与尺寸 */
+/** 单条物理轴上的区间起点与长度 */
 export type LayoutAxisSpan = {
-  /** 轴起点坐标 */
+  /** 区间在物理轴上的起点坐标 */
   start: number;
-  /** 轴方向尺寸 */
+  /** 区间沿物理轴的长度 */
   size: number;
 };
 
-/** 以 content-box、target、anchor 与 offset 构造 positioned child slot */
+/** 根据容器内容区域、目标点、归一化锚点与偏移量计算定位槽位所需的输入参数 */
 export type InputPositionedLayoutSlot = Readonly<{
   /** 提供局部原点的容器内容矩形 */
   content: LayoutRect;
@@ -53,7 +53,7 @@ export type InputPositionedLayoutSlot = Readonly<{
   }>;
 }>;
 
-/** 单轴容器尺寸求值输入 */
+/** 求解容器在单条物理轴上最终分配尺寸所需的输入参数 */
 export type InputLayoutAxisSizeResolution = Readonly<{
   /** 当前求解的水平或垂直轴 */
   axis: 'x' | 'y';
@@ -67,15 +67,15 @@ export type InputLayoutAxisSizeResolution = Readonly<{
   naturalContribution: number;
 }>;
 
-/** 单轴容器真实 allocation 与可用父级空间 */
+/** 容器在单条物理轴上的最终分配尺寸与父级提供的有限可用空间 */
 export type LayoutAxisSizeResolution = Readonly<{
-  /** 当前轴实际分配的尺寸 */
+  /** 当前轴最终确定的容器分配尺寸 */
   allocationSize: number;
-  /** 父提案中的有限尺寸或上限，固有尺寸提案时省略 */
+  /** 父布局提案提供的有限尺寸或尺寸上限；当父提案为固有尺寸模式时省略 */
   finiteAvailable?: number;
 }>;
 
-/** 校验 solver 中间数值是有限非负数 */
+/** 校验数值为有限非负数，否则抛出几何无效错误 */
 const finiteNonNegative = (value: number, label: string): number => {
   if (!Number.isFinite(value) || value < 0) {
     throw new RetikzLayoutError({
@@ -88,7 +88,7 @@ const finiteNonNegative = (value: number, label: string): number => {
   return value;
 };
 
-/** 校验布局矩形的坐标有限且尺寸有限非负 */
+/** 校验矩形坐标有限且宽高为有限非负数，否则抛出几何无效错误 */
 const finiteLayoutRect = (rect: LayoutRect, label: string): LayoutRect => {
   if (!Number.isFinite(rect.x) || !Number.isFinite(rect.y)) {
     throw new RetikzLayoutError({
@@ -104,7 +104,15 @@ const finiteLayoutRect = (rect: LayoutRect, label: string): LayoutRect => {
   return rect;
 };
 
-/** 复用 Overlay positioned placement 的 container-local slot 公式 */
+/**
+ * 根据容器内容区域、目标点、归一化锚点与额外偏移计算定位槽位矩形
+ *
+ * 将槽位自身的归一化锚点对齐到内容区内的目标坐标并叠加物理偏移量，输出容器局部坐标系下的槽位边界
+ *
+ * @param input 容器内容区域、目标点、锚点比例、偏移量与槽位尺寸
+ * @returns 容器局部坐标系下的定位槽位矩形
+ * @throws {RetikzLayoutError} 当计算得到的原点坐标非有限或槽位宽高非有限非负时抛出 `RetikzLayoutErrorCode.GeometryInvalid`
+ */
 export const positionedLayoutSlotOf = (input: InputPositionedLayoutSlot): LayoutRect =>
   finiteLayoutRect(
     {
@@ -116,21 +124,29 @@ export const positionedLayoutSlotOf = (input: InputPositionedLayoutSlot): Layout
     'Positioned layout slot',
   );
 
-/** 按可选作者边界钳制尺寸 */
+/** 按作者声明的策略边界限制候选尺寸；固定尺寸策略直接返回固定值 */
 const clampAuthoredSize = (value: number, policy: IRLayoutAxisSize): number => {
   if (policy.kind === LayoutAxisSizeKind.Fixed) return policy.value;
   const atLeastMinimum = Math.max(value, policy.min ?? 0);
   return policy.max === undefined ? atLeastMinimum : Math.min(atLeastMinimum, policy.max);
 };
 
-/** 从 Core proposal 读取当前轴唯一合法的有限父级 available */
+/** 从父级单轴提案中提取有限可用空间，固有尺寸提案返回 `undefined` */
 const finiteAvailableOf = (proposal: LayoutAxisProposal): number | undefined => {
   if (proposal.kind === 'exact') return proposal.value;
   if (proposal.kind === 'range') return proposal.max;
   return undefined;
 };
 
-/** 根据作者策略、child contribution 与 Core proposal 求容器真实单轴 allocation */
+/**
+ * 结合容器尺寸策略、子内容尺寸贡献与父布局提案求解容器在单条轴上的分配尺寸
+ *
+ * 固定策略直接采用作者指定值；填充策略要求父提案提供有限可用空间并按作者上下限钳制；内容策略则依据父提案类型选取最小贡献、自然贡献或精确值，在应用作者上下限后与父级范围约束取交集钳制
+ *
+ * @param input 轴方向、作者尺寸策略、父布局提案以及子内容的最小与自然尺寸贡献
+ * @returns 容器在当前轴的最终分配尺寸，以及父提案提供的有限可用空间（若存在）
+ * @throws {RetikzLayoutError} 当尺寸贡献非有限非负，或填充策略缺少有限父级空间时抛出 `RetikzLayoutErrorCode.GeometryInvalid`
+ */
 export const resolveLayoutAxisSize = (input: InputLayoutAxisSizeResolution): LayoutAxisSizeResolution => {
   const minimum = finiteNonNegative(input.minimumContribution, 'minimumContribution');
   const natural = finiteNonNegative(input.naturalContribution, 'naturalContribution');
@@ -177,7 +193,16 @@ export const resolveLayoutAxisSize = (input: InputLayoutAxisSizeResolution): Lay
   };
 };
 
-/** 以内边距从 container allocation 得到 content rect */
+/**
+ * 从容器分配矩形中扣除四边内边距，得到内部内容区域矩形
+ *
+ * 当内边距之和大于分配尺寸时，对应方向的宽高会被钳制为 `0`
+ *
+ * @param allocation 容器的外部分配矩形
+ * @param padding 容器的四边内边距
+ * @returns 扣除内边距后的容器内容矩形
+ * @throws {RetikzLayoutError} 当输入产生非有限坐标或无效尺寸时抛出 `RetikzLayoutErrorCode.GeometryInvalid`
+ */
 export const contentRectOf = (allocation: LayoutRect, padding: LayoutInsets): LayoutRect =>
   finiteLayoutRect(
     {
@@ -189,7 +214,14 @@ export const contentRectOf = (allocation: LayoutRect, padding: LayoutInsets): La
     'Content rect',
   );
 
-/** 以 margin 向外扩张 child rect */
+/**
+ * 按四边外边距向外扩展矩形，得到包含外边距的完整占用区域
+ *
+ * @param rect 原始槽位矩形
+ * @param margin 应用于四边的外边距
+ * @returns 向外扩展后的矩形
+ * @throws {RetikzLayoutError} 当输入产生非有限坐标或无效尺寸时抛出 `RetikzLayoutErrorCode.GeometryInvalid`
+ */
 export const outsetLayoutRect = (rect: LayoutRect, margin: LayoutInsets): LayoutRect =>
   finiteLayoutRect(
     {
@@ -201,7 +233,17 @@ export const outsetLayoutRect = (rect: LayoutRect, margin: LayoutInsets): Layout
     'Outset rect',
   );
 
-/** 在可用槽位长度内按 alignment 计算子槽位起点 */
+/**
+ * 在给定轴区间内按对齐方式计算子槽位的起始坐标
+ *
+ * `LayoutAlignment.End` 与 `LayoutAlignment.LastBaseline` 靠结束边对齐，`LayoutAlignment.Center` 居中对齐，其余对齐方式均从 `start` 开始放置
+ *
+ * @param start 可用区间的起始坐标
+ * @param availableSize 可用区间的总长度
+ * @param slotSize 子槽位自身的长度
+ * @param alignment 沿该轴采用的对齐方式
+ * @returns 对齐后的子槽位起始坐标
+ */
 export const alignedSlotStart = (
   start: number,
   availableSize: number,
@@ -217,11 +259,25 @@ export const alignedSlotStart = (
   return start;
 };
 
-/** 读取 allocation rect 的物理轴起点和尺寸 */
+/**
+ * 提取矩形在指定物理轴上的起点坐标与长度
+ *
+ * @param rect 目标矩形
+ * @param axis 要读取的水平或垂直轴
+ * @returns 该轴上的起点坐标与尺寸
+ */
 export const rectAxis = (rect: LayoutRect, axis: LayoutAlignmentGuideDimension): LayoutAxisSpan =>
   axis === 'x' ? { start: rect.x, size: rect.width } : { start: rect.y, size: rect.height };
 
-/** 计算真实 child allocation bounds 放入父 slot 所需的单轴 translation */
+/**
+ * 计算将子项实际分配边界按指定对齐方式放入父槽位所需的单轴平移量
+ *
+ * @param slot 父布局分配的目标槽位矩形
+ * @param allocation 子项自身的局部分配边界
+ * @param axis 要对齐的物理轴
+ * @param alignment 沿该轴采用的对齐方式
+ * @returns 需要施加在子项上的单轴平移偏移量
+ */
 export const alignAllocationInSlot = (
   slot: LayoutRect,
   allocation: LayoutRect,
@@ -234,7 +290,13 @@ export const alignAllocationInSlot = (
   return alignedSlotStart(slotAxis.start, slotAxis.size, allocationAxis.size, alignment) - allocationAxis.start;
 };
 
-/** 为 container allocation 构造 Core rect clip，零尺寸表示空裁剪区域 */
+/**
+ * 为容器局部坐标原点构造矩形裁剪配置，宽或高为 `0` 时表示空裁剪区域
+ *
+ * @param size 容器分配区域的宽高
+ * @returns 从 `(0, 0)` 开始、尺寸与容器一致的矩形裁剪定义
+ * @throws {RetikzLayoutError} 当宽度或高度非有限或小于 `0` 时抛出 `RetikzLayoutErrorCode.GeometryInvalid`
+ */
 export const layoutClipOf = (size: Pick<LayoutRect, 'width' | 'height'>): IRClip => {
   finiteNonNegative(size.width, 'clip width');
   finiteNonNegative(size.height, 'clip height');

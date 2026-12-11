@@ -17,36 +17,40 @@ const DEFAULT_OVERLAY_Z_INDEX = DEFAULT_OVERLAY_ITEM_FIELDS.zIndex.parse(undefin
 type DefinedOverlayPlacement = NonNullable<IROverlayPlacement>;
 type PositionedPlacement = Extract<DefinedOverlayPlacement, { kind: 'positioned' }>;
 
-/** 已展开定位锚点的 Overlay 放置配置 */
+/** 已补齐默认锚点分量的叠放子项放置配置 */
 export type CanonicalOverlayPlacement =
   | Exclude<DefinedOverlayPlacement, PositionedPlacement>
   | (Omit<PositionedPlacement, 'anchor'> & {
-      /** 坐标放置时用于匹配目标位置的完整二维锚点 */
+      /** 坐标定位时用于对准目标位置的完整二维归一化锚点 */
       anchor: Required<NonNullable<PositionedPlacement['anchor']>>;
     });
 
-/** 已确定定位、偏移及堆叠的 Overlay 子项 */
+/** 已展开外边距并补齐定位模式、偏移与层级默认值的叠放子项配置 */
 export type CanonicalOverlayLayoutItem = Omit<IROverlayLayoutItem, 'margin' | 'placement' | 'offset'> &
   Required<Pick<IROverlayLayoutItem, 'sizeParticipation' | 'zIndex'>> & {
-    /** 已展开为四边数值的子项外边距 */
+    /** 展开为四边数值的子项外边距 */
     margin: LayoutInsets;
-    /** 已确定判别分支及默认值的放置策略 */
+    /** 已确定放置模式并补齐默认锚点的定位配置 */
     placement: CanonicalOverlayPlacement;
-    /** 已补齐水平与垂直分量的放置偏移 */
+    /** 已补齐水平与垂直分量的放置后偏移量 */
     offset: Required<NonNullable<IROverlayLayoutItem['offset']>>;
   };
 
-/** Overlay 求解器消费的完整容器配置 */
+/** 供叠放布局求解器直接消费的完整容器配置，所有省略字段均已补齐默认值 */
 export type CanonicalOverlayLayout = Pick<IROverlayLayout, 'id' | 'key'> &
   Required<
     Omit<IROverlayLayout, keyof IRLayoutContainerBox | 'children' | 'id' | 'key' | 'paintOnly' | 'pointerEvents'>
   > &
   CanonicalLayoutContainerBox & {
-    /** 按作者顺序排列的已解析 Overlay 子项 */
+    /** 按作者顺序排列的已解析叠放子项列表 */
     children: Array<CanonicalOverlayLayoutItem>;
   };
 
-/** 在测量前确定 Overlay 容器、定位简写与堆叠配置 */
+/**
+ * 解析叠放布局输入节点，补齐容器盒模型、默认对齐方式以及各子项的定位模式、锚点、偏移、尺寸参与策略与堆叠层级
+ * @param source 叠放布局的原始输入节点
+ * @returns 字段完整、可供叠放布局管线直接求解的容器配置
+ */
 export const resolveOverlayLayout = (source: IROverlayLayout): CanonicalOverlayLayout => ({
   ...source,
   ...resolveLayoutContainerBox(source),

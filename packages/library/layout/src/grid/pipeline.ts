@@ -41,7 +41,14 @@ import { gridSpanRange, materializeGridTracks, positionGridTracks, resolveGridRo
 import type { GridTrackConstraint } from './tracks';
 import { solveGridTracks } from './tracks';
 
-/** 计算单轴轨道贡献连同固定 gap 与双侧 padding 的稳定总和 */
+/**
+ * 计算单轴上所有轨道尺寸、相邻固定间距与容器两侧内边距的稳定总和
+ * @param contributions 各条轨道的尺寸贡献列表
+ * @param gap 相邻轨道之间的固定间距
+ * @param paddingStart 轴起始侧的容器内边距
+ * @param paddingEnd 轴结束侧的容器内边距
+ * @returns 包含内边距与固定间距的单轴总贡献尺寸
+ */
 const totalAxisContribution = (
   contributions: ReadonlyArray<number>,
   gap: number,
@@ -50,17 +57,40 @@ const totalAxisContribution = (
 ): number =>
   compensatedLayoutSum([paddingStart, paddingEnd, ...contributions, gap * Math.max(0, contributions.length - 1)]);
 
-/** 把 slot 与 margin 转为扣除 span 内部 gaps 后的 track target */
+/**
+ * 将子项槽位尺寸与外边距换算为所跨轨道需要共同承担的目标尺寸
+ *
+ * 跨越多条轨道时，跨度内部的固定轨道间距已自然提供部分空间，因此从目标尺寸中扣除并下限截断为 0
+ * @param slot 子项测量得到的槽位尺寸
+ * @param axis 当前计算的坐标轴方向
+ * @param margin 子项四边外边距
+ * @param internalGap 所跨轨道之间的固定间距总和
+ * @returns 分配给对应轨道区间的非负目标尺寸
+ */
 const trackTargetOf = (slot: number, axis: 'x' | 'y', margin: LayoutInsets, internalGap: number): number => {
   const marginSize = axis === 'x' ? margin.left + margin.right : margin.top + margin.bottom;
   return Math.max(0, compensatedLayoutSum([slot, marginSize, -internalGap]));
 };
 
-/** 从 final alignment 决定 item 单轴 exact 或 bounded range proposal */
+/**
+ * 根据子项生效的对齐方式构造单轴尺寸建议
+ *
+ * 拉伸对齐时要求子项采用精确尺寸，其余对齐方式仅限制最大可用尺寸
+ * @param alignment 子项在当前轴上生效的对齐方式
+ * @param size 槽位在当前轴上的可用尺寸
+ * @returns 传递给子项试算的单轴尺寸建议
+ */
 const itemAxisProposal = (alignment: LayoutAlignment, size: number): LayoutAxisProposal =>
   alignment === LayoutAlignment.Stretch ? exactAxisProposal(size) : boundedAxisProposal(size);
 
-/** 为物理 row 选择 participant、真实 guide 或稳定 edge fallback */
+/**
+ * 从指定物理行的单行子项中选取容器对外暴露的首基线或末基线位置
+ *
+ * 首基线按作者声明正序查找，末基线按作者声明逆序查找，优先采用子项声明的真实基线，否则回退到稳定边界
+ * @param name 需要提取的内置基线名称
+ * @param items 该物理行中所有单行跨度的已定位子项
+ * @returns 相对网格容器坐标系的基线垂直坐标
+ */
 const outgoingRowGuide = (name: BuiltinLayoutAlignmentGuideName, items: ReadonlyArray<PlacedGridItem>): number => {
   const ordered = [...items].sort((first, second) => first.sourceIndex - second.sourceIndex);
   const traversal = name === BuiltinLayoutAlignmentGuideName.FirstBaseline ? ordered : [...ordered].reverse();
@@ -68,12 +98,28 @@ const outgoingRowGuide = (name: BuiltinLayoutAlignmentGuideName, items: Readonly
   return resolveOutgoingPlacedGuide(traversal, name, 'grid');
 };
 
-/** 编译 Layout GridLayout 的 placement、双轴 probe、track 求解与 replay 流程 */
+/**
+ * 编译网格布局节点并生成完整的布局结果与编译产物
+ *
+ * 依次完成配置解析、单元格放置求解、列轨道与行轨道尺寸求解、子项基线与位置对齐、子项回放以及布局产物组装
+ * @param sourceLayout 网格布局的声明式输入节点
+ * @param context 核心编译器传入的完整布局求值上下文
+ * @returns 包含布局作用域子节点、容器分配边界、对外基线引导与网格布局产物的完整编译结果
+ * @throws 当子项显式放置发生禁止的重叠冲突或轨道范围超出单轴上限时抛出 `RetikzLayoutError`
+ */
 export function compileGridLayout(
   sourceLayout: IRGridLayout,
   context: CompositeCompileContext & { evaluation: Readonly<{ kind: 'layout' }> },
 ): CompositeCompileResult<GridLayoutArtifact>;
-/** 根据统一求值需求返回完整布局或指定轴贡献 */
+/**
+ * 按求值上下文需求编译网格布局，返回完整布局结果或指定坐标轴的尺寸贡献
+ *
+ * 当上下文仅请求单轴或双轴尺寸贡献时，会在计算出对应轴尺寸后提前返回，跳过最终子项回放与产物生成
+ * @param sourceLayout 网格布局的声明式输入节点
+ * @param context 核心编译器传入的布局或尺寸贡献求值上下文
+ * @returns 完整布局编译结果或对应坐标轴的尺寸贡献结果
+ * @throws 当子项显式放置发生禁止的重叠冲突或轨道范围超出单轴上限时抛出 `RetikzLayoutError`
+ */
 export function compileGridLayout(
   sourceLayout: IRGridLayout,
   context: CompositeCompileContext,

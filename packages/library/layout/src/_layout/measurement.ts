@@ -23,26 +23,48 @@ import { resolveLayoutAxisSize } from './geometry';
 import type { PlacedLayoutChild } from './layout-session';
 import type { IRLayoutAxisSize } from './schema';
 
-/** 创建 intrinsic 单轴 proposal */
+/**
+ * 创建单轴固有尺寸提案
+ *
+ * @param mode 固有尺寸测量模式
+ * @returns 单轴固有尺寸提案对象
+ */
 export const intrinsicAxisProposal = (mode: LayoutIntrinsicMode): LayoutAxisProposal => ({
   kind: LayoutAxisProposalKind.Intrinsic,
   mode,
 });
 
-/** 创建 exact 单轴 proposal */
+/**
+ * 创建单轴精确尺寸提案
+ *
+ * @param value 精确分配的目标尺寸
+ * @returns 单轴精确尺寸提案对象
+ */
 export const exactAxisProposal = (value: number): LayoutAxisProposal => ({
   kind: LayoutAxisProposalKind.Exact,
   value,
 });
 
-/** 创建从零开始的有限 range 单轴 proposal */
+/**
+ * 创建下限为 `0`、上限为指定值的单轴范围提案
+ *
+ * @param max 允许的最大尺寸上限
+ * @returns 单轴范围尺寸提案对象
+ */
 export const boundedAxisProposal = (max: number): LayoutAxisProposal => ({
   kind: LayoutAxisProposalKind.Range,
   min: 0,
   max,
 });
 
-/** 执行一次必需的 source child probe，并在失败时保留 Core occurrence 提升错误 */
+/**
+ * 按作者子项索引执行一次必须成功的布局探测，失败时通过编译上下文直接上报原始错误
+ *
+ * @param context 当前复合组件的编译上下文
+ * @param sourceIndex 子项在作者数组中的零基索引
+ * @param proposal 传递给子项的双轴布局提案
+ * @returns 子项在给定提案下的布局结果
+ */
 export const requiredSourceChildProbe = (
   context: CompositeCompileContext,
   sourceIndex: number,
@@ -53,7 +75,17 @@ export const requiredSourceChildProbe = (
   return probe.result;
 };
 
-/** 计算指定轴在求 contribution 前可确定的有限 content-box 上限 */
+/**
+ * 计算在测量子内容之前即可确定的指定轴内容区域有限上限
+ *
+ * 当该轴尺寸策略为固定值、填充策略，或父提案给出了精确值或有限上限时，可先确定容器分配尺寸并扣除对应方向的内边距（不小于 `0`）；否则返回 `undefined`
+ *
+ * @param size 容器在水平与垂直双轴上的尺寸策略
+ * @param axis 要计算内容上限的物理轴
+ * @param proposal 父布局传入的当前轴尺寸提案
+ * @param padding 容器的四边内边距
+ * @returns 可确定的内容区域有限上限，无法提前确定时返回 `undefined`
+ */
 export const finiteAxisContentLimitOf = (
   size: { x: IRLayoutAxisSize; y: IRLayoutAxisSize },
   axis: LayoutAlignmentGuideDimension,
@@ -92,7 +124,16 @@ export const finiteAxisContentLimitOf = (
   return Math.max(0, allocation - paddingSize);
 };
 
-/** 查找 child 的指定 alignment guide 或 allocation edge 局部坐标 */
+/**
+ * 查找子项在指定轴上的对齐参考线局部坐标，缺失时退回至分配边界的对应边缘
+ *
+ * 当子项未提供目标参考线时，首行基线退回至分配边界起点，末行基线退回至分配边界终点
+ *
+ * @param result 子项的布局结果
+ * @param dimension 参考线所属的物理轴方向
+ * @param name 要查找的内置对齐参考线名称
+ * @returns 参考线或退回边缘的局部坐标，以及 `real` 标记表示是否为子项显式提供的参考线
+ */
 export const findAlignmentGuidePosition = (
   result: LayoutChildResult,
   dimension: LayoutAlignmentGuideDimension,
@@ -110,7 +151,16 @@ export const findAlignmentGuidePosition = (
   };
 };
 
-/** 读取 child guide 相对结构 slot 起点的钳制 offset */
+/**
+ * 读取子项对齐参考线相对于自身槽位起点的偏移量并限制在槽位范围内
+ *
+ * 当子项未提供目标参考线时，首行基线返回 `0`，末行基线返回对应轴槽位尺寸，且 `real` 为 `false`
+ *
+ * @param result 子项的布局结果
+ * @param axis 参考线所属的物理轴方向
+ * @param name 要读取的内置对齐参考线名称
+ * @returns 钳制到槽位尺寸范围内的相对偏移量，以及 `real` 标记表示是否来自真实参考线
+ */
 export const structuralGuideOffsetOf = (
   result: LayoutChildResult,
   axis: LayoutAlignmentGuideDimension,
@@ -130,11 +180,18 @@ export const structuralGuideOffsetOf = (
   };
 };
 
+/** 计算放置后纵轴对齐参考线坐标所需的最小子项信息 */
 type PlacedGuideTarget = Pick<PlacedLayoutChild, 'result'> & {
   translation: Pick<PlacedLayoutChild['translation'], 'y'>;
 };
 
-/** 读取 placement translation 后的真实纵轴 guide 或 allocation edge 坐标 */
+/**
+ * 计算子项应用垂直平移后的纵轴对齐参考线在容器坐标系中的位置
+ *
+ * @param placed 包含子项布局结果与垂直平移量的已定位目标
+ * @param name 要读取的内置对齐参考线名称
+ * @returns 转换到容器坐标系后的纵轴坐标，以及 `real` 标记表示是否来自真实参考线
+ */
 export const placedGuideCoordinate = (
   placed: PlacedGuideTarget,
   name: BuiltinLayoutAlignmentGuideName,
@@ -144,7 +201,17 @@ export const placedGuideCoordinate = (
   return { coordinate: found.position + placed.translation.y, real: found.real };
 };
 
-/** 从已 placement 的候选列表解析稳定 outgoing baseline 坐标并验证参与者对齐 */
+/**
+ * 从已定位的子项列表中解析容器对外暴露的纵轴基线坐标，并校验基线参与项是否对齐一致
+ *
+ * 若存在采用该基线对齐的参与项，按作者索引排序后优先以首个具备真实参考线的参与项为基准，验证全部参与项均落在相对容差内；若无显式参与项，则依次采用遍历顺序中首个真实参考线，否则退回至首项的对应边缘坐标
+ *
+ * @param traversal 按容器遍历顺序排列的非空已定位子项列表
+ * @param name 要解析的内置基线名称
+ * @param layout 当前所属容器类型，用于构造错误消息
+ * @returns 容器坐标系下对外暴露的纵轴基线坐标
+ * @throws {RetikzLayoutError} 当显式参与该基线对齐的子项未对齐到同一坐标时抛出 `RetikzLayoutErrorCode.PipelineInvariant`
+ */
 export const resolveOutgoingPlacedGuide = (
   traversal: ReadonlyArray<PlacedGuideTarget & { sourceIndex: number; alignment: LayoutAlignment }>,
   name: BuiltinLayoutAlignmentGuideName,
@@ -180,7 +247,16 @@ export const resolveOutgoingPlacedGuide = (
   return placedGuideCoordinate(traversal[0], name).coordinate;
 };
 
-/** 只查询当前 solver 需要的单轴槽位贡献 */
+/**
+ * 按作者子项索引向编译器查询子项在指定单轴上的尺寸贡献
+ *
+ * @param context 当前复合组件的编译上下文
+ * @param sourceIndex 子项在作者数组中的零基索引
+ * @param proposal 传递给子项的双轴布局提案
+ * @param axis 要查询的水平或垂直轴
+ * @returns 子项在请求轴上的尺寸贡献值
+ * @throws {RetikzLayoutError} 当编译器返回的结果轴与请求轴不一致时抛出 `RetikzLayoutErrorCode.GeometryInvalid`
+ */
 export const measureLayoutAxis = (
   context: CompositeCompileContext,
   sourceIndex: number,
@@ -198,7 +274,14 @@ export const measureLayoutAxis = (
   });
 };
 
-/** 只在尺寸与内容贡献无关时调用已有尺寸求解器 */
+/**
+ * 在无需测量子内容贡献的情况下，尝试直接求解容器在单条轴上的确定分配尺寸
+ *
+ * 当尺寸策略为内容驱动且父提案不是精确尺寸时无法提前确定，返回 `undefined`
+ *
+ * @param input 轴方向、作者尺寸策略与父布局提案
+ * @returns 可提前确定的单轴分配尺寸，需要依赖子内容测量时返回 `undefined`
+ */
 export const resolveKnownLayoutAxisSize = (
   input: Omit<InputLayoutAxisSizeResolution, 'minimumContribution' | 'naturalContribution'>,
 ): number | undefined => {
@@ -206,7 +289,14 @@ export const resolveKnownLayoutAxisSize = (
   return resolveLayoutAxisSize({ ...input, minimumContribution: 0, naturalContribution: 0 }).allocationSize;
 };
 
-/** 只返回所需的已求得 allocation 轴 */
+/**
+ * 根据编译上下文当前请求的求值轴，将已求得的宽高封装为复合组件尺寸贡献结果
+ *
+ * @param context 当前复合组件的编译上下文
+ * @param width 已求得的容器水平分配宽度
+ * @param height 已求得的容器垂直分配高度
+ * @returns 匹配当前求值轴（单轴或双轴）的尺寸贡献结果
+ */
 export const createLayoutContributionResult = (
   context: CompositeCompileContext,
   width: number,
@@ -221,7 +311,13 @@ export const createLayoutContributionResult = (
         : { axis: 'both', width, height },
 });
 
-/** 尺寸规则已足够决定请求时，在同一 pipeline 内提前结束 */
+/**
+ * 在尺寸贡献求值阶段，若请求轴的尺寸已可脱离内容直接确定，则提前返回贡献结果
+ *
+ * @param context 当前复合组件的编译上下文
+ * @param size 容器在水平与垂直双轴上的尺寸策略
+ * @returns 可提前确定的尺寸贡献结果；若当前不是贡献求值阶段或仍需测量子内容，则返回 `undefined`
+ */
 export const resolveKnownLayoutContribution = (
   context: CompositeCompileContext,
   size: { x: IRLayoutAxisSize; y: IRLayoutAxisSize },
