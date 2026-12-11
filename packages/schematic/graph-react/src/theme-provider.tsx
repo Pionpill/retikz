@@ -4,15 +4,20 @@ import { useMemo } from 'react';
 
 import { GraphThemeDefinitionsContext, useGraphThemeDefinitions } from './theme-context';
 
-/** Graph 主题定义上下文组件的属性 */
+/** `<GraphThemeProvider>` 组件属性 */
 export type GraphThemeProviderProps = {
-  /** 在当前子树中提供的 Graph 主题样式定义 */
+  /** 注入当前子树的 Graph 主题定义列表；嵌套 Provider 时会追加在父级定义之后 */
   graphThemeDefinitions?: ReadonlyArray<GraphThemeDefinition>;
-  /** 使用当前 Graph 主题定义上下文的子内容 */
+  /** 可消费当前主题定义上下文的 React 子树 */
   children?: ReactNode;
 };
 
-/** 为 standalone Graph 子树注入 Graph-owned Theme definitions */
+/**
+ * 为子树中独立渲染的 `<Graph>` 组件注入共享的 Graph 主题定义，支持多层嵌套累加
+ *
+ * @param props 主题定义列表与子元素
+ * @returns 包装后的 Context Provider 元素
+ */
 export const GraphThemeProvider: FC<GraphThemeProviderProps> = props => {
   const { graphThemeDefinitions, children } = props;
   const parent = useGraphThemeDefinitions();

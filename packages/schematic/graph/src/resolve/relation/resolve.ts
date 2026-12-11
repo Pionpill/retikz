@@ -59,7 +59,14 @@ const resolvePredicate = (
   }
 };
 
-/** 把 Source Relation 与 definitions 确定为 Canonical Relation */
+/**
+ * 依据注册表校验关系的角色、子类型、谓词与有效方向，生成规范关系模型
+ *
+ * @param source 待解析的关系 IR
+ * @param context 包含关系角色、子类型与谓词注册表的解析上下文
+ * @returns 包含原始输入、已命中定义与有效方向的规范关系
+ * @throws {RetikzGraphError} 角色、子类型或谓词未注册时抛出 `GRAPH_PROVIDER_DEFINITION_NOT_REGISTERED`；子类型归属不符、谓词范围不匹配、方向越界或谓词参数校验失败时抛出 `GRAPH_RESOLVE_INVALID`
+ */
 export const resolveRelation = (source: IRGraphRelation, context: RelationResolveContext): CanonicalRelation => {
   const roleDefinition = requiredDefinition(context.relationRoles, source.role, `Relation '${source.id}' role`);
   const kindDefinition =
@@ -192,7 +199,7 @@ const resolveRelationThemeStructure = (
   return structure;
 };
 
-/** 按 role、kind、predicate、Theme 顺序解析 Relation 的完整结构 */
+/** 按角色、子类型、谓词回调与主题规则顺序合并关系的完整端点标记与虚线结构 */
 const relationStructure = (
   relation: CanonicalRelation,
   context: RelationStructureResolveContext,
@@ -306,7 +313,14 @@ const relationSourceAppearanceOf = (source: IRGraphRelation): IRGraphRelationDef
   };
 };
 
-/** 把作者 Graph defaults/rules 按层投影到 Relation Source */
+/**
+ * 将祖先作用域的默认配置与匹配规则按继承顺序投影到关系 IR 中，关系自身的显式字段保持最高优先级
+ *
+ * @param relation 已解析的规范关系
+ * @param context 包含注册表与由外向内配置层的投影上下文
+ * @returns 合并局部默认配置与规则后的关系 IR；若无任何有效覆盖则直接返回原 `relation.source`
+ * @throws {RetikzGraphError} 规则选择器引用未注册键时抛出 `GRAPH_PROVIDER_DEFINITION_NOT_REGISTERED`
+ */
 export const projectRelationGraphLayers = (
   relation: CanonicalRelation,
   context: RelationGraphLayerResolveContext,
@@ -347,7 +361,7 @@ const resolveRelationStroke = (
   return { ...appearance, style: { ...appearance.style, stroke: color } };
 };
 
-/** 把 Canonical Relation 与当前 Core Theme rules 确定为有效外观 */
+/** 按当前主题规则与关系自身显式覆盖计算最终有效外观 */
 const relationAppearance = (
   relation: CanonicalRelation,
   context: RelationAppearanceResolveContext,
@@ -371,13 +385,36 @@ const relationAppearance = (
   return resolveRelationStroke(mergeRelationAppearance(appearance, sourceAppearance), sourceAppearance);
 };
 
-/** 按当前主题解析单独请求的结构 */
+/**
+ * 依据当前主题与注册表解析关系的最终端点标记与虚线结构
+ *
+ * @param relation 已解析的规范关系
+ * @param context 包含当前主题、主题定义与语义注册表的上下文
+ * @returns 合并后的关系完整结构配置
+ * @throws {RetikzGraphError} 主题或选择器键未注册时抛出 `GRAPH_PROVIDER_DEFINITION_NOT_REGISTERED`；谓词结构回调失败或返回无效覆盖时抛出 `GRAPH_PROVIDER_DEFINITION_CALLBACK_FAILED`
+ */
 export const resolveRelationStructure = (relation: CanonicalRelation, context: RelationStructureResolveContext) =>
   relationStructure(relation, context, resolveGraphTheme(context.theme, context.graphThemeDefinitions));
-/** 按当前主题解析单独请求的外观 */
+
+/**
+ * 依据当前主题与注册表解析关系的最终路径样式、端标外观与标签样式
+ *
+ * @param relation 已解析的规范关系
+ * @param context 包含当前主题、主题定义与语义注册表的上下文
+ * @returns 合并后的关系有效外观配置
+ * @throws {RetikzGraphError} 主题或选择器键未注册时抛出 `GRAPH_PROVIDER_DEFINITION_NOT_REGISTERED`
+ */
 export const resolveRelationAppearance = (relation: CanonicalRelation, context: RelationAppearanceResolveContext) =>
   relationAppearance(relation, context, resolveGraphTheme(context.theme, context.graphThemeDefinitions));
-/** 在同一次主题解析中确定关系最终绘制所需的结构和外观 */
+
+/**
+ * 在单次主题解析中同时计算关系绘制所需的完整结构与有效外观
+ *
+ * @param relation 已解析的规范关系
+ * @param context 包含当前主题、主题定义与语义注册表的上下文
+ * @returns 包含 `structure` 与 `appearance` 的绘制配置对象
+ * @throws {RetikzGraphError} 主题或选择器键未注册时抛出 `GRAPH_PROVIDER_DEFINITION_NOT_REGISTERED`；谓词结构回调失败时抛出 `GRAPH_PROVIDER_DEFINITION_CALLBACK_FAILED`
+ */
 export const resolveRelationDrawing = (relation: CanonicalRelation, context: RelationAppearanceResolveContext) => {
   const theme = resolveGraphTheme(context.theme, context.graphThemeDefinitions);
   return {

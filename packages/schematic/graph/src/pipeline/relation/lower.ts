@@ -32,14 +32,21 @@ const RELATION_ONLY_FIELDS = new Set<keyof IRGraphRelation>([
 const isDefinedPathField = ([key, value]: [string, unknown]): boolean =>
   !RELATION_ONLY_FIELDS.has(key as keyof IRGraphRelation) && value !== undefined;
 
-/** 从 Relation Source 中移除领域字段，并保留作者实际定义的 Core Path 字段 */
+/** 剔除关系专属语义字段，提取已显式声明的 Core Path 字段 */
 const definedPathFields = (source: IRGraphRelation): Partial<IRPathBase> =>
   Object.fromEntries(Object.entries(source).filter(isDefinedPathField));
 
-/** 从有效 Relation appearance 中投影 Core Path appearance */
+/** 从关系有效外观中提取 Core Path 样式片段 */
 const pathAppearanceOf = (appearance: MergedRelationAppearance): IRPathStyle => appearance.style ?? {};
 
-/** 把 Canonical Relation、确定 structure / appearance 与唯一 route 下沉为一个 Core Path */
+/**
+ * 将规范关系及其解析后的结构与外观下沉为单个 Core Path
+ *
+ * @param relation 已解析的规范关系；省略 `source.route` 时默认生成从起点到终点的直线段
+ * @param structure 合并后的端点标记与虚线结构
+ * @param appearance 合并后的路径样式、端标外观与标签样式
+ * @returns 对应的 Core Path IR
+ */
 export const lowerRelation = (
   relation: CanonicalRelation,
   structure: MergedRelationStructure,

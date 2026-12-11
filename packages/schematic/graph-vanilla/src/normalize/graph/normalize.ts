@@ -14,14 +14,15 @@ import type {
   InputRelationEndpoint,
 } from './types';
 
-/** 将 Relation endpoint authoring 输入归一为完整 Core NodeTarget */
+/** 将字符串简写或对象形式的端点统一转换为 `IRNodeTarget` */
 const normalizeRelationEndpoint = (endpoint: InputRelationEndpoint) =>
   typeof endpoint === 'string' ? { id: endpoint } : endpoint;
 
 /**
- * 将 Entity authoring 输入组装为单个 Source record
- * @param input 带 type 判别字段的实体编写输入
- * @returns 新建的 Entity Source 记录；保留输入字段，不生成 id 或布局位置
+ * 将 Vanilla 实体输入归一化为 Graph 实体 IR
+ *
+ * @param input 带 `type: 'entity'` 标识的实体输入
+ * @returns 对应的 `IRGraphEntity` 对象
  */
 export const normalizeEntity = (input: InputEntity): IRGraphEntity => {
   const { type: _type, ...entity } = input;
@@ -30,9 +31,11 @@ export const normalizeEntity = (input: InputEntity): IRGraphEntity => {
 };
 
 /**
- * 将 endpoint 与可选 Way sugar 归一为直接持有 route 的 Relation Source record
- * @param input 带 type 判别字段的关系编写输入
- * @returns 端点为完整 NodeTarget、way 转为 route 的 Relation Source 记录
+ * 将 Vanilla 关系输入归一化为 Graph 关系 IR，自动展开端点字符串简写与 `way` 路径简写
+ *
+ * @param input 带 `type: 'relation'` 标识的关系输入
+ * @returns 对应的 `IRGraphRelation` 对象
+ * @throws {RetikzGraphVanillaError} `way` 展开后的路径步骤包含 `label` 时抛出 `GRAPH_VANILLA_RELATION_ROUTE_INVALID`
  */
 export const normalizeRelation = (input: InputRelation): IRGraphRelation => {
   const { type: _type, way, source, target, ...relation } = input;
@@ -55,9 +58,14 @@ export const normalizeRelation = (input: InputRelation): IRGraphRelation => {
   return createRelation({ ...endpointRelation, route });
 };
 
-/** 使用同一个 Graph 语义遍历，只在普通子项处交给调用方的宿主归一化入口 */
+/**
+ * 创建一组共享的 Graph 归一化函数，遇到非 Graph 语义子元素时委托给外部回调处理
+ *
+ * @param external 负责将非 Graph 子元素转换为 `IRChild` 的宿主归一化回调
+ * @returns 包含 `normalizeGraphChild`、`normalizeGraph` 与 `normalizeGroup` 的函数集合
+ */
 export const createGraphNormalizers = (external: (child: InputChild) => IRChild) => {
-  /** 将 Graph-family semantic child 或普通 Vanilla child 组装为 Source child */
+  // 将单个 Graph 语义子元素或普通子元素归一化为 `IRChild`
   const normalizeGraphChild = (child: InputGraphChild) => {
     if ('namespace' in child) return external(child);
 
@@ -75,7 +83,7 @@ export const createGraphNormalizers = (external: (child: InputChild) => IRChild)
     }
   };
 
-  /** 将 Group authoring 输入组装为单个 Source composite */
+  // 将分组输入及其嵌套子元素归一化为 `IRGroup`
   const normalizeGroup = (input: InputGroup): IRGroup => {
     const { type: _type, children, ...group } = input;
     void _type;
@@ -86,7 +94,7 @@ export const createGraphNormalizers = (external: (child: InputChild) => IRChild)
     });
   };
 
-  /** 将 collocated Graph authoring 输入组装为最小单 record Source root */
+  // 将图根输入及其嵌套子元素归一化为 `IRGraph`
   const normalizeGraph = (input: InputGraph): IRGraph => {
     const { type: _type, children, ...graph } = input;
     void _type;
@@ -104,10 +112,10 @@ export const createGraphNormalizers = (external: (child: InputChild) => IRChild)
   };
 };
 
-/** 独立作者入口的普通子项由 Kernel Vanilla 归一 */
+/** 独立调用场景使用的归一化器，普通子元素通过 Kernel Vanilla 展开 */
 const standalone = createGraphNormalizers(child => {
   if ('namespace' in child) return child;
-  // 独立 normalizer 复用 Kernel 的 child sugar；带运行时来源的输入必须由外层 Scene 消费
+  // 独立归一化复用 Core 子元素简写；含运行时输入或依赖贡献的嵌入节点须由外层 `normalizeScene` 处理
   const normalized = normalizeScene({ type: 'scene', children: [child] });
   if (normalized.authoringSites.some(site => site.authoring !== undefined) || normalized.contributions.length > 0) {
     throw new RetikzGraphVanillaError({
@@ -120,11 +128,29 @@ const standalone = createGraphNormalizers(child => {
   return normalized.ir.children[0];
 });
 
-/** 将 GraphChild 作者输入归一为 Graph Source */
+/**
+ * 将单个 Graph 混合子元素归一化为 `IRChild`
+ *
+ * @param child Graph 语义输入或 Core 子元素输入
+ * @returns 归一化后的 `IRChild`
+ * @throws {RetikzGraphVanillaError} 子元素包含需要外层场景上下文的嵌入贡献时抛出 `GRAPH_VANILLA_NORMALIZE_SCENE_REQUIRED`
+ */
 export const normalizeGraphChild = standalone.normalizeGraphChild;
 
-/** 将 Graph 作者输入归一为 Graph Source */
+/**
+ * 将 Vanilla `InputGraph` 归一化为 Graph 根 IR
+ *
+ * @param input Graph 根节点输入
+ * @returns 归一化后的 `IRGraph`
+ * @throws {RetikzGraphVanillaError} 子元素包含需要外层场景上下文的嵌入贡献时抛出 `GRAPH_VANILLA_NORMALIZE_SCENE_REQUIRED`
+ */
 export const normalizeGraph = standalone.normalizeGraph;
 
-/** 将 Group 作者输入归一为 Graph Source */
+/**
+ * 将 Vanilla `InputGroup` 归一化为 Graph 分组 IR
+ *
+ * @param input Group 节点输入
+ * @returns 归一化后的 `IRGroup`
+ * @throws {RetikzGraphVanillaError} 子元素包含需要外层场景上下文的嵌入贡献时抛出 `GRAPH_VANILLA_NORMALIZE_SCENE_REQUIRED`
+ */
 export const normalizeGroup = standalone.normalizeGroup;

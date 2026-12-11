@@ -6,7 +6,12 @@ import { resolveGroup } from '../../resolve';
 import type { IRGroup } from '../../schemas';
 import { groupScopeProps, lowerGroupLabelHost, lowerGroupSurface } from './lower';
 
-/** 创建 Group 的 layout-aware compile callback */
+/**
+ * 创建 Group 复合组件的编译回调，探测外框尺寸并组装外框与边界标签宿主
+ *
+ * @param options 已校验的 Graph 扩展注册表集合
+ * @returns 供 `defineComposite` 使用的编译回调
+ */
 export const createCompileGroup =
   (options: GraphDefinitionRegistries) =>
   (source: IRGroup, context: CompositeCompileContext): CompositeCompileResult => {

@@ -8,10 +8,10 @@ import type { InputGraph, WithoutInputType } from './normalize';
 import { createGraphProviderDependencies, graphDefinitionOptionsOf } from './providers';
 import { normalizeGraphAuthoringChildren } from './semantic-children';
 
-/** Graph embed 同时携带 Source authoring 输入与当前 definition options */
+/** `graph()` 接收的图根配置项，包含 Graph 节点属性与自定义扩展定义 */
 export type GraphOptions = WithoutInputType<InputGraph> & GraphDefinitionOptions;
 
-/** Graph Source root 的 InputEmbed adapter */
+/** 将 Vanilla Graph 嵌入节点转换为 Graph 根 IR 并收集依赖提供者的适配器 */
 export const graphInputEmbedAdapter: InputEmbedAdapter<GraphOptions> = {
   kind: graphEmbedKind,
   lower: (props, context) => {
@@ -33,5 +33,10 @@ export const graphInputEmbedAdapter: InputEmbedAdapter<GraphOptions> = {
   },
 };
 
-/** 创建 Graph Source root 的 authoring embed 节点 */
+/**
+ * 创建 Graph 根嵌入节点，用于在 Vanilla 场景中组织实体、关系、分组与局部上下文
+ *
+ * @param input Graph 属性、子节点及可选的自定义扩展定义
+ * @returns 可供 Vanilla 场景消费的嵌入节点
+ */
 export const graph = (input: GraphOptions) => createGraphInputEmbed(graphInputEmbedAdapter, input, input.id);

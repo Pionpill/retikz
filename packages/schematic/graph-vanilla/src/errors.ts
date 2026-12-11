@@ -1,48 +1,52 @@
 import type { RetikzErrorOptions, ValueOf } from '@retikz/foundation';
 import { RetikzError } from '@retikz/foundation';
 
-/** Graph Vanilla package 的稳定错误码 */
+/** `@retikz/graph-vanilla` 抛出的结构化错误码 */
 export const RetikzGraphVanillaErrorCode = {
-  /** 关系步骤标签只允许在关系根声明 */
+  /** 关系 `way` 路径步骤中包含标签，需改为通过关系的 `labels` 字段声明 */
   RelationRouteInvalid: 'GRAPH_VANILLA_RELATION_ROUTE_INVALID',
-  /** provider catalog 缺少依赖 */
+  /** Graph 提供者目录中缺少某项必需的传递依赖 */
   ProviderDependencyMissing: 'GRAPH_VANILLA_PROVIDER_DEPENDENCY_MISSING',
-  /** 当前 adapter 未在 Kernel Vanilla normalizeScene 上下文中运行 */
+  /** 包含嵌套扩展或运行时输入的子元素需在 `normalizeScene` 上下文中归一化 */
   NormalizeSceneRequired: 'GRAPH_VANILLA_NORMALIZE_SCENE_REQUIRED',
-  /** provider catalog 缺少 Graph 根 provider */
+  /** Graph 提供者目录中缺少指定的根提供者 */
   ProviderMissing: 'GRAPH_VANILLA_PROVIDER_MISSING',
 } as const;
 
-/** Graph Vanilla package 稳定错误码取值 */
+/** `@retikz/graph-vanilla` 结构化错误码取值 */
 export type RetikzGraphVanillaErrorCode = ValueOf<typeof RetikzGraphVanillaErrorCode>;
 
-/** Graph Vanilla package 错误的结构化详情 */
+/** `@retikz/graph-vanilla` 错误附带的结构化诊断详情 */
 export type RetikzGraphVanillaErrorDetails = Readonly<{
-  /** 发生错误的 authoring slot 或 provider */
+  /** 触发错误的输入槽位或路径标签 */
   label?: string;
-  /** 缺失的 provider dependency */
+  /** 缺失的提供者依赖标识 */
   dependency?: string;
-  /** 期望的 child 类型 */
+  /** 期望收到的子节点类型 */
   expectedType?: string;
-  /** 实际收到的 child 类型 */
+  /** 实际收到的子节点类型 */
   receivedType?: string;
-  /** 期望的 child 数量 */
+  /** 期望收到的子节点数量 */
   expectedCount?: number;
-  /** 实际收到的 child 数量 */
+  /** 实际收到的子节点数量 */
   receivedCount?: number;
-  /** 缺失的 provider 标识 */
+  /** 缺失的根提供者标识 */
   provider?: string;
 }>;
 
-/** 创建 Graph Vanilla package 错误所需的参数 */
+/** 构造 `RetikzGraphVanillaError` 所需的配置参数 */
 export type RetikzGraphVanillaErrorOptions = RetikzErrorOptions<
   RetikzGraphVanillaErrorCode,
   RetikzGraphVanillaErrorDetails
 >;
 
-/** Graph Vanilla package 的统一结构化错误 */
+/** `@retikz/graph-vanilla` 抛出的统一结构化错误 */
 export class RetikzGraphVanillaError extends RetikzError<RetikzGraphVanillaErrorCode, RetikzGraphVanillaErrorDetails> {
-  /** 创建 Graph Vanilla package 错误 */
+  /**
+   * 创建 Graph Vanilla 结构化错误实例
+   *
+   * @param options 错误码、描述消息及可选诊断详情
+   */
   constructor(options: RetikzGraphVanillaErrorOptions) {
     super(options);
   }

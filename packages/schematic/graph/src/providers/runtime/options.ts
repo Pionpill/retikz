@@ -17,15 +17,15 @@ import {
 } from '../relation';
 import { resolveGraphThemeRegistry } from '../theme';
 
-/** 按公开 key 与对象 identity 合并一次 provider assembly 的 definition 集合 */
+/** 按注册键合并多组定义，相同对象引用自动去重，不同引用视为冲突 */
 const mergeDefinitionCollection = <TDefinition>(
   collections: ReadonlyArray<ReadonlyArray<TDefinition> | undefined>,
   options: {
-    /** 当前合并的能力字段，用于冲突诊断 */
+    /** 当前合并的扩展能力字段名 */
     capability: keyof GraphDefinitionOptions;
-    /** 错误消息中的能力名称 */
+    /** 报错信息中使用的能力显示名 */
     label: string;
-    /** 定义的稳定注册键 */
+    /** 提取定义稳定注册键的回调 */
     keyOf: (definition: TDefinition) => string;
   },
 ): ReadonlyArray<TDefinition> => {
@@ -54,25 +54,31 @@ const mergeDefinitionCollection = <TDefinition>(
   return Object.freeze([...definitions.values()]);
 };
 
-/** 一次 Graph definition 装配共享的已解析 registries */
+/** 单次 Graph 编译装配共享的全部已解析注册表 */
 export type GraphDefinitionRegistries = Readonly<{
-  /** 按 role 键索引的实体角色定义 */
+  /** 按角色标识索引的实体角色注册表 */
   entityRoles: ReadonlyMap<string, EntityRoleDefinition>;
-  /** 已解析的实体 kind 定义注册表 */
+  /** 按角色与子类型二级索引的实体子类型注册表 */
   entityKinds: EntityKindRegistry;
-  /** 按名称索引的实体 predicate 定义 */
+  /** 按名称索引的实体谓词注册表 */
   entityPredicates: ReadonlyMap<string, EntityPredicateDefinition>;
-  /** 按 role 键索引的关系角色定义 */
+  /** 按角色标识索引的关系角色注册表 */
   relationRoles: ReadonlyMap<string, RelationRoleDefinition>;
-  /** 按 kind 键索引的关系种类定义 */
+  /** 按子类型标识索引的关系子类型注册表 */
   relationKinds: ReadonlyMap<string, RelationKindDefinition>;
-  /** 按名称索引的关系 predicate 定义 */
+  /** 按名称索引的关系谓词注册表 */
   relationPredicates: ReadonlyMap<string, RelationPredicateDefinition>;
-  /** 按名称索引的 Graph 主题样式定义 */
+  /** 按名称索引的 Graph 主题定义注册表 */
   graphThemeDefinitions: ReadonlyMap<string, GraphThemeDefinition>;
 }>;
 
-/** 合并一次 provider assembly 内的 Graph options，并按 definition identity 去重 */
+/**
+ * 合并多处来源贡献的 Graph 扩展定义，并按对象引用去重
+ *
+ * @param optionSets 来自各层作用域或宿主的扩展定义集合
+ * @returns 合并去重后的扩展定义配置
+ * @throws {RetikzGraphError} 同一注册键收到两个不同定义对象时抛出 `GRAPH_PROVIDER_DEFINITION_CONFLICT`
+ */
 export const mergeGraphDefinitionOptions = (
   optionSets: ReadonlyArray<GraphDefinitionOptions>,
 ): GraphDefinitionOptions => ({
@@ -134,7 +140,13 @@ export const mergeGraphDefinitionOptions = (
   ),
 });
 
-/** 一次性校验并解析 Graph definition options */
+/**
+ * 一次性校验并构建全部 Graph 扩展定义注册表
+ *
+ * @param options 待注册的自定义实体、关系与主题定义，默认为空对象
+ * @returns 已校验并可供解析与下沉阶段共享的注册表集合
+ * @throws {RetikzGraphError} 存在重复注册、缺失引用或冲突方向定义时抛出对应错误码
+ */
 export const resolveGraphDefinitionOptions = (options: GraphDefinitionOptions = {}): GraphDefinitionRegistries => {
   const entityRoles = resolveEntityRoleRegistry(options.entityRoles);
   const entityKinds = resolveEntityKindRegistry(options.entityKinds, entityRoles);

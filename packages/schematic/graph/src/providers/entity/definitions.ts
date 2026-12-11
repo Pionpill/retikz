@@ -2,7 +2,7 @@ import type { EntityRoleDefinition } from '../../contract';
 import { defineEntityRole } from '../../contract';
 import { BuiltinEntityRole } from '../../shared';
 
-/** 以六边形表现主动参与、负责或提供能力的主体 */
+/** 内置 `participant` 实体角色定义，采用六边形表示主动参与或提供能力的主体 */
 export const participantEntityRoleDefinition = defineEntityRole({
   role: BuiltinEntityRole.Participant,
   description: '主动参与、负责或提供能力的主体',
@@ -11,7 +11,7 @@ export const participantEntityRoleDefinition = defineEntityRole({
   minimumSize: { width: 72, height: 36 },
 });
 
-/** 以圆角矩形表现工作、动作或转换过程 */
+/** 内置 `activity` 实体角色定义，采用圆角矩形表示工作、动作或处理过程 */
 export const activityEntityRoleDefinition = defineEntityRole({
   role: BuiltinEntityRole.Activity,
   description: '发生的工作、动作或转换过程',
@@ -20,7 +20,7 @@ export const activityEntityRoleDefinition = defineEntityRole({
   padding: 8,
 });
 
-/** 以圆形表现发生点、边界或生命周期事件 */
+/** 内置 `event` 实体角色定义，采用圆形表示触发点、边界或生命周期事件 */
 export const eventEntityRoleDefinition = defineEntityRole({
   role: BuiltinEntityRole.Event,
   description: '发生点、边界或生命周期事件',
@@ -29,7 +29,7 @@ export const eventEntityRoleDefinition = defineEntityRole({
   minimumSize: { width: 32, height: 32 },
 });
 
-/** 以胶囊状矩形表现对象或系统持续存在的条件 */
+/** 内置 `state` 实体角色定义，采用胶囊形矩形表示对象持续所处的状态 */
 export const stateEntityRoleDefinition = defineEntityRole({
   role: BuiltinEntityRole.State,
   description: '对象或系统持续存在的条件',
@@ -39,7 +39,7 @@ export const stateEntityRoleDefinition = defineEntityRole({
   minimumSize: { width: 56, height: 28 },
 });
 
-/** 以菱形表现控制分叉、汇合或同步 */
+/** 内置 `gateway` 实体角色定义，采用菱形表示控制流分叉、汇合或同步节点 */
 export const gatewayEntityRoleDefinition = defineEntityRole({
   role: BuiltinEntityRole.Gateway,
   description: '具有语义的控制分叉、汇合或同步',
@@ -47,7 +47,7 @@ export const gatewayEntityRoleDefinition = defineEntityRole({
   padding: { x: 6, y: 4 },
 });
 
-/** 以竖直椭圆端盖形状表现被使用、产生或存储的对象 */
+/** 内置 `resource` 实体角色定义，采用竖直圆柱形表示被消费、产出或存储的资源 */
 export const resourceEntityRoleDefinition = defineEntityRole({
   role: BuiltinEntityRole.Resource,
   description: '被使用、产生或存储的对象',
@@ -56,7 +56,7 @@ export const resourceEntityRoleDefinition = defineEntityRole({
   minimumSize: { width: 56, height: 0 },
 });
 
-/** 以椭圆表现抽象知识对象 */
+/** 内置 `concept` 实体角色定义，采用椭圆形表示抽象概念或知识对象 */
 export const conceptEntityRoleDefinition = defineEntityRole({
   role: BuiltinEntityRole.Concept,
   description: '抽象知识对象',
@@ -65,7 +65,7 @@ export const conceptEntityRoleDefinition = defineEntityRole({
   minimumSize: { width: 56, height: 36 },
 });
 
-/** 按固定顺序提供全部内置实体角色的默认几何定义 */
+/** 按固定顺序排列的全部内置实体角色定义 */
 export const BUILTIN_ENTITY_ROLE_DEFINITIONS: ReadonlyArray<EntityRoleDefinition> = Object.freeze([
   participantEntityRoleDefinition,
   activityEntityRoleDefinition,

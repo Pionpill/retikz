@@ -9,15 +9,17 @@ import { GRAPH_NAMESPACE, GraphType } from '../shared';
 import { GraphProjectableChildSchema } from './projectable-child';
 import { GraphDefaultsSchema, GraphRuleSchema } from './theme';
 
-/** 标签标题与描述的排列方向 */
+/** 分组标题区中标题与描述的排列方向 */
 export const GroupCaptionDirection = {
+  /** 标题与描述水平并排 */
   Horizontal: 'horizontal',
+  /** 标题与描述垂直堆叠 */
   Vertical: 'vertical',
 } as const;
 
 export type GroupCaptionDirection = ValueOf<typeof GroupCaptionDirection>;
 
-/** Group caption 文本可复用的 Core Node 文字字段 */
+/** 校验分组标题区单条文本项，复用 Core Node 文本样式与排版字段 */
 export const GroupCaptionTextSchema = strictObject({
   text: NodeSchema.shape.text.unwrap().describe('Required Core Node text content for this caption item.'),
   align: NodeSchema.shape.layout.unwrap().shape.textAlign.describe('Text alignment within the caption item.'),
@@ -28,17 +30,17 @@ export const GroupCaptionTextSchema = strictObject({
   opacity: GraphicElementOpacitySchema.shape.opacity.describe('Text opacity.'),
 }).describe('A Group caption text item composed only from the Core Node text surface.');
 
-/** Group caption 的上下位置 */
+/** 校验分组标题区相对主体内容的上下位置 */
 export const GroupCaptionSideSchema = zodEnum([Side.Top, Side.Bottom]).describe(
   'Whether the caption is arranged above or below the Group body.',
 );
 
-/** Group caption 内 title 与 description 的排列方向 */
+/** 校验分组标题区内标题与描述的排列方向 */
 export const GroupCaptionDirectionSchema = zodEnum(GroupCaptionDirection).describe(
   'Physical direction used to arrange caption title and description.',
 );
 
-/** Group 外框内的结构化说明区 */
+/** 校验位于 Group 外框内部的结构化标题区，至少包含 `title` 或 `description` 之一 */
 export const GroupCaptionSchema = strictObject({
   side: GroupCaptionSideSchema.optional().describe('Caption side relative to the body; defaults to top.'),
   direction: GroupCaptionDirectionSchema.optional().describe(
@@ -54,7 +56,7 @@ export const GroupCaptionSchema = strictObject({
   })
   .describe('Optional structured caption placed inside the Group Surface.');
 
-/** 可 JSON 序列化的分组语义组合节点 */
+/** 校验 Graph 分组节点，整合外框、内部标题区、边界标签、局部上下文与嵌套子节点 */
 export const GroupSchema = strictObject({
   namespace: literal(GRAPH_NAMESPACE).describe('Graph semantic element namespace.'),
   type: literal(GraphType.Group).describe('Group Source composite discriminator.'),
@@ -82,11 +84,11 @@ export const GroupSchema = strictObject({
     .describe('Optional ordered arbitrary Core or Tier 2 children.'),
 }).describe('JSON-safe Graph Group combining Scope, Surface, caption, boundary labels and arbitrary children.');
 
-/** Group caption 文本项 */
+/** 分组标题区中的单条文本项 */
 export type IRGroupCaptionText = ZodInfer<typeof GroupCaptionTextSchema>;
 
-/** Group 结构化 caption */
+/** 分组外框内的结构化标题区 */
 export type IRGroupCaption = ZodInfer<typeof GroupCaptionSchema>;
 
-/** 可 JSON 序列化的图分组组合节点输入 */
+/** 可 JSON 序列化的 Graph 分组节点输入 */
 export type IRGroup = Omit<ZodInfer<typeof GroupSchema>, 'position'> & Pick<ZodInput<typeof GroupSchema>, 'position'>;

@@ -15,7 +15,12 @@ import { relationProviderKey } from '../relation';
 import { groupBodyAllocationProviderKey } from './allocation';
 import { createCompileGroup } from './compile';
 
-/** 用已解析 registries 创建 Group Composite Definition */
+/**
+ * 基于已解析的 Graph 注册表创建 Group 复合组件定义
+ *
+ * @param options 已校验的 Graph 扩展注册表集合
+ * @returns 可供 Core 编译消费的 Group 复合组件定义
+ */
 export const createGroupDefinitionFromOptions = (
   options: GraphDefinitionRegistries,
 ): CompositeDefinition<output<typeof GroupSchema>, typeof GRAPH_NAMESPACE, typeof GraphType.Group> =>
@@ -26,20 +31,26 @@ export const createGroupDefinitionFromOptions = (
     compile: createCompileGroup(options),
   });
 
-/** 创建使用指定 registries 的 Group Composite Definition */
+/**
+ * 创建使用指定扩展配置的 Group 复合组件定义
+ *
+ * @param options 自定义实体、关系与主题扩展配置，默认仅包含内置定义
+ * @returns Group 复合组件定义
+ * @throws {RetikzGraphError} 扩展配置存在重复、缺失引用或约束冲突时抛出
+ */
 export const createGroupDefinition = (
   options: GraphDefinitionOptions = {},
 ): CompositeDefinition<output<typeof GroupSchema>, typeof GRAPH_NAMESPACE, typeof GraphType.Group> =>
   createGroupDefinitionFromOptions(resolveGraphDefinitionOptions(options));
 
-/** 使用内置 registries 的默认 Group Composite Definition */
+/** 使用内置注册表的默认 Group 复合组件定义 */
 export const groupDefinition: CompositeDefinition<
   output<typeof GroupSchema>,
   typeof GRAPH_NAMESPACE,
   typeof GraphType.Group
 > = createGroupDefinition();
 
-/** Group Composite provider 的公开完整 key */
+/** Group 复合组件提供者的唯一标识键 */
 export const groupProviderKey: CompositeCoreProviderKey = Object.freeze({
   capability: 'composite',
   namespace: GRAPH_NAMESPACE,
@@ -49,7 +60,12 @@ export const groupProviderKey: CompositeCoreProviderKey = Object.freeze({
 const makeGroupDefinition: CoreDependencyProvider<GraphDefinitionOptions>['makeDefinition'] = contributions =>
   createGroupDefinitionFromOptions(resolveGraphRuntimeOptions(contributions));
 
-/** 创建携带当前 Graph definition options 的 Group provider */
+/**
+ * 创建携带指定扩展配置的 Group 依赖提供者
+ *
+ * @param options 当前提供者贡献的 Graph 扩展配置，默认为空对象
+ * @returns 声明了 Block、Entity、Relation、布局与外框依赖的 Group 提供者
+ */
 export const createGroupProvider = (
   options: GraphDefinitionOptions = {},
 ): CoreDependencyProvider<GraphDefinitionOptions> =>
@@ -67,5 +83,5 @@ export const createGroupProvider = (
     makeDefinition: makeGroupDefinition,
   });
 
-/** 使用内置 Graph registries 的默认 Group provider */
+/** 使用内置注册表的默认 Group 依赖提供者 */
 export const groupProvider = createGroupProvider();

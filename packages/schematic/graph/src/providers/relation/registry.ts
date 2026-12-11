@@ -37,7 +37,13 @@ const uniqueDirections = (
   return unique;
 };
 
-/** 合并内置与自定义 Relation roles，并校验完整方向 recipe */
+/**
+ * 合并内置与自定义关系角色并构建注册表，同时校验允许方向、默认方向与各方向结构定义的一致性
+ *
+ * @param custom 额外注册的自定义关系角色定义列表
+ * @returns 按角色标识索引的关系角色注册表
+ * @throws {RetikzGraphError} 角色或方向重复时抛出 `GRAPH_PROVIDER_DEFINITION_DUPLICATE`；允许方向为空、默认方向越界或方向结构表与允许方向不一致时抛出 `GRAPH_PROVIDER_DEFINITION_CONFLICT`
+ */
 export const resolveRelationRoleRegistry = (
   custom: ReadonlyArray<RelationRoleDefinition> | undefined = undefined,
 ): ReadonlyMap<string, RelationRoleDefinition> => {
@@ -73,7 +79,14 @@ export const resolveRelationRoleRegistry = (
   return registry;
 };
 
-/** 注册用户提供的 Relation kinds，并校验 role 与方向收窄 */
+/**
+ * 校验自定义关系子类型并构建注册表，确保方向收窄与结构覆盖均落在所属角色允许范围内
+ *
+ * @param custom 自定义关系子类型定义列表
+ * @param roles 已解析的关系角色注册表
+ * @returns 按子类型标识索引的关系子类型注册表
+ * @throws {RetikzGraphError} 子类型重复时抛出 `GRAPH_PROVIDER_DEFINITION_DUPLICATE`；所属角色未注册时抛出 `GRAPH_PROVIDER_DEFINITION_NOT_REGISTERED`；方向收窄、默认方向或方向结构表越界时抛出 `GRAPH_PROVIDER_DEFINITION_CONFLICT`
+ */
 export const resolveRelationKindRegistry = (
   custom: ReadonlyArray<RelationKindDefinition> | undefined,
   roles: ReadonlyMap<string, RelationRoleDefinition>,
@@ -123,7 +136,15 @@ export const resolveRelationKindRegistry = (
   return registry;
 };
 
-/** 合并 Relation predicates，并校验所属 role 与允许 kinds */
+/**
+ * 校验自定义关系谓词并构建注册表
+ *
+ * @param custom 自定义关系谓词定义列表
+ * @param roles 已解析的关系角色注册表
+ * @param kinds 已解析的关系子类型注册表
+ * @returns 按谓词名称索引的关系谓词注册表
+ * @throws {RetikzGraphError} 谓词名或限定子类型重复时抛出 `GRAPH_PROVIDER_DEFINITION_DUPLICATE`；所属角色或子类型未注册时抛出 `GRAPH_PROVIDER_DEFINITION_NOT_REGISTERED`；限定子类型归属与谓词角色不一致时抛出 `GRAPH_PROVIDER_DEFINITION_CONFLICT`
+ */
 export const resolveRelationPredicateRegistry = (
   custom: ReadonlyArray<RelationPredicateDefinition> | undefined,
   roles: ReadonlyMap<string, RelationRoleDefinition>,

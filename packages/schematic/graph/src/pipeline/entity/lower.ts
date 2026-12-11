@@ -42,11 +42,18 @@ const ENTITY_SEMANTIC_FIELDS = new Set<keyof IRGraphEntity>([
 const isDefinedNodeField = ([key, value]: [string, unknown]): boolean =>
   !ENTITY_SEMANTIC_FIELDS.has(key as keyof IRGraphEntity) && value !== undefined;
 
-/** 从 Graph Entity 中移除领域字段，并只保留作者实际定义的 Core Node 字段 */
+/** 剔除实体专属语义字段，提取已显式声明的 Core Node 字段 */
 const definedNodeFields = (source: IRGraphEntity): Partial<IRNode> =>
   Object.fromEntries(Object.entries(source).filter(isDefinedNodeField));
 
-/** 把 Canonical Entity、role structure 与 Theme appearance 下沉为一个 Core Node */
+/**
+ * 将规范实体、角色几何结构与解析后的外观合并下沉为单个 Core Node
+ *
+ * @param entity 已解析的规范实体（调用前须具备 `source.position`）
+ * @param appearance 合并主题与规则后的实体有效样式和布局
+ * @returns 对应的 Core Node IR
+ * @throws {RetikzGraphError} 缺少 `position` 时抛出 `GRAPH_COMPILE_INVARIANT`
+ */
 export const lowerEntity = (entity: CanonicalEntity, appearance: MergedEntityAppearance): IRNode => {
   const source = entity.source;
   if (source.position === undefined) {

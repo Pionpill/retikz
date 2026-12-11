@@ -22,7 +22,7 @@ const compileGroupBodyAllocation = (source: IRGroupBodyAllocation) => ({
   children: [],
 });
 
-/** 只声明 Group 正文分配边界、不生成绘制子元素的内部组件定义 */
+/** 仅向布局探测声明分组正文分配边界的内部复合组件定义 */
 export const groupBodyAllocationDefinition: CompositeDefinition<
   IRGroupBodyAllocation,
   typeof GRAPH_NAMESPACE,
@@ -34,20 +34,25 @@ export const groupBodyAllocationDefinition: CompositeDefinition<
   compile: compileGroupBodyAllocation,
 });
 
-/** 定位仅贡献 Group 正文分配边界的内部组件能力 */
+/** 分组正文分配边界内部复合组件的提供者标识键 */
 export const groupBodyAllocationProviderKey: CompositeCoreProviderKey = Object.freeze({
   capability: 'composite',
   namespace: GRAPH_NAMESPACE,
   type: GROUP_BODY_ALLOCATION_TYPE,
 });
 
-/** 为 Group 提供不依赖其它 provider 的正文分配边界组件 */
+/** 为 Group 提供正文分配边界声明能力的 Core 依赖提供者 */
 export const groupBodyAllocationProvider: CoreDependencyProvider = Object.freeze({
   key: groupBodyAllocationProviderKey,
   makeDefinition: () => groupBodyAllocationDefinition,
 });
 
-/** 创建无绘制、无 identity 且只声明精确 Group body allocation 的 compile child */
+/**
+ * 构造一个仅用于向 Group 外框申报正文分配边界的占位子元素
+ *
+ * @param bounds 分组正文在局部坐标系中的分配矩形
+ * @returns 对应的内部复合组件 IR
+ */
 export const createGroupBodyAllocation = (bounds: Readonly<BoundsRect>): IRChild => ({
   namespace: GRAPH_NAMESPACE,
   type: GROUP_BODY_ALLOCATION_TYPE,

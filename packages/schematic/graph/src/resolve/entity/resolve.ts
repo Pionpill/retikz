@@ -62,7 +62,14 @@ const resolvePredicate = (source: IRGraphEntity, definition: EntityPredicateDefi
   }
 };
 
-/** 把 Source Entity 与 definitions 确定为 Canonical Entity */
+/**
+ * 依据注册表校验实体的角色、子类型与谓词约束，生成规范实体模型
+ *
+ * @param source 待解析的实体 IR
+ * @param context 包含实体角色、子类型与谓词注册表的解析上下文
+ * @returns 包含原始输入与已命中定义的规范实体
+ * @throws {RetikzGraphError} 角色、子类型或谓词未注册时抛出 `GRAPH_PROVIDER_DEFINITION_NOT_REGISTERED`；谓词适用范围不匹配或参数校验失败时抛出 `GRAPH_RESOLVE_INVALID`
+ */
 export const resolveEntity = (source: IRGraphEntity, context: EntityResolveContext): CanonicalEntity => {
   const roleDefinition = requiredDefinition(context.entityRoles, source.role, `Entity '${source.id}' role`);
   const kindDefinition =
@@ -149,7 +156,14 @@ const resolveEntityAuthorAppearance = (
   return appearance;
 };
 
-/** 把作者 Graph defaults/rules 按层投影到 Entity Source */
+/**
+ * 将祖先作用域的默认配置与匹配规则按继承顺序投影到实体 IR 中，实体自身的显式样式与布局仍保持最高优先级
+ *
+ * @param entity 已解析的规范实体
+ * @param context 包含注册表与由外向内配置层的投影上下文
+ * @returns 合并局部默认配置与规则后的实体 IR；若无任何有效覆盖则直接返回原 `entity.source`
+ * @throws {RetikzGraphError} 规则选择器引用了未注册的角色、子类型或谓词键时抛出 `GRAPH_PROVIDER_DEFINITION_NOT_REGISTERED`
+ */
 export const projectEntityGraphLayers = (
   entity: CanonicalEntity,
   context: EntityGraphLayerResolveContext,
@@ -166,7 +180,14 @@ export const projectEntityGraphLayers = (
   };
 };
 
-/** 把 Canonical Entity 与当前 Core Theme rules 确定为有效外观 */
+/**
+ * 按当前 Core Theme、Graph 主题规则与实体自身覆盖的顺序计算实体的最终有效外观
+ *
+ * @param entity 已解析的规范实体
+ * @param context 包含当前主题、主题定义与语义注册表的解析上下文
+ * @returns 合并后的实体样式与布局配置
+ * @throws {RetikzGraphError} 主题未注册或规则选择器引用未注册键时抛出 `GRAPH_PROVIDER_DEFINITION_NOT_REGISTERED`
+ */
 export const resolveEntityAppearance = (
   entity: CanonicalEntity,
   context: EntityAppearanceResolveContext,

@@ -2,7 +2,7 @@ import type { EntityKindDefinition, EntityPredicateDefinition, EntityRoleDefinit
 import { RetikzGraphError, RetikzGraphErrorCode } from '../../errors';
 import { BUILTIN_ENTITY_ROLE_DEFINITIONS } from './definitions';
 
-/** 按 role 分组的 Entity kind definitions */
+/** 按实体角色分组索引的实体子类型注册表 */
 export type EntityKindRegistry = ReadonlyMap<string, ReadonlyMap<string, EntityKindDefinition>>;
 
 const duplicateDefinition = (capability: string, key: string): RetikzGraphError =>
@@ -19,14 +19,26 @@ const missingDefinition = (capability: string, key: string, availableKeys: Itera
     details: { capability, key, availableKeys: [...availableKeys] },
   });
 
-/** 读取一个 role 内注册的 Entity kind definition */
+/**
+ * 查询指定实体角色下已注册的子类型定义
+ *
+ * @param registry 实体子类型注册表
+ * @param role 所属实体角色标识
+ * @param kind 实体子类型标识
+ * @returns 对应的子类型定义；未注册时返回 `undefined`
+ */
 export const entityKindDefinitionOf = (
   registry: EntityKindRegistry,
   role: string,
   kind: string,
 ): EntityKindDefinition | undefined => registry.get(role)?.get(kind);
 
-/** 收集在任一 role 注册过的 Entity kind key，供 Theme selector 校验 */
+/**
+ * 收集全部已注册的实体子类型标识集合，供主题与规则选择器校验使用
+ *
+ * @param registry 实体子类型注册表
+ * @returns 去重后的实体子类型标识集合
+ */
 export const entityKindKeys = (registry: EntityKindRegistry): ReadonlySet<string> => {
   const keys = new Set<string>();
 
@@ -37,7 +49,13 @@ export const entityKindKeys = (registry: EntityKindRegistry): ReadonlySet<string
   return keys;
 };
 
-/** 合并内置与自定义 Entity roles，并拒绝重复 key */
+/**
+ * 合并内置与自定义实体角色并构建注册表
+ *
+ * @param custom 额外注册的自定义实体角色定义列表
+ * @returns 按角色标识索引的实体角色注册表
+ * @throws {RetikzGraphError} 出现重复角色标识时抛出 `GRAPH_PROVIDER_DEFINITION_DUPLICATE`
+ */
 export const resolveEntityRoleRegistry = (
   custom: ReadonlyArray<EntityRoleDefinition> | undefined = undefined,
 ): ReadonlyMap<string, EntityRoleDefinition> => {
@@ -52,7 +70,14 @@ export const resolveEntityRoleRegistry = (
   return registry;
 };
 
-/** 合并 Entity kinds，并以 role 与 kind 的组合身份校验重复注册 */
+/**
+ * 校验自定义实体子类型并按所属角色构建嵌套注册表
+ *
+ * @param custom 自定义实体子类型定义列表
+ * @param roles 已解析的实体角色注册表，用于校验子类型归属
+ * @returns 按角色与子类型二级索引的注册表
+ * @throws {RetikzGraphError} 所属角色未注册时抛出 `GRAPH_PROVIDER_DEFINITION_NOT_REGISTERED`；同一角色下子类型重复时抛出 `GRAPH_PROVIDER_DEFINITION_DUPLICATE`
+ */
 export const resolveEntityKindRegistry = (
   custom: ReadonlyArray<EntityKindDefinition> | undefined,
   roles: ReadonlyMap<string, EntityRoleDefinition>,
@@ -80,7 +105,15 @@ export const resolveEntityKindRegistry = (
   return registry;
 };
 
-/** 合并 Entity predicates，并校验所属 role 与允许 kinds */
+/**
+ * 校验自定义实体谓词并构建注册表
+ *
+ * @param custom 自定义实体谓词定义列表
+ * @param roles 已解析的实体角色注册表
+ * @param kinds 已解析的实体子类型注册表
+ * @returns 按谓词名称索引的实体谓词注册表
+ * @throws {RetikzGraphError} 所属角色或限定子类型未注册时抛出 `GRAPH_PROVIDER_DEFINITION_NOT_REGISTERED`；谓词名称或限定子类型重复时抛出 `GRAPH_PROVIDER_DEFINITION_DUPLICATE`
+ */
 export const resolveEntityPredicateRegistry = (
   custom: ReadonlyArray<EntityPredicateDefinition> | undefined,
   roles: ReadonlyMap<string, EntityRoleDefinition>,

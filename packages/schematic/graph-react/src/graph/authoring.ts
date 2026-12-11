@@ -14,7 +14,7 @@ import type { EntityProps } from './Entity';
 import type { GroupProps } from './Group';
 import type { RelationProps } from './Relation';
 
-/** Graph standalone 模式承接的 Layout 宿主属性，style 由 Graph 绘图契约拥有 */
+/** `<Graph>` 独立渲染模式承接的 `<Layout>` 宿主与编译属性；`style` 归属 Graph 自身绘图样式 */
 export type GraphLayoutHostProps = Pick<
   LayoutProps & CompileOptions,
   | 'authoring'
@@ -45,7 +45,7 @@ export type GraphLayoutHostProps = Pick<
   | 'onCompileResult'
 >;
 
-/** Graph standalone-only Layout props 的完整字段表 */
+/** 仅在 `<Graph>` 独立渲染模式允许传入的宿主属性键名清单 */
 export const graphLayoutHostPropKeys = [
   'authoring',
   'handlers',
@@ -84,7 +84,12 @@ type GraphLayoutHostPropKeysCheck = AssertEqual<(typeof graphLayoutHostPropKeys)
 const graphLayoutHostPropKeysCheck: GraphLayoutHostPropKeysCheck = true;
 void graphLayoutHostPropKeysCheck;
 
-/** 按 own-property 语义提取 Graph standalone Layout 宿主属性 */
+/**
+ * 从组件属性中按自身属性提取 `<Graph>` 独立渲染所需的 `<Layout>` 宿主属性
+ *
+ * @param props 包含宿主属性的对象
+ * @returns 仅保留显式传入宿主属性的新对象
+ */
 export const graphLayoutHostPropsOf = (props: GraphLayoutHostProps): GraphLayoutHostProps => {
   const output: GraphLayoutHostProps = {};
 
@@ -95,13 +100,13 @@ export const graphLayoutHostPropsOf = (props: GraphLayoutHostProps): GraphLayout
   return output;
 };
 
-/** Graph JSX children 的通用 Kernel authoring 收集结果 */
+/** 收集 Graph JSX 子元素后的 Vanilla 输入列表 */
 type GraphChildCollection = Readonly<{
-  /** 按作者顺序收集的 Vanilla 图形输入 */
+  /** 按声明顺序收集得到的 Vanilla 子元素输入 */
   children: ReadonlyArray<InputChild>;
 }>;
 
-/** 递归访问 Fragment 展开的直接声明节点 */
+/** 递归展开 `Fragment` 并忽略空值与布尔值，逐一访问实际子节点 */
 const visitTransparentChildren = (children: ReactNode, visit: (child: ReactNode) => void): void => {
   Children.forEach(children, child => {
     if (child === null || child === undefined || typeof child === 'boolean') return;
@@ -114,7 +119,7 @@ const visitTransparentChildren = (children: ReactNode, visit: (child: ReactNode)
   });
 };
 
-/** 读取 Core authoring 同样支持的函数组件包装 */
+/** 展开普通函数组件包装并返回其子元素，拒绝类组件与 Tier 2 嵌入组件 */
 const renderFunctionElement = (element: ReactElement, label: string): ReactNode => {
   const component = element.type as {
     (props: unknown): ReactNode;
@@ -141,7 +146,7 @@ const renderFunctionElement = (element: ReactElement, label: string): ReactNode 
   }
 };
 
-/** 单次展开并校验 Entity 的 Core Node-compatible 文本 authoring */
+/** 展开并校验 `<Entity>` 的 JSX 子节点，仅允许字符串、数字、`Fragment` 与 Core `<Text>` */
 const collectEntityTextNodes = (children: ReactNode): Array<ReactNode> => {
   const nodes: Array<ReactNode> = [];
   visitTransparentChildren(children, child => {
@@ -176,7 +181,7 @@ const collectEntityTextNodes = (children: ReactNode): Array<ReactNode> => {
   return nodes;
 };
 
-/** 将 Entity 文本 children 交给 Core React Node authoring 读取 */
+/** 复用 Core React `<Node>` 的文本收集逻辑，将 `<Entity>` 子节点转换为 `IRTextBlock` */
 const entityTextOf = (children: ReactNode, embedIdPrefix: string): IRTextBlock | undefined => {
   const textNodes = collectEntityTextNodes(children);
   const input = convertReactToInputScene(createElement(Node, { position: [0, 0] }, textNodes), {
@@ -194,7 +199,14 @@ const entityTextOf = (children: ReactNode, embedIdPrefix: string): IRTextBlock |
   return child.text;
 };
 
-/** 将 Entity React props 组装为对应 Vanilla embed props */
+/**
+ * 将 `<Entity>` 的 JSX 属性与文本子节点收集为 `EntityOptions`
+ *
+ * @param props `<Entity>` 组件属性
+ * @param embedIdPrefix 为内部转换生成的嵌入标识前缀
+ * @returns 对应的 Vanilla `EntityOptions` 对象
+ * @throws {RetikzGraphReactError} 子节点非合法文本时抛出 `GRAPH_REACT_ENTITY_CHILD_INVALID`；同时传入 `text` 与 JSX 文本子节点时抛出 `GRAPH_REACT_ENTITY_INPUT_INVALID`
+ */
 export const collectEntityInput = (props: EntityProps, embedIdPrefix: string): EntityOptions => {
   const { children, text, ...input } = props;
   const authoredText = children === undefined ? undefined : entityTextOf(children, embedIdPrefix);
@@ -212,7 +224,7 @@ export const collectEntityInput = (props: EntityProps, embedIdPrefix: string): E
   };
 };
 
-/** 单次展开并校验 Relation JSX children 中的 Core Step */
+/** 展开并校验 `<Relation>` 的 JSX 子节点，仅允许 Core `<Step>` 声明 */
 const collectRelationStepNodes = (children: ReactNode): Array<ReactNode> => {
   const nodes: Array<ReactNode> = [];
   visitTransparentChildren(children, child => {
@@ -242,7 +254,7 @@ const collectRelationStepNodes = (children: ReactNode): Array<ReactNode> => {
   return nodes;
 };
 
-/** 通过 Core React 与 Vanilla 共用 grammar 把 Step children 归一为 route */
+/** 复用 Core React `<Path>` 与 Vanilla 归一化逻辑，将 `<Step>` 子节点转换为关系 `route` 步骤序列 */
 const relationRouteOf = (children: ReactNode, embedIdPrefix: string): Array<IRGraphRelationRouteStep> | undefined => {
   const stepNodes = collectRelationStepNodes(children);
   const input = convertReactToInputScene(createElement(Path, null, stepNodes), { embedIdPrefix });
@@ -269,7 +281,14 @@ const relationRouteOf = (children: ReactNode, embedIdPrefix: string): Array<IRGr
   return route.length === 0 ? undefined : route;
 };
 
-/** 将 Relation React props 组装为对应 Vanilla embed props */
+/**
+ * 将 `<Relation>` 的 JSX 属性与 `<Step>` 子节点收集为 `RelationOptions`
+ *
+ * @param props `<Relation>` 组件属性
+ * @param embedIdPrefix 为内部转换生成的嵌入标识前缀
+ * @returns 对应的 Vanilla `RelationOptions` 对象
+ * @throws {RetikzGraphReactError} 子节点非 `<Step>`、步骤内携带标签或与 `route`/`way` 混用时抛出 `GRAPH_REACT_RELATION_INPUT_INVALID`
+ */
 export const collectRelationInput = (props: RelationProps, embedIdPrefix: string): RelationOptions => {
   const { children, route, way, ...input } = props;
   const authoredRoute = children === undefined ? undefined : relationRouteOf(children, embedIdPrefix);
@@ -293,7 +312,13 @@ export const collectRelationInput = (props: RelationProps, embedIdPrefix: string
   };
 };
 
-/** 通过 Core React 通用 traversal 收集 Graph children */
+/**
+ * 复用 `@retikz/react` 通用收集器遍历 Graph 或 Group 下的混合 JSX 子元素
+ *
+ * @param children React 子元素树
+ * @param embedIdPrefix 为嵌套嵌入节点分配的标识前缀
+ * @returns 包含有序 Vanilla 子元素列表的收集结果
+ */
 export const collectGraphChildren = (children: ReactNode, embedIdPrefix: string): GraphChildCollection => {
   const input = convertReactToInputScene(children, { embedIdPrefix });
   return {
@@ -301,7 +326,13 @@ export const collectGraphChildren = (children: ReactNode, embedIdPrefix: string)
   };
 };
 
-/** 将 Group React children 与 props 组装为唯一 Vanilla Input */
+/**
+ * 将 `<Group>` 的 JSX 属性与子节点收集为 Vanilla `GroupOptions`
+ *
+ * @param props `<Group>` 组件属性
+ * @param embedIdPrefix 为嵌套嵌入节点分配的标识前缀
+ * @returns 包含组装后 `GroupOptions` 的包装对象
+ */
 export const collectGroupInput = (props: GroupProps, embedIdPrefix: string): Readonly<{ input: GroupOptions }> => {
   const { children, ...input } = props;
   const collected = collectGraphChildren(children, embedIdPrefix);

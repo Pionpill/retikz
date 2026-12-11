@@ -7,14 +7,14 @@ import type { InputGroup, WithoutInputType } from './normalize';
 import { createGraphProviderDependencies } from './providers';
 import { normalizeGraphAuthoringChildren } from './semantic-children';
 
-/** Group embed 的 Source authoring 输入 */
+/** `group()` 接收的分组配置项 */
 export type GroupOptions = WithoutInputType<InputGroup>;
 
 const inputOf = (props: GroupOptions): InputGroup => {
   return { type: 'group', ...props };
 };
 
-/** Group Source 的 InputEmbed adapter */
+/** 将 Vanilla 分组嵌入节点转换为 Graph 分组 IR 并收集依赖提供者的适配器 */
 export const groupInputEmbedAdapter: InputEmbedAdapter<GroupOptions> = {
   kind: groupEmbedKind,
   lower: (props, context) => {
@@ -34,5 +34,10 @@ export const groupInputEmbedAdapter: InputEmbedAdapter<GroupOptions> = {
   },
 };
 
-/** 创建 Group Source 的 authoring embed 节点 */
+/**
+ * 创建 Graph 分组嵌入节点，用于在 Vanilla 场景中包裹带外框的子图内容
+ *
+ * @param input 分组外框、标题区、局部上下文与子节点配置
+ * @returns 可供 Vanilla 场景消费的嵌入节点
+ */
 export const group = (input: GroupOptions) => createGraphInputEmbed(groupInputEmbedAdapter, input, input.id);

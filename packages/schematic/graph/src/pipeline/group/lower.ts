@@ -17,17 +17,22 @@ const DEFAULT_GROUP_LABEL_TEXT_COLOR = 'gray' as const;
 
 const DEFAULT_CAPTION_GAP = 4;
 
-/** Group caption 与 body 组合所需的 canonical child、方位和间距 */
+/** 分组标题区下沉后的子元素、相对位置与正文间距 */
 export type GroupCaptionComposition = Readonly<{
-  /** 标题区组合后的绘制子内容 */
+  /** 已下沉为 Flex 布局的标题区子元素 */
   child: IRChild;
   /** 标题区位于正文上方或下方 */
   side: 'top' | 'bottom';
-  /** 标题区与正文之间的净间距 */
+  /** 标题区与正文之间的间距，单位为用户单位 */
   bodyGap: number;
 }>;
 
-/** 从 Group Source 提取完整 Core Scope props，移除领域与 Surface 呈现字段 */
+/**
+ * 从 Group IR 中提取透传给 Core Scope 的属性，剔除分组外框、标题区与 Graph 上下文字段
+ *
+ * @param source 分组 IR
+ * @returns 可直接用于构造 Core Scope 的属性对象
+ */
 export const groupScopeProps = (source: IRGroup): Omit<IRScope, 'type' | 'children'> => {
   const {
     namespace: _namespace,
@@ -60,7 +65,7 @@ export const groupScopeProps = (source: IRGroup): Omit<IRScope, 'type' | 'childr
   return scope;
 };
 
-/** 生成不受 Group nodeDefault 影响的 caption 文本 Node */
+/** 生成独立的标题区文本节点，重置可能继承的默认节点样式 */
 const captionNode = (text: IRGroupCaptionText, kind: 'title' | 'description'): IRNode => {
   const defaultFont = kind === 'title' ? { size: 'sm' as const } : { size: 'xs' as const };
   return {
@@ -100,7 +105,7 @@ const flexItem = (key: string, child: IRChild): IRFlexLayoutItem => ({
   shrink: 1,
 });
 
-/** 把 caption title / description 下沉为复用 Layout Flex 的无 identity 内容 */
+/** 将标题区中的标题与描述下沉为基于 Flex 布局的组合子元素 */
 const captionContent = (source: IRGroup): IRChild | undefined => {
   const caption = source.caption;
   if (caption === undefined) return undefined;
@@ -125,7 +130,12 @@ const captionContent = (source: IRGroup): IRChild | undefined => {
   };
 };
 
-/** 把 Group caption 投影为 shell measurement 与最终 lowering 共用的组合片段 */
+/**
+ * 将分组的 `caption` 配置下沉为可供外框测量与最终绘制共用的组合片段
+ *
+ * @param source 分组 IR
+ * @returns 标题区组合片段；未配置 `caption` 时返回 `undefined`
+ */
 export const lowerGroupCaptionComposition = (source: IRGroup): GroupCaptionComposition | undefined => {
   const child = captionContent(source);
   if (child === undefined) return undefined;
@@ -137,7 +147,7 @@ export const lowerGroupCaptionComposition = (source: IRGroup): GroupCaptionCompo
   };
 };
 
-/** 把 caption 与任意 authored body 组合为 Surface 的唯一 child */
+/** 组合标题区与正文子节点，生成 Surface 唯一的直接子元素 */
 const groupContent = (group: CanonicalGroup): IRChild => {
   const caption = lowerGroupCaptionComposition(group.source);
   const body: IRChild | undefined =
@@ -158,10 +168,20 @@ const groupContent = (group: CanonicalGroup): IRChild => {
   });
 };
 
-/** Group 自身的留白优先于内置值，测量与生成 Surface 共用 */
+/**
+ * 读取分组外框的有效内边距，优先采用显式 `padding`，省略时回退到 `10`
+ *
+ * @param group 已解析的规范分组
+ * @returns 分组外框内边距配置
+ */
 export const groupPaddingOf = (group: CanonicalGroup) => group.source.padding ?? DEFAULT_GROUP_PADDING;
 
-/** 把 Group canonical content 下沉为唯一 Standard Surface Source */
+/**
+ * 将规范分组下沉为 Standard `Surface` 组合节点
+ *
+ * @param group 已解析的规范分组
+ * @returns 包含外框外观、标题区与正文的 Surface IR
+ */
 export const lowerGroupSurface = (group: CanonicalGroup): IRSurface =>
   createSurface({
     namespace: 'standard',
@@ -174,7 +194,14 @@ export const lowerGroupSurface = (group: CanonicalGroup): IRSurface =>
     cornerRadius: group.source.cornerRadius ?? group.shellAppearance.cornerRadius,
   });
 
-/** 创建与最终 Surface allocation 完全重合的透明 Core Node label host */
+/**
+ * 创建与分组最终外框尺寸重合的透明 Core Node，用于承载附着在分组边界的 `labels`
+ *
+ * @param source 分组 IR
+ * @param width 探测得到的分组外框宽度
+ * @param height 探测得到的分组外框高度
+ * @returns 承载分组边界标签的透明矩形 Core Node
+ */
 export const lowerGroupLabelHost = (source: IRGroup, width: number, height: number): IRNode => ({
   type: 'node',
   position: [width / 2, height / 2],
