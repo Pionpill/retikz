@@ -1,0 +1,12 @@
+{
+  "id": "cli.diagnose-environment",
+  "packages": ["@retikz/cli", "@retikz/core"],
+  "prompt": "检查当前项目安装的 Retikz CLI，用一张环境摘要图展示实际 CLI 版本、可用的绘图包、文本测量方式和可导出的图像格式，并在回复中给出本机检查依据。",
+  "acceptance": {
+    "semantic": [
+      "检查依据来自测试项目实际安装的 CLI，而非全局命令或文档中的默认配置。",
+      "图中的 CLI 版本和可用绘图包与本机诊断回执一致。",
+      "图中的文本测量方式和可导出的格式与本机诊断回执一致。"
+    ]
+  }
+}
