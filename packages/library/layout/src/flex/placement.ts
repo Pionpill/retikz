@@ -21,9 +21,7 @@ import { FlexLayoutDirection } from './schema';
 
 /**
  * 依据已确定的行分布与槽位尺寸完成所有 Flex 子项的最终测量与坐标定位
- *
- * 逐行按 `justifyContent` 与主轴排布方向计算各子项的主轴位置，并结合交叉轴对齐或基线参考线求得最终平移量
- *
+ * @description 逐行按 `justifyContent` 与主轴排布方向计算各子项的主轴位置，并结合交叉轴对齐或基线参考线求得最终平移量
  * @returns 按原始输入顺序排列的已定位子项列表
  * @throws {RetikzLayoutError} 当存在未落入任何行的子项导致管线不变量被破坏时抛出 `RetikzLayoutErrorCode.PipelineInvariant`
  */

@@ -25,7 +25,6 @@ export type RetikzLayoutErrorOptions = RetikzErrorOptions<RetikzLayoutErrorCode>
 export class RetikzLayoutError extends RetikzError<RetikzLayoutErrorCode> {
   /**
    * 创建布局包结构化错误实例
-   *
    * @param options 包含错误码、错误描述与可选上下文详情的配置项
    */
   constructor(options: RetikzLayoutErrorOptions) {

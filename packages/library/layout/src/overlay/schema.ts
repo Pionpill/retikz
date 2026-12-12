@@ -122,8 +122,7 @@ type InputOverlayLayoutRefinement = ZodInfer<typeof OverlayLayoutBaseSchema>;
 
 /**
  * 校验叠放容器子项标识唯一性，以及基线对齐相关的跨字段约束
- *
- * 坐标定位子项在生效垂直对齐为基线时必须显式改为边对齐；基线对齐的对齐模式子项垂直偏移必须为 0
+ * @description 坐标定位子项在生效垂直对齐为基线时必须显式改为边对齐；基线对齐的对齐模式子项垂直偏移必须为 0
  * @param layout 已通过基础字段校验的叠放容器输入
  * @param context Zod 附加校验上下文，用于上报跨字段错误
  */

@@ -12,8 +12,7 @@ import { collectMapEntries } from './convert-children';
 
 /**
  * 两列键值映射容器 `Map` 的组件属性，用于配置键值单元格样式、排布间距及条目来源
- *
- * 内容来源在 `data`、`entries`、`skeleton` 与由 `MapEntry` 组成的 `children` 四者间互斥；四者全部省略时生成空映射，且 `dataExpand` 仅在使用 `data` 入口时生效。键列与值列的默认样式覆盖统一通过 `defaultCell.key` 与 `defaultCell.value` 配置
+ * @description 内容来源在 `data`、`entries`、`skeleton` 与由 `MapEntry` 组成的 `children` 四者间互斥；四者全部省略时生成空映射，且 `dataExpand` 仅在使用 `data` 入口时生效。键列与值列的默认样式覆盖统一通过 `defaultCell.key` 与 `defaultCell.value` 配置
  */
 export type MapProps = Omit<IRMap, 'namespace' | 'type' | 'entries' | 'data' | 'dataExpand' | 'skeleton'> &
   (
@@ -25,7 +24,6 @@ export type MapProps = Omit<IRMap, 'namespace' | 'type' | 'entries' | 'data' | '
         children?: never;
         /**
          * 仅在使用 `data` 入口时生效的嵌套 JSON 数据展开策略，设为 `true` 时展开全部非空嵌套对象与数组，设为 `false` 时渲染为纯文本，也可传入数组仅展开指定类型
-         *
          * @default true
          */
         dataExpand?: IRMap['dataExpand'];
@@ -63,9 +61,7 @@ export type MapProps = Omit<IRMap, 'namespace' | 'type' | 'entries' | 'data' | '
 
 /**
  * 将 `Map` 组件属性转换为 Vanilla `InputMap` 输入，透传 `skeleton` 与 `data` 入口，或从 `entries` 与 `MapEntry` 子节点中收集键值单元格内容
- *
- * 通过 `entries` 传入的纯字符串键或值会保持字符串简写形式，其余单元格则会完成图形子节点转换
- *
+ * @description 通过 `entries` 传入的纯字符串键或值会保持字符串简写形式，其余单元格则会完成图形子节点转换
  * @param props 由 React 收集器提取的原始组件属性对象
  * @param context React 嵌入转换上下文
  * @returns 可交给 `mapInputEmbedAdapter` 下沉的 `InputMap` 输入对象
@@ -99,8 +95,7 @@ const MapComponent: FC<MapProps> = () => null;
 
 /**
  * 绘制两列有序键值对映射结构容器，支持通过 `entries`、`data`、`skeleton` 属性或直属 `MapEntry` 子组件声明映射条目
- *
- * 使用 JSX 子节点入口时，直属子节点仅接受 `MapEntry`，且每条 `MapEntry` 内必须恰好包含一个 `MapKey` 和一个 `MapValue`
+ * @description 使用 JSX 子节点入口时，直属子节点仅接受 `MapEntry`，且每条 `MapEntry` 内必须恰好包含一个 `MapKey` 和一个 `MapValue`
  */
 export const Map = MapComponent as StandardEmbeddableComponent<MapProps>;
 Map.displayName = StandardDisplayName.Map;

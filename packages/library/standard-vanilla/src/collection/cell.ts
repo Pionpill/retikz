@@ -6,8 +6,7 @@ import type { InputChild, InputEmbedAuthoringSite, InputEmbedContext } from '@re
 
 /**
  * 集合单元格的 Vanilla 输入类型，将单元格 `content` 扩展为支持纯文本或任意 Vanilla 绘制节点
- *
- * 纯文本会直接保留到 Standard IR 中；Vanilla 绘制节点会在场景归一化阶段转换为 Core IR
+ * @description 纯文本会直接保留到 Standard IR 中；Vanilla 绘制节点会在场景归一化阶段转换为 Core IR
  * @template TCell 基础单元格类型，除 `content` 外的其余字段保持不变，默认使用 `IRCell`
  */
 export type InputCell<
@@ -22,8 +21,7 @@ export type InputCell<
 
 /**
  * 数据展开模式（`data`）共用的基础 provider 依赖集合
- *
- * JSON 数据展开时可能交替嵌套数组与键值表结构，因此在集合适配器入口统一装配 `arrayProvider`、`mapProvider` 与 `pathClipProvider`
+ * @description JSON 数据展开时可能交替嵌套数组与键值表结构，因此在集合适配器入口统一装配 `arrayProvider`、`mapProvider` 与 `pathClipProvider`
  */
 export const dataCellDependencies = {
   roots: [arrayProvider.key, mapProvider.key],
@@ -32,8 +30,7 @@ export const dataCellDependencies = {
 
 /**
  * 创建集合单元格归一化收集器，将各单元格中嵌入的 Vanilla 子图元转换为 Core IR 并汇总宿主依赖
- *
- * 收集器内置所属集合的 `provider` 与 `pathClipProvider`，在逐格归一化时自动合并嵌套 provider 依赖、
+ * @description 收集器内置所属集合的 `provider` 与 `pathClipProvider`，在逐格归一化时自动合并嵌套 provider 依赖、
  * 作者位置信息，并将嵌套运行时输入路径重映射到单元格的 `[...path, 'content', ...]` 位置。
  * 若单元格的绘制内容归一化后未恰好产生一个子节点，对应归一化方法会抛出 `AuthoringInvalid` 类型的 `RetikzStandardError`
  * @param context 宿主场景归一化上下文，必须提供 `normalizeChildren`

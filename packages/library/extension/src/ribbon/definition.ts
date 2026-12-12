@@ -48,8 +48,7 @@ const createDefinition = (
 
 /**
  * 预装配内置能力的流带（`ribbon`）路径定义
- *
- * 内置 `bulge` 宽度函数以及 `butt`、`square`、`round`、`arc` 四种端帽，可在图的 `paths` 配置中直接装配使用
+ * @description 内置 `bulge` 宽度函数以及 `butt`、`square`、`round`、`arc` 四种端帽，可在图的 `paths` 配置中直接装配使用
  */
 export const ribbonPathDefinition = createDefinition([], []);
 

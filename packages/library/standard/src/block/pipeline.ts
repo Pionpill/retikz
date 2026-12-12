@@ -238,8 +238,7 @@ const firstHardLine = (text: IRTextBlock): IRTextBlock => {
 
 /**
  * 借助宿主文本测量结果计算单元格首行文字视觉中心相对节点参考系的纵坐标偏移
- *
- * 同时处理自动折行后的首条物理行以及节点旋转后的投影偏移，保证具名字段的 `in`/`out` 锚点精确落在首行中点
+ * @description 同时处理自动折行后的首条物理行以及节点旋转后的投影偏移，保证具名字段的 `in`/`out` 锚点精确落在首行中点
  * @param context 当前复合组件编译上下文
  * @param cell 待测量的文本单元格节点
  * @param width 单元格分配到的槽位宽度
@@ -316,8 +315,7 @@ const firstLineCenter = (context: CompositeCompileContext, cell: IRNode, width: 
 
 /**
  * 编译 `blockField` 节点为网格布局与表面容器的组合结果
- *
- * 当字段带有 `id` 时，额外依据每列最终槽位与首行视觉中心生成透明的 `standard.blockField` 引用节点以发布 `in`/`out` 锚点
+ * @description 当字段带有 `id` 时，额外依据每列最终槽位与首行视觉中心生成透明的 `standard.blockField` 引用节点以发布 `in`/`out` 锚点
  * @param options 字段行配置项（不含 `namespace` 与 `type`）
  * @param context 当前复合组件编译上下文
  * @returns 对应评估阶段的尺寸贡献或布局回放结果
@@ -473,8 +471,7 @@ const authoredSlot = (node: IRChild, from: PropertyPath): Lowered => ({ node, sl
 
 /**
  * 递归穿透显式 `scope`、`surface` 与 `flexLayout` 容器，将内部嵌套的非根 Block 部件一并展开并继续传递父级主题色
- *
- * 遇到嵌套的根 `block`（建立独立主题色作用域）或容器内部无任何非根 Block 部件需要展开时返回 `undefined`
+ * @description 遇到嵌套的根 `block`（建立独立主题色作用域）或容器内部无任何非根 Block 部件需要展开时返回 `undefined`
  * @param child 待检查的子节点
  * @param from 当前子节点在原输入树中的属性路径
  * @param color 从外层 `block` 继承的主题强调色
@@ -568,8 +565,7 @@ const lowerBlock = (source: IRBlock, path: PropertyPath, inherited: string, note
 
 /**
  * 在当前复合组件编译上下文中编译任意 Standard Block 部件
- *
- * `blockField` 会直接走网格与表面编译路径并在具名时发布首行 `in`/`out` 锚点；其余部件先展开为 Surface 与 Flex 布局树，
+ * @description `blockField` 会直接走网格与表面编译路径并在具名时发布首行 `in`/`out` 锚点；其余部件先展开为 Surface 与 Flex 布局树，
  * 再按当前评估阶段执行尺寸贡献查询或正式布局回放
  * @param source 待编译的 Block IR 节点
  * @param context 当前复合组件编译上下文

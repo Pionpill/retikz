@@ -9,8 +9,7 @@ import { shapeEmbedProps } from './shared';
 
 /**
  * 正多边形组件 `Polygon` 的属性配置
- *
- * 合并 `@retikz/standard-vanilla/shape` 的 `InputPolygon` 几何样式输入与 `@retikz/react` 的宿主交互事件，并允许指定路径 `id`；尺寸通过外接圆半径 `radius` 或边长 `sideLength` 两种互斥方式指定
+ * @description 合并 `@retikz/standard-vanilla/shape` 的 `InputPolygon` 几何样式输入与 `@retikz/react` 的宿主交互事件，并允许指定路径 `id`；尺寸通过外接圆半径 `radius` 或边长 `sideLength` 两种互斥方式指定
  */
 export type PolygonProps = InputPolygon &
   HydrationEventProps & {
@@ -22,8 +21,7 @@ const PolygonComponent: FC<PolygonProps> = () => null;
 
 /**
  * 绘制正多边形的声明式 React 组件，对应 `@retikz/standard/shape` 的 `polygon` 复合图元
- *
- * 通过中心坐标、边数 `sides`（至少为 `3`）、首顶点旋转角 `rotate` 以及互斥的 `radius` 或 `sideLength` 确定轮廓，并支持宿主交互事件
+ * @description 通过中心坐标、边数 `sides`（至少为 `3`）、首顶点旋转角 `rotate` 以及互斥的 `radius` 或 `sideLength` 确定轮廓，并支持宿主交互事件
  */
 export const Polygon = PolygonComponent as StandardEmbeddableComponent<PolygonProps>;
 Polygon.displayName = StandardDisplayName.Polygon;

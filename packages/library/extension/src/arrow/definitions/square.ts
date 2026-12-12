@@ -6,8 +6,7 @@ import { buildFilledPath, buildHollowPath } from './marker-path';
 
 /**
  * 实心方形箭头定义（`square`）
- *
- * 绘制闭合实心正方形端点，连线衔接到方形后侧中点
+ * @description 绘制闭合实心正方形端点，连线衔接到方形后侧中点
  */
 export const squareArrowDefinition = defineArrow({
   name: BuiltinExtensionArrowName.Square,
@@ -31,8 +30,7 @@ export const squareArrowProvider: CoreDependencyProvider = Object.freeze({
 
 /**
  * 空心方形箭头定义（`openSquare`）
- *
- * 绘制闭合空心正方形端点，默认使用圆角拐点描边，连线衔接到方形后侧中点
+ * @description 绘制闭合空心正方形端点，默认使用圆角拐点描边，连线衔接到方形后侧中点
  */
 export const openSquareArrowDefinition = defineArrow({
   name: BuiltinExtensionArrowName.OpenSquare,

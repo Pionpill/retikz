@@ -28,8 +28,7 @@ export type RibbonCapGeometry = Readonly<{
   extension: number;
   /**
    * 路径局部坐标系中的单条连续开放路径命令序列
-   *
-   * 命令序列必须以 `move` 起始且后续不包含 `move` 或 `close`。两侧接点先沿 `outward` 平移 `extension` 距离；起点端帽须从右接点连向左接点，终点端帽须从左接点连向右接点，首尾坐标需与平移后的接点精确衔接
+   * @description 命令序列必须以 `move` 起始且后续不包含 `move` 或 `close`。两侧接点先沿 `outward` 平移 `extension` 距离；起点端帽须从右接点连向左接点，终点端帽须从左接点连向右接点，首尾坐标需与平移后的接点精确衔接
    */
   commands: ReadonlyArray<PathCommand>;
 }>;

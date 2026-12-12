@@ -16,7 +16,6 @@ type OpenMarkerSubpath = Readonly<{
 
 /**
  * 根据有序顶点列表构造闭合的实心标记路径图元
- *
  * @param context 箭头发射上下文，提供填充、描边、透明度与阴影等样式属性
  * @param points 按绘制顺序排列的箭头局部坐标顶点列表，至少包含一个顶点
  * @returns 继承上下文样式的闭合路径图元
@@ -44,9 +43,7 @@ export const buildFilledPath = (context: MarkEmitContext, points: ReadonlyArray<
 
 /**
  * 根据有序顶点列表构造闭合的空心标记路径图元
- *
- * 上下文显式提供的 `lineJoin` 优先于 `options.lineJoin`
- *
+ * @description 上下文显式提供的 `lineJoin` 优先于 `options.lineJoin`
  * @param context 箭头发射上下文，提供填充、描边、透明度与阴影等样式属性
  * @param points 按绘制顺序排列的箭头局部坐标顶点列表，至少包含一个顶点
  * @param options 可选描边配置，默认为空对象
@@ -79,9 +76,7 @@ export const buildHollowPath = (
 
 /**
  * 根据一组独立线段构造无填充的开放描边标记路径图元
- *
- * 每条子路径会依次生成一次提笔与直线绘制命令，最终路径的填充固定为 `'none'`
- *
+ * @description 每条子路径会依次生成一次提笔与直线绘制命令，最终路径的填充固定为 `'none'`
  * @param context 箭头发射上下文，提供描边、透明度与阴影等样式属性
  * @param subpaths 组成标记图形的开放线段列表
  * @returns 无填充的开放描边路径图元

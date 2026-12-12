@@ -7,9 +7,7 @@ import type { CanonicalTree, CanonicalTreeConnection, CanonicalTreeItem } from '
 
 /**
  * 合并树级别的默认连线配置与当前节点的局部连线覆盖，并补齐路径默认外观
- *
- * 当节点将 `route` 切换为不同类型或非三段折线时，不继承父级配置的 `fraction`
- *
+ * @description 当节点将 `route` 切换为不同类型或非三段折线时，不继承父级配置的 `fraction`
  * @param root 树级别的默认连线配置，`false` 表示默认隐藏连线
  * @param local 当前节点的局部连线覆盖，`false` 表示隐藏当前入边
  * @returns 规范化后的连线配置，或 `false` 表示不绘制该连线
@@ -51,7 +49,6 @@ const resolveConnection = (
 
 /**
  * 将树声明递归解析为规范化树模型，统一转换纯文本叶节点与对象节点，合并全局与局部节点样式及连线配置，同时保留 `null` 空子槽与显式节点 `id`
- *
  * @param source 树组件的声明对象
  * @returns 规范化后的树模型，供树布局编译管线直接测量与排布
  */

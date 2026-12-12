@@ -65,7 +65,6 @@ const authoredScopePropsOf = (node: CanonicalLegend): CompositeCompileScopeProps
 
 /**
  * 计算容器内边距在指定物理坐标轴上的两侧总和
- *
  * @param padding 展开后的四边内边距数值
  * @param axis 目标坐标轴，`'x'` 汇总左右内边距，`'y'` 汇总上下内边距
  * @returns 经误差补偿求和后的轴向总内边距
@@ -80,7 +79,6 @@ export const paddingAxisSize = (
 
 /**
  * 提取图例标题在指定物理坐标轴上的最小尺寸与自然尺寸，无标题时两者均为 `0`
- *
  * @param title 已测量的标题子元素结果，未声明标题时为 `undefined`
  * @param axis 目标坐标轴
  * @returns 标题在该轴上的最小与自然尺寸
@@ -135,7 +133,6 @@ const flexCrossProfileOf = (
 
 /**
  * 合并标题、正文、标题间距与容器内边距，得到图例根容器在单轴上的最小与自然尺寸
- *
  * @param title 标题在该轴上的最小与自然尺寸
  * @param body 正文在该轴上的最小与自然尺寸
  * @param paddingSize 该轴两侧内边距之和
@@ -163,7 +160,6 @@ export const rootProfile = (
 
 /**
  * 按容器尺寸策略与父级布局提案解析图例在指定物理轴上的最终分配尺寸
- *
  * @param node 规范化后的图例配置
  * @param context 复合节点编译上下文
  * @param axis 目标坐标轴
@@ -186,7 +182,6 @@ export const resolveAxis = (
 
 /**
  * 在确定的内容区域宽度下对标题执行最终测量，高度保持自然尺寸探测
- *
  * @param context 复合节点编译上下文
  * @param handle 标题子元素句柄，未声明标题时为 `undefined`
  * @param contentWidth 图例内容区域的最终可用宽度
@@ -206,9 +201,7 @@ export const finalTitleProbe = (
 
 /**
  * 按水平对齐方式计算结构块左上角在图例内容区域中的横坐标
- *
- * 当结构块宽度超过内容区域宽度时，直接按差值计算偏移，不做下界截断
- *
+ * @description 当结构块宽度超过内容区域宽度时，直接按差值计算偏移，不做下界截断
  * @param contentBounds 图例内容区域矩形
  * @param structuralWidth 待对齐结构块的宽度
  * @param alignment 内容水平对齐方式
@@ -239,7 +232,6 @@ const stripPlacedArtifact = (artifact: LayoutArtifactItemBase): LegendPlacedChil
 
 /**
  * 按目标槽位完成图例子元素的精确探测与最终定位，并生成可观测放置产物
- *
  * @param context 复合节点编译上下文
  * @param handle 子元素句柄
  * @param slotBounds 目标布局槽位矩形
@@ -272,7 +264,6 @@ export const placeFinalChild = (
 
 /**
  * 汇总一组已放置子元素的分配边界并集与视觉边界并集
- *
  * @param children 参与聚合的已放置图例子元素列表
  * @returns 聚合后的分配边界与视觉边界
  */
@@ -288,7 +279,6 @@ export const geometryOf = (children: ReadonlyArray<FinalPlacedChild>): LegendArt
 
 /**
  * 放置可选标题并合并正文子元素，生成共享根作用域、容器几何产物与标题产物
- *
  * @param context 复合节点编译上下文
  * @param node 规范化后的图例配置
  * @param allocation 图例整体的分配边界矩形

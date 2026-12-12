@@ -37,7 +37,6 @@ const axisPadding = (surface: CanonicalSurface, axis: SurfaceAxis): number =>
 
 /**
  * 从父级单轴布局提案中扣除面板内边距，换算为传给子内容的单轴布局提案
- *
  * @param proposal 面板在该轴收到的布局提案
  * @param padding 该轴两侧内边距总和
  * @param axis 当前计算的物理坐标轴
@@ -86,9 +85,7 @@ const surfaceAxisSize = (proposal: LayoutAxisProposal, childSlotSize: number, pa
 
 /**
  * 按承托面板的盒模型与视觉外观编译自定义布局内容
- *
- * 负责展开内边距并向子内容回调传递扣除内边距后的布局提案，随后按底层背景（`zIndex: -1`）、偏移定位后的内容层（`zIndex: 0`，开启裁剪时应用圆角路径裁剪）和顶层边框（`zIndex: 1`）的顺序组装渲染子树。当面板声明了 `id` 且 `layout` 未返回自定义引用节点时，会额外插入私有坐标对以保证具名边界覆盖完整分配区域（含内边距与空白区）；若 `layout` 返回了 `reference` 回调，则由该回调生成外层引用节点
- *
+ * @description 负责展开内边距并向子内容回调传递扣除内边距后的布局提案，随后按底层背景（`zIndex: -1`）、偏移定位后的内容层（`zIndex: 0`，开启裁剪时应用圆角路径裁剪）和顶层边框（`zIndex: 1`）的顺序组装渲染子树。当面板声明了 `id` 且 `layout` 未返回自定义引用节点时，会额外插入私有坐标对以保证具名边界覆盖完整分配区域（含内边距与空白区）；若 `layout` 返回了 `reference` 回调，则由该回调生成外层引用节点
  * @param sourceSurface 承托面板 IR 配置
  * @param context 复合节点编译上下文
  * @param layout 子内容布局回调，接收子作用域上下文与扣除内边距后的布局提案，返回子内容原点 `bounds`、槽位尺寸 `size`、子节点列表 `children` 及可选的引用节点构造函数 `reference`
@@ -200,7 +197,6 @@ export const compileSurfaceContent = (
 
 /**
  * 将承托面板复合节点编译为包含背景、裁剪内容层与边框的标准渲染子树
- *
  * @param sourceSurface 承托面板 IR 配置
  * @param context 复合节点编译上下文
  * @returns 包含整体分配边界与渲染子节点的编译结果
@@ -214,9 +210,7 @@ export const compileSurface = (sourceSurface: IRSurface, context: CompositeCompi
 
 /**
  * 按当前编译评估模式执行承托面板的尺寸探测或完整布局编译
- *
- * 当评估模式为 `'layout'` 时委托给 `compileSurface` 生成完整子树；其余测量模式仅对唯一子元素执行对应坐标轴的尺寸探测并叠加面板内边距后返回尺寸贡献
- *
+ * @description 当评估模式为 `'layout'` 时委托给 `compileSurface` 生成完整子树；其余测量模式仅对唯一子元素执行对应坐标轴的尺寸探测并叠加面板内边距后返回尺寸贡献
  * @param source 承托面板 IR 配置
  * @param context 复合节点编译上下文
  * @returns 布局模式下的完整编译结果，或测量模式下的轴向尺寸贡献

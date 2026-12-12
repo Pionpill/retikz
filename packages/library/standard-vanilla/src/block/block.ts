@@ -9,8 +9,7 @@ import type { InputChild, InputEmbedAdapter } from '@retikz/vanilla';
 
 /**
  * 将通用结构块（`BlockPart`）输入下沉为 Standard Block 持久化节点的 Vanilla 嵌入适配器
- *
- * 下沉时会遍历结构块各容器槽位中的 Vanilla 子图元，委托场景上下文的 `normalizeChildren` 统一归一化为 Core IR，
+ * @description 下沉时会遍历结构块各容器槽位中的 Vanilla 子图元，委托场景上下文的 `normalizeChildren` 统一归一化为 Core IR，
  * 回填各槽位内容并将嵌套运行时输入路径还原到对应属性位置，同时汇总 Block、Surface、Flex/Grid 布局与路径裁剪所需的 provider 依赖。
  * 当调用上下文缺少 `normalizeChildren` 时，会抛出 `AuthoringInvalid` 类型的 `RetikzStandardError`
  */

@@ -24,7 +24,6 @@ type AxesOriginLabel = Exclude<CanonicalAxes['origin']['label'], false>;
 
 /**
  * 按伸出侧策略将刻度总长度分配到轴线正负两侧
- *
  * @param side 刻度短线伸出侧模式
  * @param length 刻度短线总长度
  * @returns 分别伸向垂直正侧与负侧的线段长度
@@ -37,7 +36,6 @@ const resolveTickSideLengths = (side: AxesTicks['side'], length: number): { nega
 
 /**
  * 创建由起点到终点的单段直线核心路径，并拆分 `zIndex` 与描边样式
- *
  * @param from 线段起点坐标
  * @param to 线段终点坐标
  * @param style 可选描边样式与绘制层级
@@ -58,9 +56,7 @@ const createLinePath = (from: IRPosition, to: IRPosition, style: IRStandardPathS
 
 /**
  * 为指定坐标轴生成全部刻度短线并追加到子图元列表
- *
- * 横轴刻度值向右递增，纵轴刻度值向上递增（对应画布纵坐标递减）
- *
+ * @description 横轴刻度值向右递增，纵轴刻度值向上递增（对应画布纵坐标递减）
  * @param children 收集编译产物的子图元数组
  * @param axisName 当前处理的轴标识（`'x'` 或 `'y'`）
  * @param axis 规范化单轴配置
@@ -96,7 +92,6 @@ const appendAxisTicks = (
 
 /**
  * 创建用于渲染坐标轴名称、刻度值或原点文字的无边框文本节点
- *
  * @param position 文本节点中心在画布中的位置
  * @param text 静态文本块内容
  * @param style 可选文字外观样式
@@ -113,9 +108,7 @@ const createTextNode = (position: IRPosition, text: IRTextBlock, style: AxesText
 
 /**
  * 为指定坐标轴生成静态刻度标签节点并追加到子图元列表
- *
- * 标签排布在刻度负侧外沿（横轴下方、纵轴左侧），与刻度末端保持配置的 `offset` 间距
- *
+ * @description 标签排布在刻度负侧外沿（横轴下方、纵轴左侧），与刻度末端保持配置的 `offset` 间距
  * @param children 收集编译产物的子图元数组
  * @param axisName 当前处理的轴标识（`'x'` 或 `'y'`）
  * @param axis 规范化单轴配置
@@ -144,7 +137,6 @@ const appendTickLabels = (
 
 /**
  * 在选定的轴端外侧创建坐标轴名称标签节点
- *
  * @param axisName 当前处理的轴标识（`'x'` 或 `'y'`）
  * @param label 规范化轴名称标签配置
  * @param origin 坐标轴交点在画布中的位置
@@ -171,9 +163,7 @@ const createAxisLabel = (
 
 /**
  * 创建坐标轴基线路径，并按箭头模式合并共享与端点专属的箭头样式
- *
- * 路径起点对应负方向端点，终点对应正方向端点
- *
+ * @description 路径起点对应负方向端点，终点对应正方向端点
  * @param from 轴线负方向端点坐标
  * @param to 轴线正方向端点坐标
  * @param line 规范化轴线与箭头配置
@@ -197,10 +187,8 @@ const createAxisPath = (from: IRPosition, to: IRPosition, line: Exclude<AxesAxis
 
 /**
  * 将坐标轴复合图元编译为核心路径与文本节点组成的作用域
- *
- * 按辅助网格、坐标轴基线、刻度短线、刻度标签、轴名称标签与原点标签的顺序生成子图元，
+ * @description 按辅助网格、坐标轴基线、刻度短线、刻度标签、轴名称标签与原点标签的顺序生成子图元，
  * 并将横纵轴数学方向映射到画布坐标系（横轴向右为正，纵轴向上为正）
- *
  * @param axes 持久化的坐标轴复合图元输入
  * @returns 包含全部坐标轴图元的核心 `Scope`
  * @throws {RetikzStandardError} 规范化校验失败时抛出 `ResolveInvalid` 错误，或格点枚举越界时抛出 `SchemaInvariant` 错误

@@ -84,7 +84,6 @@ export type BreakMarkParams = ZodInfer<typeof BreakMarkParamsSchema>;
 
 /**
  * 校验带参数路径标记的输入对象并补齐默认值
- *
  * @template TParams 校验通过后的参数对象类型
  * @param markName 当前路径标记名称，用于构造错误消息与诊断详情
  * @param schema 对应标记的 Zod 参数 Schema
@@ -107,7 +106,6 @@ export const parseMarkParams = <TParams>(markName: string, schema: ZodType<TPara
 
 /**
  * 校验无参数路径标记未收到多余参数键
- *
  * @param markName 当前路径标记名称，用于构造错误消息与诊断详情
  * @param params 调用方传入的原始 JSON 参数对象
  * @throws {RetikzExtensionError} 存在未声明参数键时抛出 `AuthoringInvalid` 错误

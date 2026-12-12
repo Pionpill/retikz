@@ -85,7 +85,6 @@ type FlexCrossLine = Omit<FlexLineCrossMetrics, 'size'> & {
 
 /**
  * 计算子项受最小和最大尺寸约束后的初始主轴槽位尺寸
- *
  * @param item 子项的主轴尺寸与约束参数
  * @returns 将 `flexBaseSlot` 限制在 `min` 与 `max` 之间的初始槽位尺寸
  */
@@ -96,7 +95,6 @@ const hypotheticalMainSlotOf = (item: FlexMainItem): number =>
 
 /**
  * 计算子项参与换行判断时的外部主轴尺寸（含起止外边距）
- *
  * @param item 子项的主轴尺寸与外边距参数
  * @returns 初始主轴槽位尺寸与起止外边距之和
  */
@@ -105,7 +103,6 @@ const hypotheticalOuterMainSizeOf = (item: FlexMainItem): number =>
 
 /**
  * 计算单条 Flex 行在主轴上的最小尺寸与自然尺寸
- *
  * @param items 容器内所有 Flex 子项的主轴参数列表
  * @param itemIndexes 当前行包含的子项索引列表
  * @param gap 同一行相邻子项之间的固定间距，必须为有限非负数
@@ -143,7 +140,6 @@ export const resolveFlexLineMainProfile = (
 
 /**
  * 汇总多条 Flex 行的主轴尺寸，取各行最小尺寸与自然尺寸的最大值
- *
  * @param lines 各条 Flex 行的主轴尺寸汇总列表
  * @returns 各行最小主轴尺寸的最大值与自然主轴尺寸的最大值；列表为空时均为 `0`
  */
@@ -154,7 +150,6 @@ export const resolveFlexLinesMainProfile = (lines: ReadonlyArray<FlexLineMainPro
 
 /**
  * 沿交叉轴累加多条 Flex 行的尺寸及行间固定间距
- *
  * @param lines 各条 Flex 行的交叉轴最小尺寸与自然尺寸列表
  * @param gap 相邻行之间的固定交叉轴间距
  * @returns 包含全部行尺寸与行间距的交叉轴最小及自然总尺寸
@@ -173,9 +168,7 @@ export const resolveFlexLinesCrossProfile = (
 
 /**
  * 按原始输入顺序将子项划分为若干 Flex 行
- *
- * 反向排列仅在最终定位阶段处理，分行顺序始终与输入顺序一致。当 `options.wrap` 为 `'nowrap'` 或未提供有限主轴可用空间时，所有子项归入同一行
- *
+ * @description 反向排列仅在最终定位阶段处理，分行顺序始终与输入顺序一致。当 `options.wrap` 为 `'nowrap'` 或未提供有限主轴可用空间时，所有子项归入同一行
  * @param items 待分行的 Flex 子项列表
  * @param options 换行策略、主轴可用空间与项间距配置
  * @returns 二维索引数组，每个子数组按输入顺序记录该行包含的子项索引；输入为空时返回空数组
@@ -217,9 +210,7 @@ export const formFlexLines = (
 
 /**
  * 在单条 Flex 行内按弹性权重与尺寸上下限分配各子项的主轴槽位尺寸
- *
- * 存在剩余空间时按 `grow` 放大，空间不足时按 `shrink * flexBaseSlot` 收缩；触及最小或最大限制的子项会被冻结，剩余差额继续在其余子项间重分配
- *
+ * @description 存在剩余空间时按 `grow` 放大，空间不足时按 `shrink * flexBaseSlot` 收缩；触及最小或最大限制的子项会被冻结，剩余差额继续在其余子项间重分配
  * @param items 当前行包含的 Flex 子项主轴参数列表
  * @param availableMainSize 当前行可用的主轴总空间
  * @param gap 同一行相邻子项之间的固定间距
@@ -255,9 +246,7 @@ export const resolveFlexLineMainSizes = (
 
 /**
  * 计算单条 Flex 行的交叉轴需求尺寸与基线对齐位置
- *
- * 综合所有子项的外框尺寸、首基线对齐组与末基线对齐组所需的上下延展量，取最大值作为行交叉轴尺寸
- *
+ * @description 综合所有子项的外框尺寸、首基线对齐组与末基线对齐组所需的上下延展量，取最大值作为行交叉轴尺寸
  * @param items 当前行内各子项的交叉轴尺寸、外边距与对齐参数列表
  * @returns 行交叉轴需求尺寸及按需计算的首、末基线对齐偏移
  */
@@ -298,9 +287,7 @@ export const resolveFlexLineCrossMetrics = (items: ReadonlyArray<FlexCrossItem>)
 
 /**
  * 将容器交叉轴上的剩余空间按 `alignContent` 策略拆解为行拉伸量、起始偏移与行间附加间距
- *
- * 仅当策略为拉伸且存在正剩余空间时，将剩余空间均分到每行的 `stretch`；其余情况按标准单轴分布规则计算起始偏移与行间附加间距
- *
+ * @description 仅当策略为拉伸且存在正剩余空间时，将剩余空间均分到每行的 `stretch`；其余情况按标准单轴分布规则计算起始偏移与行间附加间距
  * @param distribution 交叉轴多行空间分配方式
  * @param remaining 交叉轴上的剩余可用空间
  * @param lineCount Flex 行总数
@@ -322,7 +309,6 @@ export const resolveFlexLineDistribution = (
 
 /**
  * 根据交叉轴对齐方式计算单个子项槽位在所属行内的交叉轴起始坐标
- *
  * @param line 子项所属行的交叉轴起点、最终尺寸及基线目标信息
  * @param slotSize 子项在交叉轴上的槽位尺寸
  * @param margins 子项在交叉轴起止两侧的外边距

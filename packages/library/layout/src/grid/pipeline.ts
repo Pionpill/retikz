@@ -59,8 +59,7 @@ const totalAxisContribution = (
 
 /**
  * 将子项槽位尺寸与外边距换算为所跨轨道需要共同承担的目标尺寸
- *
- * 跨越多条轨道时，跨度内部的固定轨道间距已自然提供部分空间，因此从目标尺寸中扣除并下限截断为 0
+ * @description 跨越多条轨道时，跨度内部的固定轨道间距已自然提供部分空间，因此从目标尺寸中扣除并下限截断为 0
  * @param slot 子项测量得到的槽位尺寸
  * @param axis 当前计算的坐标轴方向
  * @param margin 子项四边外边距
@@ -74,8 +73,7 @@ const trackTargetOf = (slot: number, axis: 'x' | 'y', margin: LayoutInsets, inte
 
 /**
  * 根据子项生效的对齐方式构造单轴尺寸建议
- *
- * 拉伸对齐时要求子项采用精确尺寸，其余对齐方式仅限制最大可用尺寸
+ * @description 拉伸对齐时要求子项采用精确尺寸，其余对齐方式仅限制最大可用尺寸
  * @param alignment 子项在当前轴上生效的对齐方式
  * @param size 槽位在当前轴上的可用尺寸
  * @returns 传递给子项试算的单轴尺寸建议
@@ -85,8 +83,7 @@ const itemAxisProposal = (alignment: LayoutAlignment, size: number): LayoutAxisP
 
 /**
  * 从指定物理行的单行子项中选取容器对外暴露的首基线或末基线位置
- *
- * 首基线按作者声明正序查找，末基线按作者声明逆序查找，优先采用子项声明的真实基线，否则回退到稳定边界
+ * @description 首基线按作者声明正序查找，末基线按作者声明逆序查找，优先采用子项声明的真实基线，否则回退到稳定边界
  * @param name 需要提取的内置基线名称
  * @param items 该物理行中所有单行跨度的已定位子项
  * @returns 相对网格容器坐标系的基线垂直坐标
@@ -100,8 +97,7 @@ const outgoingRowGuide = (name: BuiltinLayoutAlignmentGuideName, items: Readonly
 
 /**
  * 编译网格布局节点并生成完整的布局结果与编译产物
- *
- * 依次完成配置解析、单元格放置求解、列轨道与行轨道尺寸求解、子项基线与位置对齐、子项回放以及布局产物组装
+ * @description 依次完成配置解析、单元格放置求解、列轨道与行轨道尺寸求解、子项基线与位置对齐、子项回放以及布局产物组装
  * @param sourceLayout 网格布局的声明式输入节点
  * @param context 核心编译器传入的完整布局求值上下文
  * @returns 包含布局作用域子节点、容器分配边界、对外基线引导与网格布局产物的完整编译结果
@@ -113,8 +109,7 @@ export function compileGridLayout(
 ): CompositeCompileResult<GridLayoutArtifact>;
 /**
  * 按求值上下文需求编译网格布局，返回完整布局结果或指定坐标轴的尺寸贡献
- *
- * 当上下文仅请求单轴或双轴尺寸贡献时，会在计算出对应轴尺寸后提前返回，跳过最终子项回放与产物生成
+ * @description 当上下文仅请求单轴或双轴尺寸贡献时，会在计算出对应轴尺寸后提前返回，跳过最终子项回放与产物生成
  * @param sourceLayout 网格布局的声明式输入节点
  * @param context 核心编译器传入的布局或尺寸贡献求值上下文
  * @returns 完整布局编译结果或对应坐标轴的尺寸贡献结果

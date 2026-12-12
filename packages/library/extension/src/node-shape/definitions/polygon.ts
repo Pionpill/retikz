@@ -27,7 +27,6 @@ type PolygonVertices = (halfWidth: number, halfHeight: number) => Array<Position
 
 /**
  * 抛出几何非法异常，用于中断非有限数值产生的外接尺寸计算
- *
  * @param shape 触发错误的形状名称
  * @param details 附加到异常上的诊断数据
  * @throws {RetikzExtensionError} 始终抛出 `GeometryInvalid` 异常
@@ -42,7 +41,6 @@ const invalidGeometry = (shape: string, details: Readonly<Record<string, unknown
 
 /**
  * 校验外接半轴及全部顶点坐标均为有限数值
- *
  * @param shape 形状名称
  * @param halfAxes 待校验的外接矩形半轴
  * @param vertices 待校验的多边形顶点列表
@@ -60,7 +58,6 @@ const assertFiniteGeometry = (shape: string, halfAxes: ShapeHalfAxes, vertices: 
 
 /**
  * 判断应用圆角后的多边形轮廓是否完整包含内容矩形的四个角点
- *
  * @param shape 形状名称
  * @param innerHalfWidth 内容区域的半宽
  * @param innerHalfHeight 内容区域的半高
@@ -99,10 +96,8 @@ const containsContentCorners = (
 
 /**
  * 将尖角外接半轴按比例扩张到能够完整容纳内容矩形的最小圆角外接半轴
- *
- * 当 `cornerRadius` 未设置、非正，或尖角外接尺寸在应用圆角后已能覆盖内容矩形四角时，直接返回 `sharpHalfAxes`；
+ * @description 当 `cornerRadius` 未设置、非正，或尖角外接尺寸在应用圆角后已能覆盖内容矩形四角时，直接返回 `sharpHalfAxes`；
  * 否则通过倍增上界与二分搜索求解最小等比扩张系数
- *
  * @param shape 形状名称，用于构造诊断错误
  * @param innerHalfWidth 内容区域的半宽
  * @param innerHalfHeight 内容区域的半高
@@ -159,7 +154,6 @@ export const circumscribeRoundedPolygon = (
 
 /**
  * 将多边形局部顶点按节点包围盒与旋转变换映射到世界坐标系
- *
  * @param bounds 节点的中心包围盒与旋转变换信息
  * @param verticesFor 按外接半轴生成多边形局部顶点的函数
  * @returns 世界坐标系下的闭合多边形顶点数组
@@ -169,7 +163,6 @@ const polygonWorldVertices = (bounds: CenteredBox, verticesFor: PolygonVertices)
 
 /**
  * 计算从节点中心指向目标点的射线与多边形（含可选圆角）轮廓的交点
- *
  * @param bounds 节点的中心包围盒与旋转变换信息
  * @param toward 世界坐标系中的目标方向点
  * @param cornerRadius 可选的统一拐角圆角半径
@@ -191,9 +184,7 @@ export const polygonBoundaryPoint = (
 
 /**
  * 解析多边形外接矩形的标准八方向锚点
- *
- * 中心锚点与非标准方向名称返回 `undefined`，交由 Core 默认逻辑处理
- *
+ * @description 中心锚点与非标准方向名称返回 `undefined`，交由 Core 默认逻辑处理
  * @param bounds 节点的中心包围盒与旋转变换信息
  * @param name 请求的锚点名称
  * @returns 世界坐标系下的锚点坐标，不支持时返回 `undefined`
@@ -205,7 +196,6 @@ export const polygonAnchor = (bounds: CenteredBox, name: ShapeAnchorName): Posit
 
 /**
  * 根据多边形局部顶点计算指定几何类型的规则连接包络半轴
- *
  * @param bounds 节点的中心包围盒
  * @param kind 连接包络几何类型
  * @param verticesFor 按外接半轴生成多边形局部顶点的函数
@@ -220,7 +210,6 @@ export const polygonConnectionEnvelope = (
 
 /**
  * 发射与边界求解共享同一套顶点与圆角语义的闭合多边形路径图元
- *
  * @param bounds 节点的中心包围盒与旋转变换信息
  * @param style 路径样式配置
  * @param round 输出坐标的数值舍入函数

@@ -3,8 +3,7 @@ import type { RibbonWidthProfileDefinition } from './profile-types';
 
 /**
  * 合并内置与自定义流带宽度函数定义并生成按名称索引的只读注册表
- *
- * 同名且指向同一定义对象引用时允许重复传入；若同名指向不同定义对象则视为冲突并报错
+ * @description 同名且指向同一定义对象引用时允许重复传入；若同名指向不同定义对象则视为冲突并报错
  * @param builtins 内置宽度函数定义列表
  * @param custom 追加的自定义宽度函数定义列表，默认为空数组
  * @returns 以宽度函数 `name` 为键的只读注册表

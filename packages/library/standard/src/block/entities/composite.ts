@@ -423,8 +423,7 @@ const providers: Array<CoreDependencyProvider> = definitions.map(definition => (
 
 /**
  * 内置代码实体结构块家族的 Core 能力贡献
- *
- * 打包全部 8 种内置代码实体（对象、类型、类、实例、函数、逻辑、包、模块）的复合组件提供者，
+ * @description 打包全部 8 种内置代码实体（对象、类型、类、实例、函数、逻辑、包、模块）的复合组件提供者，
  * 以及它们依赖的 Block 部件、网格布局、弹性布局、表面与路径裁剪提供者
  */
 export const codeEntityContribution: CoreProviderContribution = {

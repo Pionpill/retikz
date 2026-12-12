@@ -151,8 +151,7 @@ type ArrayIdentity = { cellIdMode: 'index'; id: string } | { cellIdMode: 'string
 
 /**
  * 数组复合组件完整 IR 的校验 schema
- *
- * 支持 `items`、`data` 与 `skeleton` 三种互斥的内容入口，并额外校验：当 `cellIdMode` 为 `'index'` 时必须提供数组 `id`；当启用显式 `index.labels` 时，标签数量必须与直属单元格总数一致
+ * @description 支持 `items`、`data` 与 `skeleton` 三种互斥的内容入口，并额外校验：当 `cellIdMode` 为 `'index'` 时必须提供数组 `id`；当启用显式 `index.labels` 时，标签数量必须与直属单元格总数一致
  */
 export const ArraySchema: typeof arraySources &
   ZodType<output<typeof arraySources> & ArrayIdentity, input<typeof arraySources>> = arraySources

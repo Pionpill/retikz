@@ -8,7 +8,6 @@ import type { CanonicalMatrix } from './types';
 
 /**
  * 将矩阵声明解析为规范化矩阵模型，统一展开显式单元格、JSON 数据或骨架输入，补齐默认行列间距与索引配置，并按 `cellIdMode` 处理单元格标识与别名
- *
  * @param source 矩阵组件的声明对象
  * @returns 规范化后的矩阵模型，原始输入对象保持不变
  */

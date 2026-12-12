@@ -27,7 +27,6 @@ export type RetikzExtensionErrorOptions = RetikzErrorOptions<RetikzExtensionErro
 export class RetikzExtensionError extends RetikzError<RetikzExtensionErrorCode> {
   /**
    * 创建扩展包结构化错误实例
-   *
    * @param options 错误码、可读错误消息及可选上下文详情
    */
   constructor(options: RetikzExtensionErrorOptions) {

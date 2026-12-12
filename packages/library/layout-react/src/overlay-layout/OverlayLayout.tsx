@@ -38,8 +38,7 @@ const OverlayLayoutComponent: FC<OverlayLayoutProps> = () => null;
 
 /**
  * 声明叠放布局容器的 React 组件，在同一内容区域内按对齐或局部坐标叠加排布多个子项
- *
- * 可直接放入 `@retikz/react` 的 `<Layout>` 或其他布局子项中；直属子元素须使用 `OverlayLayoutItem` 包裹
+ * @description 可直接放入 `@retikz/react` 的 `<Layout>` 或其他布局子项中；直属子元素须使用 `OverlayLayoutItem` 包裹
  */
 export const OverlayLayout = OverlayLayoutComponent as LayoutEmbeddableComponent<OverlayLayoutProps>;
 

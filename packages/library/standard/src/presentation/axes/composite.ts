@@ -19,7 +19,6 @@ export const axesDefinition = defineComposite({
 
 /**
  * 构造持久化的坐标轴复合图元
- *
  * @param input 坐标轴的原点、双轴及作用域配置
  * @returns 附带标准命名空间与 `'axes'` 类型标识的坐标轴复合图元
  */

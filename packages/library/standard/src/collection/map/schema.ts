@@ -51,8 +51,7 @@ const MapBaseSchema = CompositeBaseSchema.extend({
 
 /**
  * 键值映射复合组件完整 IR 的校验 schema
- *
- * 支持 `entries`、`data` 与 `skeleton` 三种互斥的内容入口；在 `entries` 入口下还会校验所有显式声明的键格与值格 `id` 全局唯一
+ * @description 支持 `entries`、`data` 与 `skeleton` 三种互斥的内容入口；在 `entries` 入口下还会校验所有显式声明的键格与值格 `id` 全局唯一
  */
 export const MapSchema = union([
   MapBaseSchema.required({ entries: true })

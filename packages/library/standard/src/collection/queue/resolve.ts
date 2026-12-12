@@ -21,7 +21,6 @@ type CanonicalQueue = Omit<IRQueue, 'items' | 'data' | 'skeleton' | 'dataExpand'
 
 /**
  * 将队列声明解析为规范化队列模型，展开显式单元格、JSON 数据或骨架输入，合并单元格默认样式并补齐布局、内边距与边框默认值
- *
  * @param source 队列组件的声明对象
  * @returns 规范化后的队列模型，原始输入对象保持不变
  */

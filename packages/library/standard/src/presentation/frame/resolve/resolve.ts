@@ -6,7 +6,6 @@ import type { CanonicalFrame } from './types';
 
 /**
  * 补齐画框的各项默认配置并将 `padding` 展开为四边盒模型间距
- *
  * @param source 持久化的画框复合图元输入
  * @returns 边框样式、内边距、标题间距与排列方向均已确定的规范化画框配置
  */

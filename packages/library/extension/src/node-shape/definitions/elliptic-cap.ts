@@ -9,13 +9,11 @@ import { enum as zodEnum, strictObject } from 'zod';
 export const EllipticCapShapeParamsSchema = strictObject({
   /**
    * 两个半椭圆端盖所在的主轴方向
-   *
    * @default 'vertical'
    */
   axis: zodEnum(['vertical', 'horizontal']).optional().describe('Main axis of the elliptic caps.'),
   /**
    * 单个半椭圆端盖沿主轴方向的深度（用户单位），为 `0` 时退化为矩形，绘制时会钳制在对应外接半轴以内
-   *
    * @default 8
    */
   capDepth: NonNegativeNumberSchema.optional().describe('Depth of each elliptic cap in user units.'),
@@ -30,7 +28,6 @@ const capDepthOf = (params: EllipticCapShapeParams): number => params.capDepth ?
 
 /**
  * 求从局部原点沿给定方向发射的射线与线段的最近正向交点参数
- *
  * @param direction 射线方向向量
  * @param from 线段起点
  * @param to 线段终点
@@ -50,7 +47,6 @@ const rayLineParameter = (direction: Position, from: Position, to: Position): nu
 
 /**
  * 求从局部原点沿给定方向发射的射线与轴对齐椭圆的所有正向交点参数
- *
  * @param direction 射线方向向量
  * @param center 椭圆中心坐标
  * @param radiusX 椭圆水平半轴长度
@@ -79,9 +75,7 @@ const rayEllipseParameters = (
 
 /**
  * 计算从中心指向目标方向的射线在半椭圆端外轮廓上的局部边界交点
- *
- * 端盖有效深度为 `0` 时按矩形边界求解；目标点与中心重合时返回原点 `[0, 0]`
- *
+ * @description 端盖有效深度为 `0` 时按矩形边界求解；目标点与中心重合时返回原点 `[0, 0]`
  * @param bounds 节点的最终外接矩形与旋转变换信息
  * @param toward 世界坐标系中的目标方向点
  * @param params 半椭圆端形状参数
@@ -152,9 +146,7 @@ export const ellipticCapLocalBoundary = (
 
 /**
  * 生成轴向半椭圆端形状的闭合外轮廓路径命令，并按需追加近端端盖分隔弧
- *
- * 当端盖有效深度为 `0` 时退化为闭合矩形路径，此时即便启用分隔弧也不会追加内部弧线
- *
+ * @description 当端盖有效深度为 `0` 时退化为闭合矩形路径，此时即便启用分隔弧也不会追加内部弧线
  * @param bounds 节点的最终外接矩形
  * @param params 半椭圆端形状参数
  * @param round 输出坐标与半径的数值舍入函数
@@ -276,9 +268,7 @@ export const ellipticCapCommands = (
 
 /**
  * 计算可容纳指定内容矩形的轴向半椭圆端外接半轴
- *
- * 沿主轴方向在内容半轴基础上增加单个端盖深度，使两端半椭圆端盖完整位于内容区域之外
- *
+ * @description 沿主轴方向在内容半轴基础上增加单个端盖深度，使两端半椭圆端盖完整位于内容区域之外
  * @param innerHalfWidth 内容区域的半宽
  * @param innerHalfHeight 内容区域的半高
  * @param params 半椭圆端形状参数
@@ -295,9 +285,7 @@ export const circumscribeEllipticCaps = (
 
 /**
  * 按面积缩放比例调整显式提供的端盖深度
- *
- * 未显式指定 `capDepth` 时保持缺省状态，交由默认深度生效
- *
+ * @description 未显式指定 `capDepth` 时保持缺省状态，交由默认深度生效
  * @param params 原始半椭圆端形状参数
  * @param scaleX 横向缩放比例
  * @param scaleY 纵向缩放比例

@@ -39,8 +39,7 @@ type InputLegendRampContent = Omit<Extract<InputLegendConfig['content'], { kind:
 
 /**
  * 在 Vanilla 场景中创建图例的输入配置
- *
- * 允许在标题、离散图例项的样本与标签、以及连续色带的样本与刻度标签等插槽中直接传入任意 Vanilla 子内容，由场景归一化阶段统一展开为可序列化的子节点
+ * @description 允许在标题、离散图例项的样本与标签、以及连续色带的样本与刻度标签等插槽中直接传入任意 Vanilla 子内容，由场景归一化阶段统一展开为可序列化的子节点
  */
 export type InputLegend = Omit<InputLegendConfig, 'title' | 'content'> & {
   /** 可选的图例标题，接受任意可归一化为单个子节点的文本或绘制内容 */
@@ -59,7 +58,6 @@ type CollectedLegendSlots = Readonly<{
 
 /**
  * 在当前场景归一化上下文中归一化图例的单个内容插槽，并将该插槽的编译依赖、运行时输入路径映射与作者定位信息追加到累积结果中
- *
  * @param child 插槽中的 Vanilla 子内容
  * @param label 用于错误提示的插槽可读名称
  * @param context 由场景归一化传入的嵌入下沉上下文
@@ -104,8 +102,7 @@ const normalizeLegendSlot = (
 
 /**
  * 图例在 Vanilla 场景中的嵌入适配器
- *
- * 在 `normalizeScene` 阶段依次归一化标题与主体各内容插槽（离散项的样本与标签，或连续色带的样本与刻度标签），构造图例复合节点并汇总图例及各插槽的编译依赖提供器、路径重映射后的运行时输入绑定与作者定位信息。若未通过 `normalizeScene` 提供 `normalizeChildren`，或任一插槽未能归一化为恰好一个子节点，下沉时会抛出 `RetikzStandardError`
+ * @description 在 `normalizeScene` 阶段依次归一化标题与主体各内容插槽（离散项的样本与标签，或连续色带的样本与刻度标签），构造图例复合节点并汇总图例及各插槽的编译依赖提供器、路径重映射后的运行时输入绑定与作者定位信息。若未通过 `normalizeScene` 提供 `normalizeChildren`，或任一插槽未能归一化为恰好一个子节点，下沉时会抛出 `RetikzStandardError`
  */
 export const legendInputEmbedAdapter: InputEmbedAdapter<InputLegend> = {
   kind: standardLegendEmbedKind,
@@ -180,9 +177,7 @@ export const legendInputEmbedAdapter: InputEmbedAdapter<InputLegend> = {
 
 /**
  * 创建可嵌入 Vanilla 场景的图例图元
- *
- * 返回的嵌入对象在场景归一化阶段通过 `legendInputEmbedAdapter` 下沉为图例复合节点；若 `input.id` 已指定，会同步作为该嵌入对象的标识
- *
+ * @description 返回的嵌入对象在场景归一化阶段通过 `legendInputEmbedAdapter` 下沉为图例复合节点；若 `input.id` 已指定，会同步作为该嵌入对象的标识
  * @param input 图例的布局、标题、离散项或连续色带内容及样式配置
  * @returns 可直接作为 Vanilla 场景子节点的图例嵌入对象
  */

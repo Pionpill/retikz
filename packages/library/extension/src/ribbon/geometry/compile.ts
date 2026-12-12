@@ -18,9 +18,7 @@ type CompiledRibbonLabel = PathLabel & Pick<IRRibbonLabel, 'placement'>;
 
 /**
  * 归一化带状路径标签列表并补全宿主标签默认属性
- *
- * 未显式指定 `side` 时，斜向标签或内置于带状区域内部的标签默认居中对齐（`'center'`），其余标签默认置于上方（`'top'`）
- *
+ * @description 未显式指定 `side` 时，斜向标签或内置于带状区域内部的标签默认居中对齐（`'center'`），其余标签默认置于上方（`'top'`）
  * @param label 单个标签、标签数组或未配置
  * @param context 提供宿主标签解析服务的编译上下文
  * @returns 解析完成后的标签配置数组
@@ -42,9 +40,7 @@ const labelsOf = (
 
 /**
  * 为每条沿路径标签采样中心线附着点、切向及相对带状边缘的法向偏移量
- *
- * 根据对齐方式与标签所在侧计算中心线到对应边界的距离，再按 `placement` 决定向带状内部缩进或向外侧偏移
- *
+ * @description 根据对齐方式与标签所在侧计算中心线到对应边界的距离，再按 `placement` 决定向带状内部缩进或向外侧偏移
  * @param segments 按路径顺序排列的中心线段列表
  * @param totalLength 中心线总弧长
  * @param labels 已补全默认值的标签配置列表
@@ -97,7 +93,6 @@ const materializedSamples = (
 
 /**
  * 将闭合轮廓与沿路径标签组装为最终的路径编译结果
- *
  * @param ribbon 已归一化的带状路径编译输入
  * @param outline 包含闭合轮廓命令与包围点集的轮廓结果
  * @param context 提供外观样式与宿主标签发射服务的编译上下文
@@ -122,10 +117,8 @@ const resultOf = (
 
 /**
  * 将带状路径定义编译为可渲染的场景图元与包围盒点集
- *
- * `boundary` 模式直接物化上下两条边界曲线并首尾封口；`centerline` 模式先物化中心线并解析宽度、
+ * @description `boundary` 模式直接物化上下两条边界曲线并首尾封口；`centerline` 模式先物化中心线并解析宽度、
  * 采样密度与起终点端帽，生成带状闭合轮廓后再依次布局沿路径标签与端点边界标签
- *
  * @param path 已通过 schema 解析的带状路径定义配置
  * @param context 宿主编译器提供的路径物化、坐标取整、外观样式与标签发射服务
  * @param profileRegistry 可用的宽度轮廓定义注册表

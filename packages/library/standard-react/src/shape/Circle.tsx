@@ -9,8 +9,7 @@ import { shapeEmbedProps } from './shared';
 
 /**
  * 圆形组件 `Circle` 的属性配置
- *
- * 合并 `@retikz/standard-vanilla/shape` 的 `InputCircle` 几何样式输入与 `@retikz/react` 的宿主交互事件，并允许指定路径 `id`；支持圆心与半径、圆心与直径、直径两端点、对角点及边界盒五种互斥几何写法
+ * @description 合并 `@retikz/standard-vanilla/shape` 的 `InputCircle` 几何样式输入与 `@retikz/react` 的宿主交互事件，并允许指定路径 `id`；支持圆心与半径、圆心与直径、直径两端点、对角点及边界盒五种互斥几何写法
  */
 export type CircleProps = InputCircle &
   HydrationEventProps & {
@@ -22,8 +21,7 @@ const CircleComponent: FC<CircleProps> = () => null;
 
 /**
  * 绘制圆形或局部圆弧的声明式 React 组件，对应 `@retikz/standard/shape` 的 `circle` 复合图元
- *
- * 省略角度字段时绘制完整圆形，在 `startAngle`、`endAngle` 与 `sweepAngle` 中恰好提供两项时绘制局部圆弧并支持通过 `closed` 控制闭合方式，同时支持宿主交互事件
+ * @description 省略角度字段时绘制完整圆形，在 `startAngle`、`endAngle` 与 `sweepAngle` 中恰好提供两项时绘制局部圆弧并支持通过 `closed` 控制闭合方式，同时支持宿主交互事件
  */
 export const Circle = CircleComponent as StandardEmbeddableComponent<CircleProps>;
 Circle.displayName = StandardDisplayName.Circle;

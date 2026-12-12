@@ -32,7 +32,6 @@ export const LegendItemsContentSchema = strictObject({
   kind: literal(LegendContentKind.Items).describe('Discriminator for a list of discrete sample-label items.'),
   /**
    * 离散图例项沿主轴排列的物理方向
-   *
    * @default LegendDirection.Vertical
    */
   direction: zodEnum(LegendDirection)
@@ -40,7 +39,6 @@ export const LegendItemsContentSchema = strictObject({
     .describe('Physical main-axis direction used to place items in authored order.'),
   /**
    * 主轴空间受限时是否折分出新的行或列
-   *
    * @default LegendWrap.NoWrap
    */
   wrap: zodEnum(LegendWrap)
@@ -48,7 +46,6 @@ export const LegendItemsContentSchema = strictObject({
     .describe('Whether constrained items form additional rows or columns.'),
   /**
    * 相邻行与相邻列之间的间距，传入单个数值时同时作用于行距与列距
-   *
    * @default 8
    */
   gap: LayoutRowColumnGapSchema.default(8).describe(
@@ -56,13 +53,11 @@ export const LegendItemsContentSchema = strictObject({
   ),
   /**
    * 单个图例项中视觉样本与说明标签之间的水平间距
-   *
    * @default 8
    */
   sampleGap: LayoutGapSchema.default(8).describe('Horizontal gap between an item sample and its label.'),
   /**
    * 单个图例项中视觉样本与说明标签沿纵轴的对齐方式
-   *
    * @default LegendSampleAlignment.Center
    */
   sampleAlign: zodEnum(LegendSampleAlignment)
@@ -88,7 +83,6 @@ export const LegendRampContentSchema = strictObject({
   kind: literal(LegendContentKind.Ramp).describe('Discriminator for one continuous sample with normalized ticks.'),
   /**
    * 解析刻度归一化位置所沿用的物理主轴方向
-   *
    * @default LegendDirection.Vertical
    */
   direction: zodEnum(LegendDirection)
@@ -98,7 +92,6 @@ export const LegendRampContentSchema = strictObject({
   sample: ChildSchema.describe('JSON-safe Core child that displays the continuous visual sample.'),
   /**
    * 连续样本边缘到刻度标签区域之间的间距
-   *
    * @default 8
    */
   sampleGap: LayoutGapSchema.default(8).describe('Physical gap from the sample to the optional tick-label region.'),
@@ -122,7 +115,6 @@ const LegendBaseSchema = CompositeBaseSchema.extend({
   title: ChildSchema.optional().describe('Optional JSON-safe Core child displayed above the legend body.'),
   /**
    * 标题与正文之间的垂直间距，仅在标题存在且正文非空时生效
-   *
    * @default 8
    */
   titleGap: LayoutGapSchema.default(8).describe(
@@ -130,7 +122,6 @@ const LegendBaseSchema = CompositeBaseSchema.extend({
   ),
   /**
    * 标题与正文两个结构块在图例内容区域内的水平对齐方式
-   *
    * @default LayoutAlignment.Start
    */
   contentAlign: zodEnum([LayoutAlignment.Start, LayoutAlignment.Center, LayoutAlignment.End])
@@ -186,8 +177,7 @@ const refineLegend = (legend: InputLegendRefinement, context: RefinementCtx): vo
 
 /**
  * 标准图例复合节点校验 schema
- *
- * 在基础字段校验之外，额外检查离散条目或连续刻度的 `key` 唯一性，并要求连续图例刻度的 `offset` 按声明顺序非递减
+ * @description 在基础字段校验之外，额外检查离散条目或连续刻度的 `key` 唯一性，并要求连续图例刻度的 `offset` 按声明顺序非递减
  */
 export const LegendSchema = LegendBaseSchema.superRefine(refineLegend).describe(
   'Canonical JSON-safe Standard Legend composite.',

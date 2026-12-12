@@ -17,7 +17,6 @@ import {
 const HexagonShapeParamsSchema = strictObject({
   /**
    * 左右两侧尖肩的水平深度（用户单位），绘制时会钳制在最终外接半宽以内
-   *
    * @default 12
    */
   shoulderDepth: NonNegativeNumberSchema.optional().describe('Horizontal depth of each shoulder in user units.'),
@@ -27,8 +26,7 @@ const HexagonShapeParamsSchema = strictObject({
 
 /**
  * 长六边形（`hexagon`）的参数类型
- *
- * 支持通过 `shoulderDepth` 配置左右两侧尖肩的水平深度，并通过 `cornerRadius` 配置所有拐角的统一圆角半径
+ * @description 支持通过 `shoulderDepth` 配置左右两侧尖肩的水平深度，并通过 `cornerRadius` 配置所有拐角的统一圆角半径
  */
 export type HexagonShapeParams = ZodInfer<typeof HexagonShapeParamsSchema>;
 
@@ -36,7 +34,6 @@ const shoulderDepthOf = (params: HexagonShapeParams): number => params.shoulderD
 
 /**
  * 将尖肩深度钳制在最终半宽以内，保证上下水平边不发生反向交叉
- *
  * @param halfWidth 最终外接矩形的半宽
  * @param params 长六边形参数
  * @returns 实际生效的尖肩水平深度
@@ -46,7 +43,6 @@ const effectiveShoulderDepth = (halfWidth: number, params: HexagonShapeParams): 
 
 /**
  * 构造根据最终外接矩形半轴生成长六边形局部顶点的函数
- *
  * @param params 长六边形参数
  * @returns 接收最终半宽与半高并返回 6 个顺时针局部顶点的函数
  */
@@ -68,8 +64,7 @@ const hexagonVertices =
 
 /**
  * 长六边形定义（`hexagon`）
- *
- * 绘制上下为水平直边、左右两侧向外凸出尖肩的闭合六边形轮廓，常用于流程准备步骤或横向标签节点。
+ * @description 绘制上下为水平直边、左右两侧向外凸出尖肩的闭合六边形轮廓，常用于流程准备步骤或横向标签节点。
  * 包裹内容时会沿水平方向向外增加肩深，并在设置圆角时自动扩展外接尺寸以完整容纳内容区域，支持标准八方向外接矩形锚点
  */
 export const hexagonShapeDefinition = defineShape<HexagonShapeParams>({

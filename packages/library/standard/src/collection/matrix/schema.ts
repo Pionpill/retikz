@@ -15,9 +15,7 @@ export const MatrixAxisIndexSchema = CollectionIndexOptionsSchema;
 
 /**
  * 校验矩阵的行索引与列索引显示配置
- *
- * 为 `false` 时隐藏两轴索引，为 `true` 时同时启用两轴默认索引；传入对象时可独立控制行轴（`row`）与列轴（`column`），未指定的轴不显示
- *
+ * @description 为 `false` 时隐藏两轴索引，为 `true` 时同时启用两轴默认索引；传入对象时可独立控制行轴（`row`）与列轴（`column`），未指定的轴不显示
  * @default false
  */
 export const MatrixIndexSchema = union([
@@ -71,8 +69,7 @@ const MatrixBaseSchema = CompositeBaseSchema.extend({
 
 /**
  * 校验矩阵（Matrix）组件的完整声明输入，支持显式二维单元格（`items`）、二维 JSON 数据（`data`）和骨架占位（`skeleton`）三种互斥来源
- *
- * 校验规则确保每行列数一致、自定义索引标签长度与对应轴长度一致、启用按索引命名（`cellIdMode: 'index'`）时已声明矩阵 `id`，且所有显式与派生单元格 `id` 互不重复
+ * @description 校验规则确保每行列数一致、自定义索引标签长度与对应轴长度一致、启用按索引命名（`cellIdMode: 'index'`）时已声明矩阵 `id`，且所有显式与派生单元格 `id` 互不重复
  */
 export const MatrixSchema = union([
   MatrixBaseSchema.extend({
@@ -173,7 +170,6 @@ export type IRMatrix = Omit<
         skeleton?: never;
         /**
          * 控制单元格内嵌套 JSON 对象与数组的展开方式，为 `true` 时展开全部非空嵌套结构，为 `false` 时保持文本形式，也可传数组仅展开指定类型
-         *
          * @default true
          */
         dataExpand?: input<typeof MatrixSchema>['dataExpand'];

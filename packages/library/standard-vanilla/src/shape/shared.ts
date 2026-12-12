@@ -8,9 +8,7 @@ type InputShapeProperties = Pick<InputPath, 'arrow'>;
 
 /**
  * 将持久化形状 IR 类型映射为对应的 Vanilla 输入类型
- *
- * 分布式保留原联合类型的全部几何分支，省略固定的 `type` 与 `namespace` 标识字段，替换 `arrow` 以支持路径箭头简写；对于 `center`、`corner1` 与 `corner2` 字段，仅当原分支完整接受 `IRTarget` 时开放 `InputTarget` 简写，其余分支保留原有的字面坐标约束
- *
+ * @description 分布式保留原联合类型的全部几何分支，省略固定的 `type` 与 `namespace` 标识字段，替换 `arrow` 以支持路径箭头简写；对于 `center`、`corner1` 与 `corner2` 字段，仅当原分支完整接受 `IRTarget` 时开放 `InputTarget` 简写，其余分支保留原有的字面坐标约束
  * @template TSource 持久化形状的 IR 类型，决定保留的几何分支及允许使用目标简写的定位字段
  */
 export type InputShape<TSource> = TSource extends object
@@ -30,9 +28,7 @@ type ShapeProperties<TSource> = TSource extends object ? Omit<TSource, 'namespac
 
 /**
  * 将 Vanilla 形状输入中的目标坐标与箭头简写归一化为可构造标准形状 IR 的属性对象
- *
- * 通过 `normalizePathArrow` 展开 `arrow` 简写，通过 `parseTargetSugar` 解析 `center`、`corner1` 与 `corner2` 中的目标简写，并剔除值为 `undefined` 的字段
- *
+ * @description 通过 `normalizePathArrow` 展开 `arrow` 简写，通过 `parseTargetSugar` 解析 `center`、`corner1` 与 `corner2` 中的目标简写，并剔除值为 `undefined` 的字段
  * @template TSource 目标形状的 IR 类型，返回值对应其省略 `namespace` 与 `type` 后的属性结构
  * @param input 包含几何、样式、可选 `id` 及 Vanilla 简写的形状输入对象
  * @returns 已展开简写且可直接传入对应 `create*` 形状构造函数的属性对象

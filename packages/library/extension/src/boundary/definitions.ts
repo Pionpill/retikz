@@ -41,7 +41,6 @@ const COMPASS_ANCHORS: ReadonlyArray<Anchor> = [
 
 /**
  * 对基准矩形的宽、高半轴同步叠加有符号留白，并保留旋转角度
- *
  * @param base 原始中心矩形
  * @param gap 叠加到两个半轴上的用户单位留白，正值外扩、负值内缩
  * @param name 当前连接面名称，用于构造错误上下文
@@ -70,9 +69,7 @@ const expandBoxByGap = (base: CenteredBox, gap: number, name: string): CenteredB
 
 /**
  * 计算圆角矩形或胶囊轮廓在标准八个方向上的世界坐标锚点
- *
- * 四向主轴锚点落在各边中点，四个对角锚点沿圆角弧线 45 度位置向内缩进；未知锚点名返回 `undefined`
- *
+ * @description 四向主轴锚点落在各边中点，四个对角锚点沿圆角弧线 45 度位置向内缩进；未知锚点名返回 `undefined`
  * @param box 已含旋转信息的连接面中心矩形
  * @param name 待解析的锚点名称
  * @param radius 已夹紧后的圆角半径
@@ -107,8 +104,7 @@ const roundedRectAnchor = (box: CenteredBox, name: OpenString<Anchor>, radius: n
 
 /**
  * 四向主轴端口连接面定义
- *
- * 根据目标方向在局部坐标系中的主轴分量，将连线吸附到上、右、下、左四条边的中点，且仅解析这四个主轴方向锚点
+ * @description 根据目标方向在局部坐标系中的主轴分量，将连线吸附到上、右、下、左四条边的中点，且仅解析这四个主轴方向锚点
  */
 export const cardinalBoundaryDefinition = defineBoundary<CardinalBoundaryParams>({
   name: BuiltinExtensionBoundaryName.Cardinal,
@@ -141,8 +137,7 @@ export const cardinalBoundaryDefinition = defineBoundary<CardinalBoundaryParams>
 
 /**
  * 左右双端口连接面定义
- *
- * 连线仅吸附至左边界或右边界的单个端口，纵向位置由 `bias` 在 `-1`（顶端）到 `1`（底端）间线性偏移，且仅解析 `left` 与 `right` 锚点
+ * @description 连线仅吸附至左边界或右边界的单个端口，纵向位置由 `bias` 在 `-1`（顶端）到 `1`（底端）间线性偏移，且仅解析 `left` 与 `right` 锚点
  */
 export const horizontalPortsBoundaryDefinition = defineBoundary<HorizontalPortsBoundaryParams>({
   name: BuiltinExtensionBoundaryName.HorizontalPorts,
@@ -169,8 +164,7 @@ export const horizontalPortsBoundaryDefinition = defineBoundary<HorizontalPortsB
 
 /**
  * 上下双端口连接面定义
- *
- * 连线仅吸附至上边界或下边界的单个端口，横向位置由 `bias` 在 `-1`（左端）到 `1`（右端）间线性偏移，且仅解析 `top` 与 `bottom` 锚点
+ * @description 连线仅吸附至上边界或下边界的单个端口，横向位置由 `bias` 在 `-1`（左端）到 `1`（右端）间线性偏移，且仅解析 `top` 与 `bottom` 锚点
  */
 export const verticalPortsBoundaryDefinition = defineBoundary<VerticalPortsBoundaryParams>({
   name: BuiltinExtensionBoundaryName.VerticalPorts,
@@ -197,8 +191,7 @@ export const verticalPortsBoundaryDefinition = defineBoundary<VerticalPortsBound
 
 /**
  * 八向罗盘端口连接面定义
- *
- * 按 45 度扇区将连线吸附至八个标准方向锚点；目标点与节点中心重合时默认落到右侧中点
+ * @description 按 45 度扇区将连线吸附至八个标准方向锚点；目标点与节点中心重合时默认落到右侧中点
  */
 export const compassBoundaryDefinition = defineBoundary<CompassBoundaryParams>({
   name: BuiltinExtensionBoundaryName.Compass,
@@ -216,8 +209,7 @@ export const compassBoundaryDefinition = defineBoundary<CompassBoundaryParams>({
 
 /**
  * 胶囊形外包络连接面定义
- *
- * 沿短轴以半圆封口计算连线交点与八方向轮廓锚点，支持按紧密外包络或视觉包围盒贴合节点并叠加留白 `gap`
+ * @description 沿短轴以半圆封口计算连线交点与八方向轮廓锚点，支持按紧密外包络或视觉包围盒贴合节点并叠加留白 `gap`
  */
 export const capsuleBoundaryDefinition = defineBoundary<CapsuleBoundaryParams>({
   name: BuiltinExtensionBoundaryName.Capsule,
@@ -233,8 +225,7 @@ export const capsuleBoundaryDefinition = defineBoundary<CapsuleBoundaryParams>({
 
 /**
  * 圆角矩形连接面定义
- *
- * 将参数 `radius` 夹紧至短边半长以内后，计算连线与圆角轮廓的交点以及八个标准方向的轮廓锚点
+ * @description 将参数 `radius` 夹紧至短边半长以内后，计算连线与圆角轮廓的交点以及八个标准方向的轮廓锚点
  */
 export const roundedRectBoundaryDefinition = defineBoundary<RoundedRectBoundaryParams>({
   name: BuiltinExtensionBoundaryName.RoundedRect,
@@ -251,8 +242,7 @@ export const roundedRectBoundaryDefinition = defineBoundary<RoundedRectBoundaryP
 
 /**
  * 多槽位端口连接面定义
- *
- * 在 `sides` 启用的每条边上均匀分布 `count` 个候选端口，并将连线吸附到与目标方向夹角最小的端口；命名锚点仅解析已启用边上的主轴中点
+ * @description 在 `sides` 启用的每条边上均匀分布 `count` 个候选端口，并将连线吸附到与目标方向夹角最小的端口；命名锚点仅解析已启用边上的主轴中点
  */
 export const sidePortsBoundaryDefinition = defineBoundary<SidePortsBoundaryParams>({
   name: BuiltinExtensionBoundaryName.SidePorts,
@@ -323,8 +313,7 @@ export const sidePortsBoundaryDefinition = defineBoundary<SidePortsBoundaryParam
 
 /**
  * 四向独立边距矩形连接面定义
- *
- * 允许四条边分别指定有符号外扩或内缩边距并保持节点旋转角度；当调整后的宽度或高度小于等于 `0` 时抛出 `GeometryInvalid` 错误
+ * @description 允许四条边分别指定有符号外扩或内缩边距并保持节点旋转角度；当调整后的宽度或高度小于等于 `0` 时抛出 `GeometryInvalid` 错误
  */
 export const paddedRectBoundaryDefinition = defineBoundary<PaddedRectBoundaryParams>({
   name: BuiltinExtensionBoundaryName.PaddedRect,
@@ -356,8 +345,7 @@ export const paddedRectBoundaryDefinition = defineBoundary<PaddedRectBoundaryPar
 
 /**
  * 中心点连接面定义
- *
- * 所有连线落点与标准方向锚点均汇聚到节点局部坐标系中的偏移中心点 `(offsetX, offsetY)`
+ * @description 所有连线落点与标准方向锚点均汇聚到节点局部坐标系中的偏移中心点 `(offsetX, offsetY)`
  */
 export const centerBoundaryDefinition = defineBoundary<CenterBoundaryParams>({
   name: BuiltinExtensionBoundaryName.Center,

@@ -9,9 +9,7 @@ import type { CanonicalChain, CanonicalChainConnection, CanonicalChainItem, Cano
 
 /**
  * 合并当前层级与父级的连接配置，并补齐默认路由、描边色与终点箭头
- *
- * 仅当路由为 `'-|-'` 或 `'|-|'` 且未切换路由类型时才继承父级 `fraction`；`path` 下的数组属性（如 `marks`）由子级显式值整体替换
- *
+ * @description 仅当路由为 `'-|-'` 或 `'|-|'` 且未切换路由类型时才继承父级 `fraction`；`path` 下的数组属性（如 `marks`）由子级显式值整体替换
  * @param source 当前层级的稀疏连接配置
  * @param parent 父级已完成解析的连接配置
  * @returns 补齐默认值后的规范化连接配置
@@ -39,9 +37,7 @@ const resolveConnection = (
 
 /**
  * 将链式复合组件的源声明规范化为完整的编译输入模型
- *
- * 会统一展开 `items`、`data` 或 `skeleton` 三种互斥内容入口，并沿串并联树递归继承与补齐布局参数、连接配置及单元格样式
- *
+ * @description 会统一展开 `items`、`data` 或 `skeleton` 三种互斥内容入口，并沿串并联树递归继承与补齐布局参数、连接配置及单元格样式
  * @param source 原始链式复合组件声明
  * @returns 保留串并联结构且已补齐全部默认值的规范化链模型
  */

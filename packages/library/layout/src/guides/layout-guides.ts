@@ -5,7 +5,6 @@ import { guideCross, guideFrame, guideRing } from './primitives';
 
 /**
  * 创建内置的布局辅助框绘制函数，支持按图层控制显隐与自定义配色
- *
  * @param options 图层基准开关与按层覆写配置；省略时启用全部图层并统一使用当前容器的主题色
  * @returns 可直接传入布局容器 `guides` 选项的 `LayoutGuides` 绘制函数
  */

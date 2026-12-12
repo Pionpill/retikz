@@ -21,7 +21,6 @@ export const stackDefinition: CompositeDefinition<ZodOutput<typeof StackSchema>,
 
 /**
  * 创建栈组件声明对象的类型辅助函数，返回输入的浅拷贝以保留原始声明字段与栈底到栈顶顺序
- *
  * @param input 栈组件的声明对象，需包含 `namespace`、`type` 以及 `items`、`data`、`skeleton` 三者之一
  * @returns 浅拷贝后的栈声明对象，嵌套字段与输入共享引用，不在此阶段执行校验或填充默认值
  */

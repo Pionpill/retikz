@@ -8,9 +8,7 @@ import type { CanonicalAxes, CanonicalAxesAxis, CanonicalAxesTicks } from './typ
 
 /**
  * 校验依赖默认值展开后才能确定的单轴约束
- *
- * 当作者省略网格偏移、规则刻度半轴范围或刻度端点留白时，在补全默认值后重新验证格点枚举上限与刻度标签引用关系
- *
+ * @description 当作者省略网格偏移、规则刻度半轴范围或刻度端点留白时，在补全默认值后重新验证格点枚举上限与刻度标签引用关系
  * @param source 原始单轴输入，用于判断哪些字段由默认值补齐
  * @param axis 补齐默认值后的规范化单轴配置
  * @param key 所属轴标识（`'x'` 或 `'y'`），用于构造错误路径
@@ -70,9 +68,7 @@ const checkDefaultDependentValues = (source: IRAxes['x'], axis: CanonicalAxesAxi
 
 /**
  * 规范化单条坐标轴的配置并补齐各项默认值
- *
- * 将对称轴长与文本标签简写展开为完整对象，按 `AxesSchema` 定义填充缺省参数，未显式设置轴标签时默认使用轴标识本身
- *
+ * @description 将对称轴长与文本标签简写展开为完整对象，按 `AxesSchema` 定义填充缺省参数，未显式设置轴标签时默认使用轴标识本身
  * @param source 原始单轴输入配置
  * @param key 当前处理的坐标轴标识（`'x'` 或 `'y'`）
  * @returns 已补齐默认值并通过约束校验的规范化单轴配置
@@ -138,9 +134,7 @@ const resolveAxis = (source: IRAxes['x'], key: 'x' | 'y'): CanonicalAxesAxis => 
 
 /**
  * 将坐标轴原始输入规范化为供下沉编译使用的完整配置
- *
- * 补齐原点位置、原点标签以及横纵双轴的默认配置，同时校验依赖默认值才能判定的刻度与网格约束
- *
+ * @description 补齐原点位置、原点标签以及横纵双轴的默认配置，同时校验依赖默认值才能判定的刻度与网格约束
  * @param source 持久化的坐标轴复合图元输入
  * @returns 全部默认值与简写均已展开的规范化坐标轴配置
  * @throws {RetikzStandardError} 展开默认值后发现格点范围超限或刻度标签引用无效时抛出 `ResolveInvalid` 错误

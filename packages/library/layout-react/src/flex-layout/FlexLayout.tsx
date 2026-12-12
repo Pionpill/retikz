@@ -38,8 +38,7 @@ const FlexLayoutComponent: FC<FlexLayoutProps> = () => null;
 
 /**
  * 声明一维弹性布局容器的 React 组件，按主轴方向排列子项并支持换行、伸缩与对齐
- *
- * 可直接放入 `@retikz/react` 的 `<Layout>` 或其他布局子项中；直属子元素须使用 `FlexLayoutItem` 包裹
+ * @description 可直接放入 `@retikz/react` 的 `<Layout>` 或其他布局子项中；直属子元素须使用 `FlexLayoutItem` 包裹
  */
 export const FlexLayout = FlexLayoutComponent as LayoutEmbeddableComponent<FlexLayoutProps>;
 

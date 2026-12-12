@@ -17,8 +17,7 @@ type LegendSharedProps = Omit<InputLegendConfig, 'title' | 'content'>;
 
 /**
  * 离散条目形态 `Legend` 的属性配置
- *
- * 当 `kind` 取 `LegendContentKind.Items` 时生效，支持配置条目排列方向、折行策略、行列间距以及样本与标签之间的间距和对齐方式；图例标题与各离散条目通过 `children` 中的 `LegendTitle`、`LegendItem` 标记组件声明
+ * @description 当 `kind` 取 `LegendContentKind.Items` 时生效，支持配置条目排列方向、折行策略、行列间距以及样本与标签之间的间距和对齐方式；图例标题与各离散条目通过 `children` 中的 `LegendTitle`、`LegendItem` 标记组件声明
  */
 export type LegendItemsFormProps = LegendSharedProps &
   Omit<InputLegendItemsContentConfig, 'kind' | 'items'> &
@@ -31,8 +30,7 @@ export type LegendItemsFormProps = LegendSharedProps &
 
 /**
  * 连续色带形态 `Legend` 的属性配置
- *
- * 当 `kind` 取 `LegendContentKind.Ramp` 时生效，支持配置连续样本主轴方向以及样本与刻度标签区域的间距；图例标题、唯一连续样本与各刻度通过 `children` 中的 `LegendTitle`、`LegendRamp`、`LegendTick` 标记组件声明
+ * @description 当 `kind` 取 `LegendContentKind.Ramp` 时生效，支持配置连续样本主轴方向以及样本与刻度标签区域的间距；图例标题、唯一连续样本与各刻度通过 `children` 中的 `LegendTitle`、`LegendRamp`、`LegendTick` 标记组件声明
  */
 export type LegendRampFormProps = LegendSharedProps &
   Omit<InputLegendRampContentConfig, 'kind' | 'sample' | 'ticks'> &
@@ -48,7 +46,6 @@ export type LegendProps = LegendItemsFormProps | LegendRampFormProps;
 
 /**
  * 将离散条目形态的 `Legend` 属性与子标记组件转换为标准库图例输入结构
- *
  * @param props 离散条目形态的图例属性
  * @param context 当前嵌入节点的场景收集上下文
  * @returns 包含标准 `InputLegend` 对象的封装结果
@@ -76,7 +73,6 @@ const createItemsLegend = (props: LegendItemsFormProps, context: ReactInputEmbed
 
 /**
  * 将连续色带形态的 `Legend` 属性与子标记组件转换为标准库图例输入结构
- *
  * @param props 连续色带形态的图例属性
  * @param context 当前嵌入节点的场景收集上下文
  * @returns 包含标准 `InputLegend` 对象的封装结果
@@ -102,7 +98,6 @@ const createRampLegend = (props: LegendRampFormProps, context: ReactInputEmbedCo
 
 /**
  * 按 `kind` 分发收集 `Legend` 的子标记组件并组装为标准库图例输入结构
- *
  * @param props `Legend` 元素上声明的原始属性对象
  * @param context 当前嵌入节点的场景收集上下文
  * @returns 可交由 `legendInputEmbedAdapter` 降级的 `InputLegend` 数据
@@ -119,8 +114,7 @@ const LegendComponent: FC<LegendProps> = () => null;
 
 /**
  * 绘制结构化图例的声明式无头组件，对应 `@retikz/standard/presentation` 的 `legend` 复合图元
- *
- * 通过 `kind` 显式区分两种互斥形态：
+ * @description 通过 `kind` 显式区分两种互斥形态：
  * - 离散条目形态（`LegendContentKind.Items`）：在 `children` 中组合可选的单个 `LegendTitle` 与若干 `LegendItem`
  * - 连续色带形态（`LegendContentKind.Ramp`）：在 `children` 中组合可选的单个 `LegendTitle`、必填且唯一的 `LegendRamp` 与若干 `LegendTick`
  */

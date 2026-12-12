@@ -16,8 +16,7 @@ export type RibbonWidthProfileContext<TParams extends JsonObject = JsonObject> =
 
 /**
  * 声明自定义流带宽度函数时的输入契约
- *
- * 当泛型参数 `TParams` 指定为比 `JsonObject` 更具体的参数结构时，必须提供对应的 `paramsSchema`
+ * @description 当泛型参数 `TParams` 指定为比 `JsonObject` 更具体的参数结构时，必须提供对应的 `paramsSchema`
  * @template TParams 宽度函数参数的 JSON 对象类型，用于关联 `paramsSchema` 与 `widthAt`，默认为 `JsonObject`
  */
 export type InputRibbonWidthProfileDefinition<TParams extends JsonObject = JsonObject> = {

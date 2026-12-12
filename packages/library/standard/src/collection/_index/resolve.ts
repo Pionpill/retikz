@@ -8,10 +8,8 @@ export type CanonicalCollectionIndex = false | output<typeof CollectionIndexOpti
 
 /**
  * 将集合索引输入与集合基础文字样式合并，并补齐摆放位置与自动编号的默认值
- *
- * 传入 `undefined` 或 `false` 时关闭索引并返回 `false`；传入 `true` 时使用默认配置开启自动编号。
+ * @description 传入 `undefined` 或 `false` 时关闭索引并返回 `false`；传入 `true` 时使用默认配置开启自动编号。
  * 索引自身的 `style` 优先于继承自集合的 `textColor` 与 `font`，其中 `font` 做逐字段浅合并
- *
  * @param index 索引显示开关或结构化索引配置
  * @param style 集合基础文字样式中的颜色与字体配置，作为索引文本样式的继承基准
  * @returns 规范化后的索引配置，或表示不显示索引的 `false`

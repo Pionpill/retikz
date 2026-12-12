@@ -71,8 +71,7 @@ const StackSkeletonInputSchema = StackBaseSchema.extend({
 
 /**
  * 校验栈（Stack）组件的完整声明输入，按栈底到栈顶顺序接收显式单元格（`items`）、JSON 数据（`data`）或骨架占位（`skeleton`）三种互斥数据源，最后一项位于开放的栈顶端
- *
- * 校验显式单元格的 `id` 在同一栈内不重复
+ * @description 校验显式单元格的 `id` 在同一栈内不重复
  */
 export const StackSchema: ZodUnion<
   readonly [typeof StackItemsSchema, typeof StackDataSchema, typeof StackSkeletonInputSchema]
@@ -118,7 +117,6 @@ export type IRStack = Omit<
         skeleton?: never;
         /**
          * 控制单元格内嵌套 JSON 对象与数组的展开方式，为 `true` 时展开全部非空嵌套结构，为 `false` 时保持文本形式，也可传数组仅展开指定类型
-         *
          * @default true
          */
         dataExpand?: input<typeof StackSchema>['dataExpand'];

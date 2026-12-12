@@ -22,8 +22,7 @@ import type { InputChild, InputEmbed, InputEmbedAdapter } from '@retikz/vanilla'
 
 /**
  * `functionBlock` 的 Vanilla 创建选项，沿用函数结构块的全部配置并扩展逻辑区以支持嵌入 Vanilla 子图元
- *
- * 传入的 `body` 可为纯文本、混合行项数组或按子分区组织的结构，其中嵌入的 Vanilla 子图元会在场景归一化阶段转换为 Core IR
+ * @description 传入的 `body` 可为纯文本、混合行项数组或按子分区组织的结构，其中嵌入的 Vanilla 子图元会在场景归一化阶段转换为 Core IR
  */
 export type FunctionBlockOptions = Omit<CodeEntityOptions<'functionBlock'>, 'body'> & {
   /** 函数逻辑区内容，支持纯文本、结构化字段、Vanilla 绘图节点或按子分区组织的混合列表 */
@@ -32,8 +31,7 @@ export type FunctionBlockOptions = Omit<CodeEntityOptions<'functionBlock'>, 'bod
 
 /**
  * `logicBlock` 的 Vanilla 创建选项，沿用独立逻辑结构块的全部配置并扩展逻辑区以支持嵌入 Vanilla 子图元
- *
- * 传入的 `body` 可为纯文本、混合行项数组或按子分区组织的结构，其中嵌入的 Vanilla 子图元会在场景归一化阶段转换为 Core IR
+ * @description 传入的 `body` 可为纯文本、混合行项数组或按子分区组织的结构，其中嵌入的 Vanilla 子图元会在场景归一化阶段转换为 Core IR
  */
 export type LogicBlockOptions = Omit<CodeEntityOptions<'logicBlock'>, 'body'> & {
   /** 逻辑主体内容，支持纯文本、结构化字段、Vanilla 绘图节点或按子分区组织的混合列表 */
@@ -73,8 +71,7 @@ const createEntityAdapter = <TProps>(
 
 /**
  * 为支持在 `body` 内嵌入 Vanilla 子图元的代码实体（`functionBlock` 与 `logicBlock`）构造嵌入适配器
- *
- * 若 `body` 为空、纯文本或不含嵌入绘图节点，会直接构建 IR 节点；若包含绘图节点（平铺行项或 `sections[].items` 内），
+ * @description 若 `body` 为空、纯文本或不含嵌入绘图节点，会直接构建 IR 节点；若包含绘图节点（平铺行项或 `sections[].items` 内），
  * 则通过 `context.normalizeChildren` 统一归一化、回填原槽位、合并嵌套 provider 依赖并重映射运行时输入路径。
  * 当存在嵌入绘图节点但 `context.normalizeChildren` 缺失时，下沉过程会抛出 `AuthoringInvalid` 类型的 `RetikzStandardError`
  * @template TOptions 包含可选 `body` 字段的代码实体选项类型
@@ -179,8 +176,7 @@ export const moduleBlockAdapter = createEntityAdapter('standard.moduleBlock', cr
 
 /**
  * 将函数结构块选项下沉为 `functionBlock` IR 节点的 Vanilla 嵌入适配器
- *
- * 当 `body` 中包含 Vanilla 嵌入式绘图节点时，会调用场景上下文的 `normalizeChildren` 统一归一化、回填原位置、
+ * @description 当 `body` 中包含 Vanilla 嵌入式绘图节点时，会调用场景上下文的 `normalizeChildren` 统一归一化、回填原位置、
  * 合并嵌套 provider 依赖并重映射运行时输入路径；若此时缺少 `normalizeChildren`，将抛出 `AuthoringInvalid` 类型的 `RetikzStandardError`
  */
 export const functionBlockAdapter = createBodyEntityAdapter<FunctionBlockOptions>(
@@ -191,8 +187,7 @@ export const functionBlockAdapter = createBodyEntityAdapter<FunctionBlockOptions
 
 /**
  * 将独立逻辑结构块选项下沉为 `logicBlock` IR 节点的 Vanilla 嵌入适配器
- *
- * 当 `body` 中包含 Vanilla 嵌入式绘图节点时，会调用场景上下文的 `normalizeChildren` 统一归一化、回填原位置、
+ * @description 当 `body` 中包含 Vanilla 嵌入式绘图节点时，会调用场景上下文的 `normalizeChildren` 统一归一化、回填原位置、
  * 合并嵌套 provider 依赖并重映射运行时输入路径；若此时缺少 `normalizeChildren`，将抛出 `AuthoringInvalid` 类型的 `RetikzStandardError`
  */
 export const logicBlockAdapter = createBodyEntityAdapter<LogicBlockOptions>(

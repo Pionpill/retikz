@@ -19,8 +19,7 @@ export const treeInputEmbedAdapter: InputEmbedAdapter<InputTree> = {
 
 /**
  * 创建树（Tree）组件的 Vanilla 嵌入节点，用于按层级展示静态有序树及父子连线
- *
- * 若传入 `input.id`，该标识会同时用作外层嵌入节点与编译后树节点的身份标识
+ * @description 若传入 `input.id`，该标识会同时用作外层嵌入节点与编译后树节点的身份标识
  * @param input 树组件配置，以 `root` 声明整棵树结构（传入 `null` 表示空树）
  * @returns 绑定 `treeInputEmbedAdapter` 的嵌入节点，并保留对 `input` 的引用；结构校验与展开在场景归一化与编译阶段执行
  */

@@ -19,7 +19,6 @@ export const gridDefinition = defineComposite({
 
 /**
  * 构造持久化的网格复合图元
- *
  * @param input 网格的边界、线条、可选外框及作用域配置
  * @returns 附带标准命名空间与 `'grid'` 类型标识的网格复合图元
  */

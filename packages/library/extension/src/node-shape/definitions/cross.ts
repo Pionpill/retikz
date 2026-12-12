@@ -51,8 +51,7 @@ const CrossShapeParamsSchema = strictObject({
 
 /**
  * 十字形状（`cross`）的参数类型
- *
- * 支持通过 `width` 指定横竖臂粗细、通过 `height` 指定四向臂长，均支持统一数值或分轴/分向覆盖配置
+ * @description 支持通过 `width` 指定横竖臂粗细、通过 `height` 指定四向臂长，均支持统一数值或分轴/分向覆盖配置
  */
 export type CrossShapeParams = ZodInfer<typeof CrossShapeParamsSchema>;
 
@@ -74,7 +73,6 @@ type CrossGeometry = {
 
 /**
  * 解析十字单侧臂长，按方位覆写、所属轴向覆写、配置默认值与兜底值的顺序依次回退
- *
  * @param value 参数中传入的臂长配置
  * @param side 目标方位
  * @param axis 目标方位所属轴向
@@ -93,7 +91,6 @@ const resolveCrossSideValue = (
 
 /**
  * 计算十字的局部 12 顶点轮廓、外接半轴以及非对称臂长产生的中心偏移
- *
  * @param params 十字形状参数
  * @param fallbackHalfWidth 未显式指定水平臂长或纵向臂宽时的参考半宽
  * @param fallbackHalfHeight 未显式指定垂直臂长或横向臂宽时的参考半高
@@ -145,7 +142,6 @@ const crossGeometry = (
 
 /**
  * 将十字轮廓顶点转换为相对外接矩形中心的局部坐标
- *
  * @param bounds 节点的最终外接矩形
  * @param params 十字形状参数
  * @returns 相对外接矩形中心的局部顶点数组
@@ -157,7 +153,6 @@ const crossLocalVertices = (bounds: CenteredBox, params: CrossShapeParams): Arra
 
 /**
  * 将十字轮廓顶点映射到世界坐标系
- *
  * @param bounds 节点的最终外接矩形与旋转变换信息
  * @param params 十字形状参数
  * @returns 世界坐标系下的闭合轮廓顶点数组
@@ -167,7 +162,6 @@ const crossVertices = (bounds: CenteredBox, params: CrossShapeParams): Array<Pos
 
 /**
  * 根据内容半轴推导可容纳内容区域的十字外接几何
- *
  * @param halfWidth 内容区域的半宽
  * @param halfHeight 内容区域的半高
  * @param params 十字形状参数
@@ -178,8 +172,7 @@ const circumscribeCross = (halfWidth: number, halfHeight: number, params: CrossS
 
 /**
  * 十字形状定义（`cross`）
- *
- * 绘制由横向与纵向两条交叉臂组成的 12 顶点闭合轮廓，支持对称或四向非对称的臂宽与臂长配置。
+ * @description 绘制由横向与纵向两条交叉臂组成的 12 顶点闭合轮廓，支持对称或四向非对称的臂宽与臂长配置。
  * 未显式指定尺寸时，默认将臂宽设为外接尺寸的三分之一以使中心交汇区容纳节点内容；
  * 非对称臂长会自动计算中心偏移量，并支持标准八方向外接矩形锚点
  */

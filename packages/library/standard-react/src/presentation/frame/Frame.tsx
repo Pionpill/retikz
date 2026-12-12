@@ -12,8 +12,7 @@ import type { StandardEmbeddableComponent } from '../../embeddable-component';
 
 /**
  * 内容画框组件 `Frame` 的属性配置
- *
- * 继承 `@retikz/standard/presentation` 的 `InputFrameConfig`（外框样式、内边距、标题间距、标题排列方向与作用域属性），并通过 `children` 声明正文核心节点及可选的 `FrameTitle`、`FrameDescription` 标记组件；主标题与辅助说明既可通过 `title`/`description` 属性提供，也可通过对应子标记组件提供，但同一项不可同时使用两种方式
+ * @description 继承 `@retikz/standard/presentation` 的 `InputFrameConfig`（外框样式、内边距、标题间距、标题排列方向与作用域属性），并通过 `children` 声明正文核心节点及可选的 `FrameTitle`、`FrameDescription` 标记组件；主标题与辅助说明既可通过 `title`/`description` 属性提供，也可通过对应子标记组件提供，但同一项不可同时使用两种方式
  */
 export type FrameProps = Omit<InputFrameConfig, 'children'> & {
   /** 画框正文的核心 `Node` 子元素（至少需要一个），以及可选的单个 `FrameTitle` 与单个 `FrameDescription` 标记组件（允许用 `Fragment` 分组） */
@@ -40,7 +39,6 @@ type FrameParts = {
 
 /**
  * 将 `FrameTitle` 或 `FrameDescription` 的属性经核心 `Node` 转换为可序列化的画框标题节点输入
- *
  * @param props 标题或辅助说明标记组件上声明的属性
  * @param kind 当前转换的标题部位类型，用于在校验失败时生成精准诊断信息
  * @returns 带有必填 `text` 的画框标题节点输入
@@ -74,8 +72,7 @@ const convertHeaderProps = (
 
 /**
  * 声明画框主标题的语义标记组件，必须作为 `Frame` 的直接子元素使用（允许包裹在 `Fragment` 内）
- *
- * 每个 `Frame` 至多包含一个 `FrameTitle`，且不可与 `Frame` 的 `title` 属性同时提供；独立渲染或在 `Frame` 之外使用时会抛出 `RetikzStandardError`
+ * @description 每个 `Frame` 至多包含一个 `FrameTitle`，且不可与 `Frame` 的 `title` 属性同时提供；独立渲染或在 `Frame` 之外使用时会抛出 `RetikzStandardError`
  */
 export const FrameTitle: FC<FrameTitleProps> = () => {
   throw new RetikzStandardError({
@@ -87,8 +84,7 @@ export const FrameTitle: FC<FrameTitleProps> = () => {
 
 /**
  * 声明画框辅助说明的语义标记组件，必须作为 `Frame` 的直接子元素使用（允许包裹在 `Fragment` 内）
- *
- * 每个 `Frame` 至多包含一个 `FrameDescription`，且不可与 `Frame` 的 `description` 属性同时提供；独立渲染或在 `Frame` 之外使用时会抛出 `RetikzStandardError`
+ * @description 每个 `Frame` 至多包含一个 `FrameDescription`，且不可与 `Frame` 的 `description` 属性同时提供；独立渲染或在 `Frame` 之外使用时会抛出 `RetikzStandardError`
  */
 export const FrameDescription: FC<FrameDescriptionProps> = () => {
   throw new RetikzStandardError({
@@ -100,7 +96,6 @@ export const FrameDescription: FC<FrameDescriptionProps> = () => {
 
 /**
  * 递归展开 `Fragment` 并从 `Frame` 的直接子元素中拆分正文节点、主标题与辅助说明
- *
  * @param children `Frame` 组件传入的 React 子元素
  * @returns 拆分后的正文节点数组以及可选的主标题与辅助说明输入
  * @throws `RetikzStandardError` 当出现多个 `FrameTitle` 或多个 `FrameDescription` 时抛出
@@ -154,7 +149,6 @@ const readFrameParts = (children: ReactNode): FrameParts => {
 
 /**
  * 将 `Frame` 的属性、标题标记组件与正文子元素收集为标准库画框输入结构
- *
  * @param props `Frame` 元素上声明的原始属性对象
  * @param context 当前嵌入节点的场景收集上下文，用于为正文子元素生成稳定的嵌套标识前缀
  * @returns 可交由 `frameInputEmbedAdapter` 降级的 `InputFrame` 数据
@@ -187,8 +181,7 @@ const FrameComponent: FC<FrameProps> = () => null;
 
 /**
  * 为一组核心节点绘制带边框、内边距与可选标题区的内容画框组件，对应 `@retikz/standard/presentation` 的 `frame` 复合图元
- *
- * 自动根据正文核心节点与标题区的包围盒计算外框尺寸与标题排布。正文通过 `children` 传入核心 `Node` 元素；可选主标题与辅助说明既可通过 `title`/`description` 属性配置，也可作为直接子元素使用 `FrameTitle` 与 `FrameDescription` 声明，但两者互斥
+ * @description 自动根据正文核心节点与标题区的包围盒计算外框尺寸与标题排布。正文通过 `children` 传入核心 `Node` 元素；可选主标题与辅助说明既可通过 `title`/`description` 属性配置，也可作为直接子元素使用 `FrameTitle` 与 `FrameDescription` 声明，但两者互斥
  */
 export const Frame = FrameComponent as StandardEmbeddableComponent<FrameProps>;
 

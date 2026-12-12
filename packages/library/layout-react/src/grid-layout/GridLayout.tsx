@@ -38,8 +38,7 @@ const GridLayoutComponent: FC<GridLayoutProps> = () => null;
 
 /**
  * 声明二维网格布局容器的 React 组件，按行列轨道排布子项并支持跨行跨列与自动放置
- *
- * 可直接放入 `@retikz/react` 的 `<Layout>` 或其他布局子项中；直属子元素须使用 `GridLayoutItem` 包裹
+ * @description 可直接放入 `@retikz/react` 的 `<Layout>` 或其他布局子项中；直属子元素须使用 `GridLayoutItem` 包裹
  */
 export const GridLayout = GridLayoutComponent as LayoutEmbeddableComponent<GridLayoutProps>;
 

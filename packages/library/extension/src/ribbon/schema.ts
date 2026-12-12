@@ -26,8 +26,7 @@ type RibbonPolarDirection = Omit<IRPolarPosition, 'origin'> & { origin?: Vector2
 
 /**
  * 流带端面截面轴向的作者输入类型
- *
- * 支持三种写法：以度数表示的角度（`0` 指向 x 轴正方向）、非零二维方向向量 `[x, y]`，或不引用命名原点的极坐标对象
+ * @description 支持三种写法：以度数表示的角度（`0` 指向 x 轴正方向）、非零二维方向向量 `[x, y]`，或不引用命名原点的极坐标对象
  */
 export type IRRibbonDirection = number | Vector2 | RibbonPolarDirection;
 
@@ -125,8 +124,7 @@ export const RibbonWidthSchema = discriminatedUnion('kind', [
 
 /**
  * 流带端面截面轴向的校验 schema
- *
- * 接受角度数值（单位为度，`0` 指向 x 轴正方向）、非零二维方向向量 `[x, y]` 或不引用命名原点的极坐标对象
+ * @description 接受角度数值（单位为度，`0` 指向 x 轴正方向）、非零二维方向向量 `[x, y]` 或不引用命名原点的极坐标对象
  */
 export const RibbonDirectionSchema = union([
   number().describe('Direction angle in degrees, where 0 points to the positive x axis.'),

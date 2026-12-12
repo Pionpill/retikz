@@ -34,7 +34,6 @@ export type CanonicalFlexLayout = Omit<IRFlexLayout, keyof IRLayoutContainerBox 
 
 /**
  * 将稀疏的 Flex 源配置补全默认值并展开简写，生成可供测量与求解使用的规范化配置
- *
  * @param source 原始 Flex 布局源 IR 配置
  * @returns 已补全容器盒模型、排列参数、行列间距及各子项默认值的规范化配置
  */

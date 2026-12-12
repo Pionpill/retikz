@@ -44,13 +44,11 @@ export const SurfaceSchema = CompositeBaseSchema.extend({
   child: ChildSchema.describe('The one JSON-safe Core or Tier 2 child wrapped by this Surface.'),
   /**
    * 面板外边界与内部子元素之间的内边距
-   *
    * @default 0
    */
   padding: BoxSpacingValueSchema.default(0).describe('Padding between the Surface boundary and its child.'),
   /**
    * 子元素视觉内容超出面板圆角边界时的处理方式，可选保持可见或按边界裁剪
-   *
    * @default LayoutOverflow.Visible
    */
   overflow: LayoutOverflowSchema.default(LayoutOverflow.Visible).describe(
@@ -62,7 +60,6 @@ export const SurfaceSchema = CompositeBaseSchema.extend({
   border: SurfaceBorderSchema.optional(),
   /**
    * 面板背景、边框与溢出裁剪共用的圆角半径（用户坐标单位），实际绘制时自动限制不超过宽高的一半
-   *
    * @default 0
    */
   cornerRadius: NonNegativeNumberSchema.default(0).describe('Shared non-negative boundary radius in user units.'),

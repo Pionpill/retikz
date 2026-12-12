@@ -71,8 +71,7 @@ const firstOverlap = (candidate: OccupiedRect, occupied: ReadonlyArray<OccupiedR
 
 /**
  * 求解网格子项的最终行列位置与跨度
- *
- * 求解分三个阶段顺序执行：先登记行列起点均已显式指定的子项，再放置仅指定单轴起点的子项，最后按非紧凑游标沿自动流向放置完全自动定位的子项，并在需要时扩展隐式轨道数量
+ * @description 求解分三个阶段顺序执行：先登记行列起点均已显式指定的子项，再放置仅指定单轴起点的子项，最后按非紧凑游标沿自动流向放置完全自动定位的子项，并在需要时扩展隐式轨道数量
  * @param items 按作者顺序排列的待放置网格子项摘要
  * @param options 显式轨道数量、自动放置流向与显式重叠策略配置
  * @param options.explicitColumns 容器显式声明的列轨道数量

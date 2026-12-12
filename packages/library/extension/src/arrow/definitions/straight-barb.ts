@@ -5,8 +5,7 @@ import { BuiltinExtensionArrowName } from '../constants';
 
 /**
  * 开放直线倒钩箭头定义（`straightBarb`）
- *
- * 由两条交汇于尖端的无填充描边折线构成开放 V 形箭头，连线直接延伸并衔接到尖端顶点处
+ * @description 由两条交汇于尖端的无填充描边折线构成开放 V 形箭头，连线直接延伸并衔接到尖端顶点处
  */
 export const straightBarbArrowDefinition = defineArrow({
   name: BuiltinExtensionArrowName.StraightBarb,

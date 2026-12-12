@@ -75,8 +75,7 @@ const baselineMetricOf = (
 
 /**
  * 计算叠放容器在指定尺寸模式下的水平内容宽度贡献
- *
- * 仅统计 `sizeParticipation` 为 `include` 的子项：对齐模式子项取槽位宽度与左右外边距之和，坐标定位子项取按锚点与偏移展开后的右边界加右侧外边距，最终取所有子项及 `0` 的最大值
+ * @description 仅统计 `sizeParticipation` 为 `include` 的子项：对齐模式子项取槽位宽度与左右外边距之和，坐标定位子项取按锚点与偏移展开后的右边界加右侧外边距，最终取所有子项及 `0` 的最大值
  * @param items 待参与水平宽度计算的叠放子项测量记录
  * @returns 叠放容器的非负水平内容宽度
  */
@@ -96,8 +95,7 @@ export const resolveOverlayWidth = (items: ReadonlyArray<OverlayWidthProfileItem
 
 /**
  * 计算叠放容器在指定尺寸模式下的垂直内容高度贡献及首末基线度量
- *
- * 仅统计 `sizeParticipation` 为 `include` 的子项，综合对齐模式子项高度、坐标定位子项的下边界以及首末基线组的上下伸展总高度确定最终内容高度
+ * @description 仅统计 `sizeParticipation` 为 `include` 的子项，综合对齐模式子项高度、坐标定位子项的下边界以及首末基线组的上下伸展总高度确定最终内容高度
  * @param items 待参与垂直高度计算的叠放子项测量记录
  * @returns 包含非负垂直内容高度及可选首末基线上伸、下伸度量的结果对象
  */
@@ -133,8 +131,7 @@ export const resolveOverlayHeight = (items: ReadonlyArray<OverlayHeightProfileIt
 
 /**
  * 计算单个叠放子项的解析槽位矩形以及相对容器坐标系的二维平移量
- *
- * 对齐模式先按容器内容区域扣除子项外边距得到槽位，再叠加放置后偏移量；坐标定位模式依据目标点、归一化锚点、偏移量与子项槽位尺寸直接确定槽位矩形
+ * @description 对齐模式先按容器内容区域扣除子项外边距得到槽位，再叠加放置后偏移量；坐标定位模式依据目标点、归一化锚点、偏移量与子项槽位尺寸直接确定槽位矩形
  * @param input 子项定位模式、容器内容区域、外边距、偏移、对齐方式与测量结果
  * @returns 包含子项槽位矩形与最终二维平移量的定位结果
  */
@@ -167,8 +164,7 @@ export const placeOverlayItem = (
 
 /**
  * 按堆叠层级与作者声明顺序计算叠放子项的稳定绘制顺序
- *
- * 层级值较小的子项先绘制；层级相同时保持作者声明的先后顺序
+ * @description 层级值较小的子项先绘制；层级相同时保持作者声明的先后顺序
  * @param items 包含作者顺序索引与堆叠层级的子项列表
  * @returns 按最终绘制顺序排列的子项 `sourceIndex` 数组
  */

@@ -137,8 +137,7 @@ const ChainSkeletonInputSchema = ChainBaseSchema.extend({
 
 /**
  * 链式复合组件完整 IR 的校验 schema
- *
- * 支持 `items`、`data` 与 `skeleton` 三种互斥内容入口，并递归校验结构不变量：每个并行块前后都必须紧邻单元格（不能位于序列首尾或两个并行块直接相连），且通过 `{ branch }` 指定的主分支下标不能超出当前并行块的分支数
+ * @description 支持 `items`、`data` 与 `skeleton` 三种互斥内容入口，并递归校验结构不变量：每个并行块前后都必须紧邻单元格（不能位于序列首尾或两个并行块直接相连），且通过 `{ branch }` 指定的主分支下标不能超出当前并行块的分支数
  */
 export const ChainSchema: ZodUnion<
   readonly [typeof ChainItemsSchema, typeof ChainDataSchema, typeof ChainSkeletonInputSchema]

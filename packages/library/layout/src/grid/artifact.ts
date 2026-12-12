@@ -8,8 +8,7 @@ import type { GridLayoutArtifact } from './schema';
 
 /**
  * 根据最终定位结果生成网格布局的只读编译产物
- *
- * 产物记录容器的分配边界与内容边界、按作者顺序排列的子项位置与行列跨度、已定位的列轨道与行轨道，以及按坐标排序的间距片段
+ * @description 产物记录容器的分配边界与内容边界、按作者顺序排列的子项位置与行列跨度、已定位的列轨道与行轨道，以及按坐标排序的间距片段
  * @param params 组装网格布局产物所需的最终布局数据
  * @param params.placedBySource 按作者顺序排列的已定位网格子项
  * @param params.allocation 网格容器的完整分配区域

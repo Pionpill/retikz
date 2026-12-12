@@ -46,7 +46,6 @@ export type CellPlacement = {
 
 /**
  * 提取单元格的文字与颜色样式作为作用域默认配置，使内容在测量探测与最终回放两个阶段保持一致的继承样式
- *
  * @param cell 已规范化的单元格
  * @returns 供单元格内容作用域使用的 `defaults` 配置
  */
@@ -62,7 +61,6 @@ const cellContentDefaults = (cell: CanonicalCell): NonNullable<CompositeCompileS
 
 /**
  * 对单个规范化单元格的内容执行自然尺寸探测，并结合显式尺寸与内边距计算所需宽高
- *
  * @param cell 已完成样式与布局继承的规范化单元格
  * @param context 复合组件编译上下文
  * @param scope 单元格内容测量所继承的父级作用域配置
@@ -93,7 +91,6 @@ export const measureCell = (
 
 /**
  * 根据单元格边框区域生成不可见的占位参考节点，用于在场景中以标识名暴露单元格几何边界供连线或定位引用
- *
  * @param id 单元格的主引用标识
  * @param bounds 单元格在集合局部坐标系中的边框矩形
  * @param aliasIds 指向同一单元格的附加别名列表
@@ -115,7 +112,6 @@ export const cellReferenceNode = (
 
 /**
  * 将已定位并测量的单个单元格编译为作用域子项，按背景填充、居中内容（按需圆角裁剪）与边框描边三层顺序输出
- *
  * @param placed 单元格的最终放置位置、边框尺寸与测量结果
  * @param context 复合组件编译上下文
  * @returns 表示该单元格完整视觉层次的编译子项
@@ -189,13 +185,11 @@ type CompileCellsOptions = {
   scope: CompositeCompileScopeProps;
   /**
    * 除单元格之外一并输出的额外编译子项（如开口边框、索引标签、操作箭头）
-   *
    * @default []
    */
   extra?: Array<CompositeCompileChild>;
   /**
    * 集合整体的外部标签及其文本样式配置
-   *
    * @default {}
    */
   decoration?: Pick<IRNode, 'label' | 'style'>;
@@ -203,7 +197,6 @@ type CompileCellsOptions = {
 
 /**
  * 解析集合最终分配边界，并将已排布单元格、附加子项、集合级装饰标签及带标识单元格的参考节点汇总输出为复合编译结果
- *
  * @param cells 已确定位置与尺寸的单元格放置列表
  * @param options 集合自然宽高、外层作用域、附加子项与装饰标签配置
  * @param context 复合组件编译上下文

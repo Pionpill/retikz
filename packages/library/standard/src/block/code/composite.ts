@@ -19,8 +19,7 @@ import type { IRCodeBlock } from './schema';
 
 /**
  * 将自定义代码块定义包装为 Core 复合组件定义
- *
- * 编译时先依据节点上的 `theme` 解析当前作用域主题和视觉配置，再调用 `definition.compose` 生成内部子节点并用根 `block` 包裹。
+ * @description 编译时先依据节点上的 `theme` 解析当前作用域主题和视觉配置，再调用 `definition.compose` 生成内部子节点并用根 `block` 包裹。
  * 若组合过程抛出异常，统一包装为错误码为 `RetikzStandardErrorCode.AuthoringInvalid` 的 `RetikzStandardError`
  * @template TSource 代码块定义 `schema` 接受并展开的完整输入类型
  * @param definition 自定义代码块实体定义
@@ -71,8 +70,7 @@ const makers = new WeakMap<object, CoreDependencyProvider['makeDefinition']>();
 
 /**
  * 为自定义代码块实体创建包含完整下层依赖的 Core 能力贡献
- *
- * 返回的贡献中会一并声明该实体根组件以及其依赖的 Block 部件、表面、弹性布局、网格布局和路径裁剪提供者，
+ * @description 返回的贡献中会一并声明该实体根组件以及其依赖的 Block 部件、表面、弹性布局、网格布局和路径裁剪提供者，
  * 供宿主装配管线按需注册并检测注册冲突
  * @template TSource 代码块定义接受的领域输入类型
  * @param definition 通过 `defineCodeBlock` 创建的代码块定义；重复传入同一对象实例可保持 provider 身份一致

@@ -15,8 +15,7 @@ export type GridLayoutItemProps = Omit<IRGridLayoutItem, 'child' | 'key' | 'kind
 
 /**
  * 声明网格布局的单个直属子项，必须作为 `GridLayout` 的直接子元素使用
- *
- * 通过 `children` 传入恰好一个可绘制 JSX 元素，或通过 `ir` 直接传入已构建的 Core IR 节点，
+ * @description 通过 `children` 传入恰好一个可绘制 JSX 元素，或通过 `ir` 直接传入已构建的 Core IR 节点，
  * 并在属性上配置该子项所在的行列位置、跨度及槽位内对齐方式
  * @throws {RetikzLayoutError} 被直接渲染在 `GridLayout` 之外时抛出
  */

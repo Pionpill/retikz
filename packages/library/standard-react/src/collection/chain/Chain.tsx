@@ -16,8 +16,7 @@ import type { ChainParallelProps } from './ChainParallel';
 
 /**
  * 通过 `Chain` 的 `items` 属性声明单个链式单元或并行块时使用的递归输入项
- *
- * 支持纯文本字符串简写、带局部配置的文本单元格（`kind: 'cell'`），以及包含多条有序分支的并行块（`kind: 'parallel'`）；单元格内需要绘制自定义图形时，改用 `children` 搭配 `ChainCell` 声明
+ * @description 支持纯文本字符串简写、带局部配置的文本单元格（`kind: 'cell'`），以及包含多条有序分支的并行块（`kind: 'parallel'`）；单元格内需要绘制自定义图形时，改用 `children` 搭配 `ChainCell` 声明
  */
 export type ChainItemProps =
   | string
@@ -35,8 +34,7 @@ export type ChainItemProps =
 
 /**
  * 串并联链式容器 `Chain` 的组件属性，用于配置单元格样式、默认连线、布局方向及链式结构来源
- *
- * 内容来源在 `items`、`data`、`skeleton` 与由 `ChainCell`、`ChainParallel`、`ChainBranch` 组成的 `children` 四者间互斥；四者全部省略时生成空链，且 `dataExpand` 仅在使用 `data` 入口时生效
+ * @description 内容来源在 `items`、`data`、`skeleton` 与由 `ChainCell`、`ChainParallel`、`ChainBranch` 组成的 `children` 四者间互斥；四者全部省略时生成空链，且 `dataExpand` 仅在使用 `data` 入口时生效
  */
 export type ChainProps = Omit<InputChain, 'items' | 'data' | 'skeleton' | 'dataExpand'> &
   (
@@ -56,7 +54,6 @@ export type ChainProps = Omit<InputChain, 'items' | 'data' | 'skeleton' | 'dataE
         children?: never;
         /**
          * 仅在使用 `data` 入口时生效的嵌套 JSON 数据展开策略，设为 `true` 时展开全部非空嵌套对象与数组，设为 `false` 时渲染为纯文本，也可传入数组仅展开指定类型
-         *
          * @default true
          */
         dataExpand?: InputChain['dataExpand'];
@@ -81,9 +78,7 @@ export type ChainProps = Omit<InputChain, 'items' | 'data' | 'skeleton' | 'dataE
 
 /**
  * 将 `Chain` 组件属性转换为 Vanilla `InputChain` 输入
- *
- * `skeleton`、`data` 与 `items` 入口直接透传；使用 JSX `children` 入口时，先递归解析 `ChainCell`、`ChainParallel` 与 `ChainBranch` 结构并扁平收集所有单元格，统一完成图形子节点转换后再按原顺序回填到各串行与并行分支中，确保每个单元格获得唯一的嵌入索引
- *
+ * @description `skeleton`、`data` 与 `items` 入口直接透传；使用 JSX `children` 入口时，先递归解析 `ChainCell`、`ChainParallel` 与 `ChainBranch` 结构并扁平收集所有单元格，统一完成图形子节点转换后再按原顺序回填到各串行与并行分支中，确保每个单元格获得唯一的嵌入索引
  * @param props 由 React 收集器提取的原始组件属性对象
  * @param context React 嵌入转换上下文
  * @returns 可交给 `chainInputEmbedAdapter` 下沉的 `InputChain` 输入对象
@@ -152,8 +147,7 @@ const ChainComponent: FC<ChainProps> = () => null;
 
 /**
  * 绘制支持串行连接与并行分叉汇合的链式结构容器，可通过 `items`、`data`、`skeleton` 属性或 JSX 子组件声明结构
- *
- * 使用 JSX 子节点入口时，直属子节点仅接受 `ChainCell` 与 `ChainParallel`（允许通过 `Fragment` 分组），并行块内部由 `ChainBranch` 划分各条有序支路；每个并行块前后都必须紧邻单元格
+ * @description 使用 JSX 子节点入口时，直属子节点仅接受 `ChainCell` 与 `ChainParallel`（允许通过 `Fragment` 分组），并行块内部由 `ChainBranch` 划分各条有序支路；每个并行块前后都必须紧邻单元格
  */
 export const Chain = ChainComponent as StandardEmbeddableComponent<ChainProps>;
 Chain.displayName = StandardDisplayName.Chain;

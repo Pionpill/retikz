@@ -5,9 +5,7 @@ import type { CanonicalCollectionIndex } from './resolve';
 
 /**
  * 测量指定序号位置的集合索引标签自然尺寸
- *
- * 当该位置对应的标签文本为空字符串时返回 `undefined`，保留槽位但不渲染文本节点
- *
+ * @description 当该位置对应的标签文本为空字符串时返回 `undefined`，保留槽位但不渲染文本节点
  * @param options 已启用并规范化的集合索引配置
  * @param index 从 `0` 开始的单元格序号
  * @param scope 供索引文本测量继承的父级作用域配置

@@ -17,9 +17,7 @@ export type ChainParallelProps = {
 
 /**
  * 在 `Chain` 或 `ChainBranch` 中声明结构化并行分叉与汇合区块的标记组件
- *
- * 必须作为 `Chain` 或 `ChainBranch` 的直属子节点使用，且其直属子节点仅接受 `ChainBranch`（允许通过 `Fragment` 分组）；并行块前后需紧邻单元格
- *
+ * @description 必须作为 `Chain` 或 `ChainBranch` 的直属子节点使用，且其直属子节点仅接受 `ChainBranch`（允许通过 `Fragment` 分组）；并行块前后需紧邻单元格
  * @throws {RetikzStandardError} 脱离直属 `Chain` 或 `ChainBranch` 容器直接渲染时抛出 `RetikzStandardErrorCode.AuthoringInvalid`
  */
 export const ChainParallel: FC<ChainParallelProps> = () =>

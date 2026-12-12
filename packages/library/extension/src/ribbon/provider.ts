@@ -20,8 +20,7 @@ export type RibbonProviderParams = Readonly<{
 
 /**
  * 合并多个流带提供者贡献的宽度函数与端帽定义并生成最终路径定义
- *
- * 先按对象引用去除重复项，再交由 `createRibbonPathDefinition` 执行名称合法性与冲突校验
+ * @description 先按对象引用去除重复项，再交由 `createRibbonPathDefinition` 执行名称合法性与冲突校验
  * @param contributions 来自不同来源的流带提供者参数列表
  * @returns 合并后的 `ribbon` 路径定义
  */
@@ -37,8 +36,7 @@ const makeRibbonDefinition: CoreDependencyProvider<RibbonProviderParams>['makeDe
 
 /**
  * 创建供 Core 依赖解析器装配流带（`ribbon`）路径的提供者贡献项
- *
- * 返回的贡献项包含 `ribbon` 路径根依赖及对应的提供者定义，内置全部默认宽度函数与端帽，并可追加自定义扩展；传入 `resolveCoreProviderDependencies` 后完成装配
+ * @description 返回的贡献项包含 `ribbon` 路径根依赖及对应的提供者定义，内置全部默认宽度函数与端帽，并可追加自定义扩展；传入 `resolveCoreProviderDependencies` 后完成装配
  * @param options 扩展注册配置，默认为空对象；其中 `profiles` 与 `caps` 均默认为空数组，调用后始终保留全部内置定义
  * @returns 包含 `ribbon` 根依赖与提供者的贡献项对象
  * @throws 当任意宽度函数或端帽名称为空或仅含空白字符、不同宽度函数定义同名，或端帽名称重复时抛出 `RetikzExtensionError`（错误码 `RegistryConflict`）

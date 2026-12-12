@@ -108,7 +108,6 @@ type InputFlexLayoutRefinement = ZodInfer<typeof FlexLayoutBaseSchema>;
 
 /**
  * 校验 Flex 容器的跨字段语义约束，包括列方向禁止基线对齐以及同级子项键唯一性
- *
  * @param layout 已通过基础字段校验的 Flex 布局配置
  * @param context Zod 细化校验上下文，用于上报跨字段校验问题
  */

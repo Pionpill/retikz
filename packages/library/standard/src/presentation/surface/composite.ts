@@ -19,7 +19,6 @@ export const surfaceDefinition: CompositeDefinition<IRSurface, typeof STANDARD_N
 
 /**
  * 构造标准承托面板的 IR 节点对象，返回输入配置的浅拷贝
- *
  * @param input 完整的承托面板 IR 配置
  * @returns 可用于文档树或序列化的承托面板 IR 对象
  */

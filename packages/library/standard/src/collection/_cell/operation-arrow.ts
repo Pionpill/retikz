@@ -5,9 +5,7 @@ import { OperationArrowSchema } from './schema';
 
 /**
  * 根据操作箭头外观配置与折线顶点序列生成带末端箭头的路径 IR
- *
- * 未显式指定的描边颜色、描边宽度与填充会回退到 `OperationArrowSchema` 中定义的默认值（`'currentColor'`、`1`、`'none'`）
- *
+ * @description 未显式指定的描边颜色、描边宽度与填充会回退到 `OperationArrowSchema` 中定义的默认值（`'currentColor'`、`1`、`'none'`）
  * @param config 操作箭头的布尔开关或自定义外观配置
  * @param points 按顺序排列的折线路径顶点，首点生成移动步骤，其余顶点依次生成直线步骤
  * @returns 带末端箭头配置的 `IRPath`
@@ -33,7 +31,6 @@ export const createOperationArrow = (
 
 /**
  * 返回线性排列方向在画布坐标系（右为正 X、下为正 Y）下对应的单位方向向量
- *
  * @param direction 线性排列方向
  * @returns 长度为 `1` 的二维方向向量 `[dx, dy]`
  */

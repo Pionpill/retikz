@@ -11,8 +11,7 @@ import type { infer as ZodInfer } from 'zod';
 
 /**
  * 校验开放路径的描边外观样式
- *
- * 组合核心图形颜色、透明度、路径描边与 `zIndex` 层级字段，供坐标轴、刻度与网格线等开放线段复用
+ * @description 组合核心图形颜色、透明度、路径描边与 `zIndex` 层级字段，供坐标轴、刻度与网格线等开放线段复用
  */
 export const StandardPathStrokeStyleSchema = strictObject({
   ...GraphicColorSchema.shape,
@@ -23,8 +22,7 @@ export const StandardPathStrokeStyleSchema = strictObject({
 
 /**
  * 校验闭合边框路径的描边与填充外观样式
- *
- * 在 `StandardPathStrokeStyleSchema` 基础上扩展核心填充字段，供画框与网格外框等闭合矩形路径复用
+ * @description 在 `StandardPathStrokeStyleSchema` 基础上扩展核心填充字段，供画框与网格外框等闭合矩形路径复用
  */
 export const StandardPathBorderStyleSchema = strictObject({
   ...StandardPathStrokeStyleSchema.shape,

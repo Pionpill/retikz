@@ -5,9 +5,7 @@ import type { FlexLayoutArtifact } from './schema';
 
 /**
  * 根据已完成定位的子项与行信息生成 Flex 布局编译产物
- *
- * 按原始输入顺序汇总子项几何记录，按交叉轴物理顺序输出各行信息，并收集主轴与交叉轴上的固定间距及分配空间段
- *
+ * @description 按原始输入顺序汇总子项几何记录，按交叉轴物理顺序输出各行信息，并收集主轴与交叉轴上的固定间距及分配空间段
  * @returns 包含容器边界、子项定位、物理行信息及排序后间距明细的 `FlexLayoutArtifact`
  */
 export const createFlexLayoutArtifact = ({

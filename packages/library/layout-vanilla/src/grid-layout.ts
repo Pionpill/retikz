@@ -11,8 +11,7 @@ const gridLayoutEmbedKind = 'layout.gridLayout';
 
 /**
  * 网格布局的 Vanilla 嵌入适配器
- *
- * 在场景归一化阶段将 `GridLayoutOptions` 中的直属子项转换为 Core IR，生成网格布局复合节点，
+ * @description 在场景归一化阶段将 `GridLayoutOptions` 中的直属子项转换为 Core IR，生成网格布局复合节点，
  * 同时注册 `gridLayoutProvider`、汇总子级依赖并转发 `guides` 等运行时输入
  */
 export const gridLayoutInputEmbedAdapter: InputEmbedAdapter<GridLayoutOptions> = {

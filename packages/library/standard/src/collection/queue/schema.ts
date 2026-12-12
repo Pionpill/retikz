@@ -70,8 +70,7 @@ const QueueSkeletonInputSchema = QueueBaseSchema.extend({
 
 /**
  * 校验队列（Queue）组件的完整声明输入，按队首到队尾顺序接收显式单元格（`items`）、JSON 数据（`data`）或骨架占位（`skeleton`）三种互斥数据源
- *
- * 校验显式单元格的 `id` 在同一队列内不重复
+ * @description 校验显式单元格的 `id` 在同一队列内不重复
  */
 export const QueueSchema: ZodUnion<
   readonly [typeof QueueItemsSchema, typeof QueueDataSchema, typeof QueueSkeletonInputSchema]
@@ -117,7 +116,6 @@ export type IRQueue = Omit<
         skeleton?: never;
         /**
          * 控制单元格内嵌套 JSON 对象与数组的展开方式，为 `true` 时展开全部非空嵌套结构，为 `false` 时保持文本形式，也可传数组仅展开指定类型
-         *
          * @default true
          */
         dataExpand?: input<typeof QueueSchema>['dataExpand'];

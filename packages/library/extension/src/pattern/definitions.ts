@@ -7,7 +7,6 @@ const DEFAULT_STROKE_WIDTH = 1;
 
 /**
  * 按需在图案图元列表底层前置一个平铺单元大小的背景矩形
- *
  * @param context 图案绘制上下文
  * @param tileSize 当前正方形平铺单元的边长
  * @param motif 前景纹样图元列表
@@ -24,9 +23,7 @@ const withBackground = (
 
 /**
  * 从图案绘制上下文提取描边颜色、线宽与虚线等描边样式字段
- *
- * 未显式提供 `stroke` 时回退使用 `color`，未提供 `strokeWidth` 时回退使用 `1`
- *
+ * @description 未显式提供 `stroke` 时回退使用 `color`，未提供 `strokeWidth` 时回退使用 `1`
  * @param context 图案绘制上下文
  * @returns 路径图元可用的描边样式字段集合
  */
@@ -59,7 +56,6 @@ const strokeStyleOf = (
 
 /**
  * 构造无填充的线框纹样路径图元
- *
  * @param context 图案绘制上下文
  * @param commands 纹样路径命令序列
  * @returns 仅描边的路径图元

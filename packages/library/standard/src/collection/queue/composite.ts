@@ -21,7 +21,6 @@ export const queueDefinition: CompositeDefinition<ZodOutput<typeof QueueSchema>,
 
 /**
  * 创建队列组件声明对象的类型辅助函数，返回输入的浅拷贝以保留原始声明字段与队首到队尾顺序
- *
  * @param input 队列组件的声明对象，需包含 `namespace`、`type` 以及 `items`、`data`、`skeleton` 三者之一
  * @returns 浅拷贝后的队列声明对象，嵌套字段与输入共享引用，不在此阶段执行校验或填充默认值
  */

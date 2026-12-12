@@ -21,8 +21,7 @@ const CollectionIndexBaseSchema = strictObject({
 
 /**
  * 校验集合外侧索引条的摆放位置及内容来源
- *
- * `position` 默认为 `'before'`（横向位于上方、纵向位于左侧），设为 `'after'` 时位于下方或右侧。
+ * @description `position` 默认为 `'before'`（横向位于上方、纵向位于左侧），设为 `'after'` 时位于下方或右侧。
  * 自动编号与自定义标签两种来源互斥：传入 `start`（默认 `0`）按连续非负整数编号；传入 `labels` 按单元格顺序显示标签，空字符串隐藏对应标签且长度须与单元格数一致
  */
 export const CollectionIndexOptionsSchema = union([

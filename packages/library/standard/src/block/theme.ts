@@ -3,8 +3,7 @@ export const DEFAULT_BLOCK_COLOR = '#2563eb';
 
 /**
  * 生成 `blockHeader` 前缀或后缀装饰容器的表面外观与默认节点样式
- *
- * `prefix` 采用 8px 圆角和 14px 字号；`suffix` 采用 4px 圆角、12px 字号及上下 2px、左右 4px 的内边距。
+ * @description `prefix` 采用 8px 圆角和 14px 字号；`suffix` 采用 4px 圆角、12px 字号及上下 2px、左右 4px 的内边距。
  * 两者均使用 12% 不透明度的主题色作为背景填充，并继承主题色作为文字颜色
  * @param color 当前 Block 生效的主题强调色
  * @param slot 装饰所在槽位（`'prefix'` 或 `'suffix'`）

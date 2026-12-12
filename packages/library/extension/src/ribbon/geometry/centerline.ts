@@ -12,7 +12,6 @@ const LENGTH_SUBDIVISIONS = 16;
 
 /**
  * 将方向向量归一化为单位向量
- *
  * @param vector 待归一化的二维方向向量
  * @param source 方向来源描述，用于在报错信息中指明端点或配置位置
  * @returns 归一化后的单位方向向量
@@ -33,9 +32,7 @@ const normalizeVector = (vector: Vector2, source: string): Vector2 => {
 
 /**
  * 将端点方向声明解析为端面的单位轴向量
- *
- * 支持角度值（单位为度）、二维方向向量以及不依赖命名原点的极坐标位置
- *
+ * @description 支持角度值（单位为度）、二维方向向量以及不依赖命名原点的极坐标位置
  * @param direction 端点的显式横截面方向声明
  * @param source 方向来源标识（如 `'start'` 或 `'end'`），用于错误提示
  * @returns 归一化后的端面单位轴向量
@@ -66,7 +63,6 @@ export const directionToSectionAxis = (direction: IRRibbonDirection, source: str
 
 /**
  * 通过固定步数折线采样粗略估算单段曲线长度，用于过滤退化为零长度的曲线段
- *
  * @param sampleAt 按 0 到 1 参数采样曲线点的函数
  * @returns 估算得到的折线总长度
  */
@@ -85,9 +81,7 @@ const estimateLength = (sampleAt: (t: number) => CurveSegmentSample): number => 
 
 /**
  * 将单条开放路径命令序列转换为带状路径中心线的分段输入
- *
- * 仅接受单条开放子路径，零长度的退化线段会被自动跳过
- *
+ * @description 仅接受单条开放子路径，零长度的退化线段会被自动跳过
  * @param commands 由核心路径物化服务生成的结构化路径命令序列
  * @param source 路径来源标识，用于错误提示，默认 `'centerline'`
  * @returns 按原路径顺序排列的非零长度中心线段输入列表
@@ -233,9 +227,7 @@ export const commandsToSegmentInputs = (
 
 /**
  * 将中心线段输入转换为几何数学库可采样的曲线段对象
- *
- * 保留原有端点、控制点与圆弧角度参数，仅将字段命名适配为 `CurveSegment` 格式
- *
+ * @description 保留原有端点、控制点与圆弧角度参数，仅将字段命名适配为 `CurveSegment` 格式
  * @param input 待转换的中心线段输入
  * @returns 对应几何类型的 `CurveSegment` 对象
  */
@@ -249,9 +241,7 @@ export const segmentInputToCurve = (input: InputRibbonSegment): CurveSegment => 
 
 /**
  * 将中心线段输入列表构建为支持按参数和按弧长采样的中心线段集合
- *
- * 为每段曲线预先计算近似弧长并绑定等弧长采样方法，同时过滤掉近似长度为零的退化段
- *
+ * @description 为每段曲线预先计算近似弧长并绑定等弧长采样方法，同时过滤掉近似长度为零的退化段
  * @param inputs 中心线段输入列表
  * @returns 可用于后续采样与横截面计算的中心线段数组
  */
@@ -272,9 +262,7 @@ export const segmentInputsToSegments = (inputs: ReadonlyArray<InputRibbonSegment
 
 /**
  * 按距起点的累计弧长在整条中心线上采样位置与单位切向量
- *
- * 会定位目标弧长所在的中心线段，并换算为该线段内的局部弧长进行采样；超出总弧长时落到末段终点
- *
+ * @description 会定位目标弧长所在的中心线段，并换算为该线段内的局部弧长进行采样；超出总弧长时落到末段终点
  * @param segments 按路径顺序排列的非空中心线段列表
  * @param totalLength 整条中心线的总弧长
  * @param target 距中心线起点的目标累计弧长
@@ -309,9 +297,7 @@ type InputCommandSegments = {
 
 /**
  * 从开放路径命令序列构建可采样的带状路径中心线段及总弧长
- *
- * 依次校验开放路径结构、过滤零长度段并计算各段与整体弧长
- *
+ * @description 依次校验开放路径结构、过滤零长度段并计算各段与整体弧长
  * @param input 包含路径命令列表 `commands` 与错误来源标识 `source` 的输入对象
  * @returns 包含各中心线段 `segments` 与总弧长 `totalLength` 的结果对象
  * @throws 当路径不满足单条开放子路径要求，或总弧长非正、非有限时抛出 `RetikzExtensionError`

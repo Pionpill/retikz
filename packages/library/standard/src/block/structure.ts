@@ -55,8 +55,7 @@ const BLOCK_TEXT_STYLES = {
 
 /**
  * 将 Block 文本配置与角色默认样式、默认布局按字段粒度合并为 Core `IRNode`
- *
- * 当调用方显式将 `layout.textWrap` 设为 `'wrap'` 且未指定 `textOverflow` 时，自动切回不带单行省略的 `BLOCK_TEXT_LAYOUT` 以允许正常折行
+ * @description 当调用方显式将 `layout.textWrap` 设为 `'wrap'` 且未指定 `textOverflow` 时，自动切回不带单行省略的 `BLOCK_TEXT_LAYOUT` 以允许正常折行
  * @param options 调用方传入的文本节点配置
  * @param defaults 该文本角色对应的默认样式
  * @param layoutDefaults 该文本角色对应的默认布局配置，默认为 `BLOCK_TEXT_LAYOUT`

@@ -24,7 +24,6 @@ export type LegendCompileArtifact = CompositeArtifactOf<typeof legendDefinition>
 
 /**
  * 构造标准图例的 IR 节点对象，自动填充 `namespace` 与 `type` 标识字段
- *
  * @param input 除命名空间与节点类型外的图例配置
  * @returns 可直接用于文档树或序列化的图例 IR 对象
  */

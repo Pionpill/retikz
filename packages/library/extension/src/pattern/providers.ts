@@ -15,7 +15,6 @@ import {
 
 /**
  * 将填充图案定义包装为不可变的 Core 依赖提供者
- *
  * @param definition 待注册的填充图案定义
  * @returns 对应图案能力的依赖提供者
  */

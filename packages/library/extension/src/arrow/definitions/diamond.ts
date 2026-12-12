@@ -6,8 +6,7 @@ import { buildFilledPath, buildHollowPath } from './marker-path';
 
 /**
  * 实心菱形箭头定义（`diamond`）
- *
- * 绘制前后对称的闭合实心菱形端点，连线衔接到尾部顶点，默认长度为 `11`、默认宽度为 `6`
+ * @description 绘制前后对称的闭合实心菱形端点，连线衔接到尾部顶点，默认长度为 `11`、默认宽度为 `6`
  */
 export const diamondArrowDefinition = defineArrow({
   name: BuiltinExtensionArrowName.Diamond,
@@ -33,8 +32,7 @@ export const diamondArrowProvider: CoreDependencyProvider = Object.freeze({
 
 /**
  * 空心菱形箭头定义（`openDiamond`）
- *
- * 绘制前后对称的闭合空心菱形端点，默认使用圆角拐点描边，连线衔接到尾部顶点，默认长度为 `11`、默认宽度为 `6`
+ * @description 绘制前后对称的闭合空心菱形端点，默认使用圆角拐点描边，连线衔接到尾部顶点，默认长度为 `11`、默认宽度为 `6`
  */
 export const openDiamondArrowDefinition = defineArrow({
   name: BuiltinExtensionArrowName.OpenDiamond,

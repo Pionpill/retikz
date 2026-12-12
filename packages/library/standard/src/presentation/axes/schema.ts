@@ -263,8 +263,7 @@ const refineAxes = (axes: InputAxesRefinement, ctx: RefinementCtx): void => {
 
 /**
  * 校验静态笛卡尔参考坐标轴的完整输入结构与跨字段约束
- *
- * 除基础字段校验外，还会确保至少存在一个可见元素、各轴至少有一个方向长度大于零、
+ * @description 除基础字段校验外，还会确保至少存在一个可见元素、各轴至少有一个方向长度大于零、
  * 网格与规则刻度不超过单轴安全格点数上限，且显式刻度值及刻度标签条目均合法无重复
  */
 export const AxesSchema = AxesBaseSchema.superRefine(refineAxes);

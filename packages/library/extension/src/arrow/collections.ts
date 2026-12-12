@@ -23,8 +23,7 @@ import {
 
 /**
  * `@retikz/extension` 提供的全部可选箭头定义集合
- *
- * 包含菱形、空心菱形、垂直阻断线、三叉、直线倒钩、风筝形、空心风筝形、方形与空心方形箭头，
+ * @description 包含菱形、空心菱形、垂直阻断线、三叉、直线倒钩、风筝形、空心风筝形、方形与空心方形箭头，
  * 可批量注册到 Core 的箭头注册表中
  */
 export const extensionArrowDefinitions: ReadonlyArray<ArrowDefinition> = [
@@ -41,8 +40,7 @@ export const extensionArrowDefinitions: ReadonlyArray<ArrowDefinition> = [
 
 /**
  * `@retikz/extension` 提供的全部可选箭头静态依赖提供者集合
- *
- * 与 `extensionArrowDefinitions` 一一对应，用于向 Core 依赖容器批量注入箭头能力
+ * @description 与 `extensionArrowDefinitions` 一一对应，用于向 Core 依赖容器批量注入箭头能力
  */
 export const extensionArrowProviders: ReadonlyArray<CoreDependencyProvider> = [
   diamondArrowProvider,

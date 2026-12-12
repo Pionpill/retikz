@@ -53,8 +53,7 @@ export const CellDefaultSchema = CellSchema.pick({ style: true, layout: true }).
 
 /**
  * 校验并补齐普通单元格在继承合并后的基础视觉默认值
- *
- * 默认填充为 `'gray'`、填充不透明度为 `0.14`、描边为 `'none'`、圆角半径为 `0`
+ * @description 默认填充为 `'gray'`、填充不透明度为 `0.14`、描边为 `'none'`、圆角半径为 `0`
  */
 export const CellDefaultsSchema = CellStyleSchema.extend({
   fill: CellStyleSchema.shape.fill.default('gray'),
@@ -70,8 +69,7 @@ export const KeyCellDefaultsSchema = CellDefaultsSchema.extend({
 
 /**
  * 校验并补齐普通单元格在继承合并后的基础布局默认值
- *
- * 默认内边距为 `8`、默认溢出策略为 `'visible'`
+ * @description 默认内边距为 `8`、默认溢出策略为 `'visible'`
  */
 export const CellLayoutDefaultsSchema = CellLayoutSchema.extend({
   padding: CellLayoutSchema.shape.padding.default(8),

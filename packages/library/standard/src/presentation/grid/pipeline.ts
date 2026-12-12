@@ -26,7 +26,6 @@ type GridLineConfig = CanonicalGridLine;
 
 /**
  * 判断指定格点序号是否命中主网格线周期（使用非负取模以兼容负序号）
- *
  * @param index 格点相对对齐基准的整数序号；按需补入的边界线无序号，固定返回 `false`
  * @param major 可选主网格线周期与偏移配置
  * @returns 命中主网格线时返回 `true`，否则返回 `false`
@@ -38,7 +37,6 @@ const isMajorLine = (index: number | undefined, major: GridLineConfig['major']):
 
 /**
  * 创建单条网格线的核心直线路径，并拆分 `zIndex` 与描边外观字段
- *
  * @param from 网格线起点坐标
  * @param to 网格线终点坐标
  * @param style 可选描边样式与绘制层级
@@ -63,9 +61,7 @@ const createGridLinePath = (
 
 /**
  * 枚举指定方向的全部网格线并按普通线与主线样式生成路径，追加到路径列表中
- *
- * 主网格线样式会在普通网格线样式基础上进行浅层覆盖合并
- *
+ * @description 主网格线样式会在普通网格线样式基础上进行浅层覆盖合并
  * @param paths 收集输出路径的数组
  * @param axis 当前生成的方向（`'vertical'` 为竖直线，`'horizontal'` 为水平线）
  * @param canonical 网格局部数值边界，用于限定格点枚举区间
@@ -99,7 +95,6 @@ const appendGridLines = (
 
 /**
  * 创建向外扩展指定 `padding` 的闭合矩形外框路径
- *
  * @param minX 网格左边界横坐标
  * @param minY 网格上边界纵坐标
  * @param maxX 网格右边界横坐标
@@ -134,10 +129,8 @@ const createGridBorderPath = (
 
 /**
  * 将规则笛卡尔网格复合图元编译为核心路径或带定位平移的子作用域
- *
- * 按外框顺序（前置或后置）依次生成外框、竖直网格线与水平网格线；
+ * @description 按外框顺序（前置或后置）依次生成外框、竖直网格线与水平网格线；
  * 若边界采用中心点加宽高写法，则额外包一层带 `offset-translate` 变换的内部 `Scope` 交由核心编译阶段解析位置
- *
  * @param grid 持久化的网格复合图元输入
  * @returns 包含网格线与可选外框的核心 `Scope`
  * @throws {RetikzStandardError} 任意方向的格点枚举越界或超过单轴数量上限时抛出 `SchemaInvariant` 错误

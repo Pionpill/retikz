@@ -66,8 +66,7 @@ export const gridSpanRange = (tracks: ReadonlyArray<LayoutAxisSpan>, start: numb
 
 /**
  * 根据单行跨度子项的测量结果计算行高及首末基线对齐目标位置
- *
- * 综合行内所有子项的槽位高度与外边距，以及参与首基线、末基线对齐子项的基线上下伸展距离，得出最终行高
+ * @description 综合行内所有子项的槽位高度与外边距，以及参与首基线、末基线对齐子项的基线上下伸展距离，得出最终行高
  * @param participants 同一行中所有单行跨度子项的对齐方式、外边距与测量结果
  * @returns 包含行高及可选首末基线偏移量的行度量结果
  */

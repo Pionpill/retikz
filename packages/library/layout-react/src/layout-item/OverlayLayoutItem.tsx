@@ -18,8 +18,7 @@ export type OverlayLayoutItemProps = OverlayLayoutItemAuthoringProps<IROverlayLa
 
 /**
  * 声明叠放布局的单个直属子项，必须作为 `OverlayLayout` 的直接子元素使用
- *
- * 通过 `children` 传入恰好一个可绘制 JSX 元素，或通过 `ir` 直接传入已构建的 Core IR 节点，
+ * @description 通过 `children` 传入恰好一个可绘制 JSX 元素，或通过 `ir` 直接传入已构建的 Core IR 节点，
  * 并在属性上配置该子项的对齐或定位模式、偏移量、绘制层级与容器尺寸参与策略
  * @throws {RetikzLayoutError} 被直接渲染在 `OverlayLayout` 之外时抛出
  */

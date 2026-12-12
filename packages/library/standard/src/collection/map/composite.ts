@@ -21,7 +21,6 @@ export const mapDefinition: CompositeDefinition<ZodOutput<typeof MapSchema>, 'st
 
 /**
  * 创建类型化的键值映射 IR 对象，按原样保留调用方声明的稀疏字段
- *
  * @param input 完整的键值映射声明，需包含 `namespace`、`type` 以及 `entries`、`data` 或 `skeleton` 三种内容来源之一
  * @returns 输入对象的浅拷贝；嵌套属性与原输入共享引用，校验与默认值补齐留待编译阶段执行
  */

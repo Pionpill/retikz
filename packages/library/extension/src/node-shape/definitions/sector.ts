@@ -55,8 +55,7 @@ const SectorShapeParamsSchema = strictObject({
 
 /**
  * 扇区形状（`sector`）的参数类型
- *
- * 通过内外半径与起止角度定义实心扇形、圆环扇区或零厚度开放圆弧，并支持为有厚度扇区配置可选拐角圆角 `cornerRadius`
+ * @description 通过内外半径与起止角度定义实心扇形、圆环扇区或零厚度开放圆弧，并支持为有厚度扇区配置可选拐角圆角 `cornerRadius`
  */
 export type SectorShapeParams = ZodInfer<typeof SectorShapeParamsSchema>;
 
@@ -78,7 +77,6 @@ type InputSectorGeometry = Pick<SectorShapeParams, 'innerRadius' | 'outerRadius'
 
 /**
  * 计算扇区的归一化角度范围、轴对齐包围盒半轴以及圆心、质心与边界射线起点的局部偏移
- *
  * @param params 扇区半径与起止角度参数
  * @returns 派生后的扇区几何信息
  * @throws {RetikzExtensionError} 当包围盒候选点集为空时抛出
@@ -149,7 +147,6 @@ const computeSectorGeometry = (params: InputSectorGeometry): SectorGeometry => {
 
 /**
  * 根据半径和角度计算相对扇区圆心的局部极坐标点
- *
  * @param radius 极径长度
  * @param angleDegrees 屏幕极坐标系下的角度（角度制）
  * @returns 相对圆心的二维坐标点
@@ -159,7 +156,6 @@ const sectorPolarPoint = (radius: number, angleDegrees: number): Position =>
 
 /**
  * 将相对扇区圆心的局部坐标转换为世界坐标
- *
  * @param rect 节点的中心包围盒与旋转变换信息
  * @param apexOffset 扇区圆心相对包围盒中心的偏移量
  * @param localFromApex 相对扇区圆心的局部坐标
@@ -170,9 +166,7 @@ const toWorld = (rect: CenteredBox, apexOffset: Position, localFromApex: Positio
 
 /**
  * 构造有厚度扇区在世界坐标系下的闭合轮廓段列表
- *
- * 内半径为 `0` 时由两条径向边与一条外圆弧组成；内半径大于 `0` 时额外包含反向内圆弧
- *
+ * @description 内半径为 `0` 时由两条径向边与一条外圆弧组成；内半径大于 `0` 时额外包含反向内圆弧
  * @param rect 节点的中心包围盒与旋转变换信息
  * @param params 扇区形状参数
  * @returns 包含派生几何与闭合轮廓段列表的对象
@@ -234,9 +228,7 @@ const sectorSegments = (rect: CenteredBox, params: SectorShapeParams) => {
 
 /**
  * 计算零厚度开放圆弧上距离目标方向最近的投影边界点
- *
- * 当目标方向超出圆弧角度范围时，吸附到角度距离更近的起始或终止端点
- *
+ * @description 当目标方向超出圆弧角度范围时，吸附到角度距离更近的起始或终止端点
  * @param rect 节点的中心包围盒与旋转变换信息
  * @param toward 世界坐标系中的目标方向点
  * @param params 扇区形状参数
@@ -260,8 +252,7 @@ const openSectorBoundaryPoint = (rect: CenteredBox, toward: Position, params: Se
 
 /**
  * 扇区形状定义（`sector`）
- *
- * 支持实心扇形、圆环扇区与零厚度开放圆弧三种形态，外接尺寸直接由内外半径与角度范围决定，并以圆心作为节点定位基准。
+ * @description 支持实心扇形、圆环扇区与零厚度开放圆弧三种形态，外接尺寸直接由内外半径与角度范围决定，并以圆心作为节点定位基准。
  * 提供 `apex`、`center`、`centroid`、`outer-arc-mid`、`inner-arc-mid`、`start-edge-mid` 与 `end-edge-mid` 具名锚点；
  * 节点缩放时会按面积比例同步缩放内外半径与圆角半径
  */

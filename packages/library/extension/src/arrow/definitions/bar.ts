@@ -6,8 +6,7 @@ import { buildOpenStrokePath } from './marker-path';
 
 /**
  * 垂直阻断线端点定义（`bar`）
- *
- * 在路径末端绘制一条垂直于连线切线方向的描边短线，采用空心描边样式，连线终点直接衔接到该短线处
+ * @description 在路径末端绘制一条垂直于连线切线方向的描边短线，采用空心描边样式，连线终点直接衔接到该短线处
  */
 export const barArrowDefinition = defineArrow({
   name: BuiltinExtensionArrowName.Bar,

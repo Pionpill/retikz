@@ -6,8 +6,7 @@ import { buildFilledPath, buildHollowPath } from './marker-path';
 
 /**
  * 实心风筝形箭头定义（`kite`）
- *
- * 绘制前端较长、后端较短的不对称闭合实心菱形端点，最宽处偏向尾部，连线衔接到尾部顶点，默认长度为 `11`、默认宽度为 `6`
+ * @description 绘制前端较长、后端较短的不对称闭合实心菱形端点，最宽处偏向尾部，连线衔接到尾部顶点，默认长度为 `11`、默认宽度为 `6`
  */
 export const kiteArrowDefinition = defineArrow({
   name: BuiltinExtensionArrowName.Kite,
@@ -33,8 +32,7 @@ export const kiteArrowProvider: CoreDependencyProvider = Object.freeze({
 
 /**
  * 空心风筝形箭头定义（`openKite`）
- *
- * 绘制前端较长、后端较短的不对称闭合空心菱形端点，默认使用圆角拐点描边，连线衔接到尾部顶点，默认长度为 `11`、默认宽度为 `6`
+ * @description 绘制前端较长、后端较短的不对称闭合空心菱形端点，默认使用圆角拐点描边，连线衔接到尾部顶点，默认长度为 `11`、默认宽度为 `6`
  */
 export const openKiteArrowDefinition = defineArrow({
   name: BuiltinExtensionArrowName.OpenKite,

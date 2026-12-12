@@ -19,7 +19,6 @@ const OUTER_CIRCLE_RADIUS = 4.25;
 
 /**
  * 从标记绘制上下文中提取路径图元共享的不透明度、虚线、线帽与阴影样式
- *
  * @param context 标记绘制上下文
  * @returns 共享的视觉样式字段集合
  */
@@ -50,9 +49,7 @@ const sharedVisualStyle = (
 
 /**
  * 构造无填充的纯描边路径图元
- *
- * 当上下文未指定 `lineJoin` 且调用方提供了备选拐角样式时，使用该备选值
- *
+ * @description 当上下文未指定 `lineJoin` 且调用方提供了备选拐角样式时，使用该备选值
  * @param context 标记绘制上下文
  * @param commands 构成标记轮廓的路径命令序列
  * @param lineJoin 上下文未指定拐角样式时的回退值
@@ -74,7 +71,6 @@ const strokePath = (
 
 /**
  * 构造带填充的路径图元
- *
  * @param context 标记绘制上下文
  * @param commands 构成标记轮廓的路径命令序列
  * @param stroke 描边样式，默认沿用 `context.stroke`
@@ -95,7 +91,6 @@ const filledPath = (
 
 /**
  * 构造以标记局部坐标系中心 `(5, 5)` 为圆心的圆形图元
- *
  * @param context 标记绘制上下文
  * @param radius 圆半径
  * @param fill 填充样式
@@ -128,7 +123,6 @@ const centeredCircle = (
 
 /**
  * 生成以标记中心为圆心的闭合正多边形路径命令
- *
  * @param sides 正多边形边数
  * @param radius 外接圆半径
  * @param startAngle 首个顶点的起始弧度
@@ -156,9 +150,7 @@ const regularPolygonCommands = (
 
 /**
  * 解析空心默认标记在启用底色填充时的填充样式
- *
- * 未启用填充时返回 `'none'`；启用后若上下文填充为 `'none'`，则回退使用描边色
- *
+ * @description 未启用填充时返回 `'none'`；启用后若上下文填充为 `'none'`，则回退使用描边色
  * @param context 标记绘制上下文
  * @param filled 是否启用圆形底色填充
  * @returns 实际应用的填充样式
@@ -170,7 +162,6 @@ const resolveBackdropFill = (context: MarkEmitContext, filled: boolean): PathPri
 
 /**
  * 解析混合实心与描边标记的外环描边样式，当未显式指定描边时回退使用填充色
- *
  * @param context 标记绘制上下文
  * @returns 实际应用的外环描边样式
  */

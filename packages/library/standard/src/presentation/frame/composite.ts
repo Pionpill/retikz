@@ -23,7 +23,6 @@ export const frameDefinition: CompositeDefinition<IRFrame, typeof STANDARD_NAMES
 
 /**
  * 构造持久化的画框复合图元
- *
  * @param input 画框的正文节点、可选标题、边框样式与作用域配置
  * @returns 附带标准命名空间与 `'frame'` 类型标识的画框复合图元
  */

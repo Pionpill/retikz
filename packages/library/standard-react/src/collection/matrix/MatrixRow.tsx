@@ -11,9 +11,7 @@ export type MatrixRowProps = {
 
 /**
  * 在 `Matrix` 中以 JSX 方式划分单行单元格的标记组件，由父级 `Matrix` 统一收集为二维行数组
- *
- * 必须作为 `Matrix` 的直属子节点使用，且其直属子节点仅接受 `MatrixCell`（均允许通过 `Fragment` 分组）
- *
+ * @description 必须作为 `Matrix` 的直属子节点使用，且其直属子节点仅接受 `MatrixCell`（均允许通过 `Fragment` 分组）
  * @throws {RetikzStandardError} 脱离直属 `Matrix` 容器直接渲染时抛出 `RetikzStandardErrorCode.AuthoringInvalid`
  */
 export const MatrixRow: FC<MatrixRowProps> = () => invalidCellAuthoring('MatrixRow must be a direct child of Matrix.');

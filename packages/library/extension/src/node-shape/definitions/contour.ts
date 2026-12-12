@@ -29,14 +29,12 @@ const ContourShapeParamsSchema = strictObject({
 
 /**
  * 自定义闭合轮廓形状（`contour`）的参数类型
- *
- * 包含按顺序排列的闭合轮廓顶点列表 `points`（至少 3 个点）及可选的统一拐角圆角半径 `cornerRadius`
+ * @description 包含按顺序排列的闭合轮廓顶点列表 `points`（至少 3 个点）及可选的统一拐角圆角半径 `cornerRadius`
  */
 export type ContourShapeParams = ZodInfer<typeof ContourShapeParamsSchema>;
 
 /**
  * 将输入顶点平移到以轴对齐包围盒中心为原点的局部坐标系
- *
  * @param params 轮廓形状参数
  * @returns 居中后的局部顶点坐标数组
  * @throws {RetikzExtensionError} 当 `points` 为空而无法计算包围盒时抛出
@@ -62,7 +60,6 @@ const centeredPoints = (params: ContourShapeParams): Array<Position> => {
 
 /**
  * 将居中后的轮廓顶点变换到节点所在的世界坐标系
- *
  * @param rect 节点的中心包围盒与旋转变换信息
  * @param params 轮廓形状参数
  * @returns 世界坐标系下的闭合轮廓顶点数组
@@ -72,8 +69,7 @@ const worldVertices = (rect: CenteredBox, params: ContourShapeParams): Array<Pos
 
 /**
  * 自定义闭合轮廓形状定义（`contour`）
- *
- * 按给定顶点顺序绘制任意闭合多边形轮廓，并自动将顶点包围盒中心对齐到节点中心。
+ * @description 按给定顶点顺序绘制任意闭合多边形轮廓，并自动将顶点包围盒中心对齐到节点中心。
  * 外接尺寸直接由输入顶点的轴对齐包围盒决定，支持通过 `cornerRadius` 对各拐角施加统一圆角；
  * 节点缩放时会分别按横向和纵向比例缩放顶点坐标，并按面积比例缩放圆角半径
  */

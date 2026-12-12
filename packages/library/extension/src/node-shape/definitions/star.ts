@@ -30,7 +30,6 @@ const StarShapeParamsSchema = strictObject({
   outerRadius: PositiveNumberSchema.describe('Outer (tip) radius in user units; must be > innerRadius.'),
   /**
    * 形状自身的旋转角度（角度制），`0` 度时首个外尖指向屏幕正上方，正值顺时针旋转，并与节点旋转叠加
-   *
    * @default 0
    */
   rotate: number()
@@ -48,8 +47,7 @@ const StarShapeParamsSchema = strictObject({
 
 /**
  * 星形（`star`）的参数类型
- *
- * 通过外尖数量 `points`、内凹半径 `innerRadius` 与外尖半径 `outerRadius` 定义星形轮廓，
+ * @description 通过外尖数量 `points`、内凹半径 `innerRadius` 与外尖半径 `outerRadius` 定义星形轮廓，
  * 并支持可选的自旋角度 `rotate` 与统一拐角圆角半径 `cornerRadius`
  */
 export type StarShapeParams = ZodInfer<typeof StarShapeParamsSchema>;
@@ -64,9 +62,7 @@ type StarGeometry = {
 
 /**
  * 按外尖与内凹交替排列的序号计算单个星形顶点的局部坐标
- *
- * 偶数序号对应外尖顶点，奇数序号对应内凹顶点
- *
+ * @description 偶数序号对应外尖顶点，奇数序号对应内凹顶点
  * @param params 星形参数
  * @param index 顶点序号，范围为 `0` 到 `2 * params.points - 1`
  * @returns 相对星形中心的二维局部坐标
@@ -79,7 +75,6 @@ const starVertex = (params: StarShapeParams, index: number): Position => {
 
 /**
  * 计算星形的全部局部顶点及关于中心对称的轴对齐包围盒半轴
- *
  * @param params 星形参数
  * @returns 包含局部顶点数组与外接半轴的派生几何
  */
@@ -101,7 +96,6 @@ const starGeometry = (params: StarShapeParams): StarGeometry => {
 
 /**
  * 将星形各顶点直接变换到节点所在的世界坐标系
- *
  * @param rect 节点的中心包围盒与旋转变换信息
  * @param params 星形参数
  * @returns 世界坐标系下的闭合星形顶点数组
@@ -115,8 +109,7 @@ const worldVertices = (rect: CenteredBox, params: StarShapeParams): Array<Positi
 
 /**
  * 星形定义（`star`）
- *
- * 绘制由外尖与内凹交替顶点构成的闭合多角星轮廓，外接尺寸直接由内外半径、角数与自旋角度决定。
+ * @description 绘制由外尖与内凹交替顶点构成的闭合多角星轮廓，外接尺寸直接由内外半径、角数与自旋角度决定。
  * 支持按从 `0` 开始的索引查询外尖锚点（`tip-0` 起）与内凹锚点（`notch-0` 起）；
  * 节点缩放时会按面积比例同步缩放内外半径与圆角半径
  */

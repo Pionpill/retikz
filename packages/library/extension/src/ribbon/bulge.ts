@@ -6,8 +6,7 @@ import { defineRibbonWidthProfile } from './profile-define';
 
 /**
  * 内置的中部鼓起（`bulge`）流带宽度函数定义
- *
- * 沿中心线按正弦半波（`sin(π * offset)`）从两端的 `base` 宽度平滑过渡到中点的 `peak` 宽度，适用于中间加宽或收缩的流带
+ * @description 沿中心线按正弦半波（`sin(π * offset)`）从两端的 `base` 宽度平滑过渡到中点的 `peak` 宽度，适用于中间加宽或收缩的流带
  */
 export const bulgeRibbonWidthProfileDefinition = defineRibbonWidthProfile({
   name: BuiltinRibbonWidthProfile.Bulge,

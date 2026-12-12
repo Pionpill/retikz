@@ -17,13 +17,11 @@ import {
 const TrapezoidShapeParamsSchema = strictObject({
   /**
    * 较短一侧所在的方位（`'top'`、`'right'`、`'bottom'` 或 `'left'`）
-   *
    * @default 'top'
    */
   shortSide: zodEnum(sideValues).optional().describe('Side shorter than its opposite side; defaults to top.'),
   /**
    * 短边长度与对边长度之比，取值范围为大于 0 且不超过 1，为 `1` 时退化为矩形
-   *
    * @default 0.72
    */
   shortSideRatio: PositiveNumberSchema.max(1).optional().describe('Short-side length divided by opposite-side length.'),
@@ -33,8 +31,7 @@ const TrapezoidShapeParamsSchema = strictObject({
 
 /**
  * 梯形（`trapezoid`）的参数类型
- *
- * 支持通过 `shortSide` 指定短边方位、通过 `shortSideRatio` 指定短边与对边的长度比例，以及通过 `cornerRadius` 指定统一拐角圆角半径
+ * @description 支持通过 `shortSide` 指定短边方位、通过 `shortSideRatio` 指定短边与对边的长度比例，以及通过 `cornerRadius` 指定统一拐角圆角半径
  */
 export type TrapezoidShapeParams = ZodInfer<typeof TrapezoidShapeParamsSchema>;
 
@@ -44,7 +41,6 @@ const shortSideRatioOf = (params: TrapezoidShapeParams): number => params.shortS
 
 /**
  * 构造根据最终外接矩形半轴生成梯形局部顶点的函数
- *
  * @param params 梯形参数
  * @returns 接收最终半宽与半高并返回 4 个顺时针局部顶点的函数
  */
@@ -87,8 +83,7 @@ const trapezoidVertices =
 
 /**
  * 梯形定义（`trapezoid`）
- *
- * 绘制一组对边平行、另一组对边对称收窄的闭合等腰梯形轮廓，支持将四侧任意一边设为短边。
+ * @description 绘制一组对边平行、另一组对边对称收窄的闭合等腰梯形轮廓，支持将四侧任意一边设为短边。
  * 包裹内容时会按短长边比例沿短边所在轴向外扩张外接尺寸，并在设置圆角时自动扩展以完整容纳内容区域，支持标准八方向外接矩形锚点
  */
 export const trapezoidShapeDefinition = defineShape<TrapezoidShapeParams>({

@@ -25,7 +25,6 @@ import type { IRLayoutAxisSize } from './schema';
 
 /**
  * 创建单轴固有尺寸提案
- *
  * @param mode 固有尺寸测量模式
  * @returns 单轴固有尺寸提案对象
  */
@@ -36,7 +35,6 @@ export const intrinsicAxisProposal = (mode: LayoutIntrinsicMode): LayoutAxisProp
 
 /**
  * 创建单轴精确尺寸提案
- *
  * @param value 精确分配的目标尺寸
  * @returns 单轴精确尺寸提案对象
  */
@@ -47,7 +45,6 @@ export const exactAxisProposal = (value: number): LayoutAxisProposal => ({
 
 /**
  * 创建下限为 `0`、上限为指定值的单轴范围提案
- *
  * @param max 允许的最大尺寸上限
  * @returns 单轴范围尺寸提案对象
  */
@@ -59,7 +56,6 @@ export const boundedAxisProposal = (max: number): LayoutAxisProposal => ({
 
 /**
  * 按作者子项索引执行一次必须成功的布局探测，失败时通过编译上下文直接上报原始错误
- *
  * @param context 当前复合组件的编译上下文
  * @param sourceIndex 子项在作者数组中的零基索引
  * @param proposal 传递给子项的双轴布局提案
@@ -77,9 +73,7 @@ export const requiredSourceChildProbe = (
 
 /**
  * 计算在测量子内容之前即可确定的指定轴内容区域有限上限
- *
- * 当该轴尺寸策略为固定值、填充策略，或父提案给出了精确值或有限上限时，可先确定容器分配尺寸并扣除对应方向的内边距（不小于 `0`）；否则返回 `undefined`
- *
+ * @description 当该轴尺寸策略为固定值、填充策略，或父提案给出了精确值或有限上限时，可先确定容器分配尺寸并扣除对应方向的内边距（不小于 `0`）；否则返回 `undefined`
  * @param size 容器在水平与垂直双轴上的尺寸策略
  * @param axis 要计算内容上限的物理轴
  * @param proposal 父布局传入的当前轴尺寸提案
@@ -126,9 +120,7 @@ export const finiteAxisContentLimitOf = (
 
 /**
  * 查找子项在指定轴上的对齐参考线局部坐标，缺失时退回至分配边界的对应边缘
- *
- * 当子项未提供目标参考线时，首行基线退回至分配边界起点，末行基线退回至分配边界终点
- *
+ * @description 当子项未提供目标参考线时，首行基线退回至分配边界起点，末行基线退回至分配边界终点
  * @param result 子项的布局结果
  * @param dimension 参考线所属的物理轴方向
  * @param name 要查找的内置对齐参考线名称
@@ -153,9 +145,7 @@ export const findAlignmentGuidePosition = (
 
 /**
  * 读取子项对齐参考线相对于自身槽位起点的偏移量并限制在槽位范围内
- *
- * 当子项未提供目标参考线时，首行基线返回 `0`，末行基线返回对应轴槽位尺寸，且 `real` 为 `false`
- *
+ * @description 当子项未提供目标参考线时，首行基线返回 `0`，末行基线返回对应轴槽位尺寸，且 `real` 为 `false`
  * @param result 子项的布局结果
  * @param axis 参考线所属的物理轴方向
  * @param name 要读取的内置对齐参考线名称
@@ -187,7 +177,6 @@ type PlacedGuideTarget = Pick<PlacedLayoutChild, 'result'> & {
 
 /**
  * 计算子项应用垂直平移后的纵轴对齐参考线在容器坐标系中的位置
- *
  * @param placed 包含子项布局结果与垂直平移量的已定位目标
  * @param name 要读取的内置对齐参考线名称
  * @returns 转换到容器坐标系后的纵轴坐标，以及 `real` 标记表示是否来自真实参考线
@@ -203,9 +192,7 @@ export const placedGuideCoordinate = (
 
 /**
  * 从已定位的子项列表中解析容器对外暴露的纵轴基线坐标，并校验基线参与项是否对齐一致
- *
- * 若存在采用该基线对齐的参与项，按作者索引排序后优先以首个具备真实参考线的参与项为基准，验证全部参与项均落在相对容差内；若无显式参与项，则依次采用遍历顺序中首个真实参考线，否则退回至首项的对应边缘坐标
- *
+ * @description 若存在采用该基线对齐的参与项，按作者索引排序后优先以首个具备真实参考线的参与项为基准，验证全部参与项均落在相对容差内；若无显式参与项，则依次采用遍历顺序中首个真实参考线，否则退回至首项的对应边缘坐标
  * @param traversal 按容器遍历顺序排列的非空已定位子项列表
  * @param name 要解析的内置基线名称
  * @param layout 当前所属容器类型，用于构造错误消息
@@ -249,7 +236,6 @@ export const resolveOutgoingPlacedGuide = (
 
 /**
  * 按作者子项索引向编译器查询子项在指定单轴上的尺寸贡献
- *
  * @param context 当前复合组件的编译上下文
  * @param sourceIndex 子项在作者数组中的零基索引
  * @param proposal 传递给子项的双轴布局提案
@@ -276,9 +262,7 @@ export const measureLayoutAxis = (
 
 /**
  * 在无需测量子内容贡献的情况下，尝试直接求解容器在单条轴上的确定分配尺寸
- *
- * 当尺寸策略为内容驱动且父提案不是精确尺寸时无法提前确定，返回 `undefined`
- *
+ * @description 当尺寸策略为内容驱动且父提案不是精确尺寸时无法提前确定，返回 `undefined`
  * @param input 轴方向、作者尺寸策略与父布局提案
  * @returns 可提前确定的单轴分配尺寸，需要依赖子内容测量时返回 `undefined`
  */
@@ -291,7 +275,6 @@ export const resolveKnownLayoutAxisSize = (
 
 /**
  * 根据编译上下文当前请求的求值轴，将已求得的宽高封装为复合组件尺寸贡献结果
- *
  * @param context 当前复合组件的编译上下文
  * @param width 已求得的容器水平分配宽度
  * @param height 已求得的容器垂直分配高度
@@ -313,7 +296,6 @@ export const createLayoutContributionResult = (
 
 /**
  * 在尺寸贡献求值阶段，若请求轴的尺寸已可脱离内容直接确定，则提前返回贡献结果
- *
  * @param context 当前复合组件的编译上下文
  * @param size 容器在水平与垂直双轴上的尺寸策略
  * @returns 可提前确定的尺寸贡献结果；若当前不是贡献求值阶段或仍需测量子内容，则返回 `undefined`

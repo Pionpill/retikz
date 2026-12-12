@@ -11,8 +11,7 @@ const flexLayoutEmbedKind = 'layout.flexLayout';
 
 /**
  * 弹性布局的 Vanilla 嵌入适配器
- *
- * 在场景归一化阶段将 `FlexLayoutOptions` 中的直属子项转换为 Core IR，生成弹性布局复合节点，
+ * @description 在场景归一化阶段将 `FlexLayoutOptions` 中的直属子项转换为 Core IR，生成弹性布局复合节点，
  * 同时注册 `flexLayoutProvider`、汇总子级依赖并转发 `guides` 等运行时输入
  */
 export const flexLayoutInputEmbedAdapter: InputEmbedAdapter<FlexLayoutOptions> = {

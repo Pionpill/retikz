@@ -20,7 +20,6 @@ export const treeDefinition: CompositeDefinition<ZodOutput<typeof TreeSchema>, '
 
 /**
  * 创建树组件声明对象的类型辅助函数，返回输入的浅拷贝以保留原始声明字段与递归子节点结构
- *
  * @param input 树组件的声明对象，需包含 `namespace`、`type` 与 `root`
  * @returns 浅拷贝后的树声明对象，嵌套节点与输入共享引用，不在此阶段执行校验或填充默认值
  */

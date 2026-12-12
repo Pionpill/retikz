@@ -23,8 +23,7 @@ type LayoutItemInputByKind = Readonly<{
 
 /**
  * 收集并校验布局容器的直属 React 子项，组装为对应 Vanilla 布局适配器所需的输入数组
- *
- * 会自动展平 `Fragment` 和数组并跳过空值与布尔值；其余直属子元素必须是与 `expectedKind` 匹配的布局子项组件，
+ * @description 会自动展平 `Fragment` 和数组并跳过空值与布尔值；其余直属子元素必须是与 `expectedKind` 匹配的布局子项组件，
  * 且每个子项的 `children` 或 `ir` 最终必须对应恰好一个可绘制输入节点
  * @template TKind 布局容器类型，决定要求匹配的子项组件及返回数组的元素类型
  * @param children 传给布局容器的 React `children`

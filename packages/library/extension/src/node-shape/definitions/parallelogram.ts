@@ -18,13 +18,11 @@ import {
 const ParallelogramShapeParamsSchema = strictObject({
   /**
    * 上边相对下边的水平偏移方向，`'right'` 表示向右倾斜，`'left'` 表示向左倾斜
-   *
    * @default 'right'
    */
   slantDirection: zodEnum(['left', 'right']).optional().describe('Direction of the top-edge horizontal offset.'),
   /**
    * 斜边与水平底边之间的夹角（角度制，取值范围为 0 到 90 度，为 `90` 时退化为矩形）
-   *
    * @default 70
    */
   slantAngle: PositiveNumberSchema.max(90).optional().describe('Angle between the slanted side and horizontal edge.'),
@@ -34,8 +32,7 @@ const ParallelogramShapeParamsSchema = strictObject({
 
 /**
  * 平行四边形（`parallelogram`）的参数类型
- *
- * 支持通过 `slantDirection` 配置倾斜方向、通过 `slantAngle` 配置斜边倾角，以及通过 `cornerRadius` 配置统一拐角圆角半径
+ * @description 支持通过 `slantDirection` 配置倾斜方向、通过 `slantAngle` 配置斜边倾角，以及通过 `cornerRadius` 配置统一拐角圆角半径
  */
 export type ParallelogramShapeParams = ZodInfer<typeof ParallelogramShapeParamsSchema>;
 
@@ -45,9 +42,7 @@ const angleOf = (params: ParallelogramShapeParams): number => params.slantAngle 
 
 /**
  * 根据总高度与斜边倾角计算上下边之间的水平错位距离
- *
- * 结果接近整数时会吸附为精确整数以消除三角函数浮点误差
- *
+ * @description 结果接近整数时会吸附为精确整数以消除三角函数浮点误差
  * @param halfHeight 外接矩形的半高
  * @param params 平行四边形参数
  * @returns 上下边相对彼此的水平错位长度，倾角为 `90` 度时返回 `0`
@@ -64,7 +59,6 @@ const slantOffset = (halfHeight: number, params: ParallelogramShapeParams): numb
 
 /**
  * 构造根据最终外接矩形半轴生成平行四边形局部顶点的函数
- *
  * @param params 平行四边形参数
  * @returns 接收最终半宽与半高并返回 4 个顺时针局部顶点的函数
  */
@@ -91,8 +85,7 @@ const parallelogramVertices =
 
 /**
  * 平行四边形定义（`parallelogram`）
- *
- * 绘制上下边水平、左右边按指定倾角平行倾斜的闭合四边形轮廓，常用于流程图的输入与输出节点。
+ * @description 绘制上下边水平、左右边按指定倾角平行倾斜的闭合四边形轮廓，常用于流程图的输入与输出节点。
  * 包裹内容时会根据高度与倾角沿水平方向向外扩展以容纳内容区域，并在设置圆角时自动扩展外接尺寸，支持标准八方向外接矩形锚点
  */
 export const parallelogramShapeDefinition = defineShape<ParallelogramShapeParams>({

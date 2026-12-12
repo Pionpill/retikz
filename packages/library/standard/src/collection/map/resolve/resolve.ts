@@ -6,9 +6,7 @@ import type { CanonicalMap } from './types';
 
 /**
  * 将键值映射源声明规范化为完整的编译输入模型
- *
- * 会统一展开 `entries`、`data` 或 `skeleton` 三种互斥内容来源，按整体默认、键或值角色默认、单元格自身的优先级合并样式与布局，并将间距配置统一归一化为 `{ row, column }` 形式
- *
+ * @description 会统一展开 `entries`、`data` 或 `skeleton` 三种互斥内容来源，按整体默认、键或值角色默认、单元格自身的优先级合并样式与布局，并将间距配置统一归一化为 `{ row, column }` 形式
  * @param source 原始键值映射声明
  * @returns 已完成内容展开、角色样式继承与行列间距归一化的规范化映射模型
  */

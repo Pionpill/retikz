@@ -7,8 +7,7 @@ const BlockFieldParamsSchema = strictObject({ inX: number(), inY: number(), outX
 
 /**
  * 专用于具名 `blockField` 节点的不可见连线形状（注册名 `'standard.blockField'`）
- *
- * 该形状不产出绘制图元，仅用于对外发布几何与连线锚点：除继承矩形的全部标准锚点外，
+ * @description 该形状不产出绘制图元，仅用于对外发布几何与连线锚点：除继承矩形的全部标准锚点外，
  * 还根据相对包围盒中心的比例参数 `inX`、`inY`、`outX`、`outY` 解析 `in` 与 `out` 两个首行锚点，
  * 并在节点缩放或旋转时随形状变换一同映射到世界坐标
  */
@@ -37,8 +36,7 @@ export const blockFieldShapeProvider: CoreDependencyProvider = {
 
 /**
  * 构造用于承载 `blockField` 连线锚点的透明引用节点
- *
- * 将首行纵坐标偏移与左右锚点外延距离换算为相对包围盒中心的比例参数，挂载到 `standard.blockField` 形状上
+ * @description 将首行纵坐标偏移与左右锚点外延距离换算为相对包围盒中心的比例参数，挂载到 `standard.blockField` 形状上
  * @param id 字段节点的唯一标识
  * @param width 字段外框总宽度
  * @param height 字段外框总高度

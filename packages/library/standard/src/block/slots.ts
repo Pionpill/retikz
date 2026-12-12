@@ -4,8 +4,7 @@ import type { BlockPart } from './schema';
 
 /**
  * 遍历并映射 Block 结构部件中所有子节点绘图槽，保留其余纯文本与布局属性不变
- *
- * 参与映射的槽位包括容器的 `children`、头部区域的 `prefix` 与 `suffix`，以及分区中非字符串形式的 `summary`；
+ * @description 参与映射的槽位包括容器的 `children`、头部区域的 `prefix` 与 `suffix`，以及分区中非字符串形式的 `summary`；
  * `blockTitle`、`blockDescription` 和 `blockField` 不含子图槽位，直接原样返回
  * @template TChild 输入部件中的子节点类型
  * @template TResult 映射回调返回的新子节点类型

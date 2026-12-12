@@ -21,7 +21,6 @@ type InputAxesTickSource =
 
 /**
  * 将对称轴长简写展开为显式的正负方向长度
- *
  * @param extent 单一正数（正负两半轴等长）或显式正负半轴长度对象
  * @returns 包含 `negative` 与 `positive` 长度的规范化对象
  */
@@ -30,7 +29,6 @@ export const resolveAxesExtent = (extent: InputAxesExtent): CanonicalAxesExtent 
 
 /**
  * 计算规则刻度在单轴局部数学坐标系中实际覆盖的有符号数值区间
- *
  * @param extent 已规范化的单轴正负半轴长度
  * @param tickExtent 规则刻度覆盖的半轴范围
  * @returns 对应的闭区间下界 `min` 与上界 `max`
@@ -45,9 +43,7 @@ export const axesTickRangeOf = (
 
 /**
  * 枚举单轴上实际应绘制的刻度数值列表
- *
- * 按间距模式枚举时会以原点为基准生成格点并排除原点本身；两种来源均会过滤掉距任意轴端小于 `endpointGap` 的刻度
- *
+ * @description 按间距模式枚举时会以原点为基准生成格点并排除原点本身；两种来源均会过滤掉距任意轴端小于 `endpointGap` 的刻度
  * @param source 刻度来源配置（固定步长或显式数值列表）
  * @param extent 已规范化的单轴正负半轴长度
  * @param endpointGap 刻度与轴线两端之间必须保留的最小距离

@@ -49,8 +49,7 @@ const GridLineMajorSchema = strictObject({
 
 /**
  * 校验单个方向网格线的间距、对齐基准、边界线策略、描边样式与主网格线覆盖规则
- *
- * `spacing` 默认使用 `DEFAULT_GRID_LINE_SPACING`，`includeBoundary` 默认为 `false`；
+ * @description `spacing` 默认使用 `DEFAULT_GRID_LINE_SPACING`，`includeBoundary` 默认为 `false`；
  * 省略 `origin` 时会在规范化阶段自动对齐到对应方向的网格下界
  */
 export const GridLineInputSchema = strictObject({
@@ -70,8 +69,7 @@ const GridLinePairSchema = strictObject({
 
 /**
  * 校验网格线的整体配置形式，支持布尔开关、双方向共用配置或分别配置竖直与水平方向
- *
- * 省略或传入 `true` 时使用默认间距启用两个方向的网格线，传入 `false` 时隐藏全部网格线
+ * @description 省略或传入 `true` 时使用默认间距启用两个方向的网格线，传入 `false` 时隐藏全部网格线
  */
 export const GridLineSchema = union([boolean(), GridLineInputSchema, GridLinePairSchema])
   .default(true)
@@ -164,8 +162,7 @@ const refineGrid = (grid: InputGridRefinement, ctx: RefinementCtx): void => {
 
 /**
  * 校验规则笛卡尔网格复合图元的边界、线条与外框配置
- *
- * 支持双角点或中心点加宽高两种边界写法；当网格线显式指定对齐基准 `origin` 时，在校验阶段即检查单轴格点数是否超限
+ * @description 支持双角点或中心点加宽高两种边界写法；当网格线显式指定对齐基准 `origin` 时，在校验阶段即检查单轴格点数是否超限
  */
 export const GridSchema = GridBaseSchema.superRefine(refineGrid);
 

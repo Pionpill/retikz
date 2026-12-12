@@ -21,7 +21,6 @@ export const matrixDefinition: CompositeDefinition<
 
 /**
  * 创建矩阵组件声明对象的类型辅助函数，返回输入的浅拷贝以保留原始声明字段
- *
  * @param input 矩阵组件的声明对象，需包含 `namespace`、`type` 以及 `items`、`data`、`skeleton` 三者之一
  * @returns 浅拷贝后的矩阵声明对象，嵌套字段与输入共享引用，不在此阶段执行校验或填充默认值
  */

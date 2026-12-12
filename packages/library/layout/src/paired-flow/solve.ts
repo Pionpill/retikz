@@ -174,9 +174,7 @@ const profileLine = (
 
 /**
  * 将成对内容流布局规划整体平移到新的局部坐标原点
- *
- * 根据目标原点与当前整体边界起点的差值，同步平移 `bounds` 以及每个项目的 `primary` 和 `secondary` 槽位，返回新的规划对象
- *
+ * @description 根据目标原点与当前整体边界起点的差值，同步平移 `bounds` 以及每个项目的 `primary` 和 `secondary` 槽位，返回新的规划对象
  * @param plan 待平移的成对内容流布局规划
  * @param origin 期望整体边界起点对齐到的目标坐标原点
  * @returns 平移后的新成对内容流布局规划
@@ -210,9 +208,7 @@ export const translatePairedFlowPlan = (
 
 /**
  * 计算成对内容流在尚未确定换行空间预算时的主轴最小与自然尺寸轮廓
- *
- * 不换行时最小与自然尺寸均按全部项目排成单行计算；允许换行时自然尺寸仍为单行总长，最小尺寸则取单项最小主轴尺寸的最大值
- *
+ * @description 不换行时最小与自然尺寸均按全部项目排成单行计算；允许换行时自然尺寸仍为单行总长，最小尺寸则取单项最小主轴尺寸的最大值
  * @param options 成对内容流布局配置与待排布的内容项列表
  * @returns 主轴方向的最小尺寸（`minimum`）与自然尺寸（`natural`）
  * @throws {RetikzLayoutError} 当间距、主轴可用尺寸或子项尺寸非有限非负时抛出 `RetikzLayoutErrorCode.GeometryInvalid`
@@ -237,9 +233,7 @@ export const resolvePairedFlowIntrinsicMainProfile = (
 
 /**
  * 求解成对内容流的完整纯几何布局规划，包括分行分列结果与每个项目的主次槽位
- *
- * 水平方向按行依次排列成对项并在允许换行时折行；垂直方向按列排列，同列内所有项的主内容共享统一轨道宽度以保证次内容沿纵轴整齐对齐
- *
+ * @description 水平方向按行依次排列成对项并在允许换行时折行；垂直方向按列排列，同列内所有项的主内容共享统一轨道宽度以保证次内容沿纵轴整齐对齐
  * @param options 成对内容流的方向、换行、间距、对齐方式配置及待排布的项目列表
  * @returns 包含整体边界、各行或各列尺寸轮廓、主次槽位以及整体主轴与交叉轴尺寸的布局规划
  * @throws {RetikzLayoutError} 当间距、主轴可用尺寸或任一子项测量尺寸非有限非负时抛出 `RetikzLayoutErrorCode.GeometryInvalid`

@@ -58,8 +58,7 @@ const ClosePathClipCommandSchema = strictObject({
 
 /**
  * 校验路径裁剪中使用的单条结构化绘图命令
- *
- * 按 `kind` 字段区分移动、直线、二次贝塞尔、三次贝塞尔、圆弧、椭圆弧与闭合七类命令
+ * @description 按 `kind` 字段区分移动、直线、二次贝塞尔、三次贝塞尔、圆弧、椭圆弧与闭合七类命令
  */
 export const PathClipCommandSchema = discriminatedUnion('kind', [
   MovePathClipCommandSchema,

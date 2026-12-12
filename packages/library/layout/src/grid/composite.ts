@@ -28,8 +28,7 @@ export type GridLayoutCompileArtifact = CompositeArtifactOf<typeof gridLayoutDef
 
 /**
  * 创建网格布局的可持久化输入节点，保留作者省略的字段与简写形式
- *
- * 未填写的可选字段会在后续校验与解析阶段补齐默认值
+ * @description 未填写的可选字段会在后续校验与解析阶段补齐默认值
  * @param input 网格容器及子项配置
  * @returns 附带布局命名空间与 `gridLayout` 类型标识的网格布局输入对象
  */

@@ -33,7 +33,6 @@ type PlacedFrameChild = Readonly<{
 
 /**
  * 过滤对象中取值为 `undefined` 的属性，防止展开合并时覆盖预设的默认样式
- *
  * @template T 待过滤的对象类型
  * @param value 输入对象
  * @returns 仅保留非 `undefined` 字段的浅拷贝对象
@@ -43,9 +42,7 @@ const omitUndefined = <T extends object>(value: T): Partial<T> =>
 
 /**
  * 将画框主标题或辅助说明配置组装为可用于布局测量的无边框核心 `Node`
- *
- * 默认移除描边、填充与内边距并应用传入的字号或透明度预设，同时保留作者显式指定的样式覆盖
- *
+ * @description 默认移除描边、填充与内边距并应用传入的字号或透明度预设，同时保留作者显式指定的样式覆盖
  * @param header 主标题或辅助说明的输入配置
  * @param options 标题角色的默认字体与可选透明度
  * @returns 位于坐标原点、可独立参与布局测量的核心 `Node`
@@ -72,7 +69,6 @@ const frameHeaderNodeOf = (header: InputFrameHeader, options: FrameHeaderOptions
 
 /**
  * 将矩形包围盒按给定偏移量平移并保持宽高不变
- *
  * @param bounds 原始矩形包围盒
  * @param x 水平方向平移距离
  * @param y 垂直方向平移距离
@@ -87,7 +83,6 @@ const translateBounds = (bounds: BoundsRect, x: number, y: number): BoundsRect =
 
 /**
  * 将已测量的子图元按指定角点对齐到目标坐标，并生成带平移变换的复用句柄
- *
  * @param context 复合图元编译上下文
  * @param result 子图元的布局测量结果
  * @param target 锚点要对齐到的目标坐标
@@ -116,7 +111,6 @@ const placeChild = (
 
 /**
  * 从规范化画框配置中剥离画框专属字段，提取透传给最外层 `Scope` 的核心作用域属性
- *
  * @param frame 规范化后的画框配置
  * @returns 仅包含核心作用域属性的对象
  */
@@ -148,10 +142,8 @@ const authoredScopePropsOf = (frame: CanonicalFrame): CompositeCompileScopeProps
 
 /**
  * 测量并排布画框的正文、主标题与辅助说明，并生成包裹全部内容的矩形边框作用域
- *
- * 先在当前作用域下分别测量正文与可选标题区的自然尺寸，再按 `headerDirection` 与 `gap` 将标题区排布在正文上方，
+ * @description 先在当前作用域下分别测量正文与可选标题区的自然尺寸，再按 `headerDirection` 与 `gap` 将标题区排布在正文上方，
  * 合并三者包围盒并向外扩展 `padding` 作为最终边界与边框矩形尺寸
- *
  * @param sourceFrame 持久化的画框复合图元输入
  * @param context 核心复合图元编译上下文，用于作用域派生、子图元测量与测量结果复用
  * @returns 包含最外层画框 `Scope` 及其最终分配包围盒的编译结果

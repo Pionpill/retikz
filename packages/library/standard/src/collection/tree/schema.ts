@@ -13,8 +13,7 @@ export const TreeNodeSchema = strictObject({
 
 /**
  * 校验并补齐树节点的默认配置，在合并全局 `defaultNode` 与局部 `node` 覆盖后应用
- *
- * 默认形状为 `'circle'`，默认描边为 `'currentColor'`、线宽 `1`、填充 `'none'`，默认最小尺寸 `32`、内边距 `2`、外边距 `0`
+ * @description 默认形状为 `'circle'`，默认描边为 `'currentColor'`、线宽 `1`、填充 `'none'`，默认最小尺寸 `32`、内边距 `2`、外边距 `0`
  */
 export const TreeNodeDefaultsSchema = TreeNodeSchema.extend({
   shape: NodeSchema.shape.shape.unwrap().default('circle'),
@@ -35,8 +34,7 @@ const TreePathSchema = PathSchema.omit({ type: true, id: true, children: true, k
 
 /**
  * 校验树父子连线的稀疏覆盖配置，支持直线（`'straight'`）、两段直角折线（`'-|'`、`'|-'`）与三段折线（`'-|-'`、`'|-|'`）
- *
- * 中间转折比例 `fraction` 仅在三段折线分支中接受
+ * @description 中间转折比例 `fraction` 仅在三段折线分支中接受
  */
 export const TreeConnectionSchema = union([
   strictObject({
@@ -63,8 +61,7 @@ const TreePathDefaultsSchema = TreePathSchema.extend({
 
 /**
  * 校验并补齐树父子连线的完整默认配置，在合并全局 `defaultConnection` 与节点级 `connection` 后应用
- *
- * 默认路由为 `'straight'`，路径默认描边为 `'currentColor'`、线宽 `1`、填充 `'none'`、标记为空数组
+ * @description 默认路由为 `'straight'`，路径默认描边为 `'currentColor'`、线宽 `1`、填充 `'none'`、标记为空数组
  */
 export const TreeConnectionDefaultsSchema = union([
   TreeConnectionSchema.options[0].extend({
@@ -103,8 +100,7 @@ export const TreeItemSchema: ZodType<IRTreeItem, IRTreeItem> = union([
 
 /**
  * 校验树（Tree）组件的完整声明输入，以 `root` 描述静态有序树结构（传 `null` 表示空树，根节点不可配置入边 `connection`）
- *
- * 支持全局 `defaultNode` 与 `defaultConnection` 覆盖，并校验整棵树中显式节点 `id` 互不重复
+ * @description 支持全局 `defaultNode` 与 `defaultConnection` 覆盖，并校验整棵树中显式节点 `id` 互不重复
  */
 export const TreeSchema = CompositeBaseSchema.extend({
   namespace: literal('standard').describe('Standard composite namespace.'),

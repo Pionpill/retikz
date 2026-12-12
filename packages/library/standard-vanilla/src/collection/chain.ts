@@ -38,8 +38,7 @@ export type InputChainItem =
 
 /**
  * 链（Chain）组件的 Vanilla 输入类型，沿用 `IRChain` 的结构与连接配置并省略由适配器补齐的 `namespace` 与 `type`
- *
- * 连接线配置支持 Vanilla 箭头方向简写；内容入口需在显式链项（`items`）、数据展开（`data`）与示意骨架（`skeleton`）中三选一，
+ * @description 连接线配置支持 Vanilla 箭头方向简写；内容入口需在显式链项（`items`）、数据展开（`data`）与示意骨架（`skeleton`）中三选一，
  * 仅 `data` 分支可配置 `dataExpand`，`items` 分支支持在单元格内递归嵌入 Vanilla 绘制节点
  */
 export type InputChain = Omit<
@@ -78,8 +77,7 @@ export type InputChain = Omit<
 
 /**
  * 将链连接线的 Vanilla 路径配置归一化为 `IRChainConnection`
- *
- * 通过 `normalizePath` 展开 `arrow` 箭头简写并剔除临时几何字段，仅保留路径外观与标记配置；
+ * @description 通过 `normalizePath` 展开 `arrow` 箭头简写并剔除临时几何字段，仅保留路径外观与标记配置；
  * 当输入显式声明了 `arrow` 或 `marks` 时，保留显式空数组 `marks: []` 以覆盖默认连接线标记
  * @param defaultConnection 待归一化的 Vanilla 连接线配置
  * @returns 可直接写入 `IRChain` 的标准连接线配置
@@ -105,8 +103,7 @@ const normalizeConnection = (defaultConnection: InputChainConnection): IRChainCo
 
 /**
  * 将链（`InputChain`）输入下沉为 Standard `chain` 复合节点的 Vanilla 嵌入适配器
- *
- * 下沉时会先将顶层与各并行区块的 `defaultConnection` 中的箭头简写归一化为标准路径标记。
+ * @description 下沉时会先将顶层与各并行区块的 `defaultConnection` 中的箭头简写归一化为标准路径标记。
  * `skeleton` 分支装配链与路径裁剪 provider 依赖；`data` 分支额外装配嵌套数据展开所需的数组与键值表 provider 依赖；
  * `items` 分支会递归遍历串行项与并行分支，委托 `context.normalizeChildren` 将单元格内的 Vanilla 绘制节点转换为 Core IR，
  * 合并嵌套依赖并重映射运行时输入路径。当 `items` 分支缺少 `context.normalizeChildren` 或单元格绘制内容未恰好生成一个子节点时，
@@ -175,8 +172,7 @@ export const chainInputEmbedAdapter: InputEmbedAdapter<InputChain> = {
 
 /**
  * 创建链（Chain）组件的 Vanilla 嵌入节点，用于展示带连接线的串行节点序列与嵌套并行分支
- *
- * 若传入 `input.id`，该标识会同时用作外层嵌入节点与编译后链节点的身份标识
+ * @description 若传入 `input.id`，该标识会同时用作外层嵌入节点与编译后链节点的身份标识
  * @param input 使用显式链项（`items`）、数据展开（`data`）或示意骨架（`skeleton`）的链配置
  * @returns 绑定 `chainInputEmbedAdapter` 的嵌入节点，并保留对 `input` 的引用；箭头简写展开、嵌套单元格归一化与校验在后续阶段执行
  */

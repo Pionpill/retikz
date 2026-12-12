@@ -33,8 +33,7 @@ export type RibbonWidthResolution = Readonly<{
 
 /**
  * 规范化经 schema 解析后的流带选项
- *
- * 当处于 `centerline` 模式且宽度规则为 `stops` 时，按控制点 `offset` 升序排列 `stops` 数组（返回新对象而不修改原数组）；其余模式和宽度规则原样返回
+ * @description 当处于 `centerline` 模式且宽度规则为 `stops` 时，按控制点 `offset` 升序排列 `stops` 数组（返回新对象而不修改原数组）；其余模式和宽度规则原样返回
  * @param options 经 schema 校验并补齐默认值后的流带选项
  * @returns 规范化后的流带选项
  */
@@ -49,8 +48,7 @@ export const resolveRibbonOptions = (options: CanonicalRibbonOptions): Canonical
 
 /**
  * 解析流带宽度规则，在 `profile` 模式下从注册表查找对应宽度函数并校验参数
- *
- * 非 `profile` 宽度规则直接返回 `{ width }`；`profile` 模式下若省略 `width.params`，则传入空对象 `{}` 进行参数校验
+ * @description 非 `profile` 宽度规则直接返回 `{ width }`；`profile` 模式下若省略 `width.params`，则传入空对象 `{}` 进行参数校验
  * @param width 经 schema 解析后的流带宽度规则
  * @param profiles 以名称索引的宽度函数只读注册表
  * @param irPath 当前宽度规则在 IR 中的路径字符串，用于拼接错误定位信息

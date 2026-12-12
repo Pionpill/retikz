@@ -28,7 +28,6 @@ export type FlexLayoutCompileArtifact = CompositeArtifactOf<typeof flexLayoutDef
 
 /**
  * 创建 Flex 布局的源 IR 对象，保留调用方省略的可选字段与简写形式
- *
  * @param input Flex 容器与子项配置，省略的可选字段在 Schema 校验解析时补全默认值
  * @returns 包含布局命名空间与 `flexLayout` 类型的 `IRFlexLayout` 对象
  */

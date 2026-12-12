@@ -4,9 +4,7 @@ import type { LayoutArtifact } from '../schema';
 
 /**
  * 根据布局容器编译产出的局部几何信息生成叠加辅助图元的绘制函数
- *
- * 仅在编译期运行时调用，将返回的辅助图元叠加绘制在布局内容上方
- *
+ * @description 仅在编译期运行时调用，将返回的辅助图元叠加绘制在布局内容上方
  * @param artifact 当前布局容器的编译产物，包含容器边界、子项槽位、行轨与间距等几何数据
  * @param appearance 当前容器分配到的辅助线外观配置，包含从主题色板选取的默认着色 `color`
  * @returns 叠加渲染在容器局部坐标系中的辅助图元列表
@@ -18,8 +16,7 @@ export type LayoutGuides = (
 
 /**
  * 布局容器运行时 `guides` 选项的输入形式
- *
- * 可直接传入绘制函数（仅作用于当前容器），或传入配置对象以控制是否将同一绘制函数透传至后代布局容器
+ * @description 可直接传入绘制函数（仅作用于当前容器），或传入配置对象以控制是否将同一绘制函数透传至后代布局容器
  */
 export type LayoutGuideInput =
   | LayoutGuides

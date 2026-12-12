@@ -31,9 +31,7 @@ const pairedFlowChildOf = (child: MeasuredLegendChild): PairedFlowItem['primary'
 
 /**
  * 将已测量的离散图例项转换为成对流式布局所需的条目描述列表
- *
- * 每个图例项的样本映射为主元素（`primary`），若存在说明标签则映射为辅元素（`secondary`）
- *
+ * @description 每个图例项的样本映射为主元素（`primary`），若存在说明标签则映射为辅元素（`secondary`）
  * @param items 已完成尺寸测量的离散图例项列表
  * @returns 与输入顺序一致的成对流式布局条目列表
  */
