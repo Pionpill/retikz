@@ -9,24 +9,24 @@ import type {
 } from './types';
 
 /**
- * 定义一个可注册的 Entity role
- * @param definition 传给 GraphDefinitionOptions.entityRoles 的定义；此函数不执行注册或校验
- * @returns 原样返回 definition，不复制或修改输入对象
+ * 声明一条可供 `GraphDefinitionOptions.entityRoles` 注册的实体角色定义
+ * @param definition 实体角色及其几何结构定义
+ * @returns 原样返回传入的定义对象，用于提供类型推断与约束检查
  */
 export const defineEntityRole = (definition: EntityRoleDefinition): EntityRoleDefinition => definition;
 
 /**
- * 定义一个可注册的 Entity kind
- * @param definition 传给 GraphDefinitionOptions.entityKinds 的定义；此函数不执行注册或校验
- * @returns 原样返回 definition，不复制或修改输入对象
+ * 声明一条可供 `GraphDefinitionOptions.entityKinds` 注册的实体子类型定义
+ * @param definition 实体子类型定义
+ * @returns 原样返回传入的定义对象，用于提供类型推断与约束检查
  */
 export const defineEntityKind = (definition: EntityKindDefinition): EntityKindDefinition => definition;
 
 /**
- * 定义一个类型安全并可注册的 Entity predicate
- * @template TSchema 约束 paramsSchema 的 JSON 对象 Schema 类型，决定 predicate 参数的解析契约
- * @param definition 传给 GraphDefinitionOptions.entityPredicates 的定义；此函数不执行注册或校验
- * @returns 原样返回 definition，不复制或修改输入对象
+ * 声明一条可供 `GraphDefinitionOptions.entityPredicates` 注册的类型安全实体谓词定义
+ * @template TSchema 校验谓词参数的 JSON 对象 Schema 类型
+ * @param definition 实体谓词定义
+ * @returns 原样返回传入的定义对象，并适配为注册表可接收的谓词定义类型
  */
 export const defineEntityPredicate = <TSchema extends ZodType<JsonObject>>(
   definition: InputEntityPredicateDefinition<TSchema>,

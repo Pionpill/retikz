@@ -72,11 +72,12 @@ const collapsePoints = (points: ReadonlyArray<Readonly<Position>>): ReadonlyArra
     (point, index) => index === 0 || point[0] !== points[index - 1]?.[0] || point[1] !== points[index - 1]?.[1],
   );
 
-/** 基于完整的根局部元素边界计算关系路线和标签预留，不改变输入或元素位置
- * @param input 已测量的布局输入，关系输出保持输入顺序
- * @param elements 全部元素的最终根局部边界，与布局返回的元素一致
- * @param context 布局执行上下文，解析 smooth 经过点时必需
- * @returns 按输入关系顺序排列的路由输出，由调用方与元素一起返回并接受布局输出校验
+/**
+ * 基于全部元素的最终根坐标系边界计算所有关系的端点分配、参考路线与标签预留框
+ * @param input 已测量的布局计算输入
+ * @param elements 全部元素的最终根坐标系布局矩形
+ * @param context 布局执行上下文（解析 `smooth` 经过点或显式锚点时必需）
+ * @returns 与输入关系顺序一致的路由输出列表
  */
 export const routeFlowRelations = (
   input: InputFlowLayoutComputation,

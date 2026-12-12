@@ -1,9 +1,9 @@
 import { resolveCoordinate, compileCoordinate } from '@retikz/core';
-import type { CompileOccurrenceLocator, IRCoordinate, CompiledCoordinate } from '@retikz/core';
+import type { IRCoordinate, CompiledCoordinate } from '@retikz/core';
 
 import type { CompileRuntime } from '../../runtime';
 import { createCompileChildPath } from '../../shared';
-import type { TreeOutputState } from '../_shared';
+import type { ChildCompileSite, TreeExecutionHost } from '../_shared';
 import { createTreePositionContext } from '../_shared';
 import type { SubtreeCompileRuntime } from '../subtree';
 
@@ -42,13 +42,12 @@ export const assembleCoordinate = (
 
 /** 编译坐标并直接发布位置，供后续命名引用与 Scope 包络使用 */
 export const visitCoordinate = (
-  runtime: CompileRuntime,
+  { runtime, output }: TreeExecutionHost,
   ir: IRCoordinate,
-  index: number,
   frame: SubtreeCompileRuntime,
-  occurrence: CompileOccurrenceLocator,
-  output: TreeOutputState,
+  site: Pick<ChildCompileSite, 'index' | 'occurrence'>,
 ): void => {
+  const { index, occurrence } = site;
   // 生成坐标可复用编译结果，但仍须在当前作用域注册名称并汇总几何
   if (frame.context.paintOnly && !frame.context.collectPaintGeometry) return;
   const compiled = output.compositeDispatcher

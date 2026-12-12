@@ -1,35 +1,35 @@
 import type { IRGrid, IRGridLine } from '..';
 import type { GridNumericBounds } from '../bounds';
 
-/** Grid 的确定方向配置 */
+/** 补齐默认值与对齐基准后的单方向网格线配置 */
 export type CanonicalGridLine = Omit<IRGridLine, 'spacing' | 'origin' | 'includeBoundary' | 'major'> & {
-  /** 相邻普通网格线在当前方向上的间距 */
+  /** 相邻网格线在当前方向上的正向间距 */
   spacing: number;
-  /** 当前方向格点坐标的已确定原点 */
+  /** 当前方向格点序列的对齐基准坐标 */
   origin: number;
-  /** 是否在网格边界补画线条 */
+  /** 是否在未命中规则格点的边界处补画网格线 */
   includeBoundary: boolean;
-  /** 已补齐序列偏移的主网格线配置 */
+  /** 已补齐索引偏移的主网格线强调配置 */
   major?: NonNullable<IRGridLine['major']> & {
-    /** 主网格线在普通网格序列中的索引偏移 */
+    /** 主网格线相对基准序号的整数偏移量 */
     offset: number;
   };
 };
 
-/** 已确定边界、线条和边框的 Grid */
+/** 补齐局部边界、双方向线条与外框默认值后的规范化网格配置 */
 export type CanonicalGrid = Omit<IRGrid, 'bounds' | 'line' | 'border'> & {
-  /** 统一投影到局部坐标的数值范围 */
+  /** 统一换算到局部坐标系的网格数值边界 */
   bounds: GridNumericBounds;
-  /** 关闭全部网格线，或分别提供纵向和横向的已解析配置 */
+  /** 网格线配置；为 `false` 时隐藏全部网格线，启用时已展开为独立的竖直与水平配置 */
   line:
     | false
     | {
-        /** 竖直网格线的已解析间距、原点与样式 */
+        /** 竖直方向网格线的规范化配置 */
         vertical: CanonicalGridLine;
-        /** 水平网格线的已解析间距、原点与样式 */
+        /** 水平方向网格线的规范化配置 */
         horizontal: CanonicalGridLine;
       };
-  /** 已补齐外扩间距、绘制顺序与线条延伸策略的边框 */
+  /** 已补齐外扩间距、同级绘制顺序与线条延伸策略的外框配置 */
   border?: NonNullable<IRGrid['border']> &
     Required<Pick<NonNullable<IRGrid['border']>, 'padding' | 'order' | 'extendLines'>>;
 };

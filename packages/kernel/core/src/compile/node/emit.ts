@@ -83,20 +83,9 @@ export const emitNode = (
   const { round, registerPaint } = context;
   const drawing = {
     frame: prepared?.frame ?? emitNodeShapePrimitives(layout, canon.style, canon.shape, round, registerPaint),
-    content:
-      prepared?.content ?? emitCompiledNodeText(layout, buildNodeTextStyle(canon), round, context.registerClipPath),
+    content: prepared?.content ?? emitCompiledNodeText(layout, buildNodeTextStyle(canon), context),
     labels: (layout.labels ?? []).map(
-      (label, index) =>
-        prepared?.labels?.[index]?.overall ??
-        emitNodeLabelPrimitives(
-          layout,
-          label,
-          canon.labels[index],
-          canon,
-          round,
-          registerPaint,
-          context.registerClipPath,
-        ),
+      (_, index) => prepared?.labels?.[index]?.overall ?? emitNodeLabelPrimitives(layout, canon, index, context),
     ),
   };
   return {

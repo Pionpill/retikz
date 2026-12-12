@@ -7,7 +7,7 @@ import { compileStack } from './pipeline';
 import { StackSchema } from './schema';
 import type { IRStack } from './schema';
 
-/** Stack 的布局感知编译定义 */
+/** 栈（Stack）复合组件的注册定义，关联 `StackSchema` 输入校验与线性堆叠布局编译流程 */
 export const stackDefinition: CompositeDefinition<ZodOutput<typeof StackSchema>, 'standard', 'stack'> = defineComposite<
   'standard',
   'stack',
@@ -19,10 +19,14 @@ export const stackDefinition: CompositeDefinition<ZodOutput<typeof StackSchema>,
   compile: compileStack,
 });
 
-/** 保留作者稀疏字段与栈底到栈顶顺序 */
+/**
+ * 创建栈组件声明对象的类型辅助函数，返回输入的浅拷贝以保留原始声明字段与栈底到栈顶顺序
+ * @param input 栈组件的声明对象，需包含 `namespace`、`type` 以及 `items`、`data`、`skeleton` 三者之一
+ * @returns 浅拷贝后的栈声明对象，嵌套字段与输入共享引用，不在此阶段执行校验或填充默认值
+ */
 export const createStack = (input: IRStack): IRStack => ({ ...input });
 
-/** Stack 及单格裁切依赖 */
+/** 栈复合组件的依赖提供者，供宿主按需注册栈定义及其单元格裁切所需的路径裁切扩展 */
 export const stackProvider: CoreDependencyProvider = {
   key: { capability: 'composite', namespace: 'standard', type: 'stack' },
   dependencies: [pathClipProvider.key],

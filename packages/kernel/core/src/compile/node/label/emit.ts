@@ -3,12 +3,13 @@ import { DEFAULT_EPSILON, DEG_TO_RAD } from '@retikz/math';
 
 import type { ScenePrimitive } from '../../../contract';
 import type { CanonicalNode, CanonicalNodeLabel } from '../../../resolve';
-import type { ClipRegistry, RegisterPaint } from '../../resource';
 import { emitTextBlock } from '../../text';
-import type { CompiledNodeLayout, NodeLabelLayout } from '../types';
+import type { TextEmitContext } from '../../text';
+import type { CompiledNodeLayout, NodeCompileContext, NodeLabelLayout } from '../types';
 import { calculateNodeLabelBorderPoint, calculateNodeLabelCenter } from './layout';
 
-type Round = (n: number) => number;
+/** 节点附属 label 输出所需的舍入与资源登记能力 */
+type NodeLabelEmitContext = Pick<NodeCompileContext, 'round' | 'registerPaint' | 'registerClipPath'>;
 
 /** 从 label 中心朝 border 方向，求 label 框边界交点 */
 type InputLabelBoxIntersection = {
@@ -61,8 +62,7 @@ const emitNodeLabelPinPrimitive = (
   labelProperties: CanonicalNodeLabel,
   properties: CanonicalNode,
   labelCenterPosition: [number, number],
-  round: Round,
-  registerPaint: RegisterPaint,
+  { round, registerPaint }: Pick<NodeLabelEmitContext, 'round' | 'registerPaint'>,
 ): ScenePrimitive | undefined => {
   if (!labelProperties.pin) return undefined;
 
@@ -104,8 +104,7 @@ const emitNodeLabelContentPrimitive = (
   labelProperties: CanonicalNodeLabel,
   properties: CanonicalNode,
   labelCenterPosition: [number, number],
-  round: Round,
-  registerClipPath?: ClipRegistry['registerPath'],
+  context: TextEmitContext,
 ): ScenePrimitive => {
   const [lx, ly] = labelCenterPosition;
   const children = emitTextBlock(
@@ -116,10 +115,8 @@ const emitNodeLabelContentPrimitive = (
       opacity: labelProperties.opacity ?? properties.style.opacity,
       textAlign: labelProperties.text.textAlign,
     },
-    lx - label.lineLayout.width / 2,
-    ly - label.lineLayout.height / 2,
-    round,
-    registerClipPath,
+    [lx - label.lineLayout.width / 2, ly - label.lineLayout.height / 2],
+    context,
   );
   return children.length === 1 ? children[0] : { type: 'group', children };
 };
@@ -127,13 +124,13 @@ const emitNodeLabelContentPrimitive = (
 /** 发出节点附属 label 图元 */
 export const emitNodeLabelPrimitives = (
   layout: CompiledNodeLayout,
-  label: NodeLabelLayout,
-  labelProperties: CanonicalNodeLabel,
   properties: CanonicalNode,
-  round: Round,
-  registerPaint: RegisterPaint,
-  registerClipPath?: ClipRegistry['registerPath'],
+  labelIndex: number,
+  context: NodeLabelEmitContext,
 ): Array<ScenePrimitive> => {
+  const label = layout.labels![labelIndex];
+  const labelProperties = properties.labels[labelIndex];
+  const { round } = context;
   const labelCenterPosition = calculateNodeLabelCenter(layout, label);
   const [lx, ly] = labelCenterPosition;
   const primitives: Array<ScenePrimitive> = [];
@@ -143,28 +140,20 @@ export const emitNodeLabelPrimitives = (
     labelProperties,
     properties,
     labelCenterPosition,
-    round,
-    registerPaint,
+    context,
   );
   if (pinPrimitive !== undefined) primitives.push(pinPrimitive);
 
-  const labelContent = emitNodeLabelContentPrimitive(
-    label,
-    labelProperties,
-    properties,
-    labelCenterPosition,
-    round,
-    registerClipPath,
-  );
+  const labelContent = emitNodeLabelContentPrimitive(label, labelProperties, properties, labelCenterPosition, context);
   const deg = label.rotateDeg;
   primitives.push(
-    deg === 0
-      ? labelContent
-      : {
+    deg !== 0
+      ? {
           type: 'group',
           transforms: [{ kind: 'rotate', degrees: round(deg), cx: round(lx), cy: round(ly) }],
           children: [labelContent],
-        },
+        }
+      : labelContent,
   );
 
   return primitives;

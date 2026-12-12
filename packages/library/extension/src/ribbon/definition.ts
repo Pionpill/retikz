@@ -11,6 +11,12 @@ import { resolveRibbonWidthProfileRegistry } from './profile-registry';
 import type { RibbonWidthProfileDefinition } from './profile-types';
 import type { CanonicalRibbonPath } from './resolve';
 
+/**
+ * 合并内置与自定义宽度函数、端帽注册表并构建 `ribbon` 路径定义
+ * @param profiles 追加的自定义宽度函数定义列表
+ * @param caps 追加的自定义端帽定义列表
+ * @returns 名称为 `'ribbon'` 的路径定义对象
+ */
 const createDefinition = (
   profiles: ReadonlyArray<RibbonWidthProfileDefinition>,
   caps: ReadonlyArray<RibbonCapDefinition>,
@@ -41,26 +47,26 @@ const createDefinition = (
 };
 
 /**
- * 使用内置 bulge 宽度函数与 butt、square、round、arc 端帽的 Ribbon Path
- * @description 需要在当前图的 paths 中显式装配，不自动注册
+ * 预装配内置能力的流带（`ribbon`）路径定义
+ * @description 内置 `bulge` 宽度函数以及 `butt`、`square`、`round`、`arc` 四种端帽，可在图的 `paths` 配置中直接装配使用
  */
 export const ribbonPathDefinition = createDefinition([], []);
 
 /**
- * 创建包含内置与自定义宽度函数、端帽的 Ribbon Path
- * @param options 扩展注册项，默认 {}；profiles 与 caps 默认 []，仍保留全部内置定义
- * @returns 名称为 ribbon 的 Path，供当前图的 paths 显式装配
- * @throws RetikzExtensionError：注册名为空或全空白、不同宽度函数定义同名，或端帽注册名重复时
+ * 创建流带（`ribbon`）路径定义，在保留全部内置宽度函数与端帽的基础上追加自定义扩展
+ * @param options 扩展注册配置，默认为空对象；其中 `profiles` 与 `caps` 均默认为空数组，调用后始终保留全部内置定义
+ * @returns 名称为 `'ribbon'` 的路径定义对象，供图在 `paths` 中装配使用
+ * @throws 当任意注册名为空或仅含空白字符、不同宽度函数定义使用相同名称，或端帽名称重复时抛出 `RetikzExtensionError`（错误码 `RegistryConflict`）
  */
 export const createRibbonPathDefinition = (
   options: Readonly<{
     /**
-     * 追加的宽度函数定义；不能以不同定义覆盖内置或已注册名称
+     * 追加的自定义宽度函数定义列表，不得以不同定义覆盖内置或已注册的同名函数
      * @default []
      */
     profiles?: ReadonlyArray<RibbonWidthProfileDefinition>;
     /**
-     * 追加的端帽定义；名称不能与内置或其它端帽重复
+     * 追加的自定义端帽定义列表，名称不得与内置端帽或其他自定义端帽重复
      * @default []
      */
     caps?: ReadonlyArray<RibbonCapDefinition>;

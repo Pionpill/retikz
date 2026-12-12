@@ -104,29 +104,24 @@ describe('CompiledNodeLayout 边界/形状', () => {
     const layout = layoutOf({ type: 'node', position: [0, 0], boundary: 'circle' }, shapes);
     const context = createBoundaryStore();
     const projected = projectLayoutWithTransform(layout, composeScopeTransform([]));
-    const first = evaluateBoundaryPoint(
-      layout,
-      [100, 0],
-      'circle',
-      undefined,
-      undefined,
-      context.getOrCreateState(layout.shape),
-    );
+    const first = evaluateBoundaryPoint(layout, [100, 0], {
+      boundary: 'circle',
+      state: context.getOrCreateState(layout.shape),
+    });
     expect(
-      evaluateBoundaryPoint(
-        projected,
-        [100, 0],
-        'circle',
-        undefined,
-        undefined,
-        context.getOrCreateState(projected.shape),
-      ),
+      evaluateBoundaryPoint(projected, [100, 0], {
+        boundary: 'circle',
+        state: context.getOrCreateState(projected.shape),
+      }),
     ).toEqual(first);
     expect(envelope).toHaveBeenCalledTimes(1);
 
     const moved = projectLayoutWithTransform(layout, composeScopeTransform([{ kind: 'translate', x: 10, y: 0 }]));
     expect(
-      evaluateBoundaryPoint(moved, [100, 0], 'circle', undefined, undefined, context.getOrCreateState(moved.shape))[0],
+      evaluateBoundaryPoint(moved, [100, 0], {
+        boundary: 'circle',
+        state: context.getOrCreateState(moved.shape),
+      })[0],
     ).toBe(first[0] + 10);
     expect(envelope).toHaveBeenCalledTimes(2);
   });
@@ -139,13 +134,22 @@ describe('CompiledNodeLayout 边界/形状', () => {
     const context = createBoundaryStore();
     context.getOrCreateState(layout.shape).warn = warn;
     const moved = projectLayoutWithTransform(layout, composeScopeTransform([{ kind: 'translate', x: 10, y: 0 }]));
-    evaluateBoundaryPoint(layout, [100, 0], 'circle', undefined, undefined, context.getOrCreateState(layout.shape));
-    evaluateBoundaryPoint(moved, [100, 0], 'circle', undefined, undefined, context.getOrCreateState(moved.shape));
+    evaluateBoundaryPoint(layout, [100, 0], {
+      boundary: 'circle',
+      state: context.getOrCreateState(layout.shape),
+    });
+    evaluateBoundaryPoint(moved, [100, 0], {
+      boundary: 'circle',
+      state: context.getOrCreateState(moved.shape),
+    });
     expect(warn).toHaveBeenCalledTimes(1);
 
     const another = createBoundaryStore();
     another.getOrCreateState(layout.shape).warn = warn;
-    evaluateBoundaryPoint(layout, [100, 0], 'circle', undefined, undefined, another.getOrCreateState(layout.shape));
+    evaluateBoundaryPoint(layout, [100, 0], {
+      boundary: 'circle',
+      state: another.getOrCreateState(layout.shape),
+    });
     expect(warn).toHaveBeenCalledTimes(2);
   });
   it('未指定 boundary 时 layout.boundary 为 undefined，shapes 指向传入注册表', () => {

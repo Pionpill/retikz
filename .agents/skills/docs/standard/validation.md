@@ -7,6 +7,7 @@
 - **API / props 变化**：同步示例说明与生成参考（按 `docs` 走生成器，不手改 generated include）。
 - **Schema / IR 变化**：更新 `schema-registry.ts`、中文字段点路径翻译及对应使用说明。
 - **默认值、错误与 DSL 行为变化**：全仓搜索旧表述并同步教程、示例与参考。
+- **CLI 与随包 Skill 变化**：同步 `kernel/packages/cli/*` 及 API 参考生成器（`scripts/api-reference/cli*`）；随包 `skills/` 增删改同步 `package-skill/registry.ts` 与对应 `<PackageSkill>` 页面及 `/kernel/packages/cli/skills` 领域清单。
 - **新增 / 删除 / 改名能力**：同步 `contents`、`data`、`i18n`、站内链接、生成配置与注册器；按需建页，不凑空页型。
 
 ## 最小有效检查

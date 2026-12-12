@@ -3,7 +3,7 @@ import type { Position } from '@retikz/math';
 import type { BranchLayoutSegmentOutput } from '../contract';
 import { defineBranchLayout } from '../contract';
 
-/** 保持主线、共享节点与稳定推进的内置轨道布局 */
+/** 内置 `lanes` 轨道布局定义，支持主分支单轨对齐、共享节点跨轨合流与稳定拓扑推进 */
 export const lanesBranchLayoutDefinition = defineBranchLayout({
   name: 'lanes',
   description: 'Stable topological progression with shared nodes and a continuous main branch.',

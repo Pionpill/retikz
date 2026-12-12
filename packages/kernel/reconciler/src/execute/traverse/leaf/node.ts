@@ -1,30 +1,30 @@
-import type {
-  CompileOccurrenceLocator,
-  IRNode,
-  CanonicalNode,
-  CompiledNode,
-  NodeCompileContext,
-  NodeResolveContext,
-} from '@retikz/core';
+import type { IRNode, CanonicalNode, CompiledNode, NodeCompileContext, NodeResolveContext } from '@retikz/core';
 import { compileNode, projectLayoutWithTransform, projectNodeGeometry, resolveNode } from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
 
 import type { CompileOwnerKey } from '../../provenance';
 import type { CompileRuntime } from '../../runtime';
 import { createCompileChildPath } from '../../shared';
-import type { TreeOutputState } from '../_shared';
+import type { ChildCompileSite, TreeExecutionHost } from '../_shared';
 import { applyPrimitiveParticipation, createTreePositionContext } from '../_shared';
 import type { SubtreeCompileContext, SubtreeCompileRuntime } from '../subtree';
 
+/** 装配已完成 Node 所需的声明、路径与来源归属 */
+export type NodeAssemblyTarget = {
+  /** 源 Node IR */
+  ir: IRNode;
+  /** Node 的结构化 IR 路径 */
+  irPath: PropertyPath;
+  /** 语义归属标识（开启来源追踪时提供） */
+  semanticOwner?: CompileOwnerKey;
+};
+
 /** 发布已完成的 Node 产物，不选择计算或缓存 */
 export const assembleNode = (
-  runtime: CompileRuntime,
-  outputState: TreeOutputState,
-  ir: IRNode,
-  nodeIrPath: PropertyPath,
+  { runtime, output: outputState }: TreeExecutionHost,
+  { ir, irPath: nodeIrPath, semanticOwner }: NodeAssemblyTarget,
   frame: SubtreeCompileRuntime,
   compiled: CompiledNode,
-  semanticOwner?: CompileOwnerKey,
 ): void => {
   const {
     context: { transformChains, layout },
@@ -132,14 +132,13 @@ export const createNodeCompileContext = (
 
 /** 布局并 emit node，同时注册 id、收集边界点和父 scope layout 输入 */
 export const visitNode = (
-  runtime: CompileRuntime,
-  outputState: TreeOutputState,
+  host: TreeExecutionHost,
   ir: IRNode,
-  index: number,
   frame: SubtreeCompileRuntime,
-  occurrence: CompileOccurrenceLocator,
-  semanticOwner?: CompileOwnerKey,
+  site: ChildCompileSite,
 ): void => {
+  const { runtime, output: outputState } = host;
+  const { index, occurrence, semanticOwner } = site;
   const nodeIrPath = createCompileChildPath(frame.context.pathPrefix, index);
   const compileDirectly = () => {
     const canon = resolveNode(ir, createNodeResolveContext(runtime, nodeIrPath, frame.context));
@@ -149,5 +148,5 @@ export const visitNode = (
   const compiled = outputState.compositeDispatcher
     ? outputState.compositeDispatcher.node(runtime, occurrence, ir, nodeIrPath, frame.context)
     : compileDirectly();
-  assembleNode(runtime, outputState, ir, nodeIrPath, frame, compiled, semanticOwner);
+  assembleNode(host, { ir, irPath: nodeIrPath, semanticOwner }, frame, compiled);
 };

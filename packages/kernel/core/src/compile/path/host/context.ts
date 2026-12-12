@@ -44,14 +44,23 @@ const cloneStrokeOutput = (output: PathEmitOutput): PathEmitOutput => {
   return cloneValue(output) as PathEmitOutput;
 };
 
+/** 单次路径 Definition 调用的受控隔离状态与复用输入 */
+export type PathDefinitionHostState = {
+  /** 本次调用允许输出的已登记资源 ID 集合 */
+  allowedResourceIds: Set<string>;
+  /** 宿主构造的裁剪包装图元映射，供输出快照校验 */
+  hostClips: WeakMap<object, ScenePrimitive>;
+  /** 内置标准描边可直接复用已生成输出而不深克隆 */
+  reuseStrokeOutput: boolean;
+  /** 可复用的已准备描边编译产物 */
+  prepared?: PreparedStrokePathCompilation;
+};
+
 /** 为一次路径 Definition 调用组装受控的宿主能力，不跨编译保存状态 */
 export const createPathDefinitionContext = (
   resolution: BoundPathResolution,
   context: PathCompileContext,
-  allowedResourceIds: Set<string>,
-  hostClips: WeakMap<object, ScenePrimitive>,
-  reuseStrokeOutput: boolean,
-  prepared?: PreparedStrokePathCompilation,
+  { allowedResourceIds, hostClips, reuseStrokeOutput, prepared }: PathDefinitionHostState,
 ) => {
   let compiledStroke: CompiledStrokePath | undefined;
   const {

@@ -92,6 +92,19 @@ IRNode
 - 单项导航也用 `LinkedSections`；无相关主题时省略整节。
 - `title` 与目标页名对齐，`description` 说明阅读目的，`url` 用真实站内路由（可带锚点）；可跨模块链接。
 
+## `PackageSkill`
+
+用于在文档页按真实目录树缩进展示随包分发的 Agent Skill 文件，点击后在 Dialog 中渲染全文（不手抄 Skill 正文到 MDX）：
+
+```mdx
+<PackageSkill skill="retikz-core" />
+```
+
+- 注册位置：`apps/docs/src/modules/docs/components/mdx-content/package-skill/registry.ts`（在 `PACKAGE_SKILLS` 下通过 `?raw` 直接导入包内源文件，目录树与子文件夹折叠结构由条目相对 `id` 自动推导）。
+- 视觉分工正交：**颜色由文件格式 `format` 决定**（`markdown` 蓝色、`json` 橙色）；**图标由文档角色 `kind` 决定**（`skill` → `BookMarked`、`manifest` → `BookText`、`reference` → `BookSearch`、`example` → `BookType`）。
+- 元数据：`SKILL.md` 的标题与英文摘要优先解析自 frontmatter，全部条目均须提供双语 `description`（`zh` / `en`）；中文弹窗右上角固定提示 `skill 只维护英文`。
+- Dialog 渲染：Markdown 经站内 MDX 管线渲染并拦截指向同 Skill 相对链接在弹窗内切换；JSON 去掉内嵌边框全幅高亮展示。
+
 ## 文中 API 与源码入口
 
 - **关键公开函数 / API**：首次使用前说明用途，用代码块放声明或签名，用表说明入参、必填/默认与返回值；共享/继承 props 只用一行链接权威页，本页仅展开新增或重定义字段。

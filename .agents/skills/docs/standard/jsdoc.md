@@ -28,6 +28,7 @@
 
 - `@since` / `@deprecated` 只在有真实依据时使用；注意正文中的包名（如 `@retikz/...`）不被误解析为标签。
 - **不使用 `@see` / `{@link}`**：相关符号用行内代码就地说明；导航放在文档站正文，不写进包源码。
+- **紧凑块排版**：多行 JSDoc 首行 `/**` 单独成行，摘要、`@description` 与 `@template` / `@param` / `@returns` / `@throws` / `@default` 等标签之间**不插空 `*` 行**；补充说明直接另起一行写 `@description`，仅 `@example` 代码块内部按需保留空行。
 
 ## 关键细则
 

@@ -98,14 +98,14 @@ const createMeasureChild = (
               },
             }
           : probeContext,
-        child,
-        clonedProposal,
-        probeOccurrence,
-        frame.context.transformChains,
-        inheritance.defaults,
-        inheritance.theme,
-        inputs,
-        axis,
+        { child, proposal: clonedProposal, occurrence: probeOccurrence },
+        {
+          scopeChain: frame.context.transformChains,
+          scopeDefaults: inheritance.defaults,
+          theme: inheritance.theme,
+          inputs,
+        },
+        { measurementAxis: axis },
       );
       const allocation = laid.layout.contribution ?? contributionOfBounds(axis, boundsRectOf(laid));
       const result = projectContribution(allocation, clonedProposal);
@@ -162,17 +162,14 @@ const createLayoutChild = (
         ...probeContext,
         subtreeContext: enterContext(frame.context.subtreeContext, probeInputs?.provided),
       };
-      const probed = probeCompositeLayout(
-        childProbe,
-        child,
-        clonedProposal,
-        probeOccurrence,
-        frame.context.transformChains,
-        inheritance.defaults,
-        inheritance.theme,
-        false,
-        probeInputs,
-      );
+      const probeTarget = { child, proposal: clonedProposal, occurrence: probeOccurrence };
+      const probed = probeCompositeLayout(childProbe, probeTarget, {
+        scopeChain: frame.context.transformChains,
+        scopeDefaults: inheritance.defaults,
+        theme: inheritance.theme,
+        scopeChainApplied: false,
+        inputs: probeInputs,
+      });
       const { layoutResult, transaction } = probed;
       transaction.placement = inputEntry?.placement ?? inputEntry;
       transaction.declaration = {
@@ -184,22 +181,12 @@ const createLayoutChild = (
       };
 
       /** 重放环境变化时，根据新的继承配置、主题和变换重新生成事务 */
-      transaction.materialize = ({
-        scopeChain,
-        scopeDefaults,
-        theme: replayTheme,
-      }: CompositeReplayMaterializeContext) =>
-        probeCompositeLayout(
-          childProbe,
-          child,
-          clonedProposal,
-          probeOccurrence,
-          scopeChain,
-          scopeDefaults,
-          replayTheme,
-          true,
-          probeInputs,
-        ).transaction;
+      transaction.materialize = (materializeContext: CompositeReplayMaterializeContext) =>
+        probeCompositeLayout(childProbe, probeTarget, {
+          ...materializeContext,
+          scopeChainApplied: true,
+          inputs: probeInputs,
+        }).transaction;
 
       /** 登记结果与凭据的归属，后续由输出预检和 replay 提交阶段消费 */
       runtime.state.composite.replayTransactions.set(layoutResult.replay, transaction);

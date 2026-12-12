@@ -1,47 +1,50 @@
 import type { RetikzErrorOptions, ValueOf } from '@retikz/foundation';
 import { RetikzError } from '@retikz/foundation';
 
-/** Graph package 的稳定错误码 */
+/** `@retikz/graph` 抛出的结构化错误码 */
 export const RetikzGraphErrorCode = {
-  /** Graph definition key 重复 */
+  /** 同一注册键重复定义了扩展项 */
   ProviderDefinitionDuplicate: 'GRAPH_PROVIDER_DEFINITION_DUPLICATE',
-  /** 一次 Graph provider assembly 收到不一致的 definition */
+  /** 同一次编译中同一注册键收到了相互冲突的定义 */
   ProviderDefinitionConflict: 'GRAPH_PROVIDER_DEFINITION_CONFLICT',
-  /** Graph definition key 未注册 */
+  /** 引用了尚未注册的实体、关系、谓词或主题键 */
   ProviderDefinitionNotRegistered: 'GRAPH_PROVIDER_DEFINITION_NOT_REGISTERED',
-  /** Graph definition 的用户回调或回调结果无效 */
+  /** 自定义扩展回调抛出异常或返回了无效结果 */
   ProviderDefinitionCallbackFailed: 'GRAPH_PROVIDER_DEFINITION_CALLBACK_FAILED',
-  /** Graph Source data 与当前 definitions 或引用上下文不一致 */
+  /** Graph 输入数据与当前注册定义或引用上下文不匹配 */
   ResolveInvalid: 'GRAPH_RESOLVE_INVALID',
-  /** Graph 编译内部不变量被破坏 */
+  /** Graph 编译阶段的内部不变量未满足 */
   CompileInvariant: 'GRAPH_COMPILE_INVARIANT',
-  /** Relation authoring input 同时或都未提供来源 */
+  /** Relation 输入中未提供有效来源，或同时提供了相互冲突的来源字段 */
   RelationInputInvalid: 'GRAPH_RELATION_INPUT_INVALID',
 } as const;
 
-/** Graph package 稳定错误码取值 */
+/** `@retikz/graph` 结构化错误码取值 */
 export type RetikzGraphErrorCode = ValueOf<typeof RetikzGraphErrorCode>;
 
-/** Graph package 错误的结构化详情 */
+/** `@retikz/graph` 错误附带的结构化诊断详情 */
 export type RetikzGraphErrorDetails = Readonly<{
-  /** 发生错误的 Graph capability */
+  /** 触发错误的 Graph 能力类别（如实体角色、关系子类型或主题） */
   capability?: string;
-  /** 发生错误的公开 key */
+  /** 触发错误的注册键或配置键 */
   key?: string;
-  /** 当前 registry 中可用的 key */
+  /** 当前注册表中可供选择的已注册键列表 */
   availableKeys?: ReadonlyArray<string>;
-  /** 关联的 Graph IR identity */
+  /** 关联的 Graph 元素 `id` */
   nodeId?: string;
-  /** 违反的不变量或输入约束 */
+  /** 具体的校验失败原因或被违反的约束 */
   reason?: string;
 }>;
 
-/** 创建 Graph package 错误所需的参数 */
+/** 构造 `RetikzGraphError` 所需的配置参数 */
 export type RetikzGraphErrorOptions = RetikzErrorOptions<RetikzGraphErrorCode, RetikzGraphErrorDetails>;
 
-/** Graph package 的统一结构化错误 */
+/** `@retikz/graph` 抛出的统一结构化错误 */
 export class RetikzGraphError extends RetikzError<RetikzGraphErrorCode, RetikzGraphErrorDetails> {
-  /** 创建 Graph package 错误 */
+  /**
+   * 创建 Graph 结构化错误实例
+   * @param options 错误码、描述消息及可选诊断详情
+   */
   constructor(options: RetikzGraphErrorOptions) {
     super(options);
   }

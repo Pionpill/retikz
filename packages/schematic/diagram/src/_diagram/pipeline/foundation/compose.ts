@@ -10,27 +10,27 @@ import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../../errors';
 import type { DiagramFoundationResolution } from '../../resolve';
 import { lowerDiagramFoundation } from './lower';
 
-/** Diagram Foundation 中一个实际 authored region 的几何 */
+/** Diagram 外框中单个具名区域的布局与可见几何范围 */
 type DiagramFoundationRegionGeometry = Readonly<{
-  /** 区域在 Foundation 框架坐标中的布局分配范围 */
+  /** 区域在 Diagram 外框坐标系中的布局分配矩形 */
   allocationBounds: Readonly<BoundsRect>;
-  /** 区域在 Foundation 框架坐标中的可见几何范围 */
+  /** 区域在 Diagram 外框坐标系中的可见几何矩形 */
   visualBounds: Readonly<BoundsRect>;
 }>;
 
-/** 同一次 Foundation probe 产生的完整 frame、regions 与drawing平移 */
+/** 单次 Diagram 外框装配探测产生的完整外框、各区域几何与绘图区偏移 */
 type DiagramFoundationComposition = Readonly<{
-  /** 完整框架的布局探测结果，供最终放置时重放 */
+  /** 完整外框的布局探测结果，供最终编译结果重放 */
   frame: LayoutChildResult;
-  /** 将绘图区局部坐标转换为 Foundation 框架坐标的平移 */
+  /** 将主绘图区局部坐标转换为外框坐标的平移量 */
   drawingOffset: Readonly<Position>;
-  /** 实际存在的标题、说明、绘图和图例区域几何 */
+  /** 实际参与排版的标题、说明、主绘图区与图例几何 */
   regions: Readonly<{
     /** 存在标题时的标题区域几何 */
     title?: DiagramFoundationRegionGeometry;
     /** 存在说明时的说明区域几何 */
     description?: DiagramFoundationRegionGeometry;
-    /** 必需绘图区的布局与可见范围 */
+    /** 主绘图区的布局与可见几何 */
     drawing: DiagramFoundationRegionGeometry;
     /** 存在显式图例时的图例区域几何 */
     legend?: DiagramFoundationRegionGeometry;
@@ -52,7 +52,7 @@ type SurfaceContentPlacement = Readonly<{
 const isFlexLayout = (child: IRChild): child is IRFlexLayout =>
   'namespace' in child && child.namespace === 'layout' && child.type === 'flexLayout';
 
-/** 把 Layout artifact 的 container-local region 平移到 Foundation frame 坐标 */
+/** 将容器局部坐标系下的布局项几何平移至 Diagram 外框坐标系 */
 const translateFoundationRegion = (
   item: LayoutArtifactItemBase,
   containerOffset: Readonly<Position>,
@@ -79,7 +79,7 @@ const foundationCompositionFailure = (reason: string): never => {
   });
 };
 
-/** 用 Standard Surface compiler 捕获真实传给 content child 的 proposal 与 probe result */
+/** 通过 `compileSurface` 捕获实际传递给内容子元素的布局提议与探测结果 */
 const captureSurfaceContentPlacement = (
   surface: IRSurface,
   context: CompositeCompileContext,
@@ -105,7 +105,7 @@ const captureSurfaceContentPlacement = (
   return placement ?? foundationCompositionFailure('Surface content placement is missing.');
 };
 
-/** 从 canonical Flex compiler artifact 递归收集 Foundation 的具名 region placement */
+/** 递归解析 Flex 布局产物，收集标题、说明、绘图区与图例在外框坐标系中的几何范围 */
 const collectFoundationFlexRegions = (
   flex: IRFlexLayout,
   proposal: LayoutProposal,
@@ -185,7 +185,14 @@ const collectFoundationFlexRegions = (
   });
 };
 
-/** 以 Foundation lowering 为绘制真源，取得同一次compile的实际region几何 */
+/**
+ * 装配 Diagram 外框与主绘图区，在同一编译探测中返回可重放的外框结果及各具名区域几何
+ * @param resolution 已解析的 Diagram 外框与展示区配置
+ * @param drawingChild 具体图类型生成的主绘图区子元素
+ * @param context 当前复合组件编译上下文
+ * @returns 外框探测结果、绘图区平移量及各区域几何
+ * @throws {RetikzDiagramError} 外框或 Flex 布局未能返回有效放置产物时抛出 `DIAGRAM_FOUNDATION_COMPOSITION_FAILED`
+ */
 export const composeDiagramFoundation = (
   resolution: DiagramFoundationResolution,
   drawingChild: IRChild,

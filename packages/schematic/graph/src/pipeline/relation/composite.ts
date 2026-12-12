@@ -16,7 +16,11 @@ import { RelationSchema } from '../../schemas';
 import { GRAPH_NAMESPACE, GraphType } from '../../shared';
 import { lowerRelation } from './lower';
 
-/** 使用已解析 Graph definitions 创建独立 Relation Composite Definition */
+/**
+ * 基于已解析的 Graph 注册表创建 Relation 复合组件定义
+ * @param options 已校验的 Graph 扩展注册表集合
+ * @returns 可供 Core 编译消费的 Relation 复合组件定义
+ */
 export const createRelationDefinitionFromOptions = (
   options: GraphDefinitionRegistries,
 ): CompositeDefinition<IRGraphRelation, typeof GRAPH_NAMESPACE, typeof GraphType.Relation> =>
@@ -32,27 +36,36 @@ export const createRelationDefinitionFromOptions = (
     },
   });
 
-/** 创建使用指定 Graph definitions 的独立 Relation Composite Definition */
+/**
+ * 创建使用指定扩展配置的 Relation 复合组件定义
+ * @param options 自定义关系角色、子类型、谓词与主题配置，默认仅包含内置定义
+ * @returns Relation 复合组件定义
+ * @throws {RetikzGraphError} 扩展配置存在重复、缺失引用或约束冲突时抛出
+ */
 export const createRelationDefinition = (
   options: GraphDefinitionOptions = {},
 ): CompositeDefinition<IRGraphRelation, typeof GRAPH_NAMESPACE, typeof GraphType.Relation> =>
   createRelationDefinitionFromOptions(resolveGraphDefinitionOptions(options));
 
-/** 使用内置 Graph definitions 的默认 Relation Composite Definition */
+/** 使用内置注册表的默认 Relation 复合组件定义 */
 export const relationDefinition = createRelationDefinition();
 
-/** Relation Composite provider 的公开完整 key */
+/** Relation 复合组件提供者的唯一标识键 */
 export const relationProviderKey: CompositeCoreProviderKey = Object.freeze({
   capability: 'composite',
   namespace: GRAPH_NAMESPACE,
   type: GraphType.Relation,
 });
 
-/** 合并 Relation 提供者参数并创建唯一定义 */
+/** 合并多处贡献的扩展配置并生成单次编译共享的 Relation 定义 */
 const makeRelationDefinition: CoreDependencyProvider<GraphDefinitionOptions>['makeDefinition'] = contributions =>
   createRelationDefinitionFromOptions(resolveGraphRuntimeOptions(contributions));
 
-/** 创建携带当前 Graph definition options 的 Relation provider */
+/**
+ * 创建携带指定扩展配置的 Relation 依赖提供者
+ * @param options 当前提供者贡献的 Graph 扩展配置，默认为空对象
+ * @returns 声明了所需内置箭头依赖的 Relation 提供者
+ */
 export const createRelationProvider = (
   options: GraphDefinitionOptions = {},
 ): CoreDependencyProvider<GraphDefinitionOptions> =>
@@ -68,5 +81,5 @@ export const createRelationProvider = (
     makeDefinition: makeRelationDefinition,
   });
 
-/** 使用内置 Graph registries 的默认 Relation provider */
+/** 使用内置注册表的默认 Relation 依赖提供者 */
 export const relationProvider = createRelationProvider();

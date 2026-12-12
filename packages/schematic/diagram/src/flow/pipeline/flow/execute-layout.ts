@@ -27,8 +27,14 @@ const callbackFailed = (definition: FlowLayoutDefinition, reason: string, cause?
   });
 };
 
-/** 检查布局计算后才产生的有限数值约束 */
-/** 同步调用并验证一个 Flow Layout Definition，返回脱离且深冻结的唯一几何 */
+/**
+ * 在深拷贝并冻结的输入隔离环境下同步执行 Flow 布局定义，校验全部元素边界、固定容器调用记录与关系路由约束
+ * @param definition 选定的 Flow 布局定义
+ * @param input 已测量的布局计算输入
+ * @param placementContext 提供端点查询、穿点解析与固定容器排列的执行上下文
+ * @returns 深冻结且通过全部契约校验的布局输出
+ * @throws {RetikzDiagramError} 回调抛出异常时抛出 `DIAGRAM_PROVIDER_DEFINITION_CALLBACK_FAILED`；输出包含非 JSON 数据或违反任意几何与调用契约时抛出 `DIAGRAM_FLOW_LAYOUT_OUTPUT_INVALID`
+ */
 export const executeFlowLayout = (
   definition: FlowLayoutDefinition,
   input: InputFlowLayoutComputation,

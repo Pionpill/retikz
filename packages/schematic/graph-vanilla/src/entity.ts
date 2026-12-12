@@ -7,14 +7,14 @@ import type { InputEntity, WithoutInputType } from './normalize';
 import { normalizeEntity } from './normalize';
 import { createGraphProviderDependencies } from './providers';
 
-/** Entity embed 的 Source authoring 输入 */
+/** `entity()` 接收的实体配置项 */
 export type EntityOptions = WithoutInputType<InputEntity>;
 
 const inputOf = (props: EntityOptions): InputEntity => {
   return { type: 'entity', ...props };
 };
 
-/** Entity Source 的 InputEmbed adapter */
+/** 将 Vanilla 实体嵌入节点转换为 Graph 实体 IR 并声明依赖的适配器 */
 export const entityInputEmbedAdapter: InputEmbedAdapter<EntityOptions> = {
   kind: entityEmbedKind,
   lower: props => ({
@@ -24,8 +24,8 @@ export const entityInputEmbedAdapter: InputEmbedAdapter<EntityOptions> = {
 };
 
 /**
- * 创建 Entity Source 的 authoring embed 节点
- * @param input 实体编写字段；自定义语义仅引用已由 Graph 注册的 key
- * @returns 供 Vanilla 内容树使用的 embed 节点，由 entityInputEmbedAdapter 转换为 Entity Source
+ * 创建 Graph 实体嵌入节点，用于嵌入 Vanilla 场景或 Graph 容器中
+ * @param input 实体属性配置；使用自定义角色、子类型或谓词时，需在外层 `graph()` 中注册对应定义
+ * @returns 可供 Vanilla 场景消费的嵌入节点
  */
 export const entity = (input: EntityOptions) => createGraphInputEmbed(entityInputEmbedAdapter, input, input.id);

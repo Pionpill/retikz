@@ -40,7 +40,7 @@ const GraphPredicateThemeSelectorSchema = strictObject({
   params: JsonObjectSchema.optional().describe('Recursive subset matched against Canonical predicate params.'),
 }).describe('Predicate name and optional Canonical params subset selector.');
 
-/** 校验根据完整规范实体语义匹配的主题选择器 */
+/** 校验按解析后实体语义（角色、子类型、谓词、状态）匹配的主题选择器，至少指定一个条件 */
 export const GraphEntityThemeSelectorSchema = strictObject({
   role: selectorKeySchema(EntityRoleSchema, 'Entity role')
     .optional()
@@ -56,7 +56,7 @@ export const GraphEntityThemeSelectorSchema = strictObject({
   .superRefine(requireAtLeastOneField('Entity Graph selector'))
   .describe('Entity selector over complete Canonical semantics.');
 
-/** 校验根据完整规范关系语义及有效方向匹配的主题选择器 */
+/** 校验按解析后关系语义及有效方向匹配的主题选择器，至少指定一个条件 */
 export const GraphRelationThemeSelectorSchema = strictObject({
   role: selectorKeySchema(RelationRoleSchema, 'Relation role')
     .optional()
@@ -75,7 +75,7 @@ export const GraphRelationThemeSelectorSchema = strictObject({
   .superRefine(requireAtLeastOneField('Relation Graph selector'))
   .describe('Relation selector over complete Canonical semantics and effective direction.');
 
-/** 校验实体输入可继承的稀疏视觉默认值 */
+/** 校验实体可继承的稀疏样式默认值 */
 export const GraphEntityDefaultsStyleSchema = EntitySchema.shape.style
   .unwrap()
   .pick({
@@ -97,12 +97,12 @@ export const GraphEntityDefaultsStyleSchema = EntitySchema.shape.style
   })
   .describe('Sparse Entity Source style defaults.');
 
-/** 校验实体规则可覆盖的稀疏样式，排除字体字段 */
+/** 校验实体规则可覆盖的样式字段（含颜色、描边、不透明度、虚线与特效） */
 export const GraphEntityRuleStyleSchema = GraphEntityDefaultsStyleSchema.omit({ font: true }).describe(
   'Sparse Entity Source style rule fields without font.',
 );
 
-/** 校验实体的稀疏布局默认值，排除角色拥有的内边距 */
+/** 校验实体可继承的稀疏布局默认值（含文本排版、最小尺寸与外边距） */
 export const GraphEntityDefaultsLayoutSchema = EntitySchema.shape.layout
   .unwrap()
   .pick({
@@ -114,7 +114,7 @@ export const GraphEntityDefaultsLayoutSchema = EntitySchema.shape.layout
   })
   .describe('Sparse Entity Source layout defaults without role-owned padding.');
 
-/** 校验关系的稀疏路径样式默认值，排除结构虚线与填充字段 */
+/** 校验关系可继承的路径视觉样式默认值（含颜色、线宽、端点样式与特效） */
 export const GraphRelationDefaultsStyleSchema = RelationSchema.shape.style
   .unwrap()
   .pick({
@@ -139,13 +139,13 @@ const GraphRelationDefaultsRootSchema = RelationSchema.pick({
   labelOpacity: true,
 });
 
-/** 校验关系输入可继承的稀疏默认值 */
+/** 校验关系可继承的稀疏默认值（路径样式、端点标记外观与标签样式） */
 export const GraphRelationDefaultsSchema = strictObject({
   style: GraphRelationDefaultsStyleSchema.optional(),
   ...GraphRelationDefaultsRootSchema.shape,
 }).describe('Sparse Relation Source defaults.');
 
-/** 校验关系规则仅针对虚线配方的结构覆盖 */
+/** 校验关系规则中的虚线样式覆盖 */
 export const GraphRelationRuleStructureSchema = strictObject({
   dashPattern: RelationSchema.shape.style
     .unwrap()
@@ -153,20 +153,20 @@ export const GraphRelationRuleStructureSchema = strictObject({
     .describe('Complete Relation dash pattern.'),
 }).describe('Relation rule structural override limited to the dash recipe.');
 
-/** 校验分组或块的 Surface 背景、边框与圆角默认值 */
+/** 校验 Group 或 Block 外框的默认背景、边框与圆角 */
 export const GraphSurfaceDefaultsSchema = strictObject({
   background: SurfaceSchema.shape.background,
   border: SurfaceSchema.shape.border,
   cornerRadius: SurfaceSchema.shape.cornerRadius.unwrap().optional(),
 }).describe('Sparse Group or Block Surface root defaults.');
 
-/** 校验实体样式与布局的稀疏默认值 */
+/** 校验实体的默认样式与布局配置 */
 export const GraphEntityDefaultsSchema = strictObject({
   style: GraphEntityDefaultsStyleSchema.optional(),
   layout: GraphEntityDefaultsLayoutSchema.optional(),
 }).describe('Sparse Entity Source defaults.');
 
-/** 校验按实体、关系、分组与块组织的图默认值 */
+/** 校验按 Entity、Relation、Group 与 Block 分组的 Graph 局部默认配置 */
 export const GraphDefaultsSchema = strictObject({
   entity: GraphEntityDefaultsSchema.optional(),
   relation: GraphRelationDefaultsSchema.optional(),
@@ -174,14 +174,14 @@ export const GraphDefaultsSchema = strictObject({
   block: GraphSurfaceDefaultsSchema.optional(),
 }).describe('Sparse Graph defaults grouped by semantic target.');
 
-/** 校验单条按顺序匹配并覆盖实体输入的规则 */
+/** 校验按声明顺序匹配并覆盖实体样式的图规则 */
 export const GraphEntityRuleSchema = strictObject({
   type: literal(GraphType.Entity).describe('Entity Graph rule discriminator.'),
   selector: GraphEntityThemeSelectorSchema.optional().describe('Optional Entity selector; omission matches all.'),
   style: GraphEntityRuleStyleSchema.optional().describe('Entity Source style rule fields.'),
 }).describe('One ordered Entity Source rule.');
 
-/** 校验单条按顺序匹配并覆盖关系结构的规则 */
+/** 校验按声明顺序匹配并覆盖关系样式与虚线结构的图规则 */
 export const GraphRelationRuleSchema = strictObject({
   type: literal(GraphType.Relation).describe('Relation Graph rule discriminator.'),
   selector: GraphRelationThemeSelectorSchema.optional().describe('Optional Relation selector; omission matches all.'),
@@ -189,49 +189,49 @@ export const GraphRelationRuleSchema = strictObject({
   ...GraphRelationDefaultsSchema.shape,
 }).describe('One ordered Relation Source rule.');
 
-/** 校验面向实体或关系的有序图规则 */
+/** 校验面向实体或关系的有序 Graph 规则 */
 export const GraphRuleSchema = discriminatedUnion('type', [GraphEntityRuleSchema, GraphRelationRuleSchema]).describe(
   'Ordered Graph Source rules for Entity and Relation targets.',
 );
 
-/** Entity defaults 的正式 Source style 片段 */
+/** 实体默认配置中的样式片段 */
 export type IRGraphEntityDefaultsStyle = ZodInfer<typeof GraphEntityDefaultsStyleSchema>;
 
-/** Entity rules 的正式 Source style 片段 */
+/** 实体规则可覆盖的样式片段 */
 export type IRGraphEntityRuleStyle = ZodInfer<typeof GraphEntityRuleStyleSchema>;
 
-/** Entity defaults 的正式 Source layout 片段 */
+/** 实体默认配置中的布局片段 */
 export type IRGraphEntityDefaultsLayout = ZodInfer<typeof GraphEntityDefaultsLayoutSchema>;
 
-/** Entity defaults 的正式 Source 片段 */
+/** 实体的局部默认配置 */
 export type IRGraphEntityDefaults = ZodInfer<typeof GraphEntityDefaultsSchema>;
 
-/** Relation defaults 的正式 Source 片段 */
+/** 关系的局部默认配置 */
 export type IRGraphRelationDefaults = ZodInfer<typeof GraphRelationDefaultsSchema>;
 
-/** Relation defaults/rules 的正式 Source path style 片段 */
+/** 关系默认配置与规则共用的路径样式片段 */
 export type IRGraphRelationDefaultsStyle = ZodInfer<typeof GraphRelationDefaultsStyleSchema>;
 
-/** Relation rules 可覆盖的受限结构片段 */
+/** 关系规则可覆盖的虚线结构配置 */
 export type IRGraphRelationRuleStructure = ZodInfer<typeof GraphRelationRuleStructureSchema>;
 
-/** Group / Block defaults 的正式 Surface 根片段 */
+/** Group 或 Block 外框的默认外观配置 */
 export type IRGraphSurfaceDefaults = ZodInfer<typeof GraphSurfaceDefaultsSchema>;
 
-/** Graph defaults 的正式 Source fragments */
+/** Graph 或 Group 作用域的局部默认配置 */
 export type IRGraphDefaults = ZodInfer<typeof GraphDefaultsSchema>;
 
-/** 供主题或图规则匹配实体的语义选择器 */
+/** 匹配实体的语义选择器 */
 export type IRGraphEntityThemeSelector = ZodInfer<typeof GraphEntityThemeSelectorSchema>;
 
-/** 按顺序应用的实体输入规则 */
+/** 单条按顺序生效的实体规则 */
 export type IRGraphEntityRule = ZodInfer<typeof GraphEntityRuleSchema>;
 
-/** 供主题或图规则匹配关系的语义选择器 */
+/** 匹配关系的语义选择器 */
 export type IRGraphRelationThemeSelector = ZodInfer<typeof GraphRelationThemeSelectorSchema>;
 
-/** 按顺序应用的关系输入规则 */
+/** 单条按顺序生效的关系规则 */
 export type IRGraphRelationRule = ZodInfer<typeof GraphRelationRuleSchema>;
 
-/** 按顺序应用的图输入规则 */
+/** 单条按顺序生效的 Graph 规则（实体或关系） */
 export type IRGraphRule = ZodInfer<typeof GraphRuleSchema>;

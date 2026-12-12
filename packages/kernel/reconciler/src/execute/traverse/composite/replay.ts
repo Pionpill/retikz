@@ -1,11 +1,4 @@
-import type {
-  CompileOccurrenceLocator,
-  CompiledReferenceGeometry,
-  CompositeReplay,
-  CompositeReplayWrapper,
-  ScenePrimitive,
-  Transform,
-} from '@retikz/core';
+import type { CompileOccurrenceLocator, CompiledReferenceGeometry, ScenePrimitive } from '@retikz/core';
 import {
   CompileExpansionKind,
   allocationPointsOf,
@@ -15,8 +8,8 @@ import {
 } from '@retikz/core';
 import { jsonStructuralEquals } from '@retikz/foundation';
 
-import type { CompileOwnerKey } from '../../provenance';
 import { createExecutionInvariantError } from '../../runtime';
+import type { CompositeRuntimeOutputChild } from '../../runtime';
 import {
   compileWarningOccurrenceOf,
   freezeCompileArtifact,
@@ -24,8 +17,8 @@ import {
   replaceCompileWarningOccurrence,
 } from '../../shared';
 import { applyPrimitiveParticipation } from '../_shared';
-import type { SubtreeCompileRuntime, SubtreeOutputContribution } from '../subtree';
-import type { CompositeExecutionContext, PreparedReplay } from './types';
+import type { SubtreeOutputContribution } from '../subtree';
+import type { CompositeOutputContext, CompositeOutputTarget } from './types';
 
 /** 将试编译内的出现位置重定位到最终重放位置，保留内部展开后缀 */
 const replayOccurrence = (
@@ -49,18 +42,15 @@ const replayOccurrence = (
  * @description 消费已通过输出预检的重放事务，应用放置变换与裁剪，同步提交图元、引用几何、边界、资源、诊断及领域产物。继承默认值或主题变化时重新生成事务
  */
 export const commitCompositeReplay = (
-  execution: CompositeExecutionContext,
-  token: CompositeReplay,
-  wrapper: CompositeReplayWrapper | undefined,
-  frame: SubtreeCompileRuntime,
-  occurrence: CompileOccurrenceLocator,
+  { execution, prepared: preparedOutputs }: Pick<CompositeOutputContext, 'execution' | 'prepared'>,
+  output: Extract<CompositeRuntimeOutputChild, { kind: 'replay' }>,
   outputIndex: number,
-  preparedReplays: ReadonlyMap<CompositeReplay, PreparedReplay>,
-  semanticOwner?: CompileOwnerKey,
-  authoredPreliminaryTransforms?: ReadonlyArray<Transform>,
+  target: CompositeOutputTarget,
 ): void => {
+  const { replay: token, wrapper } = output;
+  const { frame, parentOccurrence: occurrence, semanticOwner, authoredPreliminaryTransforms } = target;
   /** 读取输出预检已准备的事务与裁剪路径，缺失表示内部调用顺序错误 */
-  const prepared = preparedReplays.get(token);
+  const prepared = preparedOutputs.replays.get(token);
   if (prepared === undefined) throw createExecutionInvariantError('internal: replay was not preflighted before commit');
 
   /** 优先复用试算产物；继承默认值或主题改变时，在当前环境中重新编译子树 */

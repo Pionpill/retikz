@@ -10,16 +10,18 @@ import { getLatticeRangeError } from '../_shared/lattice';
 import { StandardPathBorderStyleSchema, StandardPathStrokeStyleSchema } from '../_shared/path-style';
 import { computeGridBounds } from './bounds';
 
-/** Grid 边框的 sibling 绘制顺序 */
+/** 网格外框相对网格线的同级绘制顺序 */
 export const GridBorderOrder = {
+  /** 先绘制外框，使网格线显示在外框上方 */
   Behind: 'behind',
+  /** 后绘制外框，使外框显示在网格线上方 */
   Front: 'front',
 } as const;
 
-/** Grid 线条未显式指定间距时使用的默认格距 */
+/** 网格线未显式指定间距时采用的默认相邻线距 */
 export const DEFAULT_GRID_LINE_SPACING = 10;
 
-/** Grid 边框 sibling 绘制顺序取值 */
+/** 网格外框同级绘制顺序的联合类型 */
 export type GridBorderOrder = ValueOf<typeof GridBorderOrder>;
 
 const GridCartesianBoundsSchema = strictObject({
@@ -45,7 +47,11 @@ const GridLineMajorSchema = strictObject({
   style: StandardPathStrokeStyleSchema.optional().describe('Style fields overriding ordinary grid-line style.'),
 });
 
-/** 校验单个方向的网格线间距、格点原点与边界线策略 */
+/**
+ * 校验单个方向网格线的间距、对齐基准、边界线策略、描边样式与主网格线覆盖规则
+ * @description `spacing` 默认使用 `DEFAULT_GRID_LINE_SPACING`，`includeBoundary` 默认为 `false`；
+ * 省略 `origin` 时会在规范化阶段自动对齐到对应方向的网格下界
+ */
 export const GridLineInputSchema = strictObject({
   spacing: PositiveNumberSchema.default(DEFAULT_GRID_LINE_SPACING).describe(
     'Positive distance between adjacent grid lines in this direction.',
@@ -61,7 +67,10 @@ const GridLinePairSchema = strictObject({
   horizontal: GridLineInputSchema.describe('Configuration for horizontal grid lines.'),
 });
 
-/** 校验关闭网格线、共用配置或分别配置两个方向的输入 */
+/**
+ * 校验网格线的整体配置形式，支持布尔开关、双方向共用配置或分别配置竖直与水平方向
+ * @description 省略或传入 `true` 时使用默认间距启用两个方向的网格线，传入 `false` 时隐藏全部网格线
+ */
 export const GridLineSchema = union([boolean(), GridLineInputSchema, GridLinePairSchema])
   .default(true)
   .describe('Disabled, shared, or direction-specific grid-line configuration.');
@@ -90,12 +99,14 @@ type GridLineConfig = ZodInfer<typeof GridLineInputSchema>;
 
 type GridLinePair = { vertical: GridLineConfig; horizontal: GridLineConfig };
 
+/** 提取显式对象形式的竖直与水平网格线配置；布尔简写返回 `false` */
 const getExplicitGridLines = (line: InputGridRefinement['line']): GridLinePair | false => {
   if (line === false || line === true) return false;
   if ('vertical' in line) return line;
   return { vertical: line, horizontal: line };
 };
 
+/** 根据输入形态定位单方向网格间距字段在校验报错中的属性路径 */
 const getGridLineSpacingPath = (
   line: InputGridRefinement['line'],
   direction: 'vertical' | 'horizontal',
@@ -105,6 +116,7 @@ const getGridLineSpacingPath = (
   return ['line', 'spacing'];
 };
 
+/** 对已指定 `origin` 的显式网格线配置校验格点序号与单轴数量上限 */
 const refineGrid = (grid: InputGridRefinement, ctx: RefinementCtx): void => {
   const line = getExplicitGridLines(grid.line);
   if (line === false) return;
@@ -148,13 +160,16 @@ const refineGrid = (grid: InputGridRefinement, ctx: RefinementCtx): void => {
   }
 };
 
-/** 校验网格范围、线条与边框配置，并检查格点范围是否合法 */
+/**
+ * 校验规则笛卡尔网格复合图元的边界、线条与外框配置
+ * @description 支持双角点或中心点加宽高两种边界写法；当网格线显式指定对齐基准 `origin` 时，在校验阶段即检查单轴格点数是否超限
+ */
 export const GridSchema = GridBaseSchema.superRefine(refineGrid);
 
-/** 持久化的单个 Grid 方向线条配置 */
+/** 单方向网格线配置的持久化输入类型 */
 export type IRGridLine = ZodInput<typeof GridLineInputSchema>;
 
-/** 持久化的 Standard Grid composite */
+/** 规则笛卡尔网格的持久化复合图元输入类型 */
 export type IRGrid = Omit<ZodInput<typeof GridSchema>, keyof IRScopeProps | 'bounds'> &
   IRScopeProps &
   Pick<ZodInfer<typeof GridSchema>, 'bounds'>;

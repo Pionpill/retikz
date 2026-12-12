@@ -1,0 +1,96 @@
+---
+title: cli · 命令行
+description: 浏览 @retikz/cli 工具包的架构边界、命令入口、机器回执契约与 Node.js 编程 API。
+---
+
+`@retikz/cli` 是 Retikz 面向 Node.js 环境的无头命令行与导出宿主。它把 UTF-8 JSON IR（来自文件或标准输入）交给公开的 Schema、Reconciler 与 Renderer，输出结构化诊断、SVG 字符串或 PNG 位图；既可以通过 `retikz` 命令直接执行，也可以作为普通 ESM 包在 Node 进程内按需调用。
+
+<ComponentPreview files={['cli-package-overview', 'cli-package-overview.i18n.ts']} mode="simple" type="code" />
+
+## 职责一览
+
+| 文档                                           | 职责                                                              | 适合何时查阅                                     |
+| ---------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------ |
+| [使用指南](/kernel/packages/cli/usage)         | `doctor`、`schema` 三级查询、`validate`、`render` 端到端流程      | 首次通过命令行查询 Schema、校验与导出图形时      |
+| [命令行与回执](/kernel/packages/cli/commands)  | 4 个子命令参数、`--json` 回执协议、退出码与后端限制               | 编写脚本、CI 流程或对接 AI Agent 命令行调用时    |
+| [Node 编程接口](/kernel/packages/cli/node-api) | `prepareDiagram` 单次编译复用、`describeSchema` 与错误处理        | 在构建脚本或服务端进程内输出多种格式或批量渲染时 |
+| [Agent Skill](/kernel/packages/cli/skills)     | 随包入口 Skill 与领域包 Skill 的分层接入方式、`retikz` Skill 原文 | 将 Retikz CLI 与领域 Skill 接入 AI Agent 宿主时  |
+| [API 参考](/kernel/packages/cli/reference)     | `@retikz/cli` 根入口全部函数、错误类、错误码与类型定义            | 核对精确 TypeScript 签名与字段约束时             |
+
+## 定位与包边界
+
+`@retikz/cli` 归属工具包层（`packages/_tooling/cli`），与内核绘图包保持三条清晰边界：
+
+- **只组合公开能力，不扩展图形语义**：Schema 校验与查询直接读取已安装包的公开 Zod 导出与随包 `manifest.json`，不另存离线 Schema，也不定义绘图风格或额外默认语义。
+- **单次编译、原子落盘**：`render` 与 `prepareDiagram` 对同一份输入只跑一次 `SceneReconciler`；文件输出先写同目录临时文件再原子替换，失败时保留原有产物。
+- **可选原生后端优雅降级**：`@napi-rs/canvas` 声明为 `optionalDependencies`。原生绑定可用时同时负责 SVG/PNG 的精确文本度量与 PNG 编码；不可用时 SVG 自动退回估算度量继续工作，只有 PNG 返回退出码 `4`。
+
+## 安装与使用
+
+要求 Node.js 22.12 或更高版本（纯 ESM 包）：
+
+<PackageManagerInstall packages="@retikz/cli" />
+
+<DocTabs defaultValue="cli">
+<DocTab value="cli" label="命令行">
+
+```sh
+retikz doctor --json
+retikz schema core node --path style.font
+retikz validate scene.json --json
+retikz render scene.json -o figure.svg --theme dark
+retikz render scene.json -o figure.png --dpr 2 --bg "#ffffff"
+```
+
+</DocTab>
+<DocTab value="node" label="Node API">
+
+```ts
+import { writeFile } from 'node:fs/promises';
+
+import { prepareDiagram, renderPng, renderPrepared } from '@retikz/cli';
+
+const prepared = prepareDiagram(sceneJson);
+const svg = renderPrepared(prepared);
+const png = await renderPng(prepared, { dpr: 2, background: '#ffffff' });
+
+await writeFile('figure.svg', svg.content, 'utf8');
+await writeFile('figure.png', png.content);
+```
+
+</DocTab>
+</DocTabs>
+
+需要查阅 `@retikz/core` 随包分发的 `retikz-core` 技能定义与组件清单时，参见[skill · 技能](/kernel/tooling/skill)。
+
+## 章节内容
+
+<LinkedSections
+  items={[
+    {
+      title: '使用指南',
+      description: '从 doctor、三级 schema 查询到 validate 与 render 的完整命令行工作流',
+      url: '/kernel/packages/cli/usage',
+    },
+    {
+      title: '命令行与回执',
+      description: '掌握 doctor、schema、validate、render 全部参数，--json 回执结构与 0-5 退出码契约',
+      url: '/kernel/packages/cli/commands',
+    },
+    {
+      title: 'Node 编程接口',
+      description: '在同进程内复用 PreparedDiagram 导出 SVG/PNG，编程查询 Schema 并处理 RetikzCliError',
+      url: '/kernel/packages/cli/node-api',
+    },
+    {
+      title: 'Agent Skill',
+      description: '了解入口 Skill 与各领域包 Skill 的分层协作机制，查看 retikz Skill 源文件',
+      url: '/kernel/packages/cli/skills',
+    },
+    {
+      title: 'API 参考',
+      description: '查阅 @retikz/cli 根入口全部公开函数、错误码与 TypeScript 类型定义',
+      url: '/kernel/packages/cli/reference',
+    },
+  ]}
+/>

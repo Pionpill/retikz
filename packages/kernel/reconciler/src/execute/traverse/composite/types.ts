@@ -1,4 +1,5 @@
 import type {
+  CompileExpansionKind,
   Transform,
   CompileOccurrenceLocator,
   CompositeReplay,
@@ -9,8 +10,13 @@ import type {
 } from '@retikz/core';
 
 import type { CompileOwnerKey } from '../../provenance';
-import type { CompileRuntime, CompositeReplayTransaction, CompositeRuntimeOutputChild } from '../../runtime';
-import type { TreeOutputState } from '../_shared';
+import type {
+  CompileRuntime,
+  CompositeCompileOwner,
+  CompositeReplayTransaction,
+  CompositeRuntimeOutputChild,
+} from '../../runtime';
+import type { PreparedChildSite, TreeOutputState } from '../_shared';
 import type { ScopeExecutionOptions } from '../scope';
 import type { SubtreeCompileRuntime, SubtreeOutputContribution, SubtreeCompileHost } from '../subtree';
 import type { CompositeOutputList } from './output-list';
@@ -47,15 +53,7 @@ export type CompositeCompileHost = SubtreeCompileHost & {
   /** 接受已选择的子树贡献，输出容器由宿主维护 */
   acceptContribution: (frame: SubtreeCompileRuntime, contribution: SubtreeOutputContribution) => void;
   /** 编译一个已绑定输入或生成的子项 */
-  compilePreparedChild: (
-    child: IRChild,
-    index: number,
-    frame: SubtreeCompileRuntime,
-    occurrence: CompileOccurrenceLocator,
-    compositeDepth: number,
-    generated: boolean,
-    semanticOwner?: CompileOwnerKey,
-  ) => void;
+  compilePreparedChild: (child: IRChild, frame: SubtreeCompileRuntime, site: PreparedChildSite) => void;
   /** 编译生成的 Scope，允许其内容使用已预检的输出句柄 */
   compileScopeChild: (
     child: IRScope,
@@ -76,6 +74,32 @@ export type CompositeExecutionContext = {
   runtime: CompileRuntime;
   /** 递归与诊断调度能力 */
   host: CompositeCompileHost;
+};
+
+/** 单次组件输出展开内不变的执行、归属与预检索引 */
+export type CompositeOutputContext = {
+  /** 重放与输出提交的底层执行能力 */
+  execution: CompositeExecutionContext;
+  /** 所属组件回调身份 */
+  owner: CompositeCompileOwner;
+  /** 当前组件展开深度 */
+  compositeDepth: number;
+  /** 已通过预检的输出句柄与重放事务索引 */
+  prepared: PreparedCompositeOutputs;
+};
+
+/** 单层组件输出提交的目标容器、展开位置与来源归属 */
+export type CompositeOutputTarget = {
+  /** 接收输出的子树帧 */
+  frame: SubtreeCompileRuntime;
+  /** 当前层的父出现位置 */
+  parentOccurrence: CompileOccurrenceLocator;
+  /** 当前层追加的展开段类型 */
+  scopeSegment: typeof CompileExpansionKind.Output | typeof CompileExpansionKind.ScopeChild;
+  /** 当前层归属语义 owner */
+  semanticOwner?: CompileOwnerKey;
+  /** 作者 Scope 前置变换，供重放名称投影使用 */
+  authoredPreliminaryTransforms?: ReadonlyArray<Transform>;
 };
 
 /** 单个作者实例的一轮领域状态交换，不传递给生成的子项 */

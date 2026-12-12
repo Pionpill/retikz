@@ -99,10 +99,12 @@ export const pathTargetViewOf = (
       const clipped = clipBoundaryPolyline(
         node,
         transform === undefined ? points : points.map(position => applyScopeTransform(position, transform)),
-        target.boundary,
-        binding.canonicalBoundary,
-        warn === undefined ? undefined : (code, message) => warn(code, message, binding),
-        boundaryStateOf(binding, node.shape),
+        {
+          boundary: target.boundary,
+          canon: binding.canonicalBoundary,
+          warn: warn === undefined ? undefined : (code, message) => warn(code, message, binding),
+          state: boundaryStateOf(binding, node.shape),
+        },
       );
       return transform === undefined ? clipped : clipped.map(position => inverseScopeTransform(position, transform));
     },
@@ -125,14 +127,12 @@ export const pathTargetViewOf = (
       const state = boundaryStateOf(binding, node.shape);
       const base =
         target.anchor === undefined
-          ? evaluateBoundaryPoint(
-              node,
-              towardGlobal,
+          ? evaluateBoundaryPoint(node, towardGlobal, {
               boundary,
-              binding.canonicalBoundary,
-              warn === undefined ? undefined : (code, message) => warn(code, message, binding),
+              canon: binding.canonicalBoundary,
+              warn: warn === undefined ? undefined : (code, message) => warn(code, message, binding),
               state,
-            )
+            })
           : boundaryStore.getOrCreateAnchor(node, target.anchor, boundary, binding.canonicalBoundary, state);
       const global = addOffset(base, target.offset);
 

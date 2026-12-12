@@ -23,7 +23,7 @@ import {
   verticalPortsBoundaryProvider,
 } from './providers';
 
-/** Extension 提供的全部可选连接面 Definition */
+/** 扩展包内置的全部连接面定义集合，可直接注册到 Core 连接面注册表 */
 export const extensionBoundaryDefinitions: ReadonlyArray<BoundaryDefinition> = [
   cardinalBoundaryDefinition,
   horizontalPortsBoundaryDefinition,
@@ -36,7 +36,7 @@ export const extensionBoundaryDefinitions: ReadonlyArray<BoundaryDefinition> = [
   centerBoundaryDefinition,
 ];
 
-/** Extension 提供的全部连接面 Provider */
+/** 扩展包内置的全部连接面依赖提供者集合，用于向 Core 编译上下文批量注册连接面能力 */
 export const extensionBoundaryProviders: ReadonlyArray<CoreDependencyProvider> = [
   cardinalBoundaryProvider,
   horizontalPortsBoundaryProvider,

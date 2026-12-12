@@ -17,7 +17,13 @@ import type { CompileOwnerKey } from '../../provenance';
 import { createExecutionInvariantError } from '../../runtime';
 import type { CompileRuntime } from '../../runtime';
 import { createCompileChildPath } from '../../shared';
-import type { CompositeElementDispatcher, TreeOutputState, InternalScenePrimitive } from '../_shared';
+import type {
+  ChildCompileSite,
+  CompositeElementDispatcher,
+  TreeExecutionHost,
+  TreeOutputState,
+  InternalScenePrimitive,
+} from '../_shared';
 import { PATH_PLACEHOLDER, applyPrimitiveParticipation, createTreePositionContext } from '../_shared';
 import type { SubtreeCompileRuntime } from '../subtree';
 
@@ -46,14 +52,12 @@ export type PendingPathEmission = InputPathCompilation & {
 
 /** 合并 path 样式并加入延迟 emit 队列，保留顶层绘制顺序占位 */
 export const queuePathChild = (
-  runtime: CompileRuntime,
-  output: TreeOutputState,
+  { runtime, output }: TreeExecutionHost,
   ir: IRPathBase,
-  index: number,
   frame: SubtreeCompileRuntime,
-  occurrence: CompileOccurrenceLocator,
-  semanticOwner?: CompileOwnerKey,
+  site: ChildCompileSite,
 ): void => {
+  const { index, occurrence, semanticOwner } = site;
   const {
     context: {
       transformChains,

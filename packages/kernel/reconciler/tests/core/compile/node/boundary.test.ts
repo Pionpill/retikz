@@ -110,7 +110,7 @@ describe('边界感知边界/规范', () => {
     const toward: [number, number] = [100, 0];
 
     // 缺省与显式 'shape' 结果相同
-    expect(evaluateBoundaryPoint(layout, toward)).toEqual(evaluateBoundaryPoint(layout, toward, 'shape'));
+    expect(evaluateBoundaryPoint(layout, toward)).toEqual(evaluateBoundaryPoint(layout, toward, { boundary: 'shape' }));
   });
 
   it('evaluateAngleBoundaryPoint 缺省与显式 shape 等价', () => {
@@ -125,8 +125,10 @@ describe('边界感知边界/规范', () => {
       namespaceStack,
     );
 
-    expect(evaluateAngleBoundaryPoint(layout, 0)).toEqual(evaluateAngleBoundaryPoint(layout, 0, 'shape'));
-    expect(evaluateAngleBoundaryPoint(layout, 90)).toEqual(evaluateAngleBoundaryPoint(layout, 90, 'shape'));
+    expect(evaluateAngleBoundaryPoint(layout, 0)).toEqual(evaluateAngleBoundaryPoint(layout, 0, { boundary: 'shape' }));
+    expect(evaluateAngleBoundaryPoint(layout, 90)).toEqual(
+      evaluateAngleBoundaryPoint(layout, 90, { boundary: 'shape' }),
+    );
   });
 
   it('tight boundary 在 fit / gap 后应用 margin，自动端点与标准/数字 anchor 一致', () => {
@@ -143,7 +145,7 @@ describe('边界感知边界/规范', () => {
       namespaceStack,
     );
     const boundary = { type: 'circle', params: { fit: 'tight', gap: 2 } } as const;
-    const automatic = evaluateBoundaryPoint(layout, [100, 0], boundary);
+    const automatic = evaluateBoundaryPoint(layout, [100, 0], { boundary });
     const standard = createBoundaryStore().getOrCreateAnchor(layout, 'right', boundary);
     const numeric = createBoundaryStore().getOrCreateAnchor(layout, '0', boundary);
 

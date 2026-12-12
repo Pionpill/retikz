@@ -9,7 +9,9 @@ import {
   LayoutAxisSizeSchema,
   LayoutContainerBoxSchema,
   LayoutDistribution,
-  LayoutEdgeAlignmentSchema,
+  LayoutAlignmentWithBaseline,
+  LayoutAlignmentWithBaselineSchema,
+  LayoutDistributionSchema,
   LayoutItemBaseSchema,
   LayoutItemKind,
   LayoutOverflow,
@@ -91,26 +93,28 @@ describe('共享布局 schema', () => {
     expect(LayoutItemBaseSchema.safeParse({ ...input, unknown: true }).success).toBe(false);
   });
 
-  it('使边缘对齐比基线感知对齐更窄', () => {
-    expect(LayoutAlignmentSchema.options).toEqual([
-      LayoutAlignment.Start,
-      LayoutAlignment.Center,
-      LayoutAlignment.End,
-      LayoutAlignment.Stretch,
-      LayoutAlignment.FirstBaseline,
-      LayoutAlignment.LastBaseline,
-    ]);
-    expect(LayoutEdgeAlignmentSchema.safeParse(LayoutAlignment.FirstBaseline).success).toBe(false);
-    expect(LayoutEdgeAlignmentSchema.safeParse(LayoutAlignment.Stretch).success).toBe(true);
-    expect(Object.values(LayoutDistribution)).toEqual([
-      'start',
-      'center',
-      'end',
-      'stretch',
-      'space-between',
-      'space-around',
-      'space-evenly',
-    ]);
+  it('对齐与分布共用基础取值，但不接受对方的扩展取值', () => {
+    for (const value of Object.values(LayoutAlignment)) {
+      expect(LayoutAlignmentSchema.parse(value)).toBe(value);
+      expect(LayoutAlignmentWithBaselineSchema.parse(value)).toBe(value);
+      expect(LayoutDistributionSchema.parse(value)).toBe(value);
+    }
+
+    for (const baseline of [LayoutAlignmentWithBaseline.FirstBaseline, LayoutAlignmentWithBaseline.LastBaseline]) {
+      expect(LayoutAlignmentWithBaselineSchema.parse(baseline)).toBe(baseline);
+      expect(LayoutAlignmentSchema.safeParse(baseline).success).toBe(false);
+      expect(LayoutDistributionSchema.safeParse(baseline).success).toBe(false);
+    }
+
+    for (const space of [
+      LayoutDistribution.SpaceBetween,
+      LayoutDistribution.SpaceAround,
+      LayoutDistribution.SpaceEvenly,
+    ]) {
+      expect(LayoutDistributionSchema.parse(space)).toBe(space);
+      expect(LayoutAlignmentSchema.safeParse(space).success).toBe(false);
+      expect(LayoutAlignmentWithBaselineSchema.safeParse(space).success).toBe(false);
+    }
   });
 
   it('使用 Core 提案词汇，而不引入并行布局协议', () => {

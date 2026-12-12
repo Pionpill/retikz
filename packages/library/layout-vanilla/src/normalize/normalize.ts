@@ -14,7 +14,15 @@ type CoreProviderContribution = InputEmbedContribution['providerDependencies'];
 
 type InputEmbedAuthoringSites = NonNullable<InputEmbedContribution['authoringSites']>;
 
-/** 汇合已归一化的 Layout 子项与显式 Source 字段绑定 */
+/**
+ * 合并各布局子项的归一化结果，并重新映射子级运行时输入路径与辅助参考线绑定
+ * @template TItem 目标布局子项的 IR 类型
+ * @param inputs 原始布局子项配置列表
+ * @param normalizedChildren 与 `inputs` 一一对应的子图形归一化结果列表
+ * @param guides 可选的布局辅助参考线配置；提供时会作为容器根路径的运行时输入一并收集
+ * @returns 包含最终 IR 子项列表、需要向上汇总的 provider 依赖、来源元数据及运行时输入绑定的只读对象
+ * @throws {RetikzLayoutError} 某个布局子项的 `child` 归一化后未产出恰好一个 Core 子节点时抛出
+ */
 const collectLayoutItems = <TItem extends LayoutItem>(
   inputs: ReadonlyArray<Omit<TItem, 'child'> & { child: InputChild }>,
   normalizedChildren: ReadonlyArray<EmbedChildrenNormalizationResult>,
@@ -63,8 +71,13 @@ const collectLayoutItems = <TItem extends LayoutItem>(
 };
 
 /**
- * 将 Vanilla Layout items 收敛为持久化输入与向外转发的 Layout provider contribution
- * @template TItem 保留布局字段的目标项类型，child 由作者输入转换为 IR
+ * 将 Vanilla 布局子项中的 `child` 输入归一化为 Core IR 节点，并汇总子级依赖与运行时输入
+ * @template TItem 目标布局子项的 IR 类型，保留布局字段并将 `child` 转换为 Core IR 节点
+ * @param inputs 待归一化的布局子项列表；省略时按空数组处理
+ * @param context 当前场景归一化提供的嵌入上下文，需包含 `normalizeChildren` 回调
+ * @param guides 可选的布局辅助参考线配置；提供后会作为当前容器的运行时输入向外透传
+ * @returns 包含归一化后的布局子项 IR 列表、子级 provider 依赖、来源元数据及运行时输入绑定的只读对象
+ * @throws {RetikzLayoutError} 嵌入上下文缺少 `normalizeChildren`，或某个布局子项未归一化为恰好一个 Core 子节点时抛出
  */
 export const normalizeLayoutItems = <TItem extends LayoutItem>(
   inputs: ReadonlyArray<Omit<TItem, 'child'> & { child: InputChild }> | undefined,
