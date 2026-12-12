@@ -8,6 +8,7 @@ import {
   ChevronDown,
   ChevronRight,
   Copy,
+  FileCode,
   Folder,
   FolderOpen,
 } from 'lucide-react';
@@ -43,6 +44,7 @@ const KIND_ICONS: Record<SkillEntryKind, FC<{ className?: string }>> = {
   manifest: BookText,
   reference: BookSearch,
   example: BookType,
+  script: FileCode,
 };
 
 const FORMAT_STYLES: Record<SkillEntry['format'], FormatStyle> = {
@@ -50,6 +52,11 @@ const FORMAT_STYLES: Record<SkillEntry['format'], FormatStyle> = {
     iconClass: 'text-sky-600 dark:text-sky-400',
     hoverBgClass: 'hover:bg-sky-500/8 focus-visible:bg-sky-500/8 dark:hover:bg-sky-400/12',
     hoverTitleClass: 'group-hover:text-sky-600 dark:group-hover:text-sky-400',
+  },
+  javascript: {
+    iconClass: 'text-amber-600 dark:text-amber-400',
+    hoverBgClass: 'hover:bg-amber-500/8 focus-visible:bg-amber-500/8 dark:hover:bg-amber-400/12',
+    hoverTitleClass: 'group-hover:text-amber-600 dark:group-hover:text-amber-400',
   },
   json: {
     iconClass: 'text-orange-500 dark:text-orange-400',

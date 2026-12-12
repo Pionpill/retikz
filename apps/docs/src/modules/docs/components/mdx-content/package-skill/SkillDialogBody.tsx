@@ -38,7 +38,7 @@ const MarkdownSkeleton: FC = () => (
   </div>
 );
 
-/** Dialog 内的渲染主体：Markdown 走站内 MDX 渲染，JSON 完整高亮展示 */
+/** Dialog 内的渲染主体：Markdown 走站内 MDX 渲染，其余文件按源码语言高亮展示 */
 export const SkillDialogBody: FC<SkillDialogBodyProps> = props => {
   const { entry, entries, onSelectEntry } = props;
   const [compiled, setCompiled] = useState<{ source: string; Content: MDXContentType } | null>(null);
@@ -112,8 +112,8 @@ export const SkillDialogBody: FC<SkillDialogBodyProps> = props => {
     };
   }, [entries, entry.id, onSelectEntry]);
 
-  if (entry.format === 'json') {
-    return <HighlightCode lang="json" code={entry.content.replace(/\n$/, '')} showLineNumbers />;
+  if (entry.format !== 'markdown') {
+    return <HighlightCode lang={entry.format} code={entry.content.replace(/\n$/, '')} showLineNumbers />;
   }
 
   if (error) {

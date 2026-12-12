@@ -1,7 +1,7 @@
 import type { Lang } from '@/i18n';
 
 /** Skill 文档角色，决定展示图标 */
-export type SkillEntryKind = 'skill' | 'manifest' | 'reference' | 'example';
+export type SkillEntryKind = 'skill' | 'manifest' | 'reference' | 'example' | 'script';
 
 /** 双语文本映射 */
 export type SkillLocalizedText = Readonly<Record<Lang, string>>;
@@ -15,7 +15,7 @@ export type SkillEntry = Readonly<{
   /** 面向读者展示的包内路径 */
   packagePath: string;
   /** Dialog 内的渲染格式 */
-  format: 'markdown' | 'json';
+  format: 'markdown' | 'json' | 'javascript';
   /** 列表与弹窗标题 */
   title: string;
   /** 列表与弹窗的双语摘要 */

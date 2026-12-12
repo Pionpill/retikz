@@ -77,6 +77,12 @@ retikz schema core scene --depth 0
 }
 ```
 
+可以手写 UTF-8 JSON，也可以用 [Core Skill](/kernel/tooling/skill) 随包提供的脚本生成双节点连线场景。在已安装 `@retikz/core` 的项目根目录运行以下命令，脚本会写入当前目录的 `scene.json`：
+
+```sh
+node node_modules/@retikz/core/skills/retikz-core/scripts/generate-anchored-connection.js
+```
+
 运行 `validate` 同时执行 Schema 校验与单次试编译：
 
 ```sh

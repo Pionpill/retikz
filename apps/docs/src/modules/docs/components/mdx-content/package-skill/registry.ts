@@ -6,6 +6,7 @@ import coreAnchoredExample from '../../../../../../../../packages/kernel/core/sk
 import corePathStepsExample from '../../../../../../../../packages/kernel/core/skills/retikz-core/examples/path-steps.json?raw';
 import coreShowcaseExample from '../../../../../../../../packages/kernel/core/skills/retikz-core/examples/showcase.json?raw';
 import coreManifest from '../../../../../../../../packages/kernel/core/skills/retikz-core/manifest.json?raw';
+import coreGenerator from '../../../../../../../../packages/kernel/core/skills/retikz-core/scripts/generate-anchored-connection.js?raw';
 import coreSkill from '../../../../../../../../packages/kernel/core/skills/retikz-core/SKILL.md?raw';
 import type { SkillEntry, SkillLocalizedText, SkillTreeNode } from './types';
 
@@ -108,6 +109,18 @@ export const PACKAGE_SKILLS = {
         en: 'Client → Gateway → Service request/response scene combining scope, nodes, a named waypoint coordinate, and a dashed curved return path.',
       },
       content: coreShowcaseExample,
+    },
+    {
+      id: 'scripts/generate-anchored-connection.js',
+      kind: 'script',
+      packagePath: '@retikz/core/skills/retikz-core/scripts/generate-anchored-connection.js',
+      format: 'javascript',
+      title: 'generate-anchored-connection.js',
+      description: {
+        zh: '用 Node.js 生成两个节点及其连线，将紧凑的 JSON IR 写入当前目录的 scene.json。',
+        en: 'Generate two connected nodes with Node.js and write compact JSON IR to scene.json in the working directory.',
+      },
+      content: coreGenerator,
     },
   ],
   retikz: [

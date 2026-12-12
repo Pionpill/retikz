@@ -77,6 +77,12 @@ Prepare a UTF-8 JSON scene file `scene.json` (for example, two connected nodes):
 }
 ```
 
+You can write the UTF-8 JSON yourself or generate two connected nodes with the script shipped in the [Core Skill](/kernel/tooling/skill). From a project with `@retikz/core` installed, run this command to write `scene.json` in the current directory:
+
+```sh
+node node_modules/@retikz/core/skills/retikz-core/scripts/generate-anchored-connection.js
+```
+
 Run `validate` to execute both schema parsing and a full compilation pass:
 
 ```sh
