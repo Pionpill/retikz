@@ -24,13 +24,13 @@ import { TableCellLayoutDefaultsSchema, TableDefaultsSchema, TableVisualDefaults
 /** 表格组合节点的命名空间 */
 export const TABLE_NAMESPACE = 'table';
 
-/** Table namespace 内的 composite 类型关键字 */
+/** 表格组合节点类型关键字枚举 */
 export const TableComposite = {
-  /** 顶层 Table spec 节点 */
+  /** 顶层表格规格节点 */
   Table: 'table',
 } as const;
 
-/** Table composite 类型 */
+/** 表格组合节点类型 */
 export type TableComposite = ValueOf<typeof TableComposite>;
 
 type TableBaseShape = {
@@ -167,14 +167,14 @@ export const TableSchema: ZodType<TableSchemaOutput> = union([
   CustomTableSchema,
 ]).describe('JSON-safe Table composite specification covering the supported precise root variants.');
 
-/** Table composite IR 根节点 */
+/** 表格组合 IR 根节点 */
 export type IRTable = ZodInfer<typeof TableSchema>;
 
-/** detail Table 的精确 composite IR 根节点 */
+/** 明细表格组合 IR 根节点 */
 export type IRDetailTable = ZodInfer<typeof DetailTableSchema>;
 
-/** manual Table 的精确 composite IR 根节点 */
+/** 手工表格组合 IR 根节点 */
 export type IRManualTable = ZodInfer<typeof ManualTableSchema>;
 
-/** custom Table 的精确 composite IR 根节点 */
+/** 自定义结构表格组合 IR 根节点 */
 export type IRCustomTable = ZodInfer<typeof CustomTableSchema>;

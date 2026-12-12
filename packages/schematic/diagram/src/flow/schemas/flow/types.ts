@@ -21,61 +21,61 @@ import type {
   FlowRoutingSchema,
 } from './schema';
 
-/** Flow Relation 的 provider-neutral 路由意图 */
+/** 与具体布局算法解耦的 Flow 关系路由配置 */
 export type IRFlowRouting = ZodInfer<typeof FlowRoutingSchema>;
 
-/** 单个 Flow 布局作用域的稀疏布局意图 */
+/** 单个 Flow 布局作用域的稀疏方向与间距覆盖 */
 export type IRFlowLayoutIntent = ZodInfer<typeof FlowLayoutIntentSchema>;
 
-/** 单个 Flow Entity 的绘制样式覆盖 */
+/** 单个 Flow 实体的视觉样式覆盖 */
 export type IRFlowEntityStyle = ZodInfer<typeof FlowEntityStyleSchema>;
 
-/** 单个 Flow Entity 的尺寸、边距与文本布局覆盖 */
+/** 单个 Flow 实体的尺寸、外边距与文本排版覆盖 */
 export type IRFlowEntityLayout = ZodInfer<typeof FlowEntityLayoutSchema>;
 
-/** 单个 Flow Relation 的路径样式覆盖 */
+/** 单条 Flow 关系的路径样式覆盖 */
 export type IRFlowRelationStyle = ZodInfer<typeof FlowRelationStyleSchema>;
 
-/** Flow defaults 的布局间距片段 */
+/** Flow 默认配置中的布局间距片段 */
 export type IRFlowDefaultsLayout = ZodInfer<typeof FlowDefaultsLayoutSchema>;
 
-/** Flow defaults 的 Entity 片段 */
+/** Flow 默认配置中的实体样式与布局片段 */
 export type IRFlowDefaultsEntity = ZodInfer<typeof FlowDefaultsEntitySchema>;
 
-/** Flow defaults 的 Group caption 文本格式片段 */
+/** Flow 默认配置中的分组标题区文本格式片段 */
 export type IRFlowDefaultsGroupCaptionText = ZodInfer<typeof FlowDefaultsGroupCaptionTextSchema>;
 
-/** Flow defaults 的 Group caption 片段 */
+/** Flow 默认配置中的分组标题区片段 */
 export type IRFlowDefaultsGroupCaption = ZodInfer<typeof FlowDefaultsGroupCaptionSchema>;
 
-/** Flow defaults 的 Group 片段 */
+/** Flow 默认配置中的分组外框与标题区片段 */
 export type IRFlowDefaultsGroup = ZodInfer<typeof FlowDefaultsGroupSchema>;
 
-/** Flow defaults 的 Relation 片段 */
+/** Flow 默认配置中的关系样式与端点默认片段 */
 export type IRFlowDefaultsRelation = ZodInfer<typeof FlowDefaultsRelationSchema>;
 
-/** Flow 的 Source-derived 稀疏默认片段 */
+/** Flow 流程图的稀疏默认配置 */
 export type IRFlowDefaults = ZodInfer<typeof FlowDefaultsSchema>;
 
-/** Flow Entity 的持久化 Source IR */
+/** 可 JSON 序列化的 Flow 实体输入 */
 export type IRFlowEntity = ZodInfer<typeof FlowEntitySchema>;
 
-/** 通过 children 引用直接成员的 Flow Group 持久化 Source IR */
+/** 可 JSON 序列化的 Flow 可见分组输入，通过 `children` 引用直接子元素 `id` */
 export type IRFlowGroup = ZodInfer<typeof FlowGroupSchema>;
 
-/** 通过 children 引用直接成员的 Flow Layout 持久化 Source IR */
+/** 可 JSON 序列化的 Flow 不可见排列容器输入，通过 `children` 引用直接子元素 `id` */
 export type IRFlowLayout = ZodInfer<typeof FlowLayoutSchema>;
 
-/** 按根级 relations 顺序标识的 Flow Relation 持久化 Source IR */
+/** 可 JSON 序列化的 Flow 根级关系输入 */
 export type IRFlowRelation = ZodInfer<typeof FlowRelationSchema>;
 
-/** Flow Diagram 的持久化 Source IR */
+/** 可 JSON 序列化的 Flow 流程图输入 */
 export type IRFlowDiagram = Omit<ZodInfer<typeof FlowDiagramSchema>, 'groups' | 'layouts' | 'position'> &
   Partial<Pick<ZodInfer<typeof FlowDiagramSchema>, 'groups' | 'layouts'>> &
   Pick<ZodInput<typeof FlowDiagramSchema>, 'position'>;
 
-/** 持久化关系端点约束 */
+/** 可 JSON 序列化的关系端点声明（字符串 `id` 或带约束对象） */
 export type IRFlowEndpoint = ZodInfer<typeof FlowEndpointSchema>;
 
-/** 编译结果中可直接交给 Core 的端点目标 */
+/** 已解析并可直接下沉给 Core 的关系端点目标 */
 export type FlowEndpointTarget = ZodInfer<typeof FlowEndpointTargetSchema>;

@@ -7,36 +7,36 @@ import { ManualTableCellSchema, TableCellLayoutSchema, TableCellPayloadSchema } 
 import { TableFormatterRefSchema } from './formatter';
 import { TablePresentationRefSchema } from './presentation';
 
-/** Table structure 的内置与保留判别值 */
+/** 表格结构内置与保留类型枚举 */
 export const TableStructureKind = {
-  /** 显式二维 Cell 结构 */
+  /** 显式二维单元格矩阵结构 */
   Manual: 'manual',
   /** 一条数据记录对应一行的明细结构 */
   Detail: 'detail',
-  /** 为交叉表保留 */
+  /** 为交叉表保留的名称 */
   Pivot: 'pivot',
-  /** 为矩阵表保留 */
+  /** 为矩阵表保留的名称 */
   Matrix: 'matrix',
-  /** 防止扩展占用通用 custom 名称 */
+  /** 保留的通用占位名称，自定义结构不得使用 */
   Custom: 'custom',
 } as const;
 
-/** v0.1 内置或保留的 Table structure kind */
+/** 内置与保留的表格结构类型列表 */
 export const RESERVED_TABLE_STRUCTURE_KINDS: ReadonlyArray<ValueOf<typeof TableStructureKind>> =
   Object.values(TableStructureKind);
 
-/** canonical Table row 类型 */
+/** 规范表格行语义类型枚举 */
 export const TableRowKind = {
   /** 列表头行 */
   ColumnHeader: 'columnHeader',
-  /** 明细数据行 */
+  /** 表体数据行 */
   Body: 'body',
 } as const;
 
-/** Table structure 判别值 */
+/** 表格结构类型 */
 export type TableStructureKind = ValueOf<typeof TableStructureKind>;
 
-/** canonical Table row 类型取值 */
+/** 规范表格行语义类型 */
 export type TableRowKind = ValueOf<typeof TableRowKind>;
 
 /** 校验规范表格行的语义种类 */

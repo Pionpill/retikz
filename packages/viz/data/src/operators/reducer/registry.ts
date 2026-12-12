@@ -13,7 +13,7 @@ import type {
 import { BUILTIN_STATISTICS_REDUCER_IMPLEMENTATIONS, BUILTIN_STATISTICS_REDUCERS } from './definitions';
 import type { IRDataReducerOperation } from './schema';
 
-/** 默认 statistics reducer registry 的私有稳定索引 */
+/** 默认统计归约定义注册表的只读索引 */
 const BUILTIN_STATISTICS_REDUCER_REGISTRY = createReadonlyMap(
   BUILTIN_STATISTICS_REDUCERS.map(def => [extractStatisticOperation(def.schema), def] as const),
 );
@@ -58,11 +58,11 @@ export const resolveStatisticsReducerImplementationRegistry = <
     extractStatisticOperation,
   );
 
-/** 用选中的 definition schema 收窄 reducer operation */
+/** 使用命中的归约定义 Schema 精确解析并收窄参数 */
 const parseReducerOperation = (definition: AnyStatisticsReducerDefinition, operation: IRDataReducerOperation): never =>
   definition.schema.parse(operation) as never;
 
-/** 从注册表解析 reducer 定义；缺失时给出注入入口提示 */
+/** 从注册表查询统计归约定义，未注册时抛出带注册入口提示的错误 */
 const requireReducerDefinition = (
   operation: IRDataReducerOperation,
   registry: ReadonlyMap<string, AnyStatisticsReducerDefinition> = resolveStatisticsReducerRegistry(),
@@ -77,7 +77,12 @@ const requireReducerDefinition = (
   return definition;
 };
 
-/** 解析精确 reducer 依赖，不执行统计计算 */
+/**
+ * 解析并校验统计归约依赖声明
+ * @param operation 归约操作声明
+ * @param registry 统计归约注册表；省略时使用内置注册表
+ * @returns 绑定了语义定义与规范参数的归约依赖描述
+ */
 export const resolveReducerDependency = (
   operation: IRDataReducerOperation,
   registry: ReadonlyMap<string, AnyStatisticsReducerDefinition> = resolveStatisticsReducerRegistry(),
@@ -86,7 +91,12 @@ export const resolveReducerDependency = (
   return { type: 'reducer', operation: definition.schema.parse(operation) as IRDataReducerOperation, definition };
 };
 
-/** 收集 reducer 会读取的源字段 */
+/**
+ * 收集统计归约操作读取的输入字段列表
+ * @param operation 归约操作声明
+ * @param registry 统计归约注册表；省略时使用内置注册表
+ * @returns 依赖的输入字段名数组
+ */
 export const reducerInputFields = (
   operation: IRDataReducerOperation,
   registry: ReadonlyMap<string, AnyStatisticsReducerDefinition> = resolveStatisticsReducerRegistry(),
@@ -95,7 +105,12 @@ export const reducerInputFields = (
   return definition.inputFields?.(parseReducerOperation(definition, operation)) ?? [];
 };
 
-/** 收集 reducer 会产生的派生字段 */
+/**
+ * 收集统计归约操作产出的派生字段名列表
+ * @param operation 归约操作声明
+ * @param registry 统计归约注册表；省略时使用内置注册表
+ * @returns 派生输出字段名数组
+ */
 export const reducerOutputFields = (
   operation: IRDataReducerOperation,
   registry: ReadonlyMap<string, AnyStatisticsReducerDefinition> = resolveStatisticsReducerRegistry(),
@@ -105,7 +120,12 @@ export const reducerOutputFields = (
   return definition.outputs(parsed).map(descriptor => descriptor.field);
 };
 
-/** 解析reducer Definition声明的已类型化scalar输出 */
+/**
+ * 解析统计归约定义声明的带类型标量输出字段描述
+ * @param operation 归约操作声明
+ * @param registry 统计归约注册表；省略时使用内置注册表
+ * @returns 输出字段及其测量类型描述数组
+ */
 export const reducerOutputDescriptors = (
   operation: IRDataReducerOperation,
   registry: ReadonlyMap<string, AnyStatisticsReducerDefinition> = resolveStatisticsReducerRegistry(),
@@ -114,7 +134,12 @@ export const reducerOutputDescriptors = (
   return definition.outputs(parseReducerOperation(definition, operation));
 };
 
-/** 精确解析 reducer operation，返回本次请求内可供多个分组复用的计算入口 */
+/**
+ * 解析统计归约操作并绑定同步计算实现，返回可供多个分组复用的执行函数
+ * @param operation 归约操作声明
+ * @param context 当前变换上下文，提供归约注册表、实现映射与可选血缘记录器
+ * @returns 接收单组数据行并返回归约结果记录的函数
+ */
 export const resolveReducerComputation = (
   operation: IRDataReducerOperation,
   context: TransformContext,

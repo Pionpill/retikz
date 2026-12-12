@@ -2,7 +2,7 @@ import { createOpenStringSchema, JsonValueSchema } from '@retikz/foundation';
 import type { input } from 'zod';
 import { array, literal, looseObject, number, strictObject, string, union } from 'zod';
 
-/** 内置拟合方法提示；实际可用方法由当前 registry 决定 */
+/** 内置回归拟合方法标识；实际可用方法由当前注册表决定 */
 export const BuiltinRegressionMethod = {
   /** 从候选方法中按同组观测择优 */
   Auto: 'auto',
@@ -20,14 +20,14 @@ export const BuiltinRegressionMethod = {
   Power: 'power',
 } as const;
 
-/** 可序列化拟合方法 envelope；精确参数由选中的 Definition 解析 */
+/** 校验可序列化的回归方法声明，具体参数由命中的方法定义进一步校验 */
 export const RegressionMethodSchema = looseObject({
   kind: createOpenStringSchema(BuiltinRegressionMethod).describe('Registered regression method kind'),
 })
   .catchall(JsonValueSchema)
   .describe('Regression method with JSON parameters');
 
-/** 内置拟合 Definition 的精确参数真源 */
+/** 内置回归方法的精确参数 Schema 集合 */
 export const BUILTIN_REGRESSION_METHOD_SCHEMAS = {
   Auto: strictObject({
     kind: literal(BuiltinRegressionMethod.Auto),
@@ -55,4 +55,5 @@ export const BUILTIN_REGRESSION_METHOD_SCHEMAS = {
   Power: strictObject({ kind: literal(BuiltinRegressionMethod.Power) }),
 };
 
+/** 可序列化的回归拟合方法声明 IR */
 export type IRRegressionMethod = input<typeof RegressionMethodSchema>;

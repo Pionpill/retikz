@@ -19,8 +19,15 @@ const polarLabelRadialSupport = (horizontal: number, vertical: number, width: nu
   Math.abs(horizontal) * (width / 2) + Math.abs(vertical) * (height / 2);
 
 /**
- * 把角向标签的视觉盒放到外圈锚点之外
- * @description 标签中心沿径向连续外移其矩形支撑距离，使视觉盒内侧与 tick + gap 锚点相切
+ * 计算角向标签在极坐标外圈之外的屏幕中心位置与对齐方式
+ * @description 标签中心沿径向额外外移其矩形支撑距离，使视觉盒内侧与刻度末端加间距处相切
+ * @param center 极坐标圆心屏幕坐标
+ * @param outerRadius 极坐标外半径
+ * @param label 待布局的角向标签信息
+ * @param fontSize 默认字号
+ * @param radialOffset 刻度线长与标签间距之和，默认取 `DEFAULT_AXIS_TICK_LENGTH + DEFAULT_AXIS_LABEL_GAP`
+ * @param measure 标签尺寸测量函数
+ * @returns 标签中心屏幕坐标与水平对齐方式
  */
 export const layoutPolarAngularLabel = (
   center: readonly [number, number],
@@ -48,10 +55,10 @@ export const layoutPolarAngularLabel = (
 };
 
 /**
- * 由整图尺寸与角向标签包围盒计算极坐标布局
- * @description 圆心位于显式留白后的可用区域中心；外半径取圆与各角向标签都不越界时的最大值。
- *   标签宽度沿实际角度参与对应边界约束，不把最长标签宽度重复扣在四边；调用方只消费本 frame、不回写 layout。
- *   margin 之大 → 外半径 ≤ 0 → 抛清晰错误，不静默出退化坏图
+ * 根据整图尺寸、边距预留与可见角向标签包围盒计算极坐标圆心与最大可用外半径
+ * @param context 包含尺寸、角向标签、预留边距与文字测量能力的极坐标布局上下文
+ * @returns 计算得到的圆心屏幕坐标与最大外半径
+ * @throws {RetikzPlotError} 当任一边留白非有限或为负，或留白与角向标签占位导致外半径小于等于 `0` 时抛出
  */
 export const computePolarCoordinate = (context: PolarLayoutContext): PolarLayout => {
   const { width, height } = context.size;

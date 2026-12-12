@@ -18,106 +18,106 @@ import type {
 } from '../../schemas';
 import type { DeepReadonly } from '../../shared';
 
-/** Table defaults cascade 中的实际 Source 来源层 */
+/** 表格默认样式级联中的单层来源记录 */
 export type TableDefaultsLayer = DeepReadonly<{
   /** 来源层类别 */
   kind: 'neutral' | 'style' | 'source';
-  /** 稳定 Source 路径 */
+  /** 稳定的来源层路径标识 */
   path: string;
-  /** 该层贡献的稀疏 defaults */
+  /** 该层贡献的稀疏默认值片段 */
   defaults?: IRTableDefaults;
 }>;
 
-/** 同次 Table compile 使用的完整 defaults resolution */
+/** 单次表格编译中完整的默认样式解析结果 */
 export type TableDefaultsResolution = DeepReadonly<{
-  /** 可选 Core style 名称 */
+  /** 可选的生效 Core 主题名称 */
   name?: string;
-  /** 有效 Core Theme mode */
+  /** 当前生效的 Core 明暗主题模式 */
   mode: ThemeMode;
-  /** 已按来源顺序合并的 defaults */
+  /** 按级联顺序合并后的最终默认值 */
   defaults: IRTableDefaults;
-  /** 实际参与 cascade 的 defaults 来源层 */
+  /** 按实际级联顺序排列的来源层列表 */
   layers: ReadonlyArray<TableDefaultsLayer>;
 }>;
 
-/** Cell appearance winner 的逐叶来源 */
+/** 单元格外观各叶路径到最终胜出者来源的映射 */
 export type TableCellAppearanceTrace = DeepReadonly<Partial<Record<TableCellAppearanceTracePath, TableCellPlanSource>>>;
 
-/** Rule 解析后交给 formatter、presentation 与后续 manifest 的 Cell plan */
+/** 经默认样式、视觉编码与规则解析后生成的单个单元格计划 */
 export type TableCellPlanResolution =
   | Readonly<{
-      /** value Cell 判别字段 */
+      /** 标量值单元格判别字段 */
       kind: 'value';
-      /** 可选 canonical 单元格 id */
+      /** 对应规范单元格的可选标识 */
       cellId?: string;
-      /** 最终 formatter 引用 */
+      /** 最终采用的格式化器引用 */
       formatter: DeepReadonly<IRTableFormatterRef>;
-      /** 最终 presentation 引用 */
+      /** 最终采用的呈现器引用 */
       presentation: DeepReadonly<IRTablePresentationRef>;
-      /** 进入 presentation 与布局的最终 appearance */
+      /** 传给呈现与布局阶段的最终外观 */
       appearance: DeepReadonly<IRTableCellAppearance>;
-      /** value Cell 的规则与 appearance 胜者追溯 */
+      /** 标量值单元格的规则、编码与外观胜出者溯源 */
       trace: Readonly<{
-        /** formatter 胜者来源 */
+        /** 格式化器胜出者来源 */
         formatter: TableCellPlanSource;
-        /** presentation 胜者来源 */
+        /** 呈现器胜出者来源 */
         presentation: TableCellPlanSource;
-        /** appearance 逐叶胜者来源 */
+        /** 外观逐叶胜出者来源 */
         appearance: TableCellAppearanceTrace;
-        /** 按声明顺序保留的命中规则 index */
+        /** 按声明顺序记录的命中规则下标 */
         matchedRuleIndices: ReadonlyArray<number>;
-        /** 实际为该 Cell 产生颜色的 encoding ids */
+        /** 实际为该单元格产出颜色的视觉编码标识列表 */
         encodingIds?: ReadonlyArray<string>;
       }>;
     }>
   | Readonly<{
-      /** content Cell 判别字段 */
+      /** 直接内容单元格判别字段 */
       kind: 'content';
-      /** 可选 canonical 单元格 id */
+      /** 对应规范单元格的可选标识 */
       cellId?: string;
-      /** 进入布局的最终 appearance */
+      /** 传给呈现与布局阶段的最终外观 */
       appearance: DeepReadonly<IRTableCellAppearance>;
-      /** content Cell 的规则与 appearance 胜者追溯 */
+      /** 直接内容单元格的规则与外观胜出者溯源 */
       trace: Readonly<{
-        /** appearance 逐叶胜者来源 */
+        /** 外观逐叶胜出者来源 */
         appearance: TableCellAppearanceTrace;
-        /** 按声明顺序保留的命中规则 index */
+        /** 按声明顺序记录的命中规则下标 */
         matchedRuleIndices: ReadonlyArray<number>;
       }>;
     }>;
 
-/** package-private Cell plan resolver 选项 */
+/** 单元格计划解析选项 */
 export type TableCellPlansResolveOptions = Readonly<{
-  /** 按声明顺序应用的根规则 */
+  /** 按声明顺序应用的根级单元格规则 */
   rules?: ReadonlyArray<IRTableCellRule>;
-  /** 按声明顺序应用的视觉编码 */
+  /** 按声明顺序应用的单元格视觉编码 */
   encodings?: ReadonlyArray<IRTableCellVisualEncoding>;
-  /** 自定义视觉 scale definitions */
+  /** 自定义单元格视觉比例尺定义列表 */
   visualScaleDefinitions?: ReadonlyArray<AnyCellVisualScaleDefinition>;
-  /** 同次 Table theme resolution 产生的 required palette */
+  /** 同次表格主题解析产出的默认调色板上下文 */
   scaleContext: CellVisualScaleResolveContext;
-  /** 同次 Table defaults resolution 产生的完整 Cell defaults */
+  /** 同次编译解析出的完整表格默认样式 */
   defaultTable?: TableDefaultsResolution;
 }>;
 
-/** manifest 消费的单个 encoding 解析摘要 */
+/** 供布局清单记录的单个视觉编码解析摘要 */
 export type TableEncodingResolution = Readonly<{
-  /** Encoding 稳定 id */
+  /** 视觉编码唯一标识 */
   id: string;
-  /** Encoding 拥有的 appearance channel */
+  /** 视觉编码写入的颜色通道 */
   channel: TableVisualChannel;
-  /** 已解析的 scale definition 名称 */
+  /** 解析使用的视觉比例尺定义名称 */
   scaleName: string;
-  /** 实际产生颜色的 canonical Cell indices */
+  /** 实际获得编码颜色的规范单元格下标列表 */
   cellIndices: ReadonlyArray<number>;
 }>;
 
-/** 同次 plan orchestration 的 Cell、descriptor 与 encoding bundle */
+/** 单次单元格计划解析产出的单元格计划、图例描述与视觉编码摘要集合 */
 export type TablePlanResolution = Readonly<{
-  /** canonical 单元格计划 */
+  /** 与规范单元格等长且同序的单元格计划列表 */
   cells: ReadonlyArray<TableCellPlanResolution>;
-  /** 与实绘同源的 Legend descriptors */
+  /** 与实绘比例尺同源的领域图例描述列表 */
   legendDescriptors: ReadonlyArray<TableLegendDescriptor>;
-  /** manifest 使用的 encoding seed */
+  /** 供布局清单记录的视觉编码摘要列表 */
   encodings: ReadonlyArray<TableEncodingResolution>;
 }>;

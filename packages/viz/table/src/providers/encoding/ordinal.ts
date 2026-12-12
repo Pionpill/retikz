@@ -23,7 +23,7 @@ const uniqueDomainSchema = array(NonNullScalarSchema)
 
 const colorRangeSchema = array(CssColorSchema).min(1);
 
-/** 首次出现顺序的分类颜色 scale */
+/** 按值首次出现顺序映射颜色的内置分类视觉比例尺 */
 export const ORDINAL_COLOR_CELL_VISUAL_SCALE = defineCellVisualScale({
   name: BuiltinTableCellVisualScale.OrdinalColor,
   optionsSchema: strictObject({

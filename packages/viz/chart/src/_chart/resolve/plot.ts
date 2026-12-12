@@ -278,7 +278,18 @@ const resolveChartPlotGuides = (
   return authored;
 };
 
-/** 生成并再次通过 PlotSchema 校验唯一完整 Plot IR */
+/**
+ * 组合配方公共结构、字段编码结果、语义图元、主题默认与 `plotExtension`，并经 `PlotSchema` 校验生成完整 Plot IR
+ * @param source 待解析的 Chart Source IR
+ * @param definition 配方可选的 scale / guide 默认值补齐钩子
+ * @param recipe 配方解析产出的公共结构与内建语义图元
+ * @param encodings 编码解析阶段产出的变换、比例尺与分面结果
+ * @param chartMarks 合并覆盖后的 Chart 语义 Plot mark 序列
+ * @param runtime 与 Plot lowering 共享的 Definition 注册表
+ * @param themePlotDefaults 来自 Chart 命名主题链的 Plot 默认片段
+ * @returns 通过 `PlotSchema` 校验的完整 `IRPlot`
+ * @throws {RetikzChartError} 当不可替换项被覆盖、坐标系不兼容或最终 Plot 未通过 `PlotSchema` 校验时抛出
+ */
 export const resolveChartPlot = (
   source: IRChartSource,
   definition: Pick<ChartRecipeDefinition, 'resolveGuideDefaults' | 'resolveScaleDefaults'>,

@@ -51,7 +51,12 @@ const fieldMappingOf = (
     : undefined;
 };
 
-/** 将范围点语义图元展开为连接路径、起点和终点 */
+/**
+ * 将范围点图语义图元展开为连接路径、起点与终点三个 Plot mark
+ * @param encodings 经编码解析后的直接字段映射对象
+ * @param properties 合并后的范围点图属性配置
+ * @returns `[连接线 Plot mark, 起点 Plot mark, 终点 Plot mark]` 三元组
+ */
 export const resolveRangedDotMarkGroup = (
   encodings: JsonObject,
   properties: IRRangedDotChartProperties,

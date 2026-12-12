@@ -43,9 +43,14 @@ type ChartEncodingScaleResolution = Readonly<{
 }>;
 
 /**
- * 解析 exact field mappings 的 scale declaration 与 reference
- * @template TSource 当前 chartType 的精确 Chart 输入声明类型，关联 recipe 与运行时组装
- * @template TEncodingSlot 当前 recipe 允许的字段映射槽位名称
+ * 解析精确字段映射中的比例尺声明与引用，并与配方默认比例尺及 `plotExtension.scales` 对齐
+ * @template TSource 当前 chartType 的精确 Chart Source IR 类型
+ * @template TEncodingSlot 当前配方允许的字段映射槽位名称
+ * @param context 编码解析上下文
+ * @param consumers 各编码槽位的消费声明列表
+ * @param directEncodings 经变换解析后的直接字段绑定对象（非位置通道的比例尺名称会写回对应条目）
+ * @returns 包含编码声明比例尺、扩展比例尺、位置通道比例尺映射及待移除默认比例尺集合的解析结果
+ * @throws {RetikzChartError} 当比例尺类型未注册、名称冲突、引用不存在或与槽位不兼容时抛出
  */
 export const resolveChartEncodingScales = <
   TSource extends IRChartSource,

@@ -1,4 +1,4 @@
-/** Standard React 组件与 marker 在开发工具和诊断中的名称 */
+/** Standard React 组件及子插槽标记组件在开发工具与诊断信息中的显示名称映射 */
 export const StandardDisplayName = {
   Arc: 'RetikzStandardArc',
   Array: 'RetikzStandardArray',

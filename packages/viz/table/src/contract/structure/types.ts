@@ -5,41 +5,60 @@ import type { IRTableCellPayload, IRTableStructureOperation } from '../../schema
 import type { DeepReadonly } from '../../shared';
 import type { TableStructureOutput } from './output';
 
-/** Structure Definition 可读取的只读数据上下文 */
+/** 表格结构定义在构建阶段可读取的只读数据上下文 */
 export type TableStructureContext = Readonly<{
-  /** 根 Table 绑定的数据身份；manual structure 可以省略 */
+  /** 表格根绑定的外部数据元信息；手工结构或无数据自定义结构为 `undefined` */
   data?: Readonly<{
-    /** 外部 dataset reference */
+    /** 外部数据集引用名 */
     reference: string;
-    /** 递归只读的数据模型 */
+    /** 递归只读的数据字段模型 */
     model?: DeepReadonly<IRDataModel>;
-    /** 当前 dataset 的稳定 source index */
+    /** 当前数据集各记录的稳定来源下标 */
     sourceIndices: ReadonlyArray<number>;
   }>;
-  /** 解析当前 structure 使用的字段测量类型 */
+  /**
+   * 解析当前结构所需字段的测量类型
+   * @param sourceFields 待解析的字段名或点分路径集合
+   * @returns 字段路径到测量类型的只读映射
+   */
   resolveFieldTypes: (sourceFields: ReadonlySet<string>) => ReadonlyMap<string, FieldMeasurementType>;
-  /** 按 source index 与 dotted path 读取 scalar；缺失字段返回 undefined */
+  /**
+   * 按稳定来源下标与字段路径读取标量值
+   * @param sourceIndex 外部数据记录的稳定来源下标
+   * @param field 字段名或点分路径
+   * @returns 对应标量值；字段缺失时返回 `undefined`
+   */
   resolveField: (sourceIndex: number, field: string) => IRDataScalarValue | undefined;
 }>;
 
 /**
- * Table structure provider 定义
- * @template TStructure 结构 schema 解析后的精确操作类型，决定 build 接收的结构字段；默认 IRTableStructureOperation
+ * 表格结构能力的扩展定义契约
+ * @template TStructure 经 `schema` 校验后传入 `build` 的精确结构操作类型，默认为 `IRTableStructureOperation`
  */
 export type TableStructureDefinition<TStructure extends IRTableStructureOperation = IRTableStructureOperation> = {
-  /** operation 的精确 runtime schema，kind 必须是非空 literal */
+  /** 校验结构操作的运行时 schema，其 `kind` 字段必须是非空字面量 */
   schema: ZodType<TStructure>;
-  /** 把 operation 构造为声明式 canonical 候选 output */
+  /**
+   * 将结构操作转换为声明式的规范行列与单元格候选输出
+   * @param spec 经 `schema` 校验后的结构操作
+   * @param context 只读数据访问上下文
+   * @returns 供表格管线校验并规范化的行列与单元格结构
+   */
   build: (spec: TStructure, context: TableStructureContext) => TableStructureOutput;
 };
 
-/** 异构 Table structure provider 定义 */
+/** 擦除结构操作泛型后的表格结构定义，供注册表统一持有 */
 export type AnyTableStructureDefinition = Omit<TableStructureDefinition, 'schema' | 'build'> & {
-  /** 异构 registry 消费的精确 schema */
+  /** 供异构注册表统一校验的结构 schema */
   schema: ZodType;
-  /** operation 经对应 schema 收窄后以 never 调用 */
+  /**
+   * 运行时结构构建函数，由注册表在 `schema` 校验后调用
+   * @param spec 经 `schema` 校验后的结构操作
+   * @param context 只读数据访问上下文
+   * @returns 供表格管线校验并规范化的行列与单元格结构
+   */
   build: (spec: never, context: TableStructureContext) => TableStructureOutput;
 };
 
-/** Structure ABI 中递归只读的 Cell payload */
+/** 结构构建契约中使用的递归只读单元格载荷 */
 export type ReadonlyTableCellPayload = DeepReadonly<IRTableCellPayload>;

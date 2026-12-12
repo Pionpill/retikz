@@ -15,12 +15,12 @@ import { collectGraphChildren, graphLayoutHostPropKeys, graphLayoutHostPropsOf }
 
 export type { GraphLayoutHostProps } from './authoring';
 
-/** Graph Source root 的 React 编写参数 */
+/** `<Graph>` 组件属性，支持独立渲染时的 `<Layout>` 宿主属性与自定义 Graph 扩展定义 */
 export type GraphProps = Omit<InputGraph, 'children'> &
   GraphDefinitionOptions &
   GraphLayoutHostProps &
   Readonly<{
-    /** Graph 的任意 Kernel 或 Tier 2 semantic children */
+    /** Graph 作用域内按声明顺序排列的 Core 或 Tier 2 子元素 */
     children?: ReactNode;
   }>;
 
@@ -28,7 +28,7 @@ type GraphInputCollection = Readonly<{
   input: GraphOptions;
 }>;
 
-/** 将 React children 与 props 组装为唯一 Graph Vanilla Input */
+/** 将 `<Graph>` 的 JSX 属性与子节点组装为 Vanilla `GraphOptions`，嵌入模式下禁止传入独立宿主属性 */
 const collectGraphInput = (props: GraphProps, embedId: string, rejectHostProps: boolean): GraphInputCollection => {
   const unsupported = rejectHostProps ? graphLayoutHostPropKeys.filter(key => Object.hasOwn(props, key)) : [];
   if (rejectHostProps && unsupported.length > 0) {
@@ -53,7 +53,7 @@ const collectGraphInput = (props: GraphProps, embedId: string, rejectHostProps: 
   };
 };
 
-/** 将 public Graph props 转为外层 Layout 可消费的 embed props */
+/** 将嵌入在 `<Layout>` 内的 `<Graph>` 属性转换为 Vanilla 嵌入配置 */
 const createGraphInput = (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) => {
   const collected = collectGraphInput(props, context.id, true);
   return collected.input;
@@ -63,7 +63,7 @@ type GraphRuntimeEmbedProps = Readonly<{
   input: GraphOptions;
 }>;
 
-/** standalone Graph 内部复用的私有 Graph embed marker */
+/** 供 `<Graph>` 独立渲染模式在内部 `<Layout>` 中挂载的私有嵌入标记 */
 const GraphRuntimeEmbed = (() => null) as unknown as GraphEmbeddableComponent<GraphRuntimeEmbedProps>;
 
 GraphRuntimeEmbed.displayName = GraphDisplayName.GraphRuntimeEmbed;
@@ -129,7 +129,10 @@ const GraphComponent: FC<GraphProps> = props => {
   );
 };
 
-/** 将 Graph Source root 接入 React 编写流程 */
+/**
+ * Graph 根组件，支持独立渲染与嵌入外层 `<Layout>` 两种模式
+ * @description 独立使用时自动创建 `<Layout>` 并合并 `<GraphThemeProvider>` 注入的主题定义；作为 `<Layout>` 子节点嵌入时，需将 `width`、`renderer` 等宿主属性移至外层 `<Layout>`，否则抛出 `RetikzGraphReactError`
+ */
 export const Graph = GraphComponent as GraphEmbeddableComponent<GraphProps>;
 
 Graph.displayName = GraphDisplayName.Graph;

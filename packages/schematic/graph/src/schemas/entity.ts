@@ -7,7 +7,7 @@ import { BuiltinEntityRole, GRAPH_NAMESPACE, GraphType } from '../shared';
 import { GraphPredicateRefSchema } from './predicate';
 import { GraphStatusSchema } from './status';
 
-/** 校验由图角色注册表解析的开放实体角色键 */
+/** 校验实体角色键，支持内置角色及通过注册表扩展的自定义角色 */
 export const EntityRoleSchema = createOpenStringSchema(BuiltinEntityRole).describe(
   'Open Entity role key resolved by the configured Graph role registry.',
 );
@@ -21,7 +21,7 @@ const EntityNodeSchema = strictObject(NodeSchema.shape).omit({
   cornerRadius: true,
 }).shape;
 
-/** 校验由角色拥有结构、复用 Core Node 非结构字段的图实体 */
+/** 校验 Graph 实体节点，几何结构由所属角色定义决定，样式与文本复用 Core Node 契约 */
 export const EntitySchema = strictObject({
   namespace: literal(GRAPH_NAMESPACE).describe('Graph semantic element namespace.'),
   type: literal(GraphType.Entity).describe('Entity Source record discriminator.'),

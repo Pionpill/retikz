@@ -5,7 +5,7 @@ import type { IRTableCellSelector, IRTableValuePredicate } from '../../schemas';
 import { TableCellPayloadKind, TableValueCompareOperator, TableValuePredicateKind } from '../../schemas';
 import { TableCellSourceKind } from '../../shared';
 
-/** 判断 raw scalar 是否满足闭合 Table value predicate */
+/** 判断单元格原始标量值是否满足值谓词条件 */
 const matchesTableValuePredicate = (value: IRDataScalarValue, predicate: IRTableValuePredicate): boolean => {
   switch (predicate.kind) {
     case TableValuePredicateKind.Equal:
@@ -44,7 +44,12 @@ const matchesTableValuePredicate = (value: IRDataScalarValue, predicate: IRTable
   }
 };
 
-/** 判断 canonical Cell 是否满足平直 Table selector */
+/**
+ * 判断规范单元格是否命中扁平单元格选择器
+ * @param cell 规范语义单元格
+ * @param selector 单元格元数据与原始值选择条件
+ * @returns 命中返回 `true`，否则返回 `false`
+ */
 export const matchesTableCellSelector = (cell: SemanticTableCell, selector: IRTableCellSelector): boolean => {
   if (selector.value !== undefined && cell.payload.kind !== TableCellPayloadKind.Value) return false;
 

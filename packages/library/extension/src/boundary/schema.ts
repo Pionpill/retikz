@@ -3,23 +3,23 @@ import { NonNegativeNumberSchema } from '@retikz/foundation';
 import type { infer as ZodInfer } from 'zod';
 import { array, number, strictObject, enum as zodEnum } from 'zod';
 
-/** 允许作为多端口槽位承载边的方位枚举 */
+/** 校验允许布置多槽位端口的矩形边方向枚举 */
 const BoundaryPortSideSchema = zodEnum([Side.Top, Side.Right, Side.Bottom, Side.Left]);
 
-/** 带统一留白参数的基础连接面 Schema */
+/** 仅包含统一留白参数 `gap` 的基础连接面参数 Schema */
 const GapBoundaryParamsSchema = strictObject({
   gap: number().default(0).describe('Signed user-unit gap added to both half-axes of the boundary box.'),
 });
 
-/** Cardinal 四向端口连接面参数 Schema */
+/** 校验四向主轴端口连接面（`cardinal`）的参数，支持统一外扩或内缩留白 `gap` */
 export const CardinalBoundaryParamsSchema = GapBoundaryParamsSchema.describe(
   'Cardinal four-way midpoint port boundary parameters.',
 );
 
-/** Cardinal 连接面参数 */
+/** 校验并补齐默认值后的四向主轴端口连接面参数 */
 export type CardinalBoundaryParams = ZodInfer<typeof CardinalBoundaryParamsSchema>;
 
-/** HorizontalPorts 左右双口连接面参数 Schema */
+/** 校验左右双端口连接面（`horizontalPorts`）的参数，支持留白 `gap` 与纵向位置偏移 `bias` */
 export const HorizontalPortsBoundaryParamsSchema = strictObject({
   gap: number().default(0).describe('Signed user-unit gap added to both half-axes of the boundary box.'),
   bias: number()
@@ -29,10 +29,10 @@ export const HorizontalPortsBoundaryParamsSchema = strictObject({
     .describe('Normalized vertical port offset in [-1, 1], from top (-1) to bottom (1).'),
 }).describe('Horizontal left/right port boundary parameters.');
 
-/** HorizontalPorts 连接面参数 */
+/** 校验并补齐默认值后的左右双端口连接面参数 */
 export type HorizontalPortsBoundaryParams = ZodInfer<typeof HorizontalPortsBoundaryParamsSchema>;
 
-/** VerticalPorts 上下双口连接面参数 Schema */
+/** 校验上下双端口连接面（`verticalPorts`）的参数，支持留白 `gap` 与横向位置偏移 `bias` */
 export const VerticalPortsBoundaryParamsSchema = strictObject({
   gap: number().default(0).describe('Signed user-unit gap added to both half-axes of the boundary box.'),
   bias: number()
@@ -42,18 +42,18 @@ export const VerticalPortsBoundaryParamsSchema = strictObject({
     .describe('Normalized horizontal port offset in [-1, 1], from left (-1) to right (1).'),
 }).describe('Vertical top/bottom port boundary parameters.');
 
-/** VerticalPorts 连接面参数 */
+/** 校验并补齐默认值后的上下双端口连接面参数 */
 export type VerticalPortsBoundaryParams = ZodInfer<typeof VerticalPortsBoundaryParamsSchema>;
 
-/** Compass 八向罗盘端口连接面参数 Schema */
+/** 校验八向罗盘端口连接面（`compass`）的参数，支持统一外扩或内缩留白 `gap` */
 export const CompassBoundaryParamsSchema = GapBoundaryParamsSchema.describe(
   'Compass eight-way port boundary parameters.',
 );
 
-/** Compass 连接面参数 */
+/** 校验并补齐默认值后的八向罗盘端口连接面参数 */
 export type CompassBoundaryParams = ZodInfer<typeof CompassBoundaryParamsSchema>;
 
-/** Capsule 胶囊包络连接面参数 Schema */
+/** 校验胶囊外包络连接面（`capsule`）的参数，支持贴合模式 `fit` 与留白 `gap` */
 export const CapsuleBoundaryParamsSchema = strictObject({
   fit: zodEnum(BoundaryFit)
     .default(BoundaryFit.Tight)
@@ -61,19 +61,19 @@ export const CapsuleBoundaryParamsSchema = strictObject({
   gap: number().default(0).describe('Signed user-unit gap added to both half-axes of the fitted capsule.'),
 }).describe('Capsule (stadium) connection boundary parameters.');
 
-/** Capsule 连接面参数 */
+/** 校验并补齐默认值后的胶囊外包络连接面参数 */
 export type CapsuleBoundaryParams = ZodInfer<typeof CapsuleBoundaryParamsSchema>;
 
-/** RoundedRect 圆角矩形连接面参数 Schema */
+/** 校验圆角矩形连接面（`roundedRect`）的参数，支持圆角半径 `radius` 与留白 `gap` */
 export const RoundedRectBoundaryParamsSchema = strictObject({
   radius: NonNegativeNumberSchema.default(8).describe('Corner radius in user units; clamped to half the shorter side.'),
   gap: number().default(0).describe('Signed user-unit gap added to both half-axes of the boundary box.'),
 }).describe('Rounded rectangle connection boundary parameters.');
 
-/** RoundedRect 连接面参数 */
+/** 校验并补齐默认值后的圆角矩形连接面参数 */
 export type RoundedRectBoundaryParams = ZodInfer<typeof RoundedRectBoundaryParamsSchema>;
 
-/** SidePorts 按边多槽位连接面参数 Schema */
+/** 校验多槽位端口连接面（`sidePorts`）的参数，支持每边槽位数 `count`、启用边列表 `sides` 与留白 `gap` */
 export const SidePortsBoundaryParamsSchema = strictObject({
   count: number()
     .int()
@@ -89,10 +89,10 @@ export const SidePortsBoundaryParamsSchema = strictObject({
   gap: number().default(0).describe('Signed user-unit gap added to both half-axes of the boundary box.'),
 }).describe('Multi-slot perimeter port boundary parameters.');
 
-/** SidePorts 连接面参数 */
+/** 校验并补齐默认值后的多槽位端口连接面参数 */
 export type SidePortsBoundaryParams = ZodInfer<typeof SidePortsBoundaryParamsSchema>;
 
-/** PaddedRect 四向独立边距矩形连接面参数 Schema */
+/** 校验四向独立边距矩形连接面（`paddedRect`）的参数，允许为四条边分别指定外扩或内缩距离 */
 export const PaddedRectBoundaryParamsSchema = strictObject({
   top: number().default(0).describe('Signed user-unit margin applied to the top side.'),
   right: number().default(0).describe('Signed user-unit margin applied to the right side.'),
@@ -100,14 +100,14 @@ export const PaddedRectBoundaryParamsSchema = strictObject({
   left: number().default(0).describe('Signed user-unit margin applied to the left side.'),
 }).describe('Per-side padded rectangle connection boundary parameters.');
 
-/** PaddedRect 连接面参数 */
+/** 校验并补齐默认值后的四向独立边距矩形连接面参数 */
 export type PaddedRectBoundaryParams = ZodInfer<typeof PaddedRectBoundaryParamsSchema>;
 
-/** Center 中心点连接面参数 Schema */
+/** 校验中心点连接面（`center`）的参数，支持相对于节点中心的局部偏移 `offsetX` 与 `offsetY` */
 export const CenterBoundaryParamsSchema = strictObject({
   offsetX: number().default(0).describe('Horizontal offset from the node center in user units.'),
   offsetY: number().default(0).describe('Vertical offset from the node center in user units.'),
 }).describe('Center point connection boundary parameters.');
 
-/** Center 连接面参数 */
+/** 校验并补齐默认值后的中心点连接面参数 */
 export type CenterBoundaryParams = ZodInfer<typeof CenterBoundaryParamsSchema>;

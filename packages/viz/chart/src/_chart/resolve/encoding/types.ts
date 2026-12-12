@@ -30,10 +30,9 @@ export type ChartEncodingFieldConsumer<TSlot extends string = string> = Readonly
   scale?: ChartEncodingScaleConsumer;
 }>;
 
-/** 已验证 scale operation 的 owner 与类型 */
+/** 已验证比例尺操作的类型信息 */
 export type CanonicalScaleSource = Readonly<{
-  /** 已验证尺度所属的位置或视觉通道族 */
-  /** 已验证的尺度操作类型 */
+  /** 已验证的比例尺操作类型 */
   type: string;
 }>;
 

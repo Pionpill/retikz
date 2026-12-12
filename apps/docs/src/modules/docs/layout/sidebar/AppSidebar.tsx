@@ -32,13 +32,18 @@ export const AppSidebar: FC<AppSidebarProps> = props => {
       : sections.find(section => !section.label)
     : undefined;
   const sidebarSections = useMemo(() => {
-    if (areaId === 'kernel' && (selectedSection?.id === 'components' || selectedSection?.id === 'visual')) {
+    if (
+      areaId === 'kernel' &&
+      (selectedSection?.id === 'components' || selectedSection?.id === 'visual' || selectedSection?.id === 'tooling')
+    ) {
       const components = sections.find(section => section.id === 'components');
       const visual = sections.find(section => section.id === 'visual');
+      const tooling = sections.find(section => section.id === 'tooling');
       if (components && visual) {
         return [
           { ...components, pages: components.pages.filter(page => page.sidebarGroup !== 'common.internals') },
           visual,
+          ...(tooling ? [tooling] : []),
           { ...components, pages: components.pages.filter(page => page.sidebarGroup === 'common.internals') },
         ];
       }

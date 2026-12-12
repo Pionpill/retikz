@@ -1,0 +1,97 @@
+---
+title: cli
+description: Explore the @retikz/cli tooling package architecture, command-line interface, machine receipt contract, and Node.js API.
+---
+
+`@retikz/cli` is the headless Node.js command-line and export host for Retikz. It passes UTF-8 JSON IR (from a file or standard input) through the public schemas, reconciler, and renderers to emit structured diagnostics, SVG strings, or PNG buffers. Use it either through the `retikz` executable or programmatically as a standard ESM package in Node.js.
+
+<ComponentPreview files={['cli-package-overview', 'cli-package-overview.i18n.ts']} mode="simple" type="code" />
+
+## Responsibilities at a glance
+
+| Document                                             | Responsibility                                                         | When to read                                                       |
+| ---------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| [Usage](/kernel/packages/cli/usage)                  | End-to-end `doctor`, `schema`, `validate`, and `render` workflow       | Getting started with schema discovery, validation, and export      |
+| [Commands & Receipts](/kernel/packages/cli/commands) | Subcommands, flags, `--json` receipt protocol, exit codes, limits      | Scripting, CI jobs, or wiring AI agent CLI tool calls              |
+| [Node API](/kernel/packages/cli/node-api)            | Reusing `prepareDiagram`, calling `describeSchema`, error handling     | Exporting multiple formats or batch-rendering in a Node.js process |
+| [Agent Skills](/kernel/packages/cli/skills)          | Layered entry & domain Skill model plus shipped `retikz` Skill sources | Registering Retikz CLI and package Skills in an AI agent host      |
+| [API Reference](/kernel/packages/cli/reference)      | Every public function, error class, error code, and type export        | Checking exact TypeScript signatures and field constraints         |
+
+## Positioning and boundaries
+
+`@retikz/cli` lives in the tooling layer (`packages/_tooling/cli`) with three strict boundaries against the kernel drawing packages:
+
+- **Composes public contracts only**: Schema validation and discovery read directly from installed packages' public Zod exports and shipped `manifest.json` catalogs—no duplicate offline schemas and no custom drawing defaults.
+- **Single compilation, atomic writes**: `render` and `prepareDiagram` run `SceneReconciler` once per input. Output files are written to a temporary file in the target directory and atomically renamed, preserving existing artifacts on failure.
+- **Graceful native fallback**: `@napi-rs/canvas` is an optional dependency. When present it powers accurate text measurement for both SVG and PNG plus PNG encoding; when unavailable, SVG falls back to estimated metrics and only PNG exits with code `4`.
+
+## Installation and usage
+
+Requires Node.js 22.12 or later (ESM-only):
+
+<PackageManagerInstall packages="@retikz/cli" />
+
+<DocTabs defaultValue="cli">
+<DocTab value="cli" label="CLI">
+
+```sh
+retikz doctor --json
+retikz schema core node --path style.font
+retikz validate scene.json --json
+retikz render scene.json -o figure.svg --theme dark
+retikz render scene.json -o figure.png --dpr 2 --bg "#ffffff"
+```
+
+</DocTab>
+<DocTab value="node" label="Node API">
+
+```ts
+import { writeFile } from 'node:fs/promises';
+
+import { prepareDiagram, renderPng, renderPrepared } from '@retikz/cli';
+
+const prepared = prepareDiagram(sceneJson);
+const svg = renderPrepared(prepared);
+const png = await renderPng(prepared, { dpr: 2, background: '#ffffff' });
+
+await writeFile('figure.svg', svg.content, 'utf8');
+await writeFile('figure.png', png.content);
+```
+
+</DocTab>
+</DocTabs>
+
+To inspect the `retikz-core` Skill and component manifest shipped with `@retikz/core`, see [Skill](/kernel/tooling/skill).
+
+## Contents
+
+<LinkedSections
+  items={[
+    {
+      title: 'Usage',
+      description: 'Walk through doctor, three-level schema lookup, validate, and render from the terminal',
+      url: '/kernel/packages/cli/usage',
+    },
+    {
+      title: 'Commands & Receipts',
+      description:
+        'Full flag reference for doctor, schema, validate, and render, plus --json receipts and exit codes 0-5',
+      url: '/kernel/packages/cli/commands',
+    },
+    {
+      title: 'Node API',
+      description: 'Reuse PreparedDiagram for SVG and PNG, query schemas programmatically, and handle RetikzCliError',
+      url: '/kernel/packages/cli/node-api',
+    },
+    {
+      title: 'Agent Skills',
+      description: 'Understand layered entry and domain Skills and inspect the shipped retikz Skill files',
+      url: '/kernel/packages/cli/skills',
+    },
+    {
+      title: 'API Reference',
+      description: 'Browse every public function, error code, and TypeScript type exported by @retikz/cli',
+      url: '/kernel/packages/cli/reference',
+    },
+  ]}
+/>

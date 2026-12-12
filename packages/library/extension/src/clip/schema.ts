@@ -5,7 +5,7 @@ import { array, literal, number, strictObject } from 'zod';
 
 import { PathClipCommandSchema } from './command-schema';
 
-/** 校验以圆心与正半径定义的圆形裁切区域 */
+/** 校验以圆心坐标与正半径描述的圆形裁剪区域 */
 export const CircleClipSchema = strictObject({
   kind: literal('circle').describe('Discriminator for circular clip regions.'),
   params: strictObject({
@@ -15,7 +15,7 @@ export const CircleClipSchema = strictObject({
   }).describe('Parameters owned by this clip kind.'),
 }).describe('Circular clip region.');
 
-/** 校验以中心及两个正半轴定义的椭圆裁切区域 */
+/** 校验以中心坐标与两个正半轴描述的椭圆裁剪区域 */
 export const EllipseClipSchema = strictObject({
   kind: literal('ellipse').describe('Discriminator for elliptical clip regions.'),
   params: strictObject({
@@ -26,7 +26,7 @@ export const EllipseClipSchema = strictObject({
   }).describe('Parameters owned by this clip kind.'),
 }).describe('Elliptical clip region.');
 
-/** 校验至少由三个顶点定义的多边形裁切区域 */
+/** 校验至少包含三个顶点的多边形裁剪区域 */
 export const PolygonClipSchema = strictObject({
   kind: literal('polygon').describe('Discriminator for polygon clip regions.'),
   params: strictObject({
@@ -34,7 +34,7 @@ export const PolygonClipSchema = strictObject({
   }).describe('Parameters owned by this clip kind.'),
 }).describe('Polygon clip region.');
 
-/** 校验由非空路径命令与填充规则定义的裁切区域 */
+/** 校验由非空结构化路径命令与可选填充规则定义的路径裁剪区域 */
 export const PathClipSchema = strictObject({
   kind: literal('path').describe('Discriminator for path clip regions.'),
   params: strictObject({
@@ -43,7 +43,7 @@ export const PathClipSchema = strictObject({
   }).describe('Parameters owned by this clip kind.'),
 }).describe('Path clip region.');
 
-/** 校验包含非空子裁切列表的组合区域，子项由当前 Core 裁切注册表解析 */
+/** 校验包含非空子裁剪列表与可选填充规则的复合裁剪区域，子项由当前 Core 裁剪注册表解析 */
 export const CompoundClipSchema = strictObject({
   kind: literal('compound').describe('Discriminator for compound clip regions.'),
   params: strictObject({
@@ -54,12 +54,17 @@ export const CompoundClipSchema = strictObject({
   }).describe('Parameters owned by this clip kind.'),
 }).describe('Compound clip region.');
 
+/** 圆形裁剪区域的 IR 数据结构 */
 export type IRCircleClip = ZodInfer<typeof CircleClipSchema>;
 
+/** 椭圆裁剪区域的 IR 数据结构 */
 export type IREllipseClip = ZodInfer<typeof EllipseClipSchema>;
 
+/** 多边形裁剪区域的 IR 数据结构 */
 export type IRPolygonClip = ZodInfer<typeof PolygonClipSchema>;
 
+/** 自定义路径裁剪区域的 IR 数据结构 */
 export type IRPathClip = ZodInfer<typeof PathClipSchema>;
 
+/** 复合裁剪区域的 IR 数据结构 */
 export type IRCompoundClip = ZodInfer<typeof CompoundClipSchema>;

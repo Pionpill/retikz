@@ -30,8 +30,8 @@ export const PlotPartitionDimensionsSchema = union([
   array(PlotPartitionDimensionSchema).min(1),
 ]).describe('One or more Plot partition dimensions');
 
-/** facet使用的有限JSON partition scalar */
+/** 分面分区顺序与面板身份使用的有限 JSON 标量 */
 export type PlotPartitionScalar = ZodInfer<typeof PlotPartitionScalarSchema>;
 
-/** Plot partition字段、顺序与label声明 */
+/** Plot 数据分区维度的字段、顺序与标签配置 */
 export type IRPlotPartitionDimension = ZodInfer<typeof PlotPartitionDimensionSchema>;

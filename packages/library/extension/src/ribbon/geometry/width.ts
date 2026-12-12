@@ -2,9 +2,16 @@ import { RetikzExtensionError, RetikzExtensionErrorCode } from '../../errors';
 import type { RibbonWidthResolution } from '../resolve';
 import type { CanonicalRibbonSampling } from '../resolve';
 
+/** 计算标准三次平滑插值权重，用于平滑过渡带宽变化 */
 const smoothstep = (t: number): number => t * t * (3 - 2 * t);
 
-/** 校验宽度函数输出：ribbon 宽度必须是有限且非负的数 */
+/**
+ * 校验计算得到的带宽是否为有限非负数
+ * @param width 待校验的带宽值
+ * @param source 宽度来源描述，用于在报错信息中定位问题
+ * @returns 校验通过后的带宽值
+ * @throws 当带宽为非有限数或负数时抛出 `RetikzExtensionError`
+ */
 const checkedRibbonWidth = (width: number, source: string): number => {
   if (!Number.isFinite(width) || width < 0) {
     throw new RetikzExtensionError({
@@ -17,19 +24,24 @@ const checkedRibbonWidth = (width: number, source: string): number => {
   return width;
 };
 
-/** 按指定插值模式在两个宽度值之间取样 */
+/** 区间带宽插值的输入参数 */
 type InputRibbonWidthInterpolation = {
-  /** 区间起点的宽度值 */
+  /** 区间起点的带宽值 */
   from: number;
-  /** 区间终点的宽度值 */
+  /** 区间终点的带宽值 */
   to: number;
-  /** 调用者提供的区间内比例，本函数不裁剪到 0 到 1 */
+  /** 区间内的插值比例，通常位于 0 到 1 之间；超出范围时按插值公式直接外推而不做裁剪 */
   t: number;
-  /** 线性、三次平滑或保持起点值的阶梯插值方式 */
+  /** 插值方式：`linear` 为线性过渡，`smooth` 为三次平滑过渡，`step` 保持起点宽度不变 */
   mode: 'linear' | 'smooth' | 'step';
 };
 
-/** 按给定区间比例插值宽度；step 始终取起点值，其他模式不裁剪比例 */
+/**
+ * 按指定插值方式计算区间内的带宽值
+ * @description `step` 模式始终返回起点宽度；`linear` 与 `smooth` 模式直接按比例 `t` 计算结果，超出 0 到 1 范围时不自动裁剪
+ * @param options 插值参数，包含起点宽度 `from`、终点宽度 `to`、区间比例 `t` 与插值模式 `mode`
+ * @returns 计算得到的插值带宽
+ */
 export const interpolate = ({ from, to, t, mode }: InputRibbonWidthInterpolation): number => {
   if (mode === 'step') return from;
   const u = mode === 'smooth' ? smoothstep(t) : t;
@@ -37,8 +49,14 @@ export const interpolate = ({ from, to, t, mode }: InputRibbonWidthInterpolation
 };
 
 /**
- * 把 IRRibbonWidth 解析为 offset∈[0,1] → width 的函数
- * @description fixed 取常量；taper 插值首尾宽度；stops 消费已排序节点；profile 消费已解析的 Definition 与参数
+ * 将已解析的带状路径宽度配置编译为按归一化位置求值的带宽函数
+ * @description 根据宽度模式采用不同求值策略：`fixed` 恒定返回固定宽度；`taper` 在起止宽度间插值；
+ * `stops` 按已排序的宽度控制点分段插值，并在创建函数时预校验各节点值；
+ * `profile` 调用已绑定的宽度轮廓定义并校验每次求值结果
+ * @param resolution 已完成轮廓绑定与参数校验的宽度解析结果
+ * @param totalLength 中心线总弧长，用于传递给自定义宽度轮廓的 `widthAt` 回调
+ * @returns 接收 0 到 1 归一化弧长位置并返回对应带宽的求值函数
+ * @throws 当节点宽度非法、`profile` 缺少已绑定的定义或参数，或轮廓回调执行失败、返回非法宽度时抛出 `RetikzExtensionError`
  */
 export const widthFunction = (resolution: RibbonWidthResolution, totalLength: number): ((offset: number) => number) => {
   const { width, definition: profile, params } = resolution;
@@ -49,7 +67,7 @@ export const widthFunction = (resolution: RibbonWidthResolution, totalLength: nu
   if (width.kind === 'stops') {
     const stops = width.stops;
     const mode = width.interpolation;
-    // 独立调用也可构造 width resolution；静态值在创建采样函数时准入一次
+    // 即使调用方直接构造宽度解析结果，也在创建采样函数时预先校验所有节点宽度
     for (const stop of stops) checkedRibbonWidth(stop.value, 'stop');
 
     return offset => {
@@ -103,8 +121,12 @@ export const widthFunction = (resolution: RibbonWidthResolution, totalLength: nu
 };
 
 /**
- * 解析 ribbon 采样数
- * @description sampling 是唯一采样入口。adaptive 按总长 / tolerance 估算并受 maxSamples 限制
+ * 计算中心线沿弧长均匀采样所需的点数
+ * @description `fixed` 模式直接返回配置的固定点数；`adaptive` 模式按总弧长除以允许误差估算点数，
+ * 并将结果限制在至少 2 个点且不超过 `maxSamples` 的范围内
+ * @param sampling 已补全默认值的采样策略配置
+ * @param totalLength 中心线总弧长
+ * @returns 包含起终点在内的目标采样点数
  */
 export const resolveSampleCount = (sampling: CanonicalRibbonSampling, totalLength: number): number => {
   if (sampling.kind === 'fixed') return sampling.samples;

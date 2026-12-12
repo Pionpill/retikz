@@ -5,7 +5,7 @@ import type { infer as ZodInfer } from 'zod';
 import type { DeepReadonly } from '../../shared';
 import { TableCellAppearanceTracePath, TableCellPlanSourceKind } from './constants';
 
-/** Cell cascade 中正式 Source defaults 的来源记录 */
+/** 校验单元格级联中的表格默认样式来源记录 */
 const TableCellDefaultsSourceSchema = strictObject({
   kind: literal(TableCellPlanSourceKind.Defaults).describe('Discriminator for a formal Table Source defaults winner.'),
   path: NonBlankStringSchema.describe('Stable formal Table Source defaults path.'),
@@ -35,5 +35,5 @@ export const TableCellAppearanceTracePathSchema = zodEnum(TableCellAppearanceTra
   'Canonical JSON Pointer for a resolved Cell appearance winner leaf.',
 );
 
-/** Cell plan winner 的当前来源合同 */
+/** 单元格级联决策胜出项的来源描述 */
 export type TableCellPlanSource = DeepReadonly<ZodInfer<typeof TableCellPlanSourceSchema>>;

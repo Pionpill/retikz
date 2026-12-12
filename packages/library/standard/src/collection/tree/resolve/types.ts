@@ -3,24 +3,36 @@ import type { output } from 'zod';
 
 import type { TreeLayoutSchema } from '../schema';
 
-/** 合并后的父子连接配置 */
+/** 合并全局与局部覆盖并补齐默认值后的树父子连线配置 */
 export type CanonicalTreeConnection = {
-  /** 路径连接方式 */ route: 'straight' | '-|' | '|-' | '-|-' | '|-|';
-  /** 三段折线的中间通道比例 */ fraction?: number;
-  /** Core 非结构路径属性 */ path: Omit<IRPath, 'type' | 'id' | 'children' | 'kind' | 'kindOptions'>;
+  /** 连线路由方式，支持直线、两段直角折线与三段折线 */
+  route: 'straight' | '-|' | '|-' | '-|-' | '|-|';
+  /** 三段折线中间转折段的位置比例，仅在 `route` 为 `'-|-'` 或 `'|-|'` 时有效 */
+  fraction?: number;
+  /** 已补齐默认描边、填充与标记列表的非结构路径属性 */
+  path: Omit<IRPath, 'type' | 'id' | 'children' | 'kind' | 'kindOptions'>;
 };
 
-/** 树排列消费的稀疏身份与确定节点配置 */
+/** 解析后的规范化树节点，供子树测量与排布阶段消费 */
 export type CanonicalTreeItem = {
-  /** 直接供 Core 绘制的节点 */ node: IRNode;
-  /** 进入此节点的边，根节点不消费 */ connection: CanonicalTreeConnection | false;
-  /** 保留空槽的有序后代 */ children: Array<CanonicalTreeItem | null>;
+  /** 已合并默认配置、可直接交由核心渲染的节点声明 */
+  node: IRNode;
+  /** 从父节点指向当前节点的连线配置，`false` 表示隐藏该连线，根节点不会绘制入边 */
+  connection: CanonicalTreeConnection | false;
+  /** 有序子节点列表，保留原始 `null` 空占位槽 */
+  children: Array<CanonicalTreeItem | null>;
 };
-/** root 解析后的树 */
+
+/** 解析后的规范化树模型，已完成递归节点展开、连线继承与布局默认值补齐 */
 export type CanonicalTree = {
-  /** 空树或真实根 */ root: CanonicalTreeItem | null;
-  /** 空槽使用的根默认空节点 */ emptyNode: IRNode;
-  /** 根作用域 */ scope: CompositeCompileScopeProps;
-  /** 整体标签 */ label: IRNode['label'];
-  /** 物理排列 */ layout: output<typeof TreeLayoutSchema>;
+  /** 规范化后的根节点；为 `null` 时表示空树 */
+  root: CanonicalTreeItem | null;
+  /** 用于测量 `null` 空占位槽尺寸的默认空节点 */
+  emptyNode: IRNode;
+  /** 透传给树外层容器的作用域属性 */
+  scope: CompositeCompileScopeProps;
+  /** 树整体的外层装饰标签 */
+  label: IRNode['label'];
+  /** 补齐默认值后的生长方向、相邻层级间距与兄弟子树间距 */
+  layout: output<typeof TreeLayoutSchema>;
 };

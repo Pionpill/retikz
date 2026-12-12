@@ -4,23 +4,27 @@ import { ZodLiteral, ZodObject } from 'zod';
 import { RetikzDataError } from '../../error';
 import type { IRRegressionMethod } from './schema';
 
-/** 有限数值观测 */
+/** 单条有限数值回归观测点 */
 export type RegressionPair = Readonly<{
-  /** 自变量 */
+  /** 自变量值 */
   x: number;
-  /** 因变量 */
+  /** 因变量值 */
   y: number;
 }>;
 
-/** 拟合模型；仅用于运行时预测 */
+/** 运行时回归拟合模型 */
 export type RegressionModel = Readonly<{
-  /** 在数据空间预测 y */
+  /**
+   * 根据自变量 `x` 预测数据空间中的因变量值
+   * @param x 输入自变量
+   * @returns 对应的预测因变量值
+   */
   predict: (x: number) => number;
 }>;
 
-/** 当前组拟合请求；预测域不进入持久化模型 */
+/** 单组回归拟合请求的附加选项 */
 export type RegressionFitOptions = Readonly<{
-  /** 当前组最终预测域 */
+  /** 当前分组最终采用的预测区间 `[min, max]` */
   extent?: readonly [number, number];
 }>;
 
@@ -34,112 +38,112 @@ export type RegressionFitContext<TModel = RegressionModel | Promise<RegressionMo
     fitRegression: (index: number, pairs: ReadonlyArray<RegressionPair>) => TModel;
   }>;
 
-/** registry 擦除不同方法的参数泛型；调用前必须精确解析 */
+/** 回归注册表保存的参数类型擦除定义，调用前须先经自身 `schema` 校验 */
 export type AnyRegressionDefinition = {
-  /** 精确参数 schema */
+  /** 精确参数校验 Schema */
   schema: ZodType;
-  /** 已解析参数对应的有序依赖 */
+  /** 根据已校验参数声明有序子回归依赖 */
   dependencies?: (operation: never) => ReadonlyArray<IRRegressionMethod>;
-  /** 已解析参数的预测域校验 */
+  /** 校验预测区间是否满足当前回归方法的定义域约束 */
   validateExtent?: (operation: never, extent: readonly [number, number]) => void;
 };
 
-/** 不含执行状态的拟合依赖树 */
+/** 回归方法的静默依赖树（不含运行时执行状态） */
 export type RegressionDependency = Readonly<{
-  /** Data 计算依赖类别 */
+  /** 数据计算依赖类别 */
   type: 'regression';
-  /** 精确解析后的方法声明 */
+  /** 经 Schema 精确解析后的回归方法声明 */
   operation: IRRegressionMethod;
-  /** 本次请求的语义身份 */
+  /** 命中的回归方法语义定义 */
   definition: AnyRegressionDefinition;
-  /** 保留候选顺序的传递依赖 */
+  /** 按候选顺序排列的传递子依赖 */
   dependencies: ReadonlyArray<RegressionDependency>;
 }>;
 
 /**
- * 内置与外部拟合共享的运行时契约
- * @template TSource 拟合方法 schema 接受的原始声明类型
- * @template TOperation schema 解析后传给拟合及范围校验回调的参数类型，默认与输入声明一致
+ * 内置与自定义回归方法共用的语义定义契约
+ * @template TSource 回归方法 Schema 接受的原始声明类型
+ * @template TOperation Schema 解析后传给依赖声明与预测域校验回调的参数类型，默认与 `TSource` 一致
  */
 export type RegressionDefinition<TSource extends IRRegressionMethod = IRRegressionMethod, TOperation = TSource> = {
-  /** 精确参数 schema，kind 必须是非空字面量 */
+  /** 精确参数 Schema，其 `kind` 字段须为非空字符串字面量 */
   schema: ZodType<TOperation, TSource>;
-  /** 从精确参数声明有序拟合依赖，不读取观测 */
+  /** 根据已校验参数声明所需的有序子回归依赖 */
   dependencies?: (operation: TOperation) => ReadonlyArray<IRRegressionMethod>;
-  /** 方法专有预测域约束 */
+  /** 校验预测区间是否满足方法专有定义域约束 */
   validateExtent?: (operation: TOperation, extent: readonly [number, number]) => void;
 };
 
 /**
- * 保留 schema 与回调的参数推断
- * @template TSource 拟合方法 schema 接受的原始声明类型
- * @template TOperation schema 解析后传给拟合及范围校验回调的参数类型，默认与输入声明一致
- * @param definition 具备精确参数关联的定义或实现；不会自动注册
- * @returns 原样返回传入对象，保留泛型关联
+ * 声明回归方法语义定义，保留 Schema 与回调之间的参数类型推导
+ * @template TSource 回归方法 Schema 接受的原始声明类型
+ * @template TOperation Schema 解析后的参数类型，默认与 `TSource` 一致
+ * @param definition 回归方法语义定义
+ * @returns 原样返回传入的定义对象
  */
 export const defineRegression = <TSource extends IRRegressionMethod, TOperation = TSource>(
   definition: RegressionDefinition<TSource, TOperation>,
 ): RegressionDefinition<TSource, TOperation> => definition;
 
-/** 同步拟合计算；依赖回调只返回模型 */
+/** 同步回归拟合回调，子依赖回调只返回同步模型 */
 type SynchronousRegressionFit<TOperation> = (
   pairs: ReadonlyArray<RegressionPair>,
   operation: TOperation,
   context: RegressionFitContext<RegressionModel>,
 ) => RegressionModel;
 
-/** 异步拟合计算；允许等待声明的依赖 */
+/** 异步回归拟合回调，支持等待异步子依赖模型 */
 type AsynchronousRegressionFit<TOperation> = (
   pairs: ReadonlyArray<RegressionPair>,
   operation: TOperation,
   context: RegressionFitContext,
 ) => RegressionModel | Promise<RegressionModel>;
 
-/** 至少提供一种计算能力；双入口复用同一语义身份 */
+/** 回归计算能力联合：须至少提供同步 `fit` 或异步 `fitAsync` 之一 */
 type RegressionComputation<TOperation> =
   | Readonly<{
-      /** 同步入口；整个依赖树必须具有同步能力 */
+      /** 同步拟合入口；启用时整棵依赖树须具备同步实现 */
       fit: SynchronousRegressionFit<TOperation>;
-      /** 异步入口；省略时异步执行器复用完整同步依赖树 */
+      /** 可选异步拟合入口；省略时异步执行器复用同步实现 */
       fitAsync?: AsynchronousRegressionFit<TOperation>;
     }>
   | Readonly<{
-      /** 未提供同步能力时不可进入同步执行集合 */
+      /** 可选同步拟合入口；省略时不可用于同步执行入口 */
       fit?: SynchronousRegressionFit<TOperation>;
-      /** 异步入口；依赖可以是同步或异步实现 */
+      /** 异步拟合入口，可组合同步或异步子依赖 */
       fitAsync: AsynchronousRegressionFit<TOperation>;
     }>;
 
 /**
- * 拟合的独立计算实现，显式声明同步与异步能力
- * @template TSource 方法 schema 接受的声明类型
- * @template TOperation 精确解析后的参数类型
+ * 绑定指定回归语义定义的计算实现，显式声明同步或异步能力
+ * @template TSource 回归方法 Schema 接受的原始声明类型
+ * @template TOperation Schema 解析后的参数类型，默认与 `TSource` 一致
  */
 export type RegressionImplementation<
   TSource extends IRRegressionMethod = IRRegressionMethod,
   TOperation = TSource,
 > = Readonly<{
-  /** 同一方法的唯一语义身份 */
+  /** 对应的回归语义定义身份 */
   definition: RegressionDefinition<TSource, TOperation>;
 }> &
   RegressionComputation<TOperation>;
 
 /**
- * 保留同步入口与精确方法参数的关联
- * @template TSource 方法 schema 接受的声明类型
- * @template TOperation 精确解析后的参数类型
- * @param implementation 具备同步能力的计算实现；不会自动注册
- * @returns 原样返回实现，保留必有同步入口的类型
+ * 声明具备同步拟合能力的回归计算实现，保留精确参数类型关联
+ * @template TSource 回归方法 Schema 接受的原始声明类型
+ * @template TOperation Schema 解析后的参数类型
+ * @param implementation 包含同步 `fit` 入口的回归实现
+ * @returns 原样返回传入的实现对象
  */
 export function defineRegressionImplementation<TSource extends IRRegressionMethod, TOperation>(
   implementation: RegressionImplementation<TSource, TOperation> & { fit: SynchronousRegressionFit<TOperation> },
 ): RegressionImplementation<TSource, TOperation> & { fit: SynchronousRegressionFit<TOperation> };
 /**
- * 保留异步入口与精确方法参数的关联
- * @template TSource 方法 schema 接受的声明类型
- * @template TOperation 精确解析后的参数类型
- * @param implementation 具备异步能力的计算实现；不会自动注册
- * @returns 原样返回实现，不推断或探测同步能力
+ * 声明回归计算实现，保留异步或混合入口的精确参数类型关联
+ * @template TSource 回归方法 Schema 接受的原始声明类型
+ * @template TOperation Schema 解析后的参数类型
+ * @param implementation 回归计算实现
+ * @returns 原样返回传入的实现对象
  */
 export function defineRegressionImplementation<TSource extends IRRegressionMethod, TOperation>(
   implementation: RegressionImplementation<TSource, TOperation>,
@@ -150,28 +154,28 @@ export function defineRegressionImplementation<TSource extends IRRegressionMetho
   return implementation;
 }
 
-/** 异构拟合计算注册项；调用前必须精确解析参数 */
+/** 回归实现注册表保存的参数擦除条目 */
 export type AnyRegressionImplementation = Readonly<{
-  /** 唯一拟合语义身份 */
+  /** 对应的回归语义定义身份 */
   definition: AnyRegressionDefinition;
 }> &
   RegressionComputation<never>;
 
-/** 同步拟合入口要求显式提供 fit，不接受仅有 fitAsync 的实现 */
+/** 同步执行入口要求的回归计算实现，必须显式提供 `fit` */
 export type AnySynchronousRegressionImplementation = Readonly<{
-  /** 唯一拟合语义身份 */
+  /** 对应的回归语义定义身份 */
   definition: AnyRegressionDefinition;
-  /** 不返回 Promise 的拟合 */
+  /** 同步拟合入口 */
   fit: SynchronousRegressionFit<never>;
-  /** 可选异步能力；同步执行不会调用此入口 */
+  /** 可选异步拟合入口（同步执行路径不调用） */
   fitAsync?: AsynchronousRegressionFit<never>;
 }>;
 
 /**
- * 从 Definition 提取唯一注册键
- * @param schema 注册定义的对象 schema，kind 必须是非空字符串字面量
- * @returns kind 字面量的字符串值
- * @throws {RetikzDataError} schema 不是对象或 kind 不是有效字面量
+ * 从回归方法 Schema 中提取唯一注册键 `kind`
+ * @param schema 回归方法的对象 Schema，其 `kind` 字段须为非空字符串字面量
+ * @returns 提取出的 `kind` 字面量字符串
+ * @throws {RetikzDataError} Schema 不是对象或 `kind` 不是非空字面量时抛出
  */
 export const extractRegressionKind = (schema: ZodType): string => {
   if (!(schema instanceof ZodObject))
@@ -184,10 +188,10 @@ export const extractRegressionKind = (schema: ZodType): string => {
   return kind.value;
 };
 
-/** 一次精确解析后的拟合入口，不进入 IR */
+/** 经精确解析与实现绑定后的单次回归拟合句柄 */
 export type RegressionResolution = Readonly<{
-  /** 拟合当前组，返回已包装异常与非有限值诊断的模型 */
+  /** 拟合单组观测数据，返回包装异常与非有限值检查后的模型 */
   fit: (pairs: ReadonlyArray<RegressionPair>, options?: RegressionFitOptions) => RegressionModel;
-  /** 校验当前预测域 */
+  /** 校验预测区间是否合法 */
   validateExtent: (extent: readonly [number, number]) => void;
 }>;

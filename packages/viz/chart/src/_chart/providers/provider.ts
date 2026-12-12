@@ -23,18 +23,21 @@ const makeChartDefinition: CoreDependencyProvider<ChartRecipeProviderContributio
 const chartProviderDependencies = Object.freeze([surfaceProvider.key, flexLayoutProvider.key, plotProviderKey]);
 
 /**
- * 为一个具体 chartType 创建只携带自身 recipe 的 provider contribution
- * @template TSource 当前 chartType 的精确 Chart 输入声明类型，关联 recipe 与运行时组装
+ * 为具体 chartType 创建携带其配方、主题与运行期定义的 provider contribution
+ * @template TSource 当前 chartType 的精确 Chart Source IR 类型
+ * @param input 包含所属 family、配方定义、可选命名主题及 Plot lowering 选项的配置对象
+ * @returns 可注入 Core 编译流程的 Chart provider contribution
+ * @throws {RetikzChartError} 当 `input.family` 为空字符串时抛出 `CHART_PROVIDER_REGISTRY_INVALID`
  */
 export const createChartProviderContribution = <TSource extends IRChartSource>(
   input: Readonly<{
     /** 当前 provider 所属的稳定 Chart family */
     family: string;
-    /** 当前 provider 安装的具体 chartType Definition */
+    /** 当前 provider 安装的具体 chartType 配方定义 */
     recipe: ChartRecipeDefinition<TSource>;
-    /** 当前编译边界可见的命名 Theme Definition */
+    /** 当前编译边界可见的命名主题定义 */
     chartThemeDefinitions?: ReadonlyArray<ChartThemeDefinition>;
-    /** 与Plot provider共享的lowering runtime Definition */
+    /** 与 Plot provider 共享的 lowering 运行期定义选项 */
     lowerOptions?: PlotsLoweringOptions;
   }>,
 ): ChartProviderContribution => {
@@ -89,8 +92,14 @@ export const createChartProviderContribution = <TSource extends IRChartSource>(
 };
 
 /**
- * 复用具体 Chart provider 的数据语义，先准备生成 Plot 的全部数据作用域
- * @template TSource 数据执行器消费的原生源句柄类型，默认 never 表示不接入原生源
+ * 解析 Chart Source 对应的 Plot 数据作用域并异步准备全部数据集
+ * @template TSource 数据执行器消费的原生源句柄类型，默认为 `never`
+ * @param source 待准备数据的 Chart Source IR
+ * @param request Plot 数据准备选项（包含数据源或执行器配置）
+ * @param contribution 当前图表使用的 Core provider contribution，用于解析对应配方与校验输入
+ * @param lowerOptions 透传给 Plot 数据准备阶段的 lowering 选项
+ * @returns 就绪的 Plot 数据集结果
+ * @throws {RetikzChartError} 当 `source` 未通过当前活跃配方 schema 校验、配方未注册或 family 不匹配时抛出
  */
 export const prepareChartData = async <TSource = never>(
   source: IRChartSource,

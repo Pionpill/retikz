@@ -5,7 +5,13 @@ import type { CellPlacement } from '../_cell';
 import { resolveMap } from './resolve';
 import type { IRMap } from './schema';
 
-/** 一次测量键值内容，按两列最大宽度与行高直接排布 */
+/**
+ * 将键值映射声明编译为两列对齐的核心绘图结果
+ * @description 会先规范化输入并对所有键格与值格各测量一次，再分别取键列与值列的最大宽度对齐两列，每行按该行键格与值格的较大高度排布；未显式指定固定尺寸的单元格会延展至对应列宽或行高，最终下沉为核心图元
+ * @param node 待编译的键值映射 IR 节点
+ * @param context 核心复合组件编译上下文，用于测量内容与构建下沉图元
+ * @returns 包含两列单元格、外框装饰与整体占用尺寸的编译结果
+ */
 export const compileMap = (node: IRMap, context: CompositeCompileContext): CompositeCompileResult => {
   const { namespace: _namespace, type: _type, entries, defaultCell, layout, label, ...scope } = resolveMap(node);
   void _namespace;

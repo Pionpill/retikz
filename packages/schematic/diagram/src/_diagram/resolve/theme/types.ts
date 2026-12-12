@@ -1,49 +1,49 @@
 import type { IRBoxSpacing, IRContextualColor, IRFont, NodeTextAlign } from '@retikz/core';
 import type { IRSurface } from '@retikz/standard/presentation';
 
-/** Diagram Theme 解析后的完整 Frame baseline */
+/** 经主题合并并补全默认值的 Diagram 外框基线配置 */
 export type CanonicalDiagramThemeFrame = Readonly<{
-  /** 主题提供的外框内边距 */
+  /** 外框默认内边距 */
   padding: number | IRBoxSpacing | undefined;
-  /** 主题提供的标题与说明间距 */
+  /** 标题与说明之间的默认间距 */
   titleDescriptionGap: number;
-  /** 主题提供的标题说明块与主体间距 */
+  /** 标题区与主绘图区之间的默认间距 */
   headingMainGap: number;
-  /** 主题提供的绘图区与图例间距 */
+  /** 主绘图区与图例之间的默认间距 */
   drawingLegendGap: number;
-  /** 主题提供的外框圆角半径 */
+  /** 外框默认圆角半径 */
   cornerRadius: number;
-  /** 主题提供的外框背景绘制输入 */
+  /** 外框默认背景 */
   background?: IRSurface['background'];
-  /** 主题提供的外框描边 */
+  /** 外框默认边框 */
   border?: IRSurface['border'];
 }>;
 
-/** Diagram Theme 解析后的完整 presentation 文本 baseline */
+/** 经主题合并并补全默认值的图示标题或说明文字外观 */
 export type CanonicalDiagramTextAppearance = Readonly<{
-  /** 文字使用的颜色 */
+  /** 文字颜色 */
   textColor: IRContextualColor;
-  /** 文字的整体透明度 */
+  /** 文字整体不透明度 */
   opacity: number;
-  /** 文字排版使用的字体属性 */
+  /** 文字字体配置 */
   font: IRFont;
-  /** 文字行在内容框中的水平对齐方式 */
+  /** 多行文本的水平对齐方式 */
   textAlign: NodeTextAlign;
-  /** 文字排版使用的行高 */
+  /** 文本行高 */
   lineHeight: number;
-  /** 文字排版的最大宽度约束 */
+  /** 触发自动换行的最大文本宽度 */
   maxTextWidth?: number;
 }>;
 
-/** 当前 Core Theme 下解析完成的 Diagram Theme */
+/** 当前 Core Theme 下解析完成的完整 Diagram 主题配置 */
 export type CanonicalDiagramTheme = Readonly<{
-  /** 用于补全外框输入的有效主题参数 */
+  /** 外框基线配置 */
   frame: CanonicalDiagramThemeFrame;
-  /** 标题与说明各自的有效文字外观 */
+  /** 标题与说明各自生效的文字外观 */
   presentation: Readonly<{
-    /** 标题区域使用的文字外观 */
+    /** 标题区域的文字外观 */
     title: CanonicalDiagramTextAppearance;
-    /** 说明区域使用的文字外观 */
+    /** 说明区域的文字外观 */
     description: CanonicalDiagramTextAppearance;
   }>;
 }>;

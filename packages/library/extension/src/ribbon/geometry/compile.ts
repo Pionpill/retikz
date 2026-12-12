@@ -13,8 +13,16 @@ import { boundaryOutlineCommands, outlineCommands, ribbonCrossSection, styledPri
 import type { RibbonEmitOptions, RibbonLike, RibbonSegment } from './types';
 import { widthFunction, resolveSampleCount } from './width';
 
+/** 已合并宿主默认配置并保留带状路径内外放置方式的标签配置 */
 type CompiledRibbonLabel = PathLabel & Pick<IRRibbonLabel, 'placement'>;
 
+/**
+ * 归一化带状路径标签列表并补全宿主标签默认属性
+ * @description 未显式指定 `side` 时，斜向标签或内置于带状区域内部的标签默认居中对齐（`'center'`），其余标签默认置于上方（`'top'`）
+ * @param label 单个标签、标签数组或未配置
+ * @param context 提供宿主标签解析服务的编译上下文
+ * @returns 解析完成后的标签配置数组
+ */
 const labelsOf = (
   label: IRRibbonLabel | Array<IRRibbonLabel> | undefined,
   context: RibbonEmitOptions,
@@ -30,6 +38,18 @@ const labelsOf = (
   }));
 };
 
+/**
+ * 为每条沿路径标签采样中心线附着点、切向及相对带状边缘的法向偏移量
+ * @description 根据对齐方式与标签所在侧计算中心线到对应边界的距离，再按 `placement` 决定向带状内部缩进或向外侧偏移
+ * @param segments 按路径顺序排列的中心线段列表
+ * @param totalLength 中心线总弧长
+ * @param labels 已补全默认值的标签配置列表
+ * @param widthAt 按归一化位置返回带宽的求值函数
+ * @param endpointAxes 起终点显式端面轴向覆盖
+ * @param align 带状区域相对中心线的对齐方式
+ * @param round 输出坐标取整函数
+ * @returns 与 `labels` 一一对应的采样位置、切向与侧向偏移结果数组
+ */
 const materializedSamples = (
   segments: ReadonlyArray<RibbonSegment>,
   totalLength: number,
@@ -71,6 +91,15 @@ const materializedSamples = (
     };
   });
 
+/**
+ * 将闭合轮廓与沿路径标签组装为最终的路径编译结果
+ * @param ribbon 已归一化的带状路径编译输入
+ * @param outline 包含闭合轮廓命令与包围点集的轮廓结果
+ * @param context 提供外观样式与宿主标签发射服务的编译上下文
+ * @param labels 待发射的沿路径标签列表，默认空数组
+ * @param samples 与标签一一对应的中心线采样结果列表，默认空数组
+ * @returns 包含轮廓图元、标签图元及包围点集的编译结果
+ */
 const resultOf = (
   ribbon: RibbonLike,
   outline: { commands: Array<PathCommand>; points: Array<[number, number]> },
@@ -87,8 +116,15 @@ const resultOf = (
 };
 
 /**
- * 将带状路径 IR 转换为扩展路径定义的编译结果
- * @description boundary 模式保留 upper/lower 两条曲线并闭合轮廓；centerline 模式复用 Core materializePath 的已结算 commands，再按宽度函数生成左右边界
+ * 将带状路径定义编译为可渲染的场景图元与包围盒点集
+ * @description `boundary` 模式直接物化上下两条边界曲线并首尾封口；`centerline` 模式先物化中心线并解析宽度、
+ * 采样密度与起终点端帽，生成带状闭合轮廓后再依次布局沿路径标签与端点边界标签
+ * @param path 已通过 schema 解析的带状路径定义配置
+ * @param context 宿主编译器提供的路径物化、坐标取整、外观样式与标签发射服务
+ * @param profileRegistry 可用的宽度轮廓定义注册表
+ * @param capRegistry 可用的端帽定义注册表
+ * @returns 包含带状轮廓图元、标签图元及包围点集的编译结果
+ * @throws 当中心线模式缺少 `children`、宽度轮廓或端帽未注册、或几何计算非法时抛出 `RetikzExtensionError`
  */
 export const compileRibbonPath = (
   path: PathDefinitionConfig<CanonicalRibbonPath>,

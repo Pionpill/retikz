@@ -15,7 +15,7 @@ const TABLE_NUMBER_LOCALE = d3FormatLocale({
   nan: 'NaN',
 });
 
-/** 使用固定 locale 的内置 number formatter */
+/** 使用固定区域设置的内置数值单元格格式化器 */
 export const NUMBER_CELL_FORMATTER = defineCellFormatter({
   name: BuiltinTableCellFormatter.Number,
   optionsSchema: strictObject({

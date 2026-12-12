@@ -5,6 +5,14 @@
   description="Canonical input for one-dimensional grow, shrink, wrap, and baseline layout."
 />
 
+## Item alignment and space distribution
+
+- **Item alignment**: `LayoutAlignmentSchema` accepts `start`, `center`, `end`, and `stretch`. Here, `stretch` asks the item to fill its slot. A child container with a fixed width of 100 stays 100 units wide even in a 300-unit slot.
+- **Baseline alignment**: `LayoutAlignmentWithBaselineSchema` adds `first-baseline` and `last-baseline` to the four basic values. Flex supports baseline alignment only when the cross axis is `y` (`row` or `row-reverse`). For `column` and `column-reverse`, schema validation rejects baseline values in `alignItems` and `alignSelf`.
+- **Space distribution**: `LayoutDistributionSchema` adds `space-between`, `space-around`, and `space-evenly` to the four basic values. Here, `stretch` distributes only positive free space. In multiline Flex layouts, `alignContent` divides extra cross-axis space evenly among lines. In Grid, `justifyContent` and `alignContent` divide extra space evenly among columns and rows, respectively, skipping tracks with a fixed upper bound.
+
+On the Flex main axis, `justifyContent` uses `FlexMainDistributionSchema`, which accepts all seven distribution values except `stretch`. To expand items along the main axis, set their `grow` factors.
+
 ## Shared gap schemas
 
 `@retikz/layout` exports `LayoutGapSchema` for a single finite non-negative gap and `LayoutRowColumnGapSchema` for either a single gap or `{ row, column }`. In the object form, both fields are required: `row` is the vertical gap and `column` is the horizontal gap. Zero is valid; negative values and unknown object fields are rejected.

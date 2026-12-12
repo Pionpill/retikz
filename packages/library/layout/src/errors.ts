@@ -1,7 +1,7 @@
 import type { RetikzErrorOptions, ValueOf } from '@retikz/foundation';
 import { RetikzError } from '@retikz/foundation';
 
-/** Layout 包结构化错误码 */
+/** 布局包用于区分错误类别的结构化错误码 */
 export const RetikzLayoutErrorCode = {
   /** 作者输入或嵌套结构不满足布局声明约束 */
   AuthoringInvalid: 'LAYOUT_AUTHORING_INVALID',
@@ -15,15 +15,18 @@ export const RetikzLayoutErrorCode = {
   SolverInvariant: 'LAYOUT_SOLVER_INVARIANT',
 } as const;
 
-/** Layout 包结构化错误码取值 */
+/** 布局包结构化错误码取值 */
 export type RetikzLayoutErrorCode = ValueOf<typeof RetikzLayoutErrorCode>;
 
-/** Layout 包错误的构造参数 */
+/** 构造 `RetikzLayoutError` 时传入的错误配置选项 */
 export type RetikzLayoutErrorOptions = RetikzErrorOptions<RetikzLayoutErrorCode>;
 
-/** Layout 包在 authoring、求解和 lowering 阶段报告的结构化错误 */
+/** 布局包在声明校验、几何求解与编译阶段抛出的结构化错误 */
 export class RetikzLayoutError extends RetikzError<RetikzLayoutErrorCode> {
-  /** 创建 Layout 包结构化错误 */
+  /**
+   * 创建布局包结构化错误实例
+   * @param options 包含错误码、错误描述与可选上下文详情的配置项
+   */
   constructor(options: RetikzLayoutErrorOptions) {
     super(options);
   }

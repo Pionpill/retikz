@@ -28,7 +28,15 @@ export const withEnabledAxisGrid = (guide: IRPlotAxisGuide, coordinateView: stri
   grid: guide.grid === undefined || guide.grid === false ? true : guide.grid,
 });
 
-/** 求两个同角色投影区间的交集并保持原区间方向；无剩余可绘区间时 fail-loud */
+/**
+ * 求两个同角色投影区间的交集并保持原区间方向；无剩余可绘区间时抛出错误
+ * @param currentRange 当前投影区间
+ * @param candidateRange 候选投影区间
+ * @param role 维度角色名
+ * @param scopeId 坐标视图作用域 ID
+ * @returns 保持原方向的交集区间
+ * @throws {RetikzPlotError} 交集为空导致没有剩余可绘区间时抛出
+ */
 export const intersectContainmentRanges = (
   currentRange: readonly [number, number],
   candidateRange: readonly [number, number],
@@ -46,7 +54,13 @@ export const intersectContainmentRanges = (
   return currentRange[0] <= currentRange[1] ? [low, high] : [high, low];
 };
 
-/** 把 coordinate scope context 递归写入 lowering 产物 metadata，保留输入子图类型 */
+/**
+ * 把坐标作用域上下文递归写入下沉产物的元数据，保留输入子图类型
+ * @template TChild 输入与返回的 `IRChild` 子类型
+ * @param child 待附加元数据的子图节点
+ * @param context 需要合并到 `meta` 的上下文对象
+ * @returns 合并上下文元数据后的子图节点
+ */
 export const withScopeContext = <TChild extends IRChild>(child: TChild, context: JsonObject): TChild => {
   if (Object.keys(context).length === 0) return child;
   if (isIRScope(child)) {

@@ -101,7 +101,10 @@ export const RegressionMarkEncodingsSchema = strictObject({
 export const RegressionChartMarkSchema = strictObject({
   kind: literal(ChartType.Regression),
   override: boolean().optional().describe('Whether to replace the built-in Regression semantic group'),
-  /** 生成当前图元的观测点，保留所有拟合趋势；默认关闭 */
+  /**
+   * 是否绘制当前图元的原始观测点，同时保留全部拟合趋势线
+   * @default false
+   */
   showPoints: boolean()
     .default(false)
     .optional()
@@ -124,26 +127,26 @@ export const RegressionChartSchema = createChartSourceSchema(ChartFamily.Point, 
   'Regression Chart Source IR',
 );
 
-/** Regression Chart 精确 Source IR */
+/** 回归图完整 Source IR 类型 */
 export type IRRegressionChart = ZodInfer<typeof RegressionChartSchema>;
 
-/** 回归配方的输入 IR */
+/** 回归图配方载荷 IR 类型 */
 export type IRRegressionChartRecipe = ZodInfer<typeof RegressionChartRecipeSchema>;
 
-/** 回归标记的精确编码计划 */
+/** 回归图精确字段映射 IR 类型 */
 export type IRRegressionChartEncodings = ZodInfer<typeof RegressionChartEncodingsSchema>;
 
-/** Regression 拟合与外观 properties */
+/** 回归图拟合与外观属性 IR 类型 */
 export type IRRegressionChartProperties = ZodInfer<typeof RegressionChartPropertiesSchema>;
 
-/** Regression 原始观测点 properties */
+/** 回归图原始观测点常量属性 IR 类型 */
 export type IRRegressionPointProperties = ZodInfer<typeof RegressionPointPropertiesSchema>;
 
-/** Regression 趋势 Path properties */
+/** 回归图趋势线常量属性 IR 类型 */
 export type IRRegressionTrendProperties = ZodInfer<typeof RegressionTrendPropertiesSchema>;
 
-/** 回归标记的作者输入 IR */
+/** 回归图作者侧图元 IR 类型 */
 export type IRRegressionMark = ZodInfer<typeof RegressionChartMarkSchema>;
 
-/** Regression 额外趋势配置 */
+/** 回归图额外拟合趋势配置 IR 类型 */
 export type IRRegressionExtraMethod = ZodInfer<typeof RegressionExtraMethodSchema>;

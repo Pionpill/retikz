@@ -95,7 +95,7 @@ const powerRegressionImplementation = defineRegressionImplementation({
   },
 });
 
-/** 内置拟合均遵守同一 Definition 契约 */
+/** 内置回归拟合语义定义列表 */
 export const BUILTIN_REGRESSIONS: ReadonlyArray<AnyRegressionDefinition> = [
   autoRegressionDefinition,
   linearRegressionDefinition,
@@ -106,7 +106,7 @@ export const BUILTIN_REGRESSIONS: ReadonlyArray<AnyRegressionDefinition> = [
   powerRegressionDefinition,
 ];
 
-/** 内置同步拟合计算集合 */
+/** 内置回归拟合同步计算实现列表 */
 export const BUILTIN_REGRESSION_IMPLEMENTATIONS: ReadonlyArray<AnySynchronousRegressionImplementation> = [
   autoRegressionImplementation,
   linearRegressionImplementation,

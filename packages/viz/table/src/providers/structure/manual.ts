@@ -9,7 +9,7 @@ import {
 } from '../../schemas';
 import { TableCellSourceKind } from '../../shared';
 
-/** 把 manual Cell entry 转换为 canonical payload */
+/** 将手工表格单元格条目规范化为标准单元格载荷 */
 const payloadOf = (cell: IRManualTableCell): IRTableCellPayload => {
   if (typeof cell !== 'object') return { kind: TableCellPayloadKind.Value, value: cell };
   if ('value' in cell) {

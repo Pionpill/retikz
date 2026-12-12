@@ -78,7 +78,12 @@ const mergeChartDefaults = (
   };
 };
 
-/** 解析 Chart shell defaults 与原样转交 Plot 的 defaults */
+/**
+ * 按中性基线、命名主题继承链与源内 `defaultChart` 顺序合并 Chart 外壳默认配置，并聚合透传给 Plot 的默认片段
+ * @param source 待解析的 Chart Source IR
+ * @param context 包含 Core 主题与有序命名主题定义链的上下文
+ * @returns 合成后的 Chart 外壳默认配置、可选 Plot 默认片段与显示模式
+ */
 export const resolveChartTheme = (
   source: IRChartSource,
   context: Readonly<{

@@ -10,7 +10,7 @@ import type {
 } from '../contract';
 import type { IRChartSource } from '../schemas';
 
-/** Chart encoding resolve需要与Plot共享的runtime Definition输入 */
+/** Chart 编码解析阶段与 Plot 共享的运行期定义选项 */
 export type ChartRuntimeDefinitionOptions = Readonly<
   Pick<
     PlotDefinitions,
@@ -26,7 +26,7 @@ export type ChartRecipeProviderContribution = Readonly<{
   recipe: AnyChartRecipeDefinition;
   /** 当前编译边界可见的命名主题 Definition */
   chartThemeDefinitions: ReadonlyArray<ChartThemeDefinition>;
-  /** 与同次Plot lowering共享的runtime Definition数组 */
+  /** 与同次 Plot lowering 共享的运行期定义配置 */
   runtimeDefinitions?: ChartRuntimeDefinitionOptions;
 }>;
 
@@ -53,7 +53,7 @@ export type ChartProviderRegistry = Readonly<{
   themes: ReadonlyMap<string, ChartThemeDefinition>;
   /** 由 active recipe schema 派生的临时 Source schema */
   schema: ZodType<IRChartSource>;
-  /** 当前active compile边界解析后的owner Definition注册表 */
+  /** 当前编译边界解析得到的编码运行期定义注册表 */
   runtime: ChartEncodingRuntime;
 }>;
 

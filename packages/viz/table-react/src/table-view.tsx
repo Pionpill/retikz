@@ -13,10 +13,10 @@ import { RetikzTableReactError } from './error';
 import type { ReactTableRuntime } from './table-runtime';
 import { useTableThemeDefinitions } from './theme-context';
 
-/** standalone Table 运行时交给 Layout 的内部 InputEmbed 组件属性 */
+/** 独立表格运行时交给 `<Layout>` 的内部嵌入桥接组件属性 */
 type TableRuntimeEmbedProps = InputTableEmbed;
 
-/** React Layout 遍历时识别的 Table Vanilla InputEmbed 宿主 */
+/** 供 React `<Layout>` 识别的内部表格嵌入桥接组件类型 */
 type TableRuntimeEmbedComponent = FC<TableRuntimeEmbedProps> & {
   isTier2Embeddable: true;
   inputEmbedAdapter: InputEmbedAdapter<InputTableEmbed>;
@@ -27,7 +27,7 @@ TableRuntimeEmbed.displayName = TableDisplayName.TableRuntimeEmbed;
 TableRuntimeEmbed.isTier2Embeddable = true;
 TableRuntimeEmbed.inputEmbedAdapter = tableInputEmbedAdapter;
 
-/** 共享 standalone Table runtime view，不作为公开组件导出 */
+/** 三个表格组件复用的独立渲染视图，负责接线 `<Layout>`、环境主题定义与清单变更通知 */
 export const TableRuntimeView: FC<Readonly<{ runtime: ReactTableRuntime }>> = ({ runtime }) => {
   const { table, lowerOptions, composites, onManifest, display, datasetReference, datasetSource, preparedData } =
     runtime;

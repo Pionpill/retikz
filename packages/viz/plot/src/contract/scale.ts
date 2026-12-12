@@ -27,71 +27,71 @@ export const PositionScaleContinuity = {
 export type PositionScaleContinuity = ValueOf<typeof PositionScaleContinuity>;
 
 /**
- * 归一化位置 scale：连续 / band / point 对 projector & guide 暴露同一形态
- * @description 把「band 起点 vs 中心」「bandwidth 是否为 0」「类别 vs 数值刻度」收进一层；
- *   下游（projector / guide / bar）只认 coordinate + bandwidth + ticks，不各自分支 scale 类型。
- *   连续 scale 使用 bandwidth=0 + coordinate=scale(value)，与 band / point scale 对齐到同一接口
+ * 归一化位置比例尺接口，使连续、带状与点比例尺对坐标投影和引导组件暴露统一形态
+ * @description 统一封装带宽、离散步长与刻度生成；连续比例尺与点比例尺的 `bandwidth` 恒为 `0`
  */
 export type PositionScale = {
-  /** 数据值 → 坐标（连续=scale(value)；band=band 中心；point=点位）；非法值返回 NaN，调用方据此跳过 */
+  /** 将数据值映射为角色输出坐标（连续比例尺直接映射，band 取带宽中心，point 取点位）；非法值返回 `NaN` */
   coordinate: (value: unknown) => number;
-  /** 当前输入域；连续 scale 返回 [min, max]，分类 scale 返回类别序列 */
+  /** 返回当前输入定义域；连续比例尺返回 `[min, max]`，分类比例尺返回类别序列 */
   domain: () => ReadonlyArray<IRDataScalarValue>;
-  /** band 宽（连续 / point = 0；band = scale.bandwidth()）；getter 反映 setRange 后的最新值 */
+  /** 分类带宽（连续或点比例尺为 `0`，带状比例尺为单个类别宽度）；反映最新 `setRange` 结果 */
   readonly bandwidth: number;
-  /** 最终 range 下的离散刻度间距（band / point 为正 step；continuous 为 0） */
+  /** 当前值域下的离散刻度步长；连续比例尺为 `0` */
   readonly step: number;
-  /** 刻度 + 标签（连续映射生成数值或时间刻度；band / point = 每类别一刻度，落 band 中心 / 点位） */
+  /** 生成刻度值与格式化标签；连续映射生成数值或时间刻度，分类映射为每个类别生成一个刻度 */
   ticks: (count?: number) => TickSet;
-  /** guide 标签格式化用的刻度值族；自定义 scale 可省略并保留原 tick 标签 */
+  /** 供引导组件格式化标签使用的刻度值族；自定义比例尺可省略以保留原刻度标签 */
   tickKind?: PositionTickKind;
-  /** 当前 range [start, end]（屏幕坐标，y 可能倒置） */
+  /** 返回当前输出范围 `[start, end]` */
   range: () => [number, number];
-  /** 设置 range（显式 range 的 scale 由 expand 决定是否调用） */
+  /** 更新比例尺输出范围 `[start, end]` */
   setRange: (range: readonly [number, number]) => void;
 };
 
 /**
- * channel scale 解析上下文（公开运行时契约）
- * @description 自定义 channel scale 用它把 raw 原始值强转为可解析量，并解析命名配色：
- *   values 一律传 raw 原始值，由 definition 据 fieldType 自行强转
+ * 通道比例尺解析上下文，供自定义非位置比例尺转换原始字段值并查找命名配色
+ * @description `values` 参数保持原始字段值，由具体比例尺定义按 `fieldType` 选择转换方式
  */
 export type ChannelScaleResolveContext = {
-  /** 绑定字段类型（continuous / temporal / categorical / undefined）；definition 据此选强转方式 */
+  /** 绑定字段的测量类型（`continuous`、`temporal`、`categorical` 或 `undefined`） */
   fieldType?: FieldMeasurementType;
-  /** 原始值 → 有限数（非有限 → null）；复用内置数值强转 */
+  /** 将原始值转换为有限数值；无法转换或非有限时返回 `null` */
   toNumber: (value: unknown) => number | null;
-  /** 原始值 → epoch ms（temporal 字段；非法 → null）；复用内置 coerceTimestamp */
+  /** 将原始值转换为毫秒时间戳；无法解析时返回 `null` */
   coerceTimestamp: (value: unknown) => number | null;
-  /** scheme 名 → interpolator（先查内置、再查 options.colorSchemes；未注册 throw） */
+  /** 按名称解析配色插值器（依次查找内置与自定义配色表）；未注册时抛出异常 */
   resolveColorScheme: (name: string) => (t: number) => string;
-  /** Plot 级默认分类调色板（ordinal range 缺省取 defaultPlot.palette.categorical） */
+  /** 绘图级默认分类调色板，用于序数比例尺省略 `range` 时的默认值 */
   defaultColors?: ReadonlyArray<string>;
-  /** 连续单向色阶默认 scheme；显式 scale.scheme / range 优先 */
+  /** 连续顺序色阶的默认配色方案名；显式 `scheme` 或 `range` 优先 */
   defaultSequentialScheme?: string;
-  /** 发散色阶默认 scheme；显式 scale.scheme / range 优先 */
+  /** 发散色阶的默认配色方案名；显式 `scheme` 或 `range` 优先 */
   defaultDivergingScheme?: string;
 };
 
 /**
- * channel scale 解析结果：实绘 evaluator + legend 同源数据（单一来源，杜绝 domain/range/scheme 重算漂移）
- * @description of 逐值取色；legendForm 决定 legend 形态；domain/range/edges 供 legend 与实绘共读
+ * 通道比例尺解析结果，同时供图元着色与图例呈现读取，保证两者同源
  */
 export type ChannelScaleResolution = {
-  /** 逐值视觉量：原始值 → 颜色串；非法 → undefined（调用方回退默认色） */
+  /** 将原始字段值映射为颜色字符串；无效输入返回 `undefined` 以回退默认颜色 */
   of: (value: unknown) => string | undefined;
-  /** legend 形态：ramp（连续色带）/ swatch（离散块）——替代「legend 按 scaleType 闭集判 form」 */
+  /** 图例呈现形态：`ramp` 表示连续色带，`swatch` 表示离散色块 */
   legendForm: 'ramp' | 'swatch';
-  /** ramp：数值 domain [lo, hi]；ordinal：类别序；discretized：未用（看 edges） */
+  /** 映射定义域：连续色带为 `[lo, hi]`，序数比例尺为类别列表，分箱比例尺以 `edges` 为准 */
   domain: ReadonlyArray<IRDataScalarValue>;
-  /** 档色 / 端点色（legend 与实绘同源） */
+  /** 离散档位颜色或连续色带端点颜色 */
   range: ReadonlyArray<string>;
-  /** discretized（quantize / threshold / quantile）档间内部边界；ramp / ordinal 省略 */
+  /** 分箱比例尺（`quantize`、`threshold`、`quantile`）的内部切分边界；其他类型省略 */
   edges?: Array<number>;
-  /** 本 scale 的 type 串（descriptor 放宽为 string，承自定义 type） */
+  /** 比例尺类型标识 */
   scaleType: string;
 };
 
-/** 判断内置映射声明以读取其精确配置 */
+/**
+ * 判断比例尺操作是否为内置比例尺类型
+ * @param operation 待判断的比例尺操作配置
+ * @returns 当 `operation.type` 属于内置比例尺类型时返回 `true`
+ */
 export const isBuiltinScaleOperation = (operation: IRPlotScaleOperation): operation is IRPlotScale =>
   BUILTIN_SCALE_TYPES.has(operation.type);

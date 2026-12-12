@@ -32,6 +32,7 @@ export const layoutComponentApiReferenceConfigs = (
           'IRLayoutAxisSize',
           'IRLayoutSize',
           'LayoutAlignment',
+          'LayoutAlignmentWithBaseline',
           'LayoutDistribution',
           'LayoutOverflow',
           'LayoutItemKind',

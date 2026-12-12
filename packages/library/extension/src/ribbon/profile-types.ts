@@ -2,43 +2,38 @@ import type { JsonObject } from '@retikz/foundation';
 import type { ZodType } from 'zod';
 
 /**
- * 宽度函数在一次中心线采样中收到的位置、长度与参数
- * @template TParams 宽度函数参数的 JSON 对象类型，默认 JsonObject
+ * 流带宽度函数在单次中心线采样时收到的上下文
+ * @template TParams 宽度函数参数的 JSON 对象类型，默认为 `JsonObject`
  */
 export type RibbonWidthProfileContext<TParams extends JsonObject = JsonObject> = {
-  /** 沿中心线的归一化位置，范围 [0, 1] */
+  /** 当前采样点沿中心线弧长的归一化位置，取值范围为 `[0, 1]` */
   offset: number;
-  /** 中心线近似总长度（user units） */
+  /** 中心线的近似总弧长，单位为用户坐标单位（user units） */
   length: number;
-  /** 经 paramsSchema 或 JSON 对象校验解析的宽度函数参数；省略 width.params 时从 {} 解析 */
+  /** 经 `paramsSchema` 解析后的宽度函数参数；若未提供 `paramsSchema` 则为通过 JSON 对象校验的原始参数，省略 `width.params` 时按空对象 `{}` 解析 */
   params: TParams;
 };
 
 /**
- * 自定义宽度函数的注册输入，通过 name 在 Ribbon width 中引用
- * @template TParams 宽度函数参数的 JSON 对象类型，关联 paramsSchema 与 widthAt，默认 JsonObject
+ * 声明自定义流带宽度函数时的输入契约
+ * @description 当泛型参数 `TParams` 指定为比 `JsonObject` 更具体的参数结构时，必须提供对应的 `paramsSchema`
+ * @template TParams 宽度函数参数的 JSON 对象类型，用于关联 `paramsSchema` 与 `widthAt`，默认为 `JsonObject`
  */
 export type InputRibbonWidthProfileDefinition<TParams extends JsonObject = JsonObject> = {
-  /** 注册表 key，由 IR `width: { kind: "profile", name }` 引用 */
+  /** 非空且非纯空白的宽度函数注册名称，供路径宽度的 `{ kind: 'profile', name }` 引用 */
   name: string;
-  /**
-   * 在采样前解析 width.params 的 JSON 参数 schema；省略时仅校验 JSON 对象结构，不做自定义参数校验
-   * @default undefined
-   */
+  /** 在采样前校验并解析 `width.params` 的参数 schema；省略时仅校验参数为合法 JSON 对象 */
   paramsSchema?: ZodType<TParams>;
-  /** 在采样位置计算完整流带宽度，单位为 user units；返回值必须有限且非负，可被多次调用 */
+  /** 计算指定采样点处的完整流带宽度（user units），返回值必须为有限非负数；编译过程中会按采样点多次调用 */
   widthAt: (ctx: RibbonWidthProfileContext<TParams>) => number;
 } & (JsonObject extends TParams ? unknown : { paramsSchema: ZodType<TParams> });
 
-/** ribbon width profile 定义的擦除形态：registry 存这个 */
+/** 注册表与编译期统一持有的流带宽度函数定义（参数类型收拢为 `JsonObject`） */
 export type RibbonWidthProfileDefinition = {
-  /** 注册表 key，由 IR `width: { kind: "profile", name }` 引用 */
+  /** 非空且非纯空白的宽度函数注册名称，供路径宽度的 `{ kind: 'profile', name }` 引用 */
   name: string;
-  /**
-   * 在采样前解析 width.params 的 JSON 参数 schema；省略时仅校验 JSON 对象结构，不做自定义参数校验
-   * @default undefined
-   */
+  /** 在采样前校验并解析 `width.params` 的参数 schema；省略时仅校验参数为合法 JSON 对象 */
   paramsSchema?: ZodType<JsonObject>;
-  /** 在采样位置计算完整流带宽度，单位为 user units；返回值必须有限且非负，可被多次调用 */
+  /** 计算指定采样点处的完整流带宽度（user units），返回值必须为有限非负数；编译过程中会按采样点多次调用 */
   widthAt: (ctx: RibbonWidthProfileContext<JsonObject>) => number;
 };

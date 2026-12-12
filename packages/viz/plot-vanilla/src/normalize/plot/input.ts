@@ -22,10 +22,13 @@ type SharedScaffold = Extract<PlotArrangement, { kind: 'tracks' }>;
 /** 支持按坐标轴分配 coordinate view 的内置 position mark */
 type PlotAxisBindableMark = IRPlotPathMark | IRPlotPointMark | IRPlotIntervalMark;
 
-/** 组件或普通作者输入可以省略绑定，指定时只接受一种选源方式 */
+/**
+ * 视图或作用域绑定简写；可以全部省略，指定时仅允许选择其中一种绑定键
+ * @template TKey 允许使用的绑定键名联合类型
+ */
 export type PlotViewBinding<TKey extends string> = Partial<RequireExactlyOne<Record<TKey, string>>>;
 
-/** Plot mark 的 framework-neutral authoring 输入 */
+/** Plot 图元的编写输入 */
 export type InputPlotMark =
   | (Exclude<PlotAxisBindableMark, IRPlotPathMark> &
       PlotViewBinding<'coordinateView' | 'facetId' | 'trackId' | 'xAxisId' | 'yAxisId'>)
@@ -33,30 +36,30 @@ export type InputPlotMark =
   | (Exclude<IRPlotMark, PlotAxisBindableMark> &
       PlotViewBinding<'coordinateView' | 'facetId' | 'trackId'> & { xAxisId?: never; yAxisId?: never });
 
-/** Plot guide 的 framework-neutral authoring 输入 */
+/** Plot 引导元素的编写输入 */
 export type InputPlotGuide = IRPlotGuide & PlotViewBinding<'coordinateView' | 'facetId' | 'scaffoldId' | 'trackId'>;
 
-/** facet composition 的 plain authoring 输入 */
+/** 分面组合布局的编写输入 */
 export type InputPlotFacet = Omit<IRPlotFacetConfiguration, 'row' | 'column'> & {
-  /** 行方向分面字段或完整维度配置 */
+  /** 行方向分面字段名或完整维度配置 */
   row?: string | NonNullable<IRPlotFacetConfiguration['row']>;
-  /** 列方向分面字段或完整维度配置 */
+  /** 列方向分面字段名或完整维度配置 */
   column?: string | NonNullable<IRPlotFacetConfiguration['column']>;
-  /** 分面单元对应的 coordinate view id */
+  /** 分面模板对应的坐标视图 ID */
   view?: string;
-  /** 每个生成 panel 使用的 coordinate */
+  /** 每个分面面板使用的坐标系配置 */
   coordinate?: IRPlotCoordinateOperation;
-  /** 生成 panel 的 view id template */
+  /** 生成分面面板时的视图 ID 模板 */
   viewIdTemplate?: string;
 };
 
-/** shared tracks composition 的 plain authoring 输入 */
+/** 共享轨道组合布局的编写输入 */
 export type InputPlotScaffold = Omit<SharedScaffold, 'kind' | 'coordinate'> & {
-  /** scaffold 内 track 使用的坐标系；缺省继承 Plot 坐标系 */
+  /** 轨道内使用的坐标系；缺省继承 Plot 坐标系 */
   coordinate?: SharedScaffold['coordinate'];
-  /** 当前 scaffold arrangement 的间距配置 */
+  /** 当前轨道排列的间距配置 */
   spacing?: PlotComposition['spacing'];
-  /** 当前 scaffold arrangement 的 scale、axis 与 grid resolve 配置 */
+  /** 当前轨道排列的比例尺、坐标轴与网格合并解析策略 */
   resolve?: PlotComposition['resolve'];
 };
 
@@ -65,18 +68,21 @@ type PlotAxisBinding<TMark> = TMark extends unknown
   ? NonNullable<TMark[Extract<keyof TMark, 'xAxisId' | 'yAxisId'>]>
   : never;
 
-/** 创建 Plot Source IR 的无框架输入；空间来源为 coordinate、composition 或在归一化时展开的拓扑/轴绑定简写 */
+/**
+ * 创建 `IRPlot` 的框架无关编写输入；空间定义可来自 `coordinate`、`composition` 或归一化时展开的拓扑与轴绑定简写
+ * @template TMark 图元列表中各成员的输入类型
+ */
 export type InputPlot<TMark extends InputPlotMark = InputPlotMark> = Omit<
   IRPlot,
   'namespace' | 'type' | 'marks' | 'guides'
 > & {
-  /** Plot mark 列表，可使用 authoring-only binding 字段 */
+  /** Plot 图元列表，支持编写期视图与坐标轴绑定字段 */
   marks: Array<TMark>;
-  /** Plot guide 列表，可使用 authoring-only binding 字段 */
+  /** Plot 引导元素列表，支持编写期视图绑定字段 */
   guides?: Array<InputPlotGuide>;
-  /** 待展开的 facet 声明 */
+  /** 待展开的分面声明列表 */
   facets?: Array<InputPlotFacet>;
-  /** 待展开的 shared scaffold 声明 */
+  /** 待展开的共享轨道声明列表 */
   scaffolds?: Array<InputPlotScaffold>;
 } & (
     | { coordinate: IRPlotCoordinateOperation }
@@ -86,34 +92,34 @@ export type InputPlot<TMark extends InputPlotMark = InputPlotMark> = Omit<
     | ([PlotAxisBinding<TMark>] extends [never] ? never : unknown)
   );
 
-/** 共享 binding normalization 的上下文 */
+/** 绑定简写归一化的输入上下文 */
 export type PlotBindingsNormalizationContext = {
-  /** 待规范化的 mark */
+  /** 待归一化的图元列表 */
   marks: ReadonlyArray<InputPlotMark>;
-  /** 待规范化的 guide */
+  /** 待归一化的引导元素列表 */
   guides: ReadonlyArray<InputPlotGuide>;
-  /** 现有 scale 声明 */
+  /** 现有比例尺声明 */
   scales: ReadonlyArray<IRPlotScaleOperation>;
   /** Plot 默认坐标系 */
   coordinate?: IRPlotCoordinateOperation;
-  /** 显式 composition；不能与 facet / scaffold sugar 混用 */
+  /** 显式组合布局；不能与分面或轨道绑定简写混用 */
   composition?: IRPlot['composition'];
-  /** 待展开的 facet 声明 */
+  /** 待展开的分面声明 */
   facets: ReadonlyArray<InputPlotFacet>;
-  /** 待展开的 shared scaffold 声明 */
+  /** 待展开的共享轨道声明 */
   scaffolds: ReadonlyArray<InputPlotScaffold>;
 };
 
-/** 共享 binding normalization 的 Plot Source IR 结果 */
+/** 绑定简写归一化产出的 `IRPlot` 字段片段 */
 export type PlotBindingsNormalizationResult = {
-  /** 已移除 authoring-only 字段的 mark */
+  /** 已剥离编写期绑定字段的图元列表 */
   marks: Array<IRPlotMark>;
-  /** 已移除 authoring-only 字段的 guide */
+  /** 已剥离编写期绑定字段的引导元素列表 */
   guides: Array<IRPlotGuide>;
-  /** 轴绑定展开后的 scale */
+  /** 轴绑定展开后的比例尺列表 */
   scales: Array<IRPlotScaleOperation>;
-  /** 未使用 composition 时的 canonical 坐标系 */
+  /** 未使用组合布局时的规范坐标系 */
   coordinate?: IRPlotCoordinateOperation;
-  /** 显式或由 binding sugar 展开的 composition */
+  /** 显式提供或由绑定简写展开得到的组合布局 */
   composition?: IRPlot['composition'];
 };

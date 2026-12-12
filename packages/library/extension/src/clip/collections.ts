@@ -15,7 +15,7 @@ import {
   polygonClipProvider,
 } from './providers';
 
-/** Extension 提供的全部可选裁剪 Definition */
+/** 扩展包内置的全部裁剪区域定义集合，可直接注册到 Core 裁剪注册表 */
 export const extensionClipDefinitions: ReadonlyArray<ClipDefinition> = [
   circleClipDefinition,
   ellipseClipDefinition,
@@ -24,7 +24,7 @@ export const extensionClipDefinitions: ReadonlyArray<ClipDefinition> = [
   compoundClipDefinition,
 ];
 
-/** Extension 提供的全部裁剪 Provider */
+/** 扩展包内置的全部裁剪区域依赖提供者集合，用于向 Core 编译上下文批量注册裁剪能力 */
 export const extensionClipProviders: ReadonlyArray<CoreDependencyProvider> = [
   circleClipProvider,
   ellipseClipProvider,

@@ -11,7 +11,12 @@ const bubbleDefaultProperties: JsonObject = {
   strokeWidth: 1,
 };
 
-/** 解析 Bubble Point mark，并在显式 properties 之前应用类型默认外观 */
+/**
+ * 解析气泡图点图元，在显式属性之前应用默认外观（`autoPadding: 'point-aware'`、`opacity.fill: 0.7`、`strokeWidth: 1`）
+ * @param encodings 经编码解析后的直接字段映射对象
+ * @param properties 作者侧或继承的点图常量属性
+ * @returns 生成的 Plot Point mark IR
+ */
 export const resolveBubbleMark = (encodings: JsonObject, properties: JsonObject) =>
   resolvePointMark(encodings, mergeMarkProperties(bubbleDefaultProperties, properties));
 

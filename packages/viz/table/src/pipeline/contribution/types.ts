@@ -3,15 +3,15 @@ import type { ExternalDatasets } from '@retikz/data';
 
 import type { TablesLoweringOptions } from '../types';
 
-/** 单个 Table embed 向宿主贡献的 runtime 输入 */
+/** 单个嵌入表格向宿主声明的运行时依赖输入 */
 export type InputTableRuntimeContribution = Readonly<{
-  /** Table lowering 消费的外部 datasets */
+  /** 表格编译消费的外部行数据集 */
   data?: ExternalDatasets;
-  /** Table definitions 与其它 lowering 选项 */
+  /** 表格结构、格式化、呈现、视觉编码、主题与数据扩展选项 */
   lowerOptions?: TablesLoweringOptions;
-  /** Cell 内嵌 Tier 2 内容所需的额外 composite definitions */
+  /** 单元格内嵌 Tier 2 内容所需的额外组合定义 */
   composites?: ReadonlyArray<AnyCompositeDefinition>;
 }>;
 
-/** 可由 React 与 Vanilla 宿主统一聚合的 Table runtime contribution */
+/** 可由 React 与 Vanilla 宿主统一聚合的表格运行时提供者贡献 */
 export type TableRuntimeContribution = CoreProviderContribution;

@@ -7,16 +7,15 @@ import type { infer as ZodInfer } from 'zod';
 import { PlotLayerSchema } from '../plot/layer';
 
 /**
- * mark 类型关键字（暴露给用户；成员值即 IR 判别串，裸字面量 `'point'` 同样可用）
- * @description discriminated union 判别字段，成员里写 z.literal(BuiltinPlotMark.x)（不用 z.enum）。
- *   3 个抽象 mark（point / path / interval，描述数据在坐标空间的 k 维几何）
+ * 内置图元类型常量
+ * @description 成员值即 IR 中 `mark.type` 的判别字符串，也可直接书写对应字面量（如 `'point'`），包含 `point`、`path`、`interval` 三类抽象几何图元
  */
 export const BuiltinPlotMark = {
-  /** 维度 mark / 0D：坐标元组上的实体 / glyph / 文本 anchor（散点 + 文本标签） */
+  /** 零维点图元：在坐标位置绘制散点、符号或文本节点 */
   Point: 'point',
-  /** 维度 mark / 1D：有序点连成的一维轨迹（折线 / 闭合轮廓） */
+  /** 一维路径图元：按顺序连接点列或端点，用于折线、曲线、面积、丝带或闭合轮廓 */
   Path: 'path',
-  /** 维度 mark / 区间积：各位置 role 正交区间积，经坐标系投影成段 / 矩形 / 扇区 / cell（柱 / histogram / heatmap / 径向柱 / 饼环） */
+  /** 区间图元：将各位置角色的区间积经坐标系投影为条形、矩形、扇区或色块 */
   Interval: 'interval',
 } as const;
 
@@ -28,10 +27,10 @@ export const MarkValueKind = {
   Constant: 'constant',
 } as const;
 
-/** mark 类型 */
+/** 内置图元类型取值 */
 export type BuiltinPlotMark = ValueOf<typeof BuiltinPlotMark>;
 
-/** mark 值来源变体 */
+/** 图元视觉值来源判别取值 */
 export type MarkValueKind = ValueOf<typeof MarkValueKind>;
 
 /** 校验根变换之后执行、仅供当前标记消费的数据变换序列 */
@@ -65,5 +64,5 @@ export const markBase = {
   ),
 };
 
-/** mark 局部数据变换声明 */
+/** 图元局部数据变换序列 */
 export type IRPlotMarkTransform = ZodInfer<typeof MarkTransformSchema>;

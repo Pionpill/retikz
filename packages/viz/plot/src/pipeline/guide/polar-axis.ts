@@ -45,9 +45,8 @@ const fixedRadiusPath = (frame: PolarCoordinateFrame, radius: number): IRPath | 
 };
 
 /**
- * polar angular axis：外圆弧轴线 + 每角向刻度短径向刻度线 + 圆周外标签
- * @description 轴线 = arc step（半径 outerRadius）；刻度 = 圆周点向外 DEFAULT_AXIS_TICK_LENGTH 短线；
- *   标签视觉盒从 outerRadius + tickLength + gap 锚点向对应象限外展。grid:true → 每刻度一条圆心→外圆辐条
+ * 下沉极坐标角向轴：生成外圆弧轴线、角向刻度线、圆周外标签及可选辐条网格
+ * @description 轴线沿 `outerRadius` 绘制，刻度沿径向向外延伸，标签按对应象限外展排布；开启 `grid` 时按角向刻度生成从内半径到外半径的辐条
  */
 export const lowerAngularAxis = (
   guide: IRPlotAxisGuide,
@@ -179,10 +178,10 @@ export const lowerAngularAxis = (
     },
   };
 
-  // ---- 网格层（grid:true → 每角向刻度一条内外边界间的投影辐条）----
+  // ---- 网格层（开启 grid 时每角向刻度生成一条内外边界间的投影辐条）----
   let gridLayer: IRScope | null = null;
   if (guide.grid) {
-    /** 分类间方向也沿 chord 边界投影，避免端点网格伸到外接圆 */
+    // 分类间方向也沿 chord 边界投影，避免端点网格伸到外接圆
     const projectGridPoint = (angle: number, radius: number): Position =>
       frame.projectMappedRoles([angle, radius]) ?? [NaN, NaN];
     const grid = axisGridTokenOf(guide);
@@ -233,9 +232,8 @@ export const lowerAngularAxis = (
 };
 
 /**
- * polar radial axis：沿 startAngle 的投影轴线、刻度与标签
- * @description 轴线与刻度位置复用坐标帧的映射后投影，离散 chord 与多边形网格对齐；刻度垂直于投影轴线；
- *   标签 = 刻度点旁 Node text。grid:true 按相同径向值生成圆环或多边形网格
+ * 下沉极坐标径向轴：沿 `startAngle` 生成投影轴线、垂直刻度线、刻度标签及可选同心网格
+ * @description 轴线与刻度位置复用坐标帧的映射后投影以对齐离散多边形网格；开启 `grid` 时按径向刻度生成同心圆环或多边形网格
  */
 export const lowerRadialAxis = (
   guide: IRPlotAxisGuide,
@@ -250,7 +248,7 @@ export const lowerRadialAxis = (
   const ticks = radialTicks ?? { values: [], labels: [] };
   const scale = frame.secondary;
   const baseAngle = frame.startAngle;
-  /** 与 mark / 多边形网格共用映射后投影；无效 scale 输出沿用显性非有限坐标 */
+  // 与 mark 及多边形网格共用映射后投影；无效比例尺输出沿用显性非有限坐标
   const projectRadius = (radius: number): Position => frame.projectMappedRoles([baseAngle, radius]) ?? [NaN, NaN];
   const unitPoint = projectRadius(1);
   const direction = Math.atan2(unitPoint[1] - frame.center[1], unitPoint[0] - frame.center[0]);

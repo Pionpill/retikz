@@ -2,7 +2,7 @@ import type { LayoutChildResult } from '@retikz/core';
 import { LayoutAlignmentGuideDimension, BuiltinLayoutAlignmentGuideName } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import { LayoutAlignment, LayoutSizeParticipation, OverlayPlacementKind } from '../../src';
+import { LayoutAlignment, LayoutAlignmentWithBaseline, LayoutSizeParticipation, OverlayPlacementKind } from '../../src';
 import {
   placeOverlayItem,
   resolveOverlayWidth,
@@ -134,7 +134,7 @@ describe('OverlayLayout 纯求解器', () => {
         placement: { kind: OverlayPlacementKind.Aligned },
         margin: margin(100),
         offset: { x: 0, y: 0 },
-        alignment: LayoutAlignment.FirstBaseline,
+        alignment: LayoutAlignmentWithBaseline.FirstBaseline,
         sizeParticipation: LayoutSizeParticipation.Exclude,
         xResult: result(100, 100),
         yResult: result(100, 100, { firstBaseline: 90 }),
@@ -150,7 +150,7 @@ describe('OverlayLayout 纯求解器', () => {
         placement: { kind: OverlayPlacementKind.Aligned },
         margin: margin(0),
         offset: { x: 0, y: 0 },
-        alignment: LayoutAlignment.FirstBaseline,
+        alignment: LayoutAlignmentWithBaseline.FirstBaseline,
         sizeParticipation: LayoutSizeParticipation.Include,
         xResult: result(10, 1),
         yResult: result(1, 10, { firstBaseline: 7 }),
@@ -159,7 +159,7 @@ describe('OverlayLayout 纯求解器', () => {
         placement: { kind: OverlayPlacementKind.Aligned },
         margin: margin(0),
         offset: { x: 0, y: 0 },
-        alignment: LayoutAlignment.FirstBaseline,
+        alignment: LayoutAlignmentWithBaseline.FirstBaseline,
         sizeParticipation: LayoutSizeParticipation.Include,
         xResult: result(10, 1),
         yResult: result(1, 15),

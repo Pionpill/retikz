@@ -3,7 +3,7 @@ import { defineFlowLayout } from '../../../contract';
 import { FlowRoutingKind } from '../../../shared';
 import { layoutLayeredFlow } from './layout';
 
-/** 内置 layered Flow Layout Definition */
+/** 内置 `layered` 分层自动布局定义，支持复合分组、固定排列容器、有向环与多种路由策略 */
 export const layeredFlowLayoutDefinition: FlowLayoutDefinition = defineFlowLayout({
   name: 'layered',
   description: 'Deterministic hierarchical layout for compound directed Flow diagrams.',

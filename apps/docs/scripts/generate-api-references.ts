@@ -2,6 +2,7 @@ import path from 'node:path';
 
 import { writeBlockApiReferenceMdx } from './api-reference/block';
 import { writeBranchApiReferenceMdx } from './api-reference/branch';
+import { writeCliApiReferenceMdx } from './api-reference/cli';
 import { writeContextualReferences } from './api-reference/contextual-reference';
 import { writeDataModelApiReferenceMdx } from './api-reference/data-model';
 import { writeDataProvenanceApiReferenceMdx } from './api-reference/data-provenance';
@@ -68,6 +69,9 @@ await writeNodeApiReferenceMdx(
 
 await writeTexApiReferenceMdx(
   path.resolve(docsRoot, 'src/modules/docs/contents/kernel/packages/tex/reference/_includes'),
+);
+await writeCliApiReferenceMdx(
+  path.resolve(docsRoot, 'src/modules/docs/contents/kernel/packages/cli/reference/_includes'),
 );
 await writeFoundationApiReferenceMdx(
   path.resolve(docsRoot, 'src/modules/docs/contents/kernel/packages/foundation/reference/_includes'),

@@ -25,7 +25,12 @@ import type {
 
 const DEFAULT_COORDINATE_SCOPE_ID = 'default';
 
-/** 把 facet 作者配置解析为完整 Plot composition */
+/**
+ * 将可序列化的分面配置展开为完整的 Plot `composition` 结构
+ * @param configuration 分面标识、行列分区维度、空面板策略、标题与间距配置
+ * @param context 提供模板视图坐标系及可选面板覆盖配置的上下文
+ * @returns 包含模板视图与分面排列的完整 `IRPlot['composition']` 对象
+ */
 export const resolvePlotFacetComposition = (
   configuration: IRPlotFacetConfiguration,
   context: PlotFacetCompositionResolveContext,

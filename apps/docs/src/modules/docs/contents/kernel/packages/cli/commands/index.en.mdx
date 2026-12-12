@@ -1,0 +1,160 @@
+---
+title: Commands & Receipts
+description: Full reference for retikz subcommands, flags, the --json receipt envelope, process exit codes, limits, and the shipped Skill.
+---
+
+`retikz` is the executable entry point of `@retikz/cli`, built for terminal scripts, CI checks, and automated agent calls. Every subcommand supports `--json` to emit a single structured receipt and uses stable exit codes to distinguish usage errors, input errors, missing backends, and file I/O failures.
+
+## Command overview
+
+| Command                                         | Positionals       | Specific flags                                | Responsibility                                      |
+| ----------------------------------------------- | ----------------- | --------------------------------------------- | --------------------------------------------------- |
+| `retikz doctor`                                 | None              | —                                             | Report Node/package versions, measurer, and formats |
+| `retikz schema [<package> [<name>]]`            | `0–2`             | `--path <field.path>`, `--depth <levels>`     | Export live input-side JSON Schema from packages    |
+| `retikz validate <file\|->`                     | `1` (file or `-`) | —                                             | Validate IR schema and test-compile once            |
+| `retikz render <file\|-> -o <out.svg\|out.png>` | `1` (file or `-`) | `-o` / `--output`, `--theme`, `--dpr`, `--bg` | Compile once and atomically write SVG or PNG        |
+
+Global flags accepted by every command:
+
+- `--json`: Write a single JSON receipt line to stdout without printing separate diagnostic lines to stderr.
+- `-h` / `--help`: Print concise usage text; with `--json`, returns `data.usage`.
+
+## Subcommand behavior
+
+### `doctor`
+
+Probes the current runtime and installed package versions without reading an IR file. Native Canvas availability is verified by rendering a 1×1 empty scene through `@retikz/render/canvas-node` so broken native bindings are detected upfront.
+
+The `data` payload includes:
+
+| Field          | Type                     | Description                                                                                 |
+| -------------- | ------------------------ | ------------------------------------------------------------------------------------------- |
+| `node`         | `string`                 | Current `process.version`                                                                   |
+| `versions`     | `Record<string, string>` | Installed versions of `@retikz/cli`, `@retikz/core`, `@retikz/reconciler`, `@retikz/render` |
+| `packages`     | `Array<string>`          | Short package keys registered for `schema` lookup (currently `['core']`)                    |
+| `formats`      | `Array<'svg' \| 'png'>`  | Deliverable output formats; `['svg']` when native Canvas is unavailable                     |
+| `measurer`     | `'canvas' \| 'fallback'` | Active text measurer (`'canvas'` for native metrics, `'fallback'` otherwise)                |
+| `nativeCanvas` | `boolean`                | Whether `@napi-rs/canvas` native bindings loaded and rendered successfully                  |
+| `png`          | `boolean`                | Whether PNG output is available (matches `nativeCanvas`)                                    |
+
+### `schema`
+
+Exports live input-side JSON Schema across three levels from installed packages:
+
+- `retikz schema`: Returns `{ packages }` listing each registered package key (`name`), npm `packageName`, and description.
+- `retikz schema <package>`: Reads `skills/retikz-<package>/manifest.json` from the resolved package and returns `{ packageName, version, schemas }` sorted by component name.
+- `retikz schema <package> <name>`: Loads the public Zod schema export and builds a view with `{ io: 'input', reused: 'ref', unrepresentable: 'any' }`, returning `{ packageName, version, name, description, schema }`.
+
+`--path` and `--depth` require both `<package>` and `<name>`:
+
+- `--path <field.path>`: Dot-separated author property names; traverses local `$ref` aliases, union branches, and array items. Missing paths or empty segments fail with `UNKNOWN_SCHEMA_PATH` (exit code `2`).
+- `--depth <levels>`: Non-negative integer (default `1`) counting visible object property levels. Passing `0` returns a self-contained contract with only reachable `$defs`.
+
+### `validate`
+
+Reads UTF-8 JSON from a file path or standard input (`-`), enforces input size and nesting limits, parses with `SceneSchema`, and runs a single `SceneReconciler` mount pass.
+
+On success, `data` contains `{ theme, measurer }` and any compilation warnings appear in `warnings`.
+
+### `render`
+
+Runs the same validation and single compilation pass as `validate`, then encodes output based on the case-insensitive extension of `-o` / `--output` (`.svg` or `.png`):
+
+- `--theme light|dark`: Overrides `theme.mode` for this render; when omitted, preserves the IR's `theme.mode` (defaulting to `'light'`).
+- `--dpr <scale>`: PNG only; positive finite number (default `1`).
+- `--bg <color>`: PNG only; non-blank background color string (transparent when omitted).
+- **Atomic replacement**: Writes to an exclusive temporary file in the target directory, renames it into place, and removes the temp file in `finally`. Existing files stay intact on failure.
+- SVG output ensures `xmlns="http://www.w3.org/2000/svg"` on the root `<svg>` element and collects animation fallback warnings (`SVG_ANIMATION_WARN`).
+
+## Output modes and machine receipts
+
+<DocTabs defaultValue="json">
+<DocTab value="json" label="--json receipt">
+
+With `--json`, stdout emits one JSON line on both success and failure, and stderr receives no diagnostic lines:
+
+```json
+{
+  "receiptVersion": 1,
+  "command": "render",
+  "ok": true,
+  "errors": [],
+  "warnings": [],
+  "artifacts": [{ "path": "figure.svg", "format": "svg", "bytes": 1842 }],
+  "data": { "theme": "light", "measurer": "canvas" }
+}
+```
+
+| Field            | Description                                                                    |
+| ---------------- | ------------------------------------------------------------------------------ |
+| `receiptVersion` | Fixed at `1`                                                                   |
+| `command`        | Parsed subcommand name (pre-scanned on argument errors; `'help'` for `--help`) |
+| `ok`             | `true` when `exitCode === 0`                                                   |
+| `errors`         | Structured `Diagnostic` entries on failure                                     |
+| `warnings`       | Warnings collected during compilation and SVG rendering                        |
+| `artifacts`      | Written artifacts (`path`, `format`, `bytes`)                                  |
+| `data`           | Command-specific payload on success                                            |
+
+</DocTab>
+<DocTab value="human" label="Default terminal output">
+
+Without `--json`:
+
+- `errors` and `warnings` print to stderr formatted as `code: path: message` (omitting `path` when absent).
+- On success, `render` writes nothing to stdout; `doctor`, `schema`, and `validate` pretty-print `data` as JSON; `--help` prints plain usage text.
+
+</DocTab>
+</DocTabs>
+
+### Diagnostics and JSON Pointers
+
+Each `Diagnostic` has `code`, `message`, and optional `path` and `hint`:
+
+- `path` is an RFC 6901 JSON Pointer (such as `/children/0/position/1`) pointing into the original IR, escaping `~` as `~0` and `/` as `~1`.
+- An empty string `""` points to the root object; an omitted `path` means no reliable IR position exists and must not be treated as a root pointer.
+- For union validation errors, the CLI filters out branches whose root type or discriminator (`type`, `kind`, `namespace`) mismatches so errors point to the actual failing field.
+
+## Exit codes and limits
+
+### Exit code contract
+
+| Exit code | Meaning                | Typical causes and receipt codes                                                                            |
+| --------- | ---------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `0`       | Success                | Command completed with no blocking errors (may include `warnings`)                                          |
+| `1`       | Internal failure       | Unexpected errors (`INTERNAL`), corrupt package manifest or missing Zod export                              |
+| `2`       | Usage or argument      | Unknown command, invalid flags, `UNKNOWN_PACKAGE`, `UNKNOWN_SCHEMA`, `UNKNOWN_SCHEMA_PATH`, invalid `--dpr` |
+| `3`       | Input or compilation   | `IR_LIMIT`, `JSON_PARSE`, `IR_TYPE`, `IR_SCHEMA`, Core compile errors, `PNG_SIZE`                           |
+| `4`       | Missing package/Canvas | Unresolvable package (`PACKAGE_UNAVAILABLE`) or unavailable `@napi-rs/canvas` (`CANVAS_UNAVAILABLE`)        |
+| `5`       | File I/O failure       | Missing input file, unwritable output directory, or other syscall errors (`FILE_IO`)                        |
+
+### Input and bitmap limits
+
+- **Input budget**: Both file and stdin inputs are capped at 8 MiB, 500,000 JSON values, and 128 nesting levels.
+- **PNG allocation**: Output width and height must be positive, with `ceil(width * dpr)` and `ceil(height * dpr)` at most `16384` px per side and `16,777,216` pixels total. If the scene fits at `dpr=1` and fails only because of `dpr`, exit code is `2` (reduce DPR); if the base scene itself exceeds limits, exit code is `3` (`PNG_SIZE`).
+
+## Further reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Agent Skills',
+      description: 'Understand how the @retikz/cli entry Skill pairs with per-package domain Skills',
+      url: '/kernel/packages/cli/skills',
+    },
+    {
+      title: 'Node API',
+      description: 'Call prepareDiagram, renderPrepared, renderPng, and describeSchema directly in Node.js',
+      url: '/kernel/packages/cli/node-api',
+    },
+    {
+      title: 'API Reference',
+      description: 'Inspect every exported function signature, type field, and error code of @retikz/cli',
+      url: '/kernel/packages/cli/reference',
+    },
+    {
+      title: 'Usage',
+      description: 'Follow an end-to-end walkthrough for doctor, schema lookup, validate, and render',
+      url: '/kernel/packages/cli/usage',
+    },
+  ]}
+/>

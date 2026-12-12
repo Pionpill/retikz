@@ -4,7 +4,7 @@ import type { PathCommand } from '@retikz/core';
 import { CircleClipSchema, CompoundClipSchema, EllipseClipSchema, PathClipSchema, PolygonClipSchema } from './schema';
 import type { IRCircleClip, IRCompoundClip, IREllipseClip, IRPathClip, IRPolygonClip } from './schema';
 
-/** Extension 提供的完整圆形裁剪 Definition */
+/** 圆形裁剪定义，将圆心与半径下沉为完整闭合圆弧路径，采用 `nonzero` 填充规则 */
 export const circleClipDefinition = defineClip<IRCircleClip>({
   kind: 'circle',
   schema: CircleClipSchema,
@@ -22,7 +22,7 @@ export const circleClipDefinition = defineClip<IRCircleClip>({
   }),
 });
 
-/** Extension 提供的完整椭圆裁剪 Definition */
+/** 椭圆裁剪定义，将中心与双半轴下沉为完整闭合椭圆弧路径，采用 `nonzero` 填充规则 */
 export const ellipseClipDefinition = defineClip<IREllipseClip>({
   kind: 'ellipse',
   schema: EllipseClipSchema,
@@ -47,14 +47,14 @@ export const ellipseClipDefinition = defineClip<IREllipseClip>({
   }),
 });
 
-/** Extension 提供的完整多边形裁剪 Definition */
+/** 多边形裁剪定义，将顶点序列依次连接并闭合为裁剪路径，采用 `nonzero` 填充规则 */
 export const polygonClipDefinition = defineClip<IRPolygonClip>({
   kind: 'polygon',
   schema: PolygonClipSchema,
 
   lower: shape => {
     const { points } = shape.params;
-    // ⚡直接填写最终命令，避免切片和映射产生两份临时数组。
+    // 直接按索引填充最终命令数组，避免切片和映射产生两份临时数组
     const commands = new Array<PathCommand>(points.length + 1);
     commands[0] = { kind: 'move', to: points[0] };
     for (let index = 1; index < points.length; index++) commands[index] = { kind: 'line', to: points[index] };
@@ -63,7 +63,7 @@ export const polygonClipDefinition = defineClip<IRPolygonClip>({
   },
 });
 
-/** Extension 提供的完整路径裁剪 Definition */
+/** 自定义路径裁剪定义，直接输出结构化路径命令，未指定 `fillRule` 时默认采用 `nonzero` */
 export const pathClipDefinition = defineClip<IRPathClip>({
   kind: 'path',
   schema: PathClipSchema,
@@ -71,7 +71,7 @@ export const pathClipDefinition = defineClip<IRPathClip>({
   lower: shape => ({ commands: shape.params.commands, fillRule: shape.params.fillRule ?? 'nonzero' }),
 });
 
-/** Extension 提供的完整复合裁剪 Definition */
+/** 复合裁剪定义，依次下沉并拼接所有子裁剪区域的路径命令，未指定 `fillRule` 时默认采用 `nonzero` */
 export const compoundClipDefinition = defineClip<IRCompoundClip>({
   kind: 'compound',
   schema: CompoundClipSchema,

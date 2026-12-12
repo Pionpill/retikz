@@ -5,23 +5,23 @@ import type { BoundsInsets } from '@retikz/math';
 import type { InputFlowLayoutComputation } from '../../contract';
 import type { CanonicalFlowDiagram } from '../../resolve';
 
-/** Flow leaf 的真实 Graph probe 与布局输入 */
+/** 单个 Flow 实体经 Graph 探测后的最终输入与布局结果 */
 export type FlowLeafMeasurement = Readonly<{
-  /** 已投影 Flow 宽度策略后的最终 Graph Source */
+  /** 应用容器宽度策略后的最终 Graph 实体 IR */
   graph: IRGraphEntity;
-  /** 真实 Graph 几何的布局探测与重放结果 */
+  /** 实体在原点处经布局探测得到的几何与重放结果 */
   probe: LayoutChildResult;
 }>;
 
-/** 最终叶子测量或容器的内容内缩 */
+/** Flow 元素测量记录：实体保存探测结果，分组与布局容器保存正文内缩量 */
 export type FlowElementMeasurement = FlowLeafMeasurement | Readonly<{ contentInsets: Readonly<BoundsInsets> }>;
 
-/** 一次 Flow layout callback 前的完整测量结果 */
+/** 布局回调执行前汇总的完整测量快照 */
 export type FlowMeasurement = Readonly<{
-  /** 本次布局对应的完整已解析图示 */
+  /** 已解析的规范 Flow 流程图模型 */
   diagram: CanonicalFlowDiagram;
-  /** 交给 Flow layout provider 的测量后输入 */
+  /** 准备传入布局回调的已测量计算输入 */
   input: InputFlowLayoutComputation;
-  /** 以作者元素身份索引的真实测量记录 */
+  /** 按元素 `id` 索引的实体探测与容器内缩记录 */
   elementMeasurements: ReadonlyMap<string, FlowElementMeasurement>;
 }>;

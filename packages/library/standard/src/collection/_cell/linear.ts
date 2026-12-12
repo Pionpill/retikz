@@ -4,14 +4,28 @@ import { measureCell } from './pipeline';
 import type { CellPlacement } from './pipeline';
 import type { CanonicalCell } from './resolve';
 
-/** 线性单元格的物理排列参数，不包含集合专属首尾或边框语义 */
+/** 线性排列一组单元格所需的物理布局参数 */
 type LinearCellLayoutOptions = {
-  /** 输入序列的排列方向 */ direction: 'up' | 'down' | 'left' | 'right';
-  /** 相邻单元格的间距 */ gap: number;
-  /** 单元包络外的留白 */ padding: ReturnType<typeof resolveBoxSpacing>;
-  /** 集合在inspection中的单格角色 */ role: CellPlacement['role'];
+  /** 单元格按输入顺序递增的主轴排列方向 */
+  direction: 'up' | 'down' | 'left' | 'right';
+  /** 相邻单元格之间的间距 */
+  gap: number;
+  /** 单元格整体包围盒四周的外侧留白 */
+  padding: ReturnType<typeof resolveBoxSpacing>;
+  /** 写入每个单元格放置结果的角色类别 */
+  role: CellPlacement['role'];
 };
-/** 自然测量后逐格排列，主轴保留个别尺寸，交叉轴auto填满 */
+
+/**
+ * 测量一组规范化单元格并沿指定主轴方向依次线性排列
+ * @description 主轴方向保留各单元格自身测量尺寸并按 `gap` 隔开，其中 `'up'` 与 `'left'` 方向会从末端反向排列。
+ * 交叉轴方向上未指定固定数值尺寸的单元格会自动拉伸以对齐最大交叉轴尺寸，指定了固定数值尺寸的单元格则在交叉轴上居中放置
+ * @param items 待排列的规范化单元格列表
+ * @param options 排列方向、间距、外侧留白与单元格角色等布局参数
+ * @param scope 供单元格内容测量继承的父级作用域配置
+ * @param context 复合组件编译上下文
+ * @returns 所有单元格的局部放置结果以及包含外侧留白的总宽高
+ */
 export const layoutLinearCells = (
   items: Array<CanonicalCell>,
   options: LinearCellLayoutOptions,

@@ -19,14 +19,16 @@ const buildBubbleChartRuntime = (input: BubbleChartOptions) => {
   );
 };
 
-/** 绑定当前配方的同步转换 */
+/** 气泡图的同步 `InputEmbed` 适配器 */
 export const bubbleChartInputEmbedAdapter = {
   kind: 'chart.bubble',
   lower: (input: BubbleChartOptions, _context: InputEmbedContext) => lowerChartInput(buildBubbleChartRuntime(input)),
 };
 
 /**
- * 创建可直接组合到 Vanilla Scene 的 Bubble 节点
+ * 创建可直接嵌入 Vanilla Scene 的气泡图节点
+ * @param options 气泡图数据、字段映射、展示区域与样式配置
+ * @returns 绑定气泡图适配器的 `InputEmbed` 节点
  */
 export const bubbleChart = (options: BubbleChartOptions): InputEmbed<BubbleChartOptions> =>
   embed({

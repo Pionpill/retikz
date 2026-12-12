@@ -4,7 +4,11 @@ import { FrameSchema } from '../schema';
 import type { IRFrame } from '../schema';
 import type { CanonicalFrame } from './types';
 
-/** 确定 Frame 默认并复用 Core 的 spacing 展开规则 */
+/**
+ * 补齐画框的各项默认配置并将 `padding` 展开为四边盒模型间距
+ * @param source 持久化的画框复合图元输入
+ * @returns 边框样式、内边距、标题间距与排列方向均已确定的规范化画框配置
+ */
 export const resolveFrame = (source: IRFrame): CanonicalFrame => ({
   ...source,
   localNamespace: source.localNamespace ?? FrameSchema.shape.localNamespace.parse(undefined),

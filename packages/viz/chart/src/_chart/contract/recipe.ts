@@ -24,42 +24,43 @@ import type { ZodType } from 'zod';
 import type { IRChartSource } from '../schemas';
 import type { ChartMarkBinding } from './mark';
 
-/** encoding resolve使用的owner Definition注册表 */
+/** 编码解析阶段使用的 Definition 注册表 */
 export type ChartEncodingRuntime = Readonly<{
   /** 位置通道的比例尺消费策略 */
   channels?: ReadonlyArray<AnyChannelDefinition>;
-  /** Data / Plot transform Definition注册表 */
+  /** Data 与 Plot 变换定义注册表 */
   transforms: ReadonlyMap<string, AnyTransformDefinition>;
 
-  /** 当前编译的拟合 registry */
+  /** 当前编译的回归拟合方法注册表 */
   regressions: ReadonlyMap<string, AnyRegressionDefinition>;
-  /** 字段聚合映射可引用的统计归约语义定义 */
+  /** 字段聚合映射可引用的统计归约定义注册表 */
   reducers: ReadonlyMap<string, AnyStatisticsReducerDefinition>;
-  /** Data row selector Definition注册表 */
+  /** Data 行选择器定义注册表 */
   selectors: ReadonlyMap<string, AnyRowSelectorDefinition>;
-  /** Plot scale Definition注册表 */
+  /** Plot 比例尺定义注册表 */
   scales: ReadonlyMap<string, ScaleDefinition>;
-  /** 与Plot lowering共享的coordinate Definition注册表 */
+  /** 与 Plot lowering 共享的坐标系定义注册表 */
   coordinates: ReadonlyMap<string, AnyCoordinateDefinition>;
 }>;
 
-/** rich mapping解析后的直接字段绑定 */
+/** 字段映射解析后的直接字段绑定 */
 export type ChartResolvedFieldMapping = Readonly<{
-  /** 最终consumer读取的字段 */
+  /** 最终消费方读取的字段名 */
   field: string;
-  /** 非位置consumer使用的可选named scale */
+  /** 非位置通道消费方使用的可选具名比例尺 */
   scale?: string;
 }>;
 
-/** encoding驱动的Chart composition类别 */
+/** 编码驱动的 Chart 空间组合类别 */
 export const ChartEncodingSpatialKind = {
+  /** 由行列字段驱动的分面组合 */
   Facet: 'facet',
 } as const;
 
-/** encoding驱动的Chart composition类别取值 */
+/** 编码驱动的 Chart 空间组合类别取值 */
 export type ChartEncodingSpatialKind = ValueOf<typeof ChartEncodingSpatialKind>;
 
-/** encoding驱动的Chart composition消费态 */
+/** 编码驱动的 Chart 空间组合解析结果 */
 export type ChartEncodingSpatialResolution = Readonly<{
   /** 标识由字段映射生成的分面组合 */
   kind: typeof ChartEncodingSpatialKind.Facet;
@@ -75,34 +76,34 @@ export type ChartEncodingSpatialResolution = Readonly<{
   options: IRPlotFacetOptions;
 }>;
 
-/** exact encoding mapping计划的确定解析结果 */
+/** 精确字段映射计划的解析结果 */
 export type ChartEncodingResolution = Readonly<{
-  /** semantic与authored Chart mark消费的direct field投影 */
+  /** 供内建语义图元与作者侧 Chart mark 消费的直接字段投影 */
   encodings: JsonObject;
-  /** 按闭合phase与ordered slots排列的派生operation */
+  /** 按字段槽位顺序派生的聚合数据变换列表 */
   transform: ReadonlyArray<IRDataTransformDeclaration>;
-  /** encoding唯一声明的named scale operation */
+  /** 由字段映射声明的具名比例尺操作 */
   scales: ReadonlyArray<IRPlotScaleOperation>;
-  /** plotExtension 中由 encoding 引用后经 owner Definition 解析的 scale operation */
+  /** `plotExtension` 中被字段映射引用并校验通过的比例尺操作 */
   extensionScales?: ReadonlyArray<IRPlotScaleOperation>;
-  /** position role到最终named scale的连接 */
+  /** 位置角色到最终具名比例尺名称的映射 */
   positionScales: Readonly<Record<string, string>>;
-  /** 被encoding operation替换且无其它consumer的recipe fallback */
+  /** 已被显式比例尺替代且无其他消费方的配方默认比例尺名称 */
   removedRecipeScales: ReadonlySet<string>;
-  /** 可选的facet消费态 */
+  /** 可选的分面空间组合结果 */
   spatial?: ChartEncodingSpatialResolution;
 }>;
 
 /**
- * 一个recipe解析exact encoding mapping所需的窄上下文
- * @template TSource 当前 chartType 的精确 Chart 输入声明类型，关联 recipe 与运行时组装
+ * 配方解析精确字段映射所需的上下文
+ * @template TSource 当前 chartType 的精确 Chart Source IR 类型
  */
 export type ChartEncodingResolveContext<TSource extends IRChartSource = IRChartSource> = Readonly<{
-  /** 当前exact schema已经parse的Chart Source */
+  /** 已通过精确 schema 校验的 Chart Source */
   source: TSource;
-  /** 当前recipe经过exact schema校验的mapping对象 */
+  /** 已通过精确 schema 校验的配方字段映射对象 */
   encodings: TSource['recipe']['encodings'];
-  /** 与Plot lowering一致的owner Definition注册表 */
+  /** 与 Plot lowering 一致的 Definition 注册表 */
   runtime: ChartEncodingRuntime;
 }>;
 
@@ -220,44 +221,48 @@ export type ChartSlotConsumption<TEncodingSlot extends string = string> = Readon
 type ChartEncodingSlot<TSource extends IRChartSource> = Extract<keyof TSource['recipe']['encodings'], string>;
 
 /**
- * 一个 chartType 的精确 recipe Definition
- * @template TSource 当前 chartType 的精确 Chart 输入声明类型，关联 recipe 与运行时组装
+ * 一个 chartType 的精确配方定义
+ * @template TSource 当前 chartType 的精确 Chart Source IR 类型
  */
 export type ChartRecipeDefinition<TSource extends IRChartSource = IRChartSource> = Readonly<{
-  /** 全局唯一的 recipe 判别值 */
+  /** 全局唯一的配方判别值 */
   chartType: string;
-  /** exact schema、调度、消费检查与mark继承共用的唯一encoding顺序 */
+  /** 精确 schema、调度、消费检查与图元继承共用的有序编码槽位列表 */
   encodingSlots: ReadonlyArray<ChartEncodingSlot<TSource>>;
   /** 当前 chartType 对应的完整精确 Chart Source schema */
   schema: ZodType<TSource>;
-  /** 内建 recipe resolver 消费的根级slots；encoding成员必须来自encodingSlots */
+  /** 内建配方解析器消费的根级槽位；encoding 成员须来自 `encodingSlots` */
   consumes: ChartSlotConsumption<ChartEncodingSlot<TSource>>;
-  /** 当前 recipe 按顺序允许使用的 authored Chart marks */
+  /** 当前配方按顺序允许使用的作者侧 Chart mark 绑定 */
   marks: ReadonlyArray<ChartMarkBinding>;
-  /** 把当前chartType的exact mapping解析为direct consumer与Plot operation */
+  /** 将当前 chartType 的精确字段映射解析为直接绑定与 Plot 操作 */
   resolveEncodings: (context: ChartEncodingResolveContext<TSource>) => ChartEncodingResolution;
-  /** 将当前 recipe 意图解析为 Plot scaffold 与内建语义 mark */
+  /** 将当前配方意图解析为 Plot 公共结构与内建语义图元 */
   resolve: (context: ChartRecipeResolveContext) => ChartRecipeResolution;
-  /** 按最终 Chart semantic marks 补齐 scale 默认值；显式值必须保持不变 */
+  /** 按最终 Chart 语义图元补齐比例尺默认值，保留显式声明的值 */
   resolveScaleDefaults?: (context: ChartScaleDefaultsResolveContext) => ReadonlyArray<IRPlotScaleOperation>;
-  /** 按最终 scales 与 spatial 补齐 recipe guide 默认值；显式 guides 必须保持不变 */
+  /** 按最终比例尺与空间配置补齐配方默认 guide，保留显式声明的 guides */
   resolveGuideDefaults?: (context: ChartGuideDefaultsResolveContext) => ReadonlyArray<IRPlotGuide>;
 }>;
 
-/** 异构 registry 保存的 Chart recipe Definition */
+/** 异构注册表保存的泛型擦除版 Chart 配方定义 */
 export type AnyChartRecipeDefinition = ChartRecipeDefinition<IRChartSource>;
 
 /**
- * 定义一个 Chart recipe；内置与自定义使用同一 identity-preserving contract
- * @template TSource 当前 chartType 的精确 Chart 输入声明类型，关联 recipe 与运行时组装
+ * 定义一个 Chart 配方
+ * @template TSource 当前 chartType 的精确 Chart Source IR 类型
+ * @param definition 配方定义对象
+ * @returns 原样返回传入的配方定义
  */
 export const defineChartRecipe = <TSource extends IRChartSource>(
   definition: ChartRecipeDefinition<TSource>,
 ): ChartRecipeDefinition<TSource> => definition;
 
 /**
- * 在异构 registry 边界擦除 recipe 的精确 Source 泛型
- * @template TSource 当前 chartType 的精确 Chart 输入声明类型，关联 recipe 与运行时组装
+ * 在异构注册表边界擦除配方的精确 Source 泛型
+ * @template TSource 当前 chartType 的精确 Chart Source IR 类型
+ * @param definition 精确类型的 Chart 配方定义
+ * @returns 泛型擦除后的 Chart 配方定义
  */
 export const eraseChartRecipeDefinition = <TSource extends IRChartSource>(
   definition: ChartRecipeDefinition<TSource>,

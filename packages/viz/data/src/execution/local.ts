@@ -15,7 +15,7 @@ import type { AnyTransformImplementation, DataTransformStage, TransformContext }
 import { createAsyncBuiltinTransformImplementations, extractTransformKind } from '../transform';
 import type { DataTransformExecutionOptions } from './contract';
 
-/** 独立计算的注册键；计算前不调用用户回调 */
+/** 按 `kind` 合并内置与自定义计算实现，拒绝重复注册 */
 const indexImplementations = <T extends { definition: { schema: Parameters<typeof extractTransformKind>[0] } }>(
   builtin: ReadonlyArray<T>,
   custom: ReadonlyArray<T>,
@@ -33,11 +33,11 @@ const indexImplementations = <T extends { definition: { schema: Parameters<typeo
 };
 
 /**
- * 为请求建立本地实现索引，逐阶段固定统计依赖；只有执行时才计算
+ * 构建当前请求的本地实现索引，并为各阶段生成绑定统计依赖的准备函数
  * @template TSource 原生数据源句柄类型，关联数据绑定与执行器支持的源
  * @param options 本地算子与变换实现配置
  * @param transforms 执行器已建立的变换实现注册表
- * @returns 复用当前请求索引的阶段准备函数，每次执行仍建立独立计算上下文
+ * @returns 阶段准备函数；各依赖均具备匹配本地实现时返回上下文构造回调，否则返回 `undefined`
  */
 export const createLocalTransformPreparation = <TSource>(
   options: DataTransformExecutionOptions<TSource>,

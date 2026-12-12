@@ -25,6 +25,8 @@ import { StaticCssColorCatalog } from './static-css-color-catalog';
 
 const ApiValues = lazy(() => import('./api-values').then(module => ({ default: module.ApiValues })));
 
+const PackageSkill = lazy(() => import('./package-skill').then(module => ({ default: module.PackageSkill })));
+
 const ZodSchema = lazy(() => import('./zod-schema').then(module => ({ default: module.ZodSchema })));
 
 const ShowcaseGallery = lazy(() =>
@@ -226,6 +228,11 @@ export const mdxComponents: MDXComponents = {
   Sparkles,
   LinkedSections,
   PackageManagerInstall,
+  PackageSkill: props => (
+    <Suspense fallback={null}>
+      <PackageSkill {...props} />
+    </Suspense>
+  ),
   StaticCssColorCatalog,
   ShowcaseGallery: props => (
     <Suspense fallback={null}>

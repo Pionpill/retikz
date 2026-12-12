@@ -77,7 +77,7 @@ const isRawIterable = (value: unknown): value is Iterable<unknown> =>
   Symbol.iterator in value &&
   typeof (value as { [Symbol.iterator]?: unknown })[Symbol.iterator] === 'function';
 
-/** 以原始 ReactNode slot 路径收集 JSON-safe Plot declarations 与 runtime sidecar */
+/** 按原始 ReactNode 插槽路径收集可序列化 Plot 声明与运行时数据源 */
 export const collectPlotDeclarations = (children: ReactNode): PlotDeclarationCollection => {
   const declarations: PlotAuthoringDeclarations = [];
   const runtimeSources: Array<PlotAuthoringRuntimeSource> = [];

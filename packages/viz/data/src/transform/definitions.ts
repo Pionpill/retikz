@@ -502,7 +502,12 @@ export const BUILTIN_TRANSFORM_IMPLEMENTATIONS: ReadonlyArray<AnySynchronousTran
     smoothTransformImplementation,
   ]);
 
-/** 异步驱动复用同一组算法与 Definition；不按返回值探测或重跑计算 */
+/**
+ * 基于给定的异步分组算子与回归引擎构造内置变换的异步计算实现列表
+ * @param computation 供分组变换调用的归约与行选择异步执行器
+ * @param regression 供平滑变换调用的回归拟合与预测域校验句柄
+ * @returns 复用同一语义定义的内置变换实现列表
+ */
 export const createAsyncBuiltinTransformImplementations = (
   computation: GroupComputation,
   regression: {

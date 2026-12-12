@@ -18,8 +18,12 @@ import { resolveCodeBlockSurface } from './resolve';
 import type { IRCodeBlock } from './schema';
 
 /**
- * 为实体建立主题边界；领域内容留待边界内展开
- * @template TSource 代码块定义 schema 接受并展开的精确输入类型
+ * 将自定义代码块定义包装为 Core 复合组件定义
+ * @description 编译时先依据节点上的 `theme` 解析当前作用域主题和视觉配置，再调用 `definition.compose` 生成内部子节点并用根 `block` 包裹。
+ * 若组合过程抛出异常，统一包装为错误码为 `RetikzStandardErrorCode.AuthoringInvalid` 的 `RetikzStandardError`
+ * @template TSource 代码块定义 `schema` 接受并展开的完整输入类型
+ * @param definition 自定义代码块实体定义
+ * @returns 可注册到 Core 编译器的复合组件定义
  */
 const createCodeBlockDefinition = <TSource extends IRCodeBlock>(
   definition: CodeBlockDefinition<TSource>,
@@ -61,14 +65,16 @@ const createCodeBlockDefinition = <TSource extends IRCodeBlock>(
     },
   });
 
-/** 同一 definition 的 maker identity 跨 contribution 保持一致，不承载实体注册或编译结果 */
+/** 按定义对象实例缓存 provider 工厂函数，保证同一定义在多次创建贡献时保持相同的 provider 身份 */
 const makers = new WeakMap<object, CoreDependencyProvider['makeDefinition']>();
 
 /**
- * 创建代码实体及其完整下层依赖的 Core contribution
- * @template TSource Definition 拥有的领域 Source
- * @param definition 已定义的代码实体，重复使用同一个对象保持 provider identity
- * @returns 包含实体根与 Block 下层依赖的贡献；宿主装配时检测冲突
+ * 为自定义代码块实体创建包含完整下层依赖的 Core 能力贡献
+ * @description 返回的贡献中会一并声明该实体根组件以及其依赖的 Block 部件、表面、弹性布局、网格布局和路径裁剪提供者，
+ * 供宿主装配管线按需注册并检测注册冲突
+ * @template TSource 代码块定义接受的领域输入类型
+ * @param definition 通过 `defineCodeBlock` 创建的代码块定义；重复传入同一对象实例可保持 provider 身份一致
+ * @returns 可直接注册到 Core 编译器的能力贡献对象
  */
 export const createCodeBlockContribution = <TSource extends IRCodeBlock>(
   definition: CodeBlockDefinition<TSource>,

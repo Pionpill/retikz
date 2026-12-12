@@ -74,7 +74,7 @@ const hasOwnPath = (value: unknown, path: ReadonlyArray<string>): boolean => {
   return current !== undefined;
 };
 
-/** 找到某个 defaults Source 字段最终采用的来源层 */
+/** 查找表格默认样式中某个属性路径最终生效的来源层 */
 const defaultsSourceOf = (options: TableCellPlansResolveOptions, path: ReadonlyArray<string>): TableCellPlanSource => {
   const layers = options.defaultTable?.layers ?? [];
 
@@ -88,7 +88,7 @@ const defaultsSourceOf = (options: TableCellPlansResolveOptions, path: ReadonlyA
   return DEFAULT_SOURCE;
 };
 
-/** 将 defaults appearance 的具体叶写入 trace */
+/** 递归收集默认外观中的叶字段并写入逐叶溯源记录 */
 const traceAppearanceLeaves = (
   value: unknown,
   appearancePath: ReadonlyArray<string>,
@@ -109,7 +109,7 @@ const traceAppearanceLeaves = (
   );
 };
 
-/** 从 resolved Table defaults 构造 Cell appearance 与逐叶 winner */
+/** 根据已解析的表格默认样式构造单元格默认外观及逐叶溯源 */
 const styleAppearanceOf = (
   cell: SemanticTableCell,
   options: TableCellPlansResolveOptions,
@@ -161,7 +161,7 @@ const styleAppearanceOf = (
   return { appearance, trace };
 };
 
-/** 从 style seed 与 semantic border 构造初始 appearance */
+/** 合并默认样式与结构显式边框以生成单元格初始外观 */
 const initialAppearanceOf = (
   cell: SemanticTableCell,
   options: TableCellPlansResolveOptions,
@@ -177,7 +177,7 @@ const initialAppearanceOf = (
   );
 };
 
-/** 为单个 canonical Cell 建立 default / structure / style plan */
+/** 为单个规范单元格初始化包含默认值、默认样式与结构声明的计划 */
 const initialPlanOf = (cell: SemanticTableCell, options: TableCellPlansResolveOptions): MutablePlan => {
   const initial = initialAppearanceOf(cell, options);
   if (cell.payload.kind === TableCellPayloadKind.Content) {
@@ -204,7 +204,7 @@ const initialPlanOf = (cell: SemanticTableCell, options: TableCellPlansResolveOp
   };
 };
 
-/** 把一个 encoding-owned color 写入单个 value plan */
+/** 将视觉编码计算出的颜色写入单个标量值单元格计划 */
 const applyEncodingColor = (plan: MutableValuePlan, encoding: IRTableCellVisualEncoding, color: string): void => {
   const source = { kind: TableCellPlanSourceKind.Encoding, encodingId: encoding.id } as const;
   if (encoding.channel === TableVisualChannel.BackgroundFill) {
@@ -236,7 +236,7 @@ const applyEncodingColor = (plan: MutableValuePlan, encoding: IRTableCellVisualE
   plan.trace.encodingIds.push(encoding.id);
 };
 
-/** 把匹配 rule 依声明顺序应用到单个 plan */
+/** 按声明顺序将命中的单元格规则叠加到单个单元格计划 */
 const applyRule = (plan: MutablePlan, rule: IRTableCellRule, ruleIndex: number, cellLabel: string): void => {
   plan.trace.matchedRuleIndices.push(ruleIndex);
   const source = { kind: TableCellPlanSourceKind.RootRule, ruleIndex } as const;
@@ -271,7 +271,13 @@ const applyRule = (plan: MutablePlan, rule: IRTableCellRule, ruleIndex: number, 
   }
 };
 
-/** 解析所有 canonical Cells 的 style、encoding、rule 与 descriptor */
+/**
+ * 结合默认样式、视觉编码与根级规则解析全部规范单元格的最终计划、编码摘要与图例描述
+ * @param model 规范语义表格模型
+ * @param options 规则、视觉编码、自定义比例尺、样式调色板及已解析默认样式
+ * @returns 已递归冻结的单元格计划、图例描述列表与视觉编码摘要
+ * @throws {RetikzTableError} 当规则尝试覆盖直接内容单元格的格式化器或呈现器，或视觉比例尺解析失败时抛出
+ */
 export const resolveTableCellPlans = (
   model: SemanticTableModel,
   options: TableCellPlansResolveOptions,

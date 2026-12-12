@@ -98,7 +98,7 @@ export type IRRangedDotChartRecipe = ZodInfer<typeof RangedDotChartRecipeSchema>
 /** Ranged Dot recipe 字段映射 */
 export type IRRangedDotChartEncodings = ZodInfer<typeof RangedDotChartEncodingsSchema>;
 
-/** Ranged Dot recipe 与 mark 共用的 member 属性 */
+/** 范围点图配方的视觉与留白属性 IR */
 export type IRRangedDotChartProperties = ZodInfer<typeof RangedDotChartPropertiesSchema>;
 
 /** Ranged Dot endpoint 常量属性 */

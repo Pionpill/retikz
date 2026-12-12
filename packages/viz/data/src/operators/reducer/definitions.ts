@@ -208,7 +208,7 @@ const quantileBandReducerImplementation = defineStatisticsReducerImplementation(
   },
 });
 
-/** 内置统计 reducer 定义集合；内置与自定义 reducer 共享同一 registry 分派流程 */
+/** 内置统计归约语义定义列表，与自定义定义共用同一注册与分派流程 */
 export const BUILTIN_STATISTICS_REDUCERS: ReadonlyArray<AnyStatisticsReducerDefinition> = freezeDefinitions([
   countReducerDefinition,
   sumReducerDefinition,
@@ -221,7 +221,7 @@ export const BUILTIN_STATISTICS_REDUCERS: ReadonlyArray<AnyStatisticsReducerDefi
   quantileBandReducerDefinition,
 ]);
 
-/** 内置同步计算集合；与语义 registry 分离 */
+/** 内置统计归约同步计算实现列表 */
 export const BUILTIN_STATISTICS_REDUCER_IMPLEMENTATIONS: ReadonlyArray<AnySynchronousStatisticsReducerImplementation> =
   freezeDefinitions([
     countReducerImplementation,

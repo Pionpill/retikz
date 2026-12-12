@@ -44,7 +44,7 @@ import type {
   FlowSourcePath,
 } from './types';
 
-/** 应用 Schema 默认值后的 Source 声明目录 */
+/** 补全默认空数组后的 Flow 目录输入形态 */
 type FlowCatalogSource = Required<Pick<IRFlowDiagram, 'groups' | 'layouts'>> & IRFlowDiagram;
 
 type FlowResolveState = Readonly<{
@@ -240,7 +240,7 @@ const resolveEntityRecord = (
   };
 };
 
-/** 从已声明 caption 文本项提取格式，不把内容写入默认片段 */
+/** 从分组标题文本项中剥离正文，仅保留排版与样式覆盖字段 */
 const captionFormatting = (value: IRGroupCaptionText | undefined) => {
   if (value === undefined) return undefined;
 
@@ -365,7 +365,7 @@ const relationDefaultsOf = (defaults: IRFlowDefaultsRelation | undefined, source
   return mergeGraphDefaults(defaults === undefined ? undefined : { relation: defaults }, sourceOverride)?.relation;
 };
 
-/** 只检查 Flow 引用域，坐标求值交由 Core */
+/** 递归校验穿点样条中间点中引用的节点标识均属于当前 Flow 的实体或分组 */
 const assertWaypointReferences = (target: IRTarget | string, path: FlowSourcePath, state: FlowResolveState): void => {
   if (typeof target === 'string' || (!Array.isArray(target) && 'id' in target)) {
     const id = typeof target === 'string' ? target : target.id;
@@ -472,7 +472,7 @@ const isGraphEntity = (child: IRChild): child is IRGraphEntity =>
 const isGraphGroup = (child: IRChild): child is IRGroup =>
   'namespace' in child && child.namespace === 'graph' && child.type === GraphType.Group;
 
-/** 构造与最终物化具有同一包含关系的 Graph tree，交由 Graph 确定作者上下文 */
+/** 按与最终物化一致的嵌套包含关系构造临时 Graph 树，交由 Graph 投影局部规则与分组色 */
 const graphElementTree = (element: CanonicalFlowElement): IRChild => {
   if (element.type === 'entity') return element.graph;
   const children = element.elements.map(graphElementTree);
@@ -493,7 +493,7 @@ const projectFlowElementGraphs = (
     return { ...element, graph: { ...graphByGroupId.get(element.id)!, children: [] }, elements: children };
   });
 
-/** 通过 Graph 的唯一投影确定嵌套作者上下文和自动分组颜色 */
+/** 复用 `resolveGraph` 统一投影嵌套作用域规则与自动分组分类色 */
 const projectFlowGroups = (
   elements: ReadonlyArray<CanonicalFlowElement>,
   relations: ReadonlyArray<CanonicalFlowRelation>,
@@ -533,7 +533,13 @@ const projectFlowGroups = (
   };
 };
 
-/** 把 Flow Source 与 definitions 确定为唯一 Canonical Flow */
+/**
+ * 解析并校验 Flow 流程图输入：检查全局标识唯一性、包含树无环与完整覆盖、端点合法性，并完成主题与 Graph 语义投影
+ * @param source 待解析的 Flow 流程图 IR
+ * @param context 当前主题及 Flow / Graph 扩展定义上下文
+ * @returns 解析完成的规范 Flow 流程图模型
+ * @throws {RetikzDiagramError} 出现重复 `id`、缺失引用、包含关系非法（自包含、多父、孤儿、循环）或端点指向布局容器时抛出对应错误码
+ */
 export const resolveFlowDiagram = (source: IRFlowDiagram, context: FlowResolveContext): CanonicalFlowDiagram => {
   const defaults = resolveFlowTheme(context.theme, context.flowThemeDefinitions, source.defaultFlow);
   const state: FlowResolveState = {

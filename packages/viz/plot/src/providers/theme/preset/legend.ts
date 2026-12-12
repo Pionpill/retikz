@@ -3,7 +3,7 @@ import type { ThemeMode } from '@retikz/core';
 import type { IRPlotDefaults } from '../../../schemas';
 import { LegendSymbolFit } from '../../../schemas';
 
-/** 读取 mode-aware Neutral Legend defaults */
+/** 返回指定主题模式下的中性图例视觉默认配置 */
 export const getNeutralLegendDefaults = (mode: ThemeMode): NonNullable<IRPlotDefaults['legend']> => {
   void mode;
   return {

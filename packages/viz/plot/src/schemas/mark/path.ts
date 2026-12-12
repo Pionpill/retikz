@@ -41,8 +41,8 @@ export const PathMarkKind = { Stroke: 'stroke', Ribbon: 'ribbon' } as const;
 export type PathMarkKind = ValueOf<typeof PathMarkKind>;
 
 /**
- * PathMark 相邻点连接方式
- * @description 面向图表层的曲线类型；底层会下沉为 core Path 的 line / cubic / smooth steps
+ * `PathMark` 相邻点连接曲线类型常量
+ * @description 控制相邻有序数据点之间的插值连接方式，编译时会下沉为 Core Path 的直线或三次贝塞尔步骤
  */
 export const PathCurve = {
   /** 折线连接：每相邻两点用直线段连接 */
@@ -71,15 +71,15 @@ export const PathCurve = {
 export type PathCurve = ValueOf<typeof PathCurve>;
 
 /**
- * PathMark 闭合策略关键字
- * @description cycle 首尾闭合；baseline 回到常量基线；stack 回到逐行基线字段，适合堆叠面积
+ * `PathMark` 闭合策略常量
+ * @description `cycle` 首尾直接闭合；`baseline` 回到常量基线闭合；`stack` 回到逐行基线字段闭合，适用于堆叠面积图
  */
 export const PathClosureKind = {
-  /** 首尾直接闭合，形成多边形 / 雷达轮廓 */
+  /** 首尾直接闭合，形成多边形或雷达轮廓 */
   Cycle: 'cycle',
-  /** 上沿回到常量 baseline 后闭合，形成常规面积 */
+  /** 上沿回到常量基线后闭合，形成常规面积区域 */
   Baseline: 'baseline',
-  /** 上沿回到每行 baselineField 指向的下边界后闭合，形成堆叠面积 / 区间带 */
+  /** 上沿回到每行基线字段指向的下边界后闭合，形成堆叠面积或区间带 */
   Stack: 'stack',
 } as const;
 
@@ -307,5 +307,5 @@ export type IRPlotPathAppearanceEncoding = ZodInfer<typeof PathMarkAppearanceEnc
 /** PathMark 闭合策略配置 */
 export type IRPlotPathClosure = ZodInfer<typeof PathClosureSchema>;
 
-/** path mark（折线 / 轮廓） */
+/** 路径图元 IR，用于绘制折线、曲线、面积、丝带或闭合轮廓 */
 export type IRPlotPathMark = ZodInfer<typeof PathMarkSchema>;

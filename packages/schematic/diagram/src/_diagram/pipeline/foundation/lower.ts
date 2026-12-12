@@ -21,7 +21,7 @@ const flexItem = (key: string, child: IRChild, alignSelf?: LayoutAlignment): IRF
   ...(alignSelf === undefined ? {} : { alignSelf }),
 });
 
-/** 创建不带可见 Node 外壳的 presentation text */
+/** 创建仅绘制文本的无边框 Core Node，用于渲染图示标题或说明 */
 const createDiagramPresentationTextNode = (
   text: IRDiagramPresentationText,
   appearance: CanonicalDiagramTextAppearance,
@@ -50,7 +50,7 @@ const createDiagramPresentationTextNode = (
   },
 });
 
-/** 创建只切断外层 Node 默认的 heading 内容 */
+/** 组装标题与说明区域，并通过 `defaults.reset` 隔离外层 Node 默认样式 */
 const headingContent = (resolution: DiagramFoundationResolution): IRScope | undefined => {
   const title = resolution.presentation?.title;
   const description = resolution.presentation?.description;
@@ -92,7 +92,7 @@ const headingContent = (resolution: DiagramFoundationResolution): IRScope | unde
   };
 };
 
-/** 创建 drawing 与可选 Legend 的固定 main 区域 */
+/** 按 `legendPosition` 与 `legendAlign` 组合主绘图区与可选图例 */
 const mainContent = (resolution: DiagramFoundationResolution, drawingChild: IRChild): IRChild => {
   const legend = resolution.presentation?.legend;
   if (legend === undefined) return drawingChild;
@@ -111,7 +111,12 @@ const mainContent = (resolution: DiagramFoundationResolution, drawingChild: IRCh
   });
 };
 
-/** 把 Diagram Foundation resolution 与不透明 drawing child 下沉为 Standard Surface */
+/**
+ * 将已解析的 Diagram 外框、标题区、图例与主绘图区组合下沉为单个 Standard `Surface`
+ * @param resolution 已解析的 Diagram 外框与展示区配置
+ * @param drawingChild 具体图类型生成的主绘图区子元素
+ * @returns 完整的 Diagram 外框 `IRSurface`
+ */
 export const lowerDiagramFoundation = (resolution: DiagramFoundationResolution, drawingChild: IRChild): IRSurface => {
   const heading = headingContent(resolution);
   const main = mainContent(resolution, drawingChild);
