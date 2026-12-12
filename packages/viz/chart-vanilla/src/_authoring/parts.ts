@@ -38,7 +38,7 @@ type TypedChartParts<TSource extends IRChartSource> = Readonly<{
     }>;
   /** 由直接行数据构造的具名数据集 */
   datasets: Readonly<Record<string, Array<DataRecord>>>;
-  /** 已完成的 Plot 数据，不进入 JSON IR */
+  /** 已完成准备的 Plot 运行时数据集 */
   preparedData?: PreparedPlotData;
   /** 当前 chartType 可用的主题定义 */
   chartThemeDefinitions?: InputChartCommon<TSource>['chartThemeDefinitions'];
@@ -49,8 +49,10 @@ type TypedChartParts<TSource extends IRChartSource> = Readonly<{
 }>;
 
 /**
- * 把 typed Chart 输入拆分为 JSON-safe Source root 与 runtime 输入
- * @template TSource 当前 chartType 的精确 Chart 输入声明类型，关联 recipe 与运行时组装
+ * 将类型化图表输入拆分为可序列化的 Source 根字段与运行时配置
+ * @template TSource 当前 chartType 的精确 Chart Source IR 类型
+ * @param input 包含数据、展示槽位、布局与运行时选项的图表输入
+ * @returns 拆分后的 Source 根字段、具名数据集与运行时选项
  */
 export const typedChartPartsOf = <TSource extends IRChartSource>(
   input: InputChartCommon<TSource>,
@@ -100,8 +102,12 @@ export const typedChartPartsOf = <TSource extends IRChartSource>(
 };
 
 /**
- * 将 typed input 归一为 Source 并复用当前 chartType provider pipeline
- * @template TSource 当前 chartType 的精确 Chart 输入声明类型，关联 recipe 与运行时组装
+ * 组合规范化后的 Chart Source、拆分出的运行时字段与对应配方 provider contribution
+ * @template TSource 当前 chartType 的精确 Chart Source IR 类型
+ * @param source 已规范化的 Chart Source IR
+ * @param parts 由 `typedChartPartsOf` 拆分出的运行时部分
+ * @param provider 当前 chartType 的 Core provider contribution
+ * @returns 供 `lowerChartInput` 消费的运行时输入对象
  */
 export const buildChartRuntime = <TSource extends IRChartSource>(
   source: TSource,
@@ -116,7 +122,15 @@ export const buildChartRuntime = <TSource extends IRChartSource>(
   ...(parts.panel === undefined ? {} : { panel: parts.panel }),
 });
 
-/** 从当前图表的精确作者输入选择 recipe 所拥有的字段，不将宿主配置写入 Source */
+/**
+ * 提取图表作者输入中属于 `recipe` 的字段
+ * @template TEncodings 当前配方的字段映射类型
+ * @template TProperties 当前配方的常量属性类型
+ * @template TGuides 当前配方的 guide 开关配置类型
+ * @template TMarks 当前配方的作者侧图元列表类型
+ * @param input 包含 `encodings` 及可选 `properties`、`guides`、`marks` 的输入对象
+ * @returns 仅保留已定义 recipe 字段的浅拷贝对象
+ */
 export const buildChartRecipeInput = <TEncodings, TProperties, TGuides, TMarks>(input: {
   encodings: TEncodings;
   properties?: TProperties;

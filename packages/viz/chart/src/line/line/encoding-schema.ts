@@ -13,7 +13,7 @@ const SeriesScaleBindingSchema = createChartScaleBindingSchema(OrdinalScaleSchem
 
 const DirectFieldSchema = union([NonBlankStringSchema, createChartDirectMappingSchema()]);
 
-/** 连接散点图的精确编码计划 */
+/** 折线图的精确字段映射 schema */
 export const LineChartEncodingsSchema = strictObject({
   x: createChartPositionEncodingSchema('x', 'Line'),
   y: createChartPositionEncodingSchema('y', 'Line'),

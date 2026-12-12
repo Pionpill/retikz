@@ -934,6 +934,57 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       schemas: [],
     },
   ],
+  'kernel/packages/cli': [
+    {
+      title: {
+        zh: '编译与导出',
+        en: 'Compilation and rendering',
+      },
+      members: [
+        'prepareDiagram',
+        'renderPrepared',
+        'renderSvg',
+        'renderPng',
+        'PreparedDiagram',
+        'RenderedSvg',
+        'RenderedPng',
+        'PngOptions',
+        'TextMeasurerKind',
+      ],
+      schemas: [],
+    },
+    {
+      title: {
+        zh: 'Schema 查询',
+        en: 'Schema discovery',
+      },
+      members: [
+        'describeSchema',
+        'SchemaDescriptionResult',
+        'SchemaPackagesResult',
+        'SchemaPackageSummary',
+        'SchemaCatalogResult',
+        'SchemaCatalogEntry',
+        'SchemaDetailResult',
+      ],
+      schemas: [],
+    },
+    {
+      title: {
+        zh: '诊断与错误契约',
+        en: 'Diagnostics and errors',
+      },
+      members: [
+        'Diagnostic',
+        'RetikzCliError',
+        'RetikzCliErrorCode',
+        'RetikzCliErrorDetails',
+        'RetikzCliErrorOptions',
+        'isRetikzCliError',
+      ],
+      schemas: [],
+    },
+  ],
   'kernel/visual/animation': [
     {
       title: {

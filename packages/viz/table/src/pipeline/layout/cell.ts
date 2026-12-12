@@ -4,54 +4,54 @@ import { RetikzTableError } from '../../error';
 import { deepFreeze } from '../../shared';
 import type { CompiledTableTrackLayout } from './types';
 
-/** Cell 几何计算支持的轴向对齐值 */
+/** 单元格几何计算支持的轴向对齐方式 */
 export type TableCellAlignment = 'start' | 'center' | 'end';
 
-/** allocation bounds 与 padding 合成的 Cell 外部尺寸 */
+/** 由内容分配边界与内边距合成的单元格外部尺寸 */
 type TableCellOuterSize = Readonly<{
-  /** 横向 finite nonnegative 外部尺寸 */
+  /** 有限非负横向外部尺寸 */
   width: number;
-  /** 纵向 finite nonnegative 外部尺寸 */
+  /** 有限非负纵向外部尺寸 */
   height: number;
 }>;
 
-/** replay root 外层使用的 Table-local 数值平移 */
+/** 重放根节点外层使用的表格局部平移量 */
 export type TableCellTranslation = Readonly<{
-  /** finite 横向平移 */
+  /** 有限横向平移量 */
   x: number;
-  /** finite 纵向平移 */
+  /** 有限纵向平移量 */
   y: number;
 }>;
 
-/** 由 canonical tracks 计算 spanning Cell box 的输入 */
+/** 根据规范轨道计算跨行列单元格外框的输入 */
 type InputTableCellBox = Readonly<{
-  /** 规范化后的行轨道 */
+  /** 规范化后的行轨道几何 */
   rows: ReadonlyArray<CompiledTableTrackLayout>;
-  /** 规范化后的列轨道 */
+  /** 规范化后的列轨道几何 */
   columns: ReadonlyArray<CompiledTableTrackLayout>;
-  /** 起始 canonical row index */
+  /** 起始规范行下标 */
   rowIndex: number;
-  /** 起始 canonical column index */
+  /** 起始规范列下标 */
   columnIndex: number;
-  /** 连续覆盖的 row 数量 */
+  /** 连续覆盖的行数 */
   rowSpan: number;
-  /** 连续覆盖的 column 数量 */
+  /** 连续覆盖的列数 */
   columnSpan: number;
-  /** 相邻 row 间 finite nonnegative gap */
+  /** 相邻行间的有限非负间距 */
   rowGap: number;
-  /** 相邻 column 间 finite nonnegative gap */
+  /** 相邻列间的有限非负间距 */
   columnGap: number;
 }>;
 
-/** Cell content box 与 Core allocation bounds 的对齐输入 */
+/** 单元格内容区与内容分配边界对齐的计算输入 */
 type InputTableCellTranslation = Readonly<{
-  /** padding 收缩后的 Table-local content box */
+  /** 扣除内边距后的表格局部内容区 */
   contentBox: BoundsRect;
-  /** replay root 未放置局部坐标系的 Core allocation bounds */
+  /** 重放根节点局部坐标系下的 Core 分配边界 */
   allocationBounds: BoundsRect;
-  /** 横向对齐 */
+  /** 横向对齐方式 */
   horizontalAlign: TableCellAlignment;
-  /** 纵向对齐 */
+  /** 纵向对齐方式 */
   verticalAlign: TableCellAlignment;
 }>;
 
@@ -91,7 +91,7 @@ const assertStartAndSpan = (start: number, span: number, count: number, axis: st
   }
 };
 
-/** 按轴向对齐值选择矩形的 min、center 或 max anchor */
+/** 按轴向对齐方式计算区间上的起点、中点或终点锚点 */
 const alignmentAnchor = (start: number, size: number, alignment: TableCellAlignment): number => {
   switch (alignment) {
     case 'start':
@@ -105,7 +105,13 @@ const alignmentAnchor = (start: number, size: number, alignment: TableCellAlignm
   }
 };
 
-/** 根据 allocation bounds 与 resolved padding 计算外部 contribution 尺寸 */
+/**
+ * 根据内容分配边界与单元格内边距计算单元格外部尺寸贡献
+ * @param allocationBounds 单元格内容的分配边界
+ * @param padding 单元格四边内边距
+ * @returns 已冻结的外部宽与高
+ * @throws {RetikzTableError} 当边界、内边距或结果尺寸非有限非负值时抛出
+ */
 export const computeTableCellOuterSize = (
   allocationBounds: BoundsRect,
   padding: Readonly<BoundsInsets>,
@@ -121,7 +127,12 @@ export const computeTableCellOuterSize = (
   return deepFreeze({ width, height });
 };
 
-/** 从 canonical row / column tracks 计算包含内部 gaps 的 Cell box */
+/**
+ * 根据已求解的行列轨道与间距计算跨行列单元格的表格局部外框
+ * @param input 行列轨道几何、单元格起始下标、跨度与行列间距
+ * @returns 已冻结的单元格外框边界（包含跨越的内部轨道间距）
+ * @throws {RetikzTableError} 当轨道顺序、跨度或间距非法时抛出
+ */
 export const computeTableCellBox = (input: InputTableCellBox): BoundsRect => {
   const assertTrackLayouts = (tracks: ReadonlyArray<CompiledTableTrackLayout>, axis: string): void => {
     tracks.forEach((track, index) => {
@@ -160,7 +171,13 @@ export const computeTableCellBox = (input: InputTableCellBox): BoundsRect => {
   return deepFreeze(box);
 };
 
-/** 按 resolved padding 向内收缩 Cell box */
+/**
+ * 按四边内边距向内收缩单元格外框，计算内容区边界
+ * @param box 单元格在表格局部坐标下的外框
+ * @param padding 单元格四边内边距
+ * @returns 已冻结的内容区边界，宽高下限夹紧为 0
+ * @throws {RetikzTableError} 当外框或内边距非法时抛出
+ */
 export const computeTableCellContentBox = (box: BoundsRect, padding: Readonly<BoundsInsets>): BoundsRect => {
   assertBoundsRect(box, 'Cell box');
   assertPadding(padding);
@@ -175,7 +192,12 @@ export const computeTableCellContentBox = (box: BoundsRect, padding: Readonly<Bo
   return deepFreeze(contentBox);
 };
 
-/** 按真实 allocation bounds anchor 计算 Table-local finite translation */
+/**
+ * 根据内容区与缩放后分配边界的对齐锚点计算表格局部平移量
+ * @param input 内容区边界、分配边界及横纵对齐方式
+ * @returns 已冻结的表格局部平移量
+ * @throws {RetikzTableError} 当输入边界或结果平移量非有限值时抛出
+ */
 export const calculateTableCellTranslation = (input: InputTableCellTranslation): TableCellTranslation => {
   assertBoundsRect(input.contentBox, 'contentBox');
   assertBoundsRect(input.allocationBounds, 'allocationBounds');

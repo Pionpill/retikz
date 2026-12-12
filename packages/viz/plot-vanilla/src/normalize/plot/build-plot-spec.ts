@@ -19,17 +19,21 @@ export type {
   LabelResolverByField,
 } from './contracts';
 
-/** Chart typed extension 的 Plot-owned declaration 归一化结果 */
+/** 图表扩展中 Plot 所属声明的归一化结果 */
 export type PlotExtensionAuthoringResolution = Readonly<{
   /** 可 JSON 序列化的绘图成员片段 */
   fragment: PlotMemberFragment;
-  /** 不进入 IR 的 Plot runtime sidecar */
+  /** 不写入 IR 的运行时附属配置 */
   runtime: PlotAuthoringRuntime;
 }>;
 
 /**
- * 将 Chart typed children 交给 Plot 的正式 collector 和 normalizer
- * @description 保留 React Fragment 路径、来源冲突诊断和 runtime sidecar。Chart 只消费返回值，不复制 Plot authoring 规则
+ * 将图表扩展中收集到的 Plot 声明交由 Plot 归一化流程处理
+ * @description 保留来源路径、冲突诊断与运行时标签解析器
+ * @param collection 收集器产出的 Plot 声明与运行时数据源
+ * @param context 宿主上下文（不含 `mode`，固定以 `chart-extension` 模式运行）
+ * @returns 归一化后的成员片段与运行时附属对象
+ * @throws {RetikzPlotVanillaError} 存在不可序列化声明、不受支持的子节点或重复来源冲突时抛出
  */
 export const normalizePlotExtensionDeclarations = (
   collection: PlotDeclarationCollection,
@@ -39,8 +43,12 @@ export const normalizePlotExtensionDeclarations = (
 };
 
 /**
- * 把 React Plot children 构造成 Plot Source IR
- * @description 先收集 JSON-safe declarations 与 runtime sidecar，再统一归一化 Plot members 并组装根字段
+ * 将收集到的 Plot 声明集合组装为完整的 `IRPlot` 与运行时附属配置
+ * @param collection 收集器产出的 Plot 声明与运行时数据源
+ * @param dataRef 根数据集引用名
+ * @param options 根级坐标系、数据模型、变换与主题覆盖等装配选项
+ * @returns 包含规范 `IRPlot` 与运行时附属配置的结果对象
+ * @throws {RetikzPlotVanillaError} 归一化结果缺少必要成员或未解析出坐标系/组合布局时抛出
  */
 export const normalizePlotAuthoring = (
   collection: PlotDeclarationCollection,

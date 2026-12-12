@@ -4,15 +4,15 @@ import { useMemo } from 'react';
 
 import { TableThemeDefinitionsContext, useTableThemeDefinitions } from './theme-context';
 
-/** Table 主题定义上下文组件的属性 */
+/** `<TableThemeProvider>` 表格主题上下文组件的属性 */
 export type TableThemeProviderProps = {
-  /** 当前子树可用的表格主题样式定义 */
+  /** 当前子树可用的表格主题样式定义，会追加在父级主题定义之后 */
   tableThemeDefinitions?: ReadonlyArray<TableThemeDefinition>;
-  /** 使用当前表格主题定义上下文的子内容 */
+  /** 消费当前表格主题定义的 React 子节点 */
   children?: ReactNode;
 };
 
-/** 为 standalone Table 子树注入 Table-owned Theme definitions */
+/** 为子树内的独立表格组件注入表格主题定义，支持嵌套合并 */
 export const TableThemeProvider: FC<TableThemeProviderProps> = props => {
   const { tableThemeDefinitions, children } = props;
   const parent = useTableThemeDefinitions();

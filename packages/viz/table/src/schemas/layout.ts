@@ -105,7 +105,7 @@ export const TableTrackOverridesSchema = array(TableTrackOverrideSchema)
   })
   .describe('Sparse Table track-size overrides with unique canonical indexes.');
 
-/** 校验轨道尺寸、间距与边框布局选项，不物化运行时默认值 */
+/** 校验轨道尺寸、行列间距与边框布局选项 */
 export const TableLayoutSchema = strictObject({
   columnSize: TableTrackSizeSchema.optional().describe('Default column track size. Omitted fields use fixed 120.'),
   rowSize: TableTrackSizeSchema.optional().describe('Default body row track size. Omitted fields use fixed 32.'),
@@ -126,23 +126,23 @@ export const TableLayoutSchema = strictObject({
 /** 固定轨道尺寸 IR */
 export type IRTableFixedTrackSize = ZodInfer<typeof TableFixedTrackSizeSchema>;
 
-/** 内容自然尺寸轨道 IR */
+/** 自适应轨道尺寸 IR */
 export type IRTableAutoTrackSize = ZodInfer<typeof TableAutoTrackSizeSchema>;
 
-/** 弹性轨道尺寸 IR */
+/** 弹性比例轨道尺寸 IR */
 export type IRTableFractionTrackSize = ZodInfer<typeof TableFractionTrackSizeSchema>;
 
-/** 上下界轨道尺寸 IR */
+/** 上下界约束轨道尺寸 IR */
 export type IRTableMinmaxTrackSize = ZodInfer<typeof TableMinmaxTrackSizeSchema>;
 
-/** Table 轨道尺寸 IR */
+/** 表格轨道尺寸 IR */
 export type IRTableTrackSize = ZodInfer<typeof TableTrackSizeSchema>;
 
-/** canonical index 轨道覆盖 IR */
+/** 按规范下标指定的单轨道尺寸覆盖 IR */
 export type IRTableTrackOverride = ZodInfer<typeof TableTrackOverrideSchema>;
 
-/** 稀疏轨道覆盖列表 IR */
+/** 稀疏轨道尺寸覆盖列表 IR */
 export type IRTableTrackOverrides = ZodInfer<typeof TableTrackOverridesSchema>;
 
-/** Table 轨道与边框布局 IR */
+/** 表格轨道与边框布局 IR */
 export type IRTableLayout = ZodInfer<typeof TableLayoutSchema>;

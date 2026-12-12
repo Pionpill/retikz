@@ -2,7 +2,7 @@ import { PlotSchema } from '@retikz/plot';
 import type { infer as ZodInfer, ZodObject, ZodOptional } from 'zod';
 import { strictObject } from 'zod';
 
-/** typed Chart 可显式追加的 Plot-owned fragment */
+/** Chart 中显式补充 Plot 级配置（变换、比例尺、默认样式、组合、图元、引导元素等）的校验 schema */
 export const ChartPlotExtensionSchema: ZodObject<{
   transform: typeof PlotSchema.shape.transform;
   scales: ZodOptional<typeof PlotSchema.shape.scales>;
@@ -23,5 +23,5 @@ export const ChartPlotExtensionSchema: ZodObject<{
   meta: PlotSchema.shape.meta,
 }).describe('Optional explicit Plot refinement; recipe-generated Plot state is never stored here');
 
-/** Chart Plot fragment 的 IR 类型 */
+/** Chart 中 Plot 扩展配置片段的 IR 类型 */
 export type IRChartPlotExtension = ZodInfer<typeof ChartPlotExtensionSchema>;

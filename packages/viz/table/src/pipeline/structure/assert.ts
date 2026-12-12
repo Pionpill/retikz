@@ -19,7 +19,13 @@ const assertUniqueIds = (owner: string, values: ReadonlyArray<{ id?: string }>):
   }
 };
 
-/** 验证 Structure Definition output 的 canonical 跨字段矩阵 */
+/**
+ * 校验表格结构定义产出的行列标识唯一性、坐标范围、来源一致性与跨度不重叠约束
+ * @param output 结构定义生成的声明式行列与单元格输出
+ * @param source 结构类型及手工表格原始矩阵元数据
+ * @param context 结构构建阶段的数据访问上下文
+ * @throws {RetikzTableError} 当标识重复、越界、来源不合法、跨度跨行类型或单元格重叠时抛出
+ */
 export const assertTableStructureOutput = (
   output: TableStructureOutput,
   source: TableStructureValidationSource,

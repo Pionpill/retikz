@@ -6,7 +6,7 @@ import type { ZodType } from 'zod';
 export type ChartMarkResolveContext = Readonly<{
   /** 当前 mark 所属 recipe 的全局唯一 chartType */
   chartType: string;
-  /** 当前正在解析的 authored Chart mark Source IR，不是完整 Chart Source IR */
+  /** 当前正在解析的作者侧 Chart mark Source IR */
   source: JsonObject;
   /** recipe binding 允许当前 mark 从根级 recipe 继承的 slots */
   inherited: Readonly<{
@@ -46,5 +46,9 @@ export type ChartMarkBinding = Readonly<{
   }>;
 }>;
 
-/** 定义一个 Chart mark */
+/**
+ * 定义一个 Chart mark
+ * @param definition Chart mark 定义对象
+ * @returns 原样返回传入的 Chart mark 定义
+ */
 export const defineChartMark = (definition: ChartMarkDefinition): ChartMarkDefinition => definition;

@@ -35,6 +35,14 @@ import type { FlowEndpointTarget } from '../../schemas';
 import { FlowRoutingKind } from '../../shared';
 import { FLOW_BEND_ANGLES } from '../../shared/geometry';
 
+/**
+ * 抛出可定位至布局输出字段路径的 `DIAGRAM_FLOW_LAYOUT_OUTPUT_INVALID` 错误
+ * @param definition 产出无效结果的布局定义
+ * @param path 出错字段在布局输出中的路径
+ * @param reason 违反的具体契约原因
+ * @param relatedIds 关联的元素或关系端点 `id` 列表
+ * @param cause 可选底层异常原因
+ */
 export const invalidOutput = (
   definition: FlowLayoutDefinition,
   path: ReadonlyArray<string | number>,
@@ -64,7 +72,7 @@ const resolveFiniteNumber = (
   return value;
 };
 
-/** 消费类型化边界，并检查计算结果的有限性与非负尺寸 */
+/** 校验矩形坐标与尺寸均为有限数值且宽高非负 */
 const resolveBounds = (
   value: Readonly<BoundsRect>,
   definition: FlowLayoutDefinition,
@@ -86,12 +94,17 @@ const collapsePoints = (points: ReadonlyArray<Position>): ReadonlyArray<Position
     (point, index) => index === 0 || point[0] !== points[index - 1]?.[0] || point[1] !== points[index - 1]?.[1],
   );
 
+/**
+ * 按深度优先前序将嵌套的 Flow 布局元素树展开为扁平数组
+ * @param elements 顶层或子级元素列表
+ * @returns 包含所有祖先与后代的扁平元素列表
+ */
 export const flattenElements = (
   elements: ReadonlyArray<InputFlowLayoutElement>,
 ): ReadonlyArray<InputFlowLayoutElement> =>
   elements.flatMap(element => [element, ...(element.kind === 'leaf' ? [] : flattenElements(element.elements))]);
 
-/** 判断两个有限布局数值是否满足带尺度 epsilon 的小于等于关系 */
+/** 按带尺度的浮点容差判断 `left <= right` */
 const layoutLessThanOrEqual = (left: number, right: number): boolean =>
   left <= right + Math.max(1, Math.abs(left), Math.abs(right)) * Number.EPSILON * 64;
 
@@ -212,11 +225,21 @@ const assertElementGeometry = (
   visitScope(elements);
 };
 
+/** 单次 `context.placeLayout` 调用的输入与输出快照记录 */
 export type PlacementRecord = Readonly<{
+  /** 传给 `placeLayout` 的容器排列输入 */
   input: InputFlowLayoutPlacement;
+  /** `placeLayout` 返回并校验完成的排列输出 */
   output: FlowLayoutPlacementOutput;
 }>;
 
+/**
+ * 校验布局回调传给 `placeLayout` 的容器参数与直接子项顺序是否与输入完全一致
+ * @param definition 当前执行的 Flow 布局定义
+ * @param expected 输入树中对应的固定排列容器
+ * @param input 布局回调实际传入 `placeLayout` 的参数
+ * @throws {RetikzDiagramError} 配置、排除列表或直接子项顺序不匹配时抛出 `DIAGRAM_FLOW_LAYOUT_OUTPUT_INVALID`
+ */
 export const assertPlacementInput = (
   definition: FlowLayoutDefinition,
   expected: InputFlowLayoutContainer,
@@ -265,6 +288,14 @@ export const assertPlacementInput = (
   }
 };
 
+/**
+ * 校验 `placeLayout` 返回的容器与直接子项边界，确保子项顺序完整且保留测量尺寸
+ * @param definition 当前执行的 Flow 布局定义
+ * @param input 传给 `placeLayout` 的容器排列输入
+ * @param value `placeLayout` 返回的原始排列输出
+ * @returns 校验通过的规范排列输出
+ * @throws {RetikzDiagramError} 覆盖数量、子项标识、数值有限性或尺寸不匹配时抛出 `DIAGRAM_FLOW_LAYOUT_OUTPUT_INVALID`
+ */
 export const resolvePlacementOutput = (
   definition: FlowLayoutDefinition,
   input: InputFlowLayoutPlacement,
@@ -299,6 +330,14 @@ export const resolvePlacementOutput = (
   return { bounds: resolveBounds(value.bounds, definition, [...path, 'bounds']), elements };
 };
 
+/**
+ * 核对输入树中每个固定排列容器均已恰好调用一次 `placeLayout`，且最终输出严格保留了其相对排版结果
+ * @param definition 当前执行的 Flow 布局定义
+ * @param input 完整的布局计算输入
+ * @param output 已校验的最终布局输出
+ * @param records 本次布局期间记录的全部 `placeLayout` 调用映射
+ * @throws {RetikzDiagramError} 缺少调用或最终输出篡改了容器与子项相对几何时抛出 `DIAGRAM_FLOW_LAYOUT_OUTPUT_INVALID`
+ */
 export const assertRecordedPlacements = (
   definition: FlowLayoutDefinition,
   input: InputFlowLayoutComputation,
@@ -504,6 +543,15 @@ const assertRoute = (
   }
 };
 
+/**
+ * 全面校验并归一化 Flow 布局回调输出：检查元素覆盖、尺寸保持、包含关系、兄弟无重叠、端点约束、路由参数值域及标签预留尺寸
+ * @param definition 当前执行的 Flow 布局定义
+ * @param input 已测量的布局计算输入
+ * @param value 布局回调返回的原始输出
+ * @param context 布局执行上下文，用于核验端点坐标与分离约束
+ * @returns 通过全部契约校验并归一化的布局输出
+ * @throws {RetikzDiagramError} 任意元素、端点、路由或标签违反布局契约时抛出 `DIAGRAM_FLOW_LAYOUT_OUTPUT_INVALID`
+ */
 export const resolveFlowLayoutOutput = (
   definition: FlowLayoutDefinition,
   input: InputFlowLayoutComputation,
@@ -572,7 +620,7 @@ export const resolveFlowLayoutOutput = (
 
     const endpoints = { source: resolveEndpoint('source'), target: resolveEndpoint('target') };
     const resolvedRoute = relationValue.route;
-    /** 复用权威标量值域，不重新解析布局回调的整个结构 */
+    // 直接复用 Core 标量 Schema 检查数值值域，避免重复解析整条路由对象
     const assertNumericParameter = (parameter: number, schema: ZodType<number>, key: string): void => {
       const result = schema.safeParse(parameter);
       if (!result.success)

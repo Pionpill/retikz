@@ -2,7 +2,7 @@ import type { ThemeMode } from '@retikz/core';
 
 import type { IRPlotAxisDefaults, IRPlotAxisRules } from '../../../schemas';
 
-/** 读取 mode-aware Neutral Axis defaults */
+/** 返回指定主题模式下的中性坐标轴视觉默认配置 */
 export const getNeutralAxisDefaults = (mode: ThemeMode): IRPlotAxisDefaults => {
   void mode;
   return {
@@ -28,7 +28,7 @@ export const getNeutralAxisDefaults = (mode: ThemeMode): IRPlotAxisDefaults => {
   };
 };
 
-/** 读取 Neutral Axis dimension rules */
+/** 返回中性默认基线的坐标轴维度规则列表 */
 export const getNeutralAxisRules = (): IRPlotAxisRules => [
   {
     select: { dimension: ['x', 'y'] },

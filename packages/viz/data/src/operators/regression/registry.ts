@@ -64,7 +64,13 @@ const regressionBoundary = <T>(method: IRRegressionMethod, action: () => T): T =
   }
 };
 
-/** 解析拟合语义依赖，不读取观测或执行拟合 */
+/**
+ * 解析回归方法及其传递子依赖，形成无循环的依赖树
+ * @param operation 回归方法声明
+ * @param registry 回归语义定义注册表；省略时使用内置注册表
+ * @returns 包含规范参数与子依赖的回归依赖树
+ * @throws {RetikzDataError} 方法未注册、参数校验失败或存在循环依赖时抛出
+ */
 export const resolveRegressionDependency = (
   operation: IRRegressionMethod,
   registry: ReadonlyMap<string, AnyRegressionDefinition> = resolveRegressionRegistry(),
@@ -84,7 +90,14 @@ export const resolveRegressionDependency = (
   return prepare(operation, []);
 };
 
-/** 检查完整依赖树的实现身份；不调用拟合回调 */
+/**
+ * 检查回归依赖树的每个节点是否均具备匹配的实现及所需的同步/异步能力
+ * @param dependency 已解析的回归依赖树
+ * @param implementations 回归计算实现注册表
+ * @param mode 检查模式，`'sync'` 要求全树支持同步拟合，`'async'` 允许同步或异步
+ * @returns 全树均具备匹配实现时返回 `true`
+ * @throws {RetikzDataError} 实现关联的语义定义与依赖节点不一致时抛出
+ */
 export const hasRegressionImplementations = (
   dependency: RegressionDependency,
   implementations: ReadonlyMap<string, AnyRegressionImplementation>,
@@ -131,7 +144,13 @@ const fitPreparedRegression = (
     return wrapRegressionModel(node.operation, model);
   });
 
-/** 绑定已解析的同步依赖树，不重复解析候选参数 */
+/**
+ * 将已解析的回归依赖树与同步计算实现绑定为可复用的拟合句柄
+ * @param dependency 已解析的回归依赖树
+ * @param implementations 同步回归计算实现注册表
+ * @returns 可供多个分组复用的同步拟合与预测域校验句柄
+ * @throws {RetikzDataError} 依赖树中任一节点缺少同步实现时抛出
+ */
 export const resolvePreparedRegression = (
   dependency: RegressionDependency,
   implementations: ReadonlyMap<string, AnySynchronousRegressionImplementation>,
@@ -166,7 +185,15 @@ export const resolveRegression = (
   return resolvePreparedRegression(resolveRegressionDependency(method, registry), implementations);
 };
 
-/** 绑定异步依赖树；顺序与同步入口相同，异常保留原始原因 */
+/**
+ * 在已预检的回归依赖树上执行异步拟合，按声明顺序调用子依赖并保留原始异常原因
+ * @param dependency 已解析的回归依赖树
+ * @param implementations 回归计算实现注册表
+ * @param pairs 当前分组的有限数值观测点列表
+ * @param options 可选预测区间配置
+ * @returns 包装异常与非有限值检查后的回归模型 Promise
+ * @throws {RetikzDataError} 实现缺失、预测域非法或拟合失败时拒绝 Promise
+ */
 export const fitPreparedRegressionAsync = async (
   dependency: RegressionDependency,
   implementations: ReadonlyMap<string, AnyRegressionImplementation>,

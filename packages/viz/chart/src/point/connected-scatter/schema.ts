@@ -19,7 +19,7 @@ import { PointAutoPaddingSchema, PointPositionDomainPaddingSchema, PointProperti
 import { ChartFamily, ChartType } from '../constants';
 import { ConnectedScatterChartEncodingsSchema } from './encoding-schema';
 
-/** 连接散点中不携带图层归属的点成员常量 */
+/** 连接散点图中观测点成员的常量视觉属性 schema */
 export const ConnectedScatterPointPropertiesSchema = PointPropertiesSchema.omit({ zIndex: true }).describe(
   'Connected Scatter Point constant properties without zIndex',
 );
@@ -46,9 +46,12 @@ const ConnectedScatterMarkPropertiesSchema = strictObject({
   path: ConnectedScatterPathPropertiesSchema.optional(),
 }).describe('Connected Scatter member properties');
 
-/** 连接散点配方的属性 */
+/** 连接散点配方的属性 schema */
 export const ConnectedScatterChartPropertiesSchema = ConnectedScatterMarkPropertiesSchema.extend({
-  /** 按序列同色、点线分色或淡化连接线 */
+  /**
+   * 序列与点线的配色策略：`series` 点线同色，`mark` 点线分别取相邻调色板颜色，`muted` 共享序列色并默认将连线描边透明度设为 `0.6`
+   * @default 'series'
+   */
   colorMode: zodEnum(['series', 'mark', 'muted'])
     .default('series')
     .optional()
@@ -101,7 +104,7 @@ export type IRConnectedScatterPointProperties = ZodInfer<typeof ConnectedScatter
 /** Connected Scatter Path member 常量属性 */
 export type IRConnectedScatterPathProperties = ZodInfer<typeof ConnectedScatterPathPropertiesSchema>;
 
-/** Connected Scatter recipe 与 mark 共用的 member 属性 */
+/** 连接散点图配方的视觉与行为属性 IR */
 export type IRConnectedScatterChartProperties = ZodInfer<typeof ConnectedScatterChartPropertiesSchema>;
 
 /** 连接散点标记的作者侧 IR */

@@ -33,56 +33,56 @@ import {
 } from '../transform';
 import { ingestDataTransformResult } from './result';
 
-/** 内置来源 helper；计算与语义上下文独立 */
+/** 内置默认变换上下文，提供行来源读取与分组溯源工具 */
 export const DEFAULT_TRANSFORM_CONTEXT: Readonly<TransformContext> = Object.freeze({
   readSourceIndex,
   readSourceIndices,
   groupProvenance: withGroupProvenance,
 });
 
-/** 同步便捷入口的明确计算能力，不能注册 Promise 回调 */
+/** 同步执行数据变换时传入的选项，仅接受同步计算实现 */
 export type ApplyTransformsOptions = Readonly<{
   /**
-   * 为尚无来源的输入建立零基索引，默认关闭；已有来源始终保留
+   * 为尚未带来源标记的输入行建立零基索引；已有来源标记始终保留
    * @default false
    */
   provenance?: boolean;
   /**
-   * true 使用默认事件配置，对象自定义配置；false 或省略时不记录，不隐式建立行来源
+   * 为 `true` 时使用默认血缘配置，传对象时自定义配置；为 `false` 或省略时不记录执行事件
    * @default false
    */
   lineage?: boolean | DataLineageOptions;
-  /** 本次唯一的语义 registry */
+  /** 本次变换使用的语义注册表 */
   registry?: ReadonlyMap<string, AnyTransformDefinition>;
-  /** 显式同步 transform 实现 */
+  /** 显式注册的同步变换实现列表 */
   transformImplementations?: ReadonlyArray<AnySynchronousTransformImplementation>;
-  /** 显式同步统计实现 */
+  /** 显式注册的同步统计归约实现列表 */
   statisticsReducerImplementations?: ReadonlyArray<AnySynchronousStatisticsReducerImplementation>;
-  /** 显式同步选择实现 */
+  /** 显式注册的同步行选择实现列表 */
   rowSelectorImplementations?: ReadonlyArray<AnySynchronousRowSelectorImplementation>;
-  /** 显式同步拟合实现 */
+  /** 显式注册的同步回归拟合实现列表 */
   regressionImplementations?: ReadonlyArray<AnySynchronousRegressionImplementation>;
-  /** 来源、统计语义与当前计算上下文 */
+  /** 额外的溯源、统计注册表与计算上下文覆盖项 */
   context?: Partial<TransformContext>;
 }>;
 
-/** 同步行变换结果；来源保存在行上，事件单独返回 */
+/** 同步行变换结果，数据行上保留来源标记，血缘事件单独返回 */
 export type ApplyTransformsResult = Readonly<{
-  /** 完成变换后的数据行 */
+  /** 完成全部变换后的数据行数组 */
   rows: Array<DataRecord>;
-  /** 显式启用事件记录时的本次运行 */
+  /** 显式启用 `lineage` 时记录的本次运行事件 */
   lineage?: DataLineageRun;
 }>;
 
-/** 同步视图变换结果 */
+/** 同步数据视图变换结果 */
 export type ApplyTransformsToDataViewResult = Readonly<{
-  /** 完成变换后的完整视图 */
+  /** 完成全部变换后的完整数据视图 */
   dataView: DataView;
-  /** 显式启用事件记录时的本次运行 */
+  /** 显式启用 `lineage` 时记录的本次运行事件 */
   lineage?: DataLineageRun;
 }>;
 
-/** 明确建立同步计算集合；不调用回调探测 Promise */
+/** 构建同步变换上下文并解析所有依赖的同步计算实现 */
 const createSyncContext = (
   registry: ReadonlyMap<string, AnyTransformDefinition>,
   options: ApplyTransformsOptions,
@@ -108,7 +108,7 @@ const createSyncContext = (
   };
 };
 
-/** 在首个计算前确认全部语义和本地实现，随后一次折叠执行 */
+/** 预先校验全部阶段语义与同步实现，随后按顺序执行变换 */
 const applyToView = (
   view: DataView,
   operations: Array<IRDataTransform>,
@@ -255,7 +255,7 @@ export const applyTransforms = (
   operations: Array<IRDataTransform> = [],
   options: ApplyTransformsOptions = {},
 ): ApplyTransformsResult => {
-  /** 无 metadata 的同步行输入只从实际规范 scalar 获取证据 */
+  // 无元数据的裸行输入仅依据实际标量值推断字段模型
   const describeRows = (inputRows: Array<DataRecord>, fields: ReadonlyArray<string> = []): DataView => {
     const names = new Set(fields);
     for (const row of inputRows) for (const key of Object.keys(row)) names.add(key);
@@ -265,7 +265,7 @@ export const applyTransforms = (
     );
   };
 
-  /** 裸行调用以显式字段引用提供未知类型的模型槽位 */
+  // 为裸行调用收集变换显式引用的输入字段，补齐未知类型槽位
   const collectRowInputFields = (
     declarations: ReadonlyArray<ParsedDataTransformDeclaration>,
     transformOptions: ApplyTransformsOptions,

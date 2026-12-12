@@ -2,31 +2,31 @@ import { GraphicElementOpacitySchema, TextLayoutSchema, TextVisualSchema, TextBl
 import type { infer as ZodInfer } from 'zod';
 import { strictObject } from 'zod';
 
-/** Chart presentation 区域的视觉覆盖字段 */
+/** 图表展示区域文本的视觉样式覆盖 schema */
 export const ChartPresentationStyleSchema = strictObject({
   ...TextVisualSchema.shape,
   ...GraphicElementOpacitySchema.shape,
 }).describe('Chart presentation text style overrides');
 
-/** Chart presentation 区域的文本布局覆盖字段 */
+/** 图表展示区域文本的排版布局覆盖 schema */
 export const ChartPresentationLayoutSchema = strictObject({ ...TextLayoutSchema.shape }).describe(
   'Chart presentation text layout overrides',
 );
 
-/** Chart presentation 区域的正式 Source 片段 */
+/** 图表单个展示区域（含文本内容与可选样式、排版）的校验 schema */
 export const ChartPresentationRegionSchema = strictObject({
   text: TextBlockSchema.describe('Presentation text content'),
   style: ChartPresentationStyleSchema.optional().describe('Direct visual style for this existing presentation region'),
   layout: ChartPresentationLayoutSchema.optional().describe('Direct layout for this existing presentation region'),
 }).describe('One existing Chart presentation region');
 
-/** Chart presentation 区域的稀疏默认片段 */
+/** 图表单个展示区域的稀疏默认样式与排版 schema */
 export const ChartPresentationRegionDefaultsSchema = strictObject({
   style: ChartPresentationStyleSchema.optional().describe('Default visual style for an existing presentation region'),
   layout: ChartPresentationLayoutSchema.optional().describe('Default layout for an existing presentation region'),
 }).describe('Sparse defaults for an existing Chart presentation region');
 
-/** Chart 固定 presentation slot 的输入结构 */
+/** 图表展示区域（`title`、`subtitle`、`note`、`source`）的校验 schema，按固定顺序渲染 */
 export const ChartPresentationSchema = strictObject({
   title: ChartPresentationRegionSchema.optional().describe('Optional title slot'),
   subtitle: ChartPresentationRegionSchema.optional().describe('Optional subtitle slot'),
@@ -34,7 +34,7 @@ export const ChartPresentationSchema = strictObject({
   source: ChartPresentationRegionSchema.optional().describe('Optional source slot'),
 }).describe('Fixed Chart presentation slots resolved in title, subtitle, plot, note, source order');
 
-/** Chart 固定 presentation slot 的稀疏默认片段 */
+/** 图表展示区域各槽位的稀疏默认样式与排版 schema */
 export const ChartPresentationDefaultsSchema = strictObject({
   title: ChartPresentationRegionDefaultsSchema.optional().describe('Title defaults applied only when title exists'),
   subtitle: ChartPresentationRegionDefaultsSchema.optional().describe(
@@ -44,11 +44,11 @@ export const ChartPresentationDefaultsSchema = strictObject({
   source: ChartPresentationRegionDefaultsSchema.optional().describe('Source defaults applied only when source exists'),
 }).describe('Sparse defaults for existing Chart presentation slots');
 
-/** Chart presentation 的 IR 类型 */
+/** 图表展示区域配置的 IR 类型 */
 export type IRChartPresentation = ZodInfer<typeof ChartPresentationSchema>;
 
-/** Chart presentation 单个正式区域的 IR 类型 */
+/** 图表单个展示区域配置的 IR 类型 */
 export type IRChartPresentationRegion = ZodInfer<typeof ChartPresentationRegionSchema>;
 
-/** Chart presentation 稀疏默认片段的 IR 类型 */
+/** 图表展示区域稀疏默认配置的 IR 类型 */
 export type IRChartPresentationDefaults = ZodInfer<typeof ChartPresentationDefaultsSchema>;

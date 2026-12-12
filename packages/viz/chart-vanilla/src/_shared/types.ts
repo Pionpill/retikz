@@ -9,8 +9,8 @@ import type { InputScope } from '@retikz/vanilla';
 export type InputChartPanel = Pick<InputScope, 'clip' | 'position' | 'theme' | 'transforms' | 'zIndex'>;
 
 /**
- * adapter 内部规范化后用于依赖组装的运行时输入；不作为公开编写结果
- * @template TSource 当前 chartType 的精确 Chart 输入声明类型，关联 recipe 与运行时组装
+ * adapter 内部规范化后用于依赖组装的运行时输入
+ * @template TSource 当前 chartType 的精确 Chart Source IR 类型
  */
 export type InputChartRuntime<TSource extends IRChartSource = IRChartSource> = Readonly<{
   /** 已由精确 normalizer 组装的 Chart Source IR */

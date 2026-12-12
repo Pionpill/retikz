@@ -123,14 +123,14 @@ const projectChildren = (
   return children.map(visit);
 };
 
-/** 创建当前 Graph 根范围内 Entity 与 Relation 分组颜色的稳定分配上下文 */
+/** 创建当前 Graph 根范围内用于为分组分配分类色的上下文 */
 const createGroupColorContext = (theme: CanonicalTheme): GroupColorContext => ({
   palette: theme.colors.categorical,
   colorByGroup: new Map(),
   nextGroupIndex: 0,
 });
 
-/** 按首次出现顺序从分类色板头部为一个视觉 group 分配颜色 */
+/** 按首次出现顺序从主题分类色板中为指定分组分配稳定颜色 */
 const resolveGroupColor = (group: string, context: GroupColorContext): CssColorValue => {
   const existingColor = context.colorByGroup.get(group);
   if (existingColor !== undefined) return existingColor;
@@ -143,7 +143,7 @@ const resolveGroupColor = (group: string, context: GroupColorContext): CssColorV
   return color;
 };
 
-/** 为未被作者颜色覆盖的 Entity 投影所属 group 的 fallback color */
+/** 为未显式指定颜色的实体注入其所属分组的分类色 */
 const projectEntityGroupColor = (source: IRGraphEntity, context: GroupColorContext): IRGraphEntity => {
   if (source.group === undefined) return source;
 
@@ -156,7 +156,7 @@ const projectEntityGroupColor = (source: IRGraphEntity, context: GroupColorConte
   };
 };
 
-/** 为未被作者颜色覆盖的 Relation 投影所属 group 的 fallback color */
+/** 为未显式指定颜色或描边色的关系注入其所属分组的分类色，并同步未覆写的端标颜色 */
 const projectRelationGroupColor = (source: IRGraphRelation, context: GroupColorContext): IRGraphRelation => {
   if (source.group === undefined) return source;
 
@@ -171,7 +171,7 @@ const projectRelationGroupColor = (source: IRGraphRelation, context: GroupColorC
   };
 };
 
-/** 在 Graph 当前公开可见内容树中投影 Entity 与 Relation group 的自动颜色 */
+/** 遍历可见子节点树，为声明了 `group` 的实体与关系分配并写入分组颜色 */
 const projectGroupColors = (children: ReadonlyArray<IRChild>, context: GroupColorContext): Array<IRChild> => {
   const visit = (child: IRChild): IRChild => {
     if (isEntity(child)) return projectEntityGroupColor(child, context);
@@ -191,7 +191,13 @@ const projectGroupColors = (children: ReadonlyArray<IRChild>, context: GroupColo
   return children.map(visit);
 };
 
-/** 把 Graph-local author layers 投影到 schema 可见的语义后代，并保留完整有序 Core child tree */
+/**
+ * 将 Graph 根节点的局部默认配置、规则与分组分类色递归投影到可见后代节点
+ * @param source 待解析的 Graph 根 IR
+ * @param options 已解析的 Graph 扩展定义注册表
+ * @param theme 当前生效的 Core Theme，默认使用 `DEFAULT_CANONICAL_THEME`
+ * @returns 投影完成并保持原始声明顺序的子节点列表
+ */
 export const resolveGraph = (
   source: IRGraph,
   options: GraphResolveContext,
@@ -203,7 +209,13 @@ export const resolveGraph = (
   return projectGroupColors(projected, createGroupColorContext(theme));
 };
 
-/** 把 Graph-local author layers 投影到一个 Group 的 schema 可见后代 */
+/**
+ * 将单个 Group 节点的局部默认配置与规则投影到其可见后代节点
+ * @param source 待解析的 Group IR
+ * @param options 已解析的 Graph 扩展定义注册表
+ * @param blockTheme 当前主题解析得到的 Block 外框默认外观
+ * @returns 投影完成并保持原始声明顺序的子节点列表
+ */
 export const resolveGroupChildren = (
   source: IRGroup,
   options: GraphResolveContext,

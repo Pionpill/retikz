@@ -32,7 +32,14 @@ const ruleSourcesOf = (layers: ReadonlyArray<DefaultsLayer>) =>
     })),
   );
 
-/** 按 Core Theme、Plot style 与 Direct Plot Source 顺序解析 Plot defaults */
+/**
+ * 依次按中性主题基线、命名的 Plot 主题定义与 Plot 自身默认配置级联解析最终视觉默认值与检查记录
+ * @param effectiveTheme 当前生效的 Core 规范化主题
+ * @param input Plot 节点上直接声明的 `defaultPlot` 与 `plotRules`
+ * @param plotThemeDefinitions 可选的命名 Plot 主题定义列表
+ * @returns 包含最终默认值、生效层级记录、坐标轴规则记录与完整调色板的解析结果
+ * @throws {RetikzPlotError} 当 `effectiveTheme.name` 未在 `plotThemeDefinitions` 中注册，或主题解析回调抛出异常时抛出
+ */
 export const resolvePlotTheme = (
   effectiveTheme: CanonicalTheme,
   input: Pick<IRPlot, 'defaultPlot' | 'plotRules'> = {},

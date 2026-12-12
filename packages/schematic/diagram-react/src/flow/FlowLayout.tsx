@@ -8,16 +8,16 @@ type FlowLayoutMarkerProps<TLayout extends InputFlowLayout = InputFlowLayout> = 
   ? Omit<TLayout, 'children'>
   : never;
 
-/** Flow Layout 的 React 编写参数 */
+/** `<FlowLayout>` 声明组件属性 */
 export type FlowLayoutProps = FlowLayoutMarkerProps &
   Readonly<{
-    /** 递归 Flow Entity、Group 或 Layout children */
+    /** 容器内包含的 `<FlowEntity>`、`<FlowEntities>`、`<FlowGroup>` 或 `<FlowLayout>` 子节点 */
     children?: ReactNode;
   }>;
 
 const FlowLayoutComponent: FC<FlowLayoutProps> = () => null;
 
-/** 声明 FlowDiagram 中无外壳的作者指定布局 */
+/** 在 `<FlowDiagram>` 内声明用于线性或网格固定排布的不可见 Flow 容器 */
 export const FlowLayout = FlowLayoutComponent as FlowMarkerComponent<FlowLayoutProps>;
 
 FlowLayout.displayName = DiagramDisplayName.FlowLayout;

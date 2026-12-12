@@ -20,13 +20,13 @@ import type {
 } from '../../schemas';
 import type { GraphAuthorLayer } from './types';
 
-/** 按字段覆盖一个已选定的命名组，空组不物化 */
+/** 按字段合并两个可选配置对象，跳过 `undefined` 并在结果为空时返回 `undefined` */
 const mergeFields = <T extends object>(current: T | undefined, override: T | undefined): T | undefined => {
   const merged = mergeProperties<Partial<T>>([current, override], { shouldOverride: value => value !== undefined });
   return Object.keys(merged).length === 0 ? undefined : (merged as T);
 };
 
-/** 空 font 不提供默认值；非空 font 保持 Node Source 的整体覆盖粒度 */
+/** 过滤实体样式中的 `undefined` 字段，并保留非空 `font` 对象的整体覆盖粒度 */
 const definedEntityStyle = (style: IRGraphEntityDefaultsStyle | undefined): IRGraphEntityDefaultsStyle | undefined => {
   if (style === undefined) return undefined;
 
@@ -36,7 +36,7 @@ const definedEntityStyle = (style: IRGraphEntityDefaultsStyle | undefined): IRGr
   return { ...fields, ...(definedFont === undefined ? {} : { font: definedFont }) };
 };
 
-/** 合并 Entity 的 style/layout 命名组 */
+/** 合并实体的默认样式与布局分组 */
 const mergeEntityDefaults = (
   current: IRGraphEntityDefaults | undefined,
   override: IRGraphEntityDefaults | undefined,
@@ -52,7 +52,7 @@ const mergeEntityDefaults = (
   };
 };
 
-/** 按 Relation Source 的粒度合并路径外观、marker 与标签字体 */
+/** 合并关系的路径样式、端标外观与标签默认配置 */
 const mergeRelationDefaults = (
   current: IRGraphRelationDefaults | undefined,
   override: IRGraphRelationDefaults | undefined,
@@ -76,7 +76,12 @@ const mergeRelationDefaults = (
   };
 };
 
-/** 合并一层 Graph Surface defaults，并按字段跳过 undefined */
+/**
+ * 合并两层 Group 或 Block 外框默认外观，跳过 `override` 中为 `undefined` 的字段
+ * @param current 当前外框默认外观
+ * @param override 高优先级覆盖外观
+ * @returns 合并后的外框外观；两者均为 `undefined` 时返回 `undefined`
+ */
 export const mergeGraphSurfaceDefaults = (
   current: IRGraphSurfaceDefaults | undefined,
   override: IRGraphSurfaceDefaults | undefined,
@@ -85,7 +90,12 @@ export const mergeGraphSurfaceDefaults = (
   return mergeProperties([current, override], { shouldOverride: value => value !== undefined });
 };
 
-/** 合并一层 Graph defaults，并保持各目标字段的 Source 覆盖粒度 */
+/**
+ * 按目标类别合并两层 Graph 局部默认配置，保持各子字段原有的覆盖粒度
+ * @param current 基础默认配置
+ * @param override 高优先级覆盖配置
+ * @returns 合并后的 Graph 默认配置；两者均为 `undefined` 时返回 `undefined`
+ */
 export const mergeGraphDefaults = (
   current: IRGraphDefaults | undefined,
   override: IRGraphDefaults | undefined,
@@ -106,7 +116,12 @@ export const mergeGraphDefaults = (
   };
 };
 
-/** 按作用域顺序提取作者层对一个容器 shell 的 Surface defaults */
+/**
+ * 按由外向内的作用域顺序汇总祖先配置层对 Group 或 Block 外框的默认外观
+ * @param layers 按继承顺序排列的祖先配置层
+ * @param target 外框目标类型（`group` 或 `block`）
+ * @returns 合并后的外框默认外观；所有层均未配置时返回 `undefined`
+ */
 export const resolveGraphAuthorSurfaceDefaults = (
   layers: ReadonlyArray<GraphAuthorLayer>,
   target: 'group' | 'block',
@@ -147,7 +162,12 @@ const jsonEqual = (left: JsonValue, right: JsonValue): boolean => {
 const isJsonObject = (value: JsonValue): value is JsonObject =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
 
-/** 判断 selector params 是否为 Canonical params 的递归子集 */
+/**
+ * 递归判断选择器中的谓词参数是否为目标规范参数的子集
+ * @param selector 选择器中声明的期望参数对象
+ * @param params 成员经 Schema 解析后的实际谓词参数对象
+ * @returns 所有期望键值均匹配时返回 `true`，否则返回 `false`
+ */
 export const doGraphPredicateParamsMatchSelector = (selector: JsonObject, params: JsonObject): boolean =>
   Object.entries(selector).every(([key, expected]) => {
     if (!Object.hasOwn(params, key)) return false;
@@ -164,15 +184,31 @@ const selectorIncludes = (selector: string | ReadonlyArray<string> | undefined, 
   selector === undefined ||
   (value !== undefined && (typeof selector === 'string' ? selector === value : selector.includes(value)));
 
+/** 供主题与规则选择器匹配的规范成员语义摘要 */
 export type CanonicalSelectorSubject = Readonly<{
+  /** 成员的角色标识 */
   role: string;
+  /** 可选的子类型标识 */
   kind?: string;
-  predicate?: Readonly<{ name: string; params: JsonObject }>;
+  /** 可选的已解析谓词名称及规范参数 */
+  predicate?: Readonly<{
+    /** 已注册的谓词名称 */
+    name: string;
+    /** 经 Schema 校验后的谓词参数 */
+    params: JsonObject;
+  }>;
+  /** 可选的语义状态 */
   status?: string;
+  /** 可选的有效关系方向（仅关系成员提供） */
   direction?: string;
 }>;
 
-/** 判断完整 Canonical 成员语义是否匹配一条 Graph selector */
+/**
+ * 判断成员的完整语义摘要是否命中指定的主题或规则选择器
+ * @param selector 待匹配的选择器；为 `undefined` 时匹配所有成员
+ * @param subject 成员的规范语义摘要
+ * @returns 命中时返回 `true`，否则返回 `false`
+ */
 export const doesGraphSubjectMatchThemeSelector = (
   selector: IRGraphEntityThemeSelector | IRGraphRelationThemeSelector | undefined,
   subject: CanonicalSelectorSubject,
@@ -192,22 +228,27 @@ export const doesGraphSubjectMatchThemeSelector = (
   );
 };
 
-/** Theme selector 校验所需的成员专属 definitions */
+/** 校验主题或规则选择器引用键所需的成员注册表上下文 */
 export type GraphThemeSelectorRegistryContext = Readonly<{
-  /** 正在校验的实体或关系主题选择器类别 */
+  /** 选择器对应的成员类别 */
   member: 'Entity' | 'Relation';
-  /** 选择器可引用的角色定义 */
+  /** 当前可用的角色注册表 */
   roles: ReadonlyMap<string, unknown>;
-  /** 选择器可引用的种类键或定义 */
+  /** 当前可用的子类型键集合或注册表 */
   kinds: ReadonlySet<string> | ReadonlyMap<string, unknown>;
-  /** 选择器可引用的 predicate 定义 */
+  /** 当前可用的谓词注册表 */
   predicates: ReadonlyMap<string, unknown>;
 }>;
 
 const selectorKeys = (value: string | ReadonlyArray<string> | undefined): ReadonlyArray<string> =>
   value === undefined ? [] : typeof value === 'string' ? [value] : value;
 
-/** 校验 Theme selector 引用的全部开放 key 已在对应成员 registry 注册 */
+/**
+ * 校验选择器中引用的角色、子类型与谓词键均已在对应成员注册表中注册
+ * @param selector 待校验的选择器；为 `undefined` 时直接通过
+ * @param context 包含目标成员可用注册表的校验上下文
+ * @throws {RetikzGraphError} 任一引用键未注册时抛出 `GRAPH_PROVIDER_DEFINITION_NOT_REGISTERED`
+ */
 export const assertGraphThemeSelector = (
   selector: IRGraphEntityThemeSelector | IRGraphRelationThemeSelector | undefined,
   context: GraphThemeSelectorRegistryContext,
@@ -240,7 +281,13 @@ export const assertGraphThemeSelector = (
   );
 };
 
-/** 按当前 Core Theme 解析 Graph defaults 与有序 rules */
+/**
+ * 根据当前 Core Theme 与已注册的 Graph 主题定义，合并生成完整的默认配置与有序规则
+ * @param theme 当前生效的 Core Theme；当 `theme.name` 为 `undefined` 时直接返回内置 Neutral 基线
+ * @param styles 按名称索引的 Graph 主题定义注册表
+ * @returns 合并基线与命名主题覆盖后的默认配置与规则集合
+ * @throws {RetikzGraphError} `theme.name` 未注册时抛出 `GRAPH_PROVIDER_DEFINITION_NOT_REGISTERED`；主题 `resolve` 回调失败时抛出 `GRAPH_PROVIDER_DEFINITION_CALLBACK_FAILED`
+ */
 export const resolveGraphTheme = (
   theme: CanonicalTheme,
   styles: ReadonlyMap<string, GraphThemeDefinition>,

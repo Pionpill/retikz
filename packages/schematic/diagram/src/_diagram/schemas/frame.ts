@@ -5,7 +5,7 @@ import { SurfaceSchema } from '@retikz/standard/presentation';
 import { enum as zodEnum, strictObject } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
-/** Diagram Frame 的字段契约，供完整 Frame 与 defaults 片段复用 */
+/** Diagram 外框的基础字段契约，供实例 `frame` 与主题默认值片段复用 */
 export const DiagramFrameBaseSchema = strictObject({
   legendPosition: zodEnum(Side).optional().describe('Physical side where the explicit Legend is docked.'),
   legendAlign: zodEnum([LayoutAlignment.Start, LayoutAlignment.Center, LayoutAlignment.End])
@@ -33,10 +33,10 @@ export const DiagramFrameBaseSchema = strictObject({
   overflow: SurfaceSchema.shape.overflow.unwrap().optional().describe('Standard Surface content overflow policy.'),
 });
 
-/** Diagram Frame 持久化片段 schema */
+/** 校验 Diagram 实例外框覆盖配置（含图例停靠、区域间距与 Surface 样式），至少包含一项字段 */
 export const DiagramFrameSchema = DiagramFrameBaseSchema.refine(value => Object.keys(value).length > 0, {
   message: 'Diagram frame must contain at least one field.',
 }).describe('Diagram instance-level arrangement, spacing, and Surface overrides.');
 
-/** Diagram Frame 持久化 IR */
+/** 可 JSON 序列化的 Diagram 外框覆盖配置 */
 export type IRDiagramFrame = ZodInfer<typeof DiagramFrameSchema>;

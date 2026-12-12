@@ -38,13 +38,13 @@ export type PlotPanelProps = InputPlotPanel;
 type PlotLayoutHostProps = Pick<LayoutProps, 'className' | 'style' | 'renderer'> &
   Pick<NonNullable<LayoutProps['compile']>, 'themeDefinitions'>;
 
-/** React adapter 暴露的运行时图元链路 props */
+/** React `<Plot>` 暴露的运行时图元血缘属性 */
 export type PlotLineageProps = {
-  /** 图元链路记录开关 */
+  /** 图元血缘采集开关与配置 */
   lineage?: false | PlotLineageOptions;
-  /** 宿主侧查询或权限元数据 */
+  /** 宿主侧查询、AI 或权限元数据 */
   hostLineageMetadata?: PlotHostLineageMetadata;
-  /** 渲染后接收 runtime-only 图元链路产物 */
+  /** 渲染成功后接收图元血缘产物的回调 */
   onLineage?: (lineage: PlotLineageRun) => void;
 };
 
@@ -66,58 +66,52 @@ type PlotStandalonePropKeysCheck = AssertEqual<(typeof PLOT_STANDALONE_PROP_KEYS
 const plotStandalonePropKeysCheck: PlotStandalonePropKeysCheck = true;
 void plotStandalonePropKeysCheck;
 
-/**
- * <Plot> 两条入口共享的展示 props 与 Plot lowering 选项
- */
+/** `<Plot>` 两条入口共享的展示属性与下沉选项 */
 export type PlotCommonProps = PlotStandaloneProps &
   PlotPanelProps &
   Pick<IRPlot, 'width' | 'height'> &
   PlotsLoweringOptions & {
-    /** 根级执行配置；spec已声明时不能重复提供 */
+    /** 根级数据执行配置；`spec` 已声明时不能重复提供 */
     dataExecution?: IRPlot['dataExecution'];
   };
 
-/** Plot-owned theme 输入 */
+/** Plot 级主题覆盖属性 */
 export type PlotThemeProps = {
-  /** Plot Source 的稀疏默认片段 */
+  /** Plot 视觉默认值的稀疏覆盖 */
   defaultPlot?: IRPlot['defaultPlot'];
-  /** 按 Axis dimension 应用的有序 Plot Source 规则 */
+  /** 按坐标轴维度应用的有序样式覆盖规则 */
   plotRules?: IRPlot['plotRules'];
 };
 
-/**
- * 已构造 Plot Source IR 的薄包装入口
- */
+/** 传入已完成 `IRPlot` 规范时的 `<Plot>` 属性 */
 export type PlotIRProps = PlotCommonProps &
   PlotThemeProps &
   RequireExactlyOne<{
-    /** 以数据引用名索引的外部行数据集，与 preparedData 互斥 */
+    /** 按数据引用名索引的外部行数据集，与 `preparedData` 互斥 */
     datasets: ExternalDatasets;
-    /** 与当前 spec 匹配的已完成数据计算，与 datasets 互斥 */
+    /** 与当前 `spec` 匹配的已完成数据计算结果，与 `datasets` 互斥 */
     preparedData: PreparedPlotData;
   }> & {
-    /** 完整 Plot Source IR 根节点 */
+    /** 完整的 `IRPlot` 根节点 */
     spec: IRPlot;
-    /** 由 Plot lowering 消费的外部数据集表 */
+    /** 互斥占位字段，`spec` 入口禁止同时传入 `children` */
     children?: never;
   };
 
-/**
- * 由 React 组合 DSL 构造 Plot Source IR 的入口
- */
+/** 使用 React 组合 DSL 编写 Plot 时的 `<Plot>` 属性 */
 export type PlotDslProps = PlotCommonProps &
   PlotThemeProps & {
-    /** 不与 children 入口并存 */
+    /** 互斥占位字段，组合 DSL 入口禁止同时传入 `spec` */
     spec?: never;
-    /** 面板身份和嵌入式 DSL 默认数据集引用 */
+    /** 面板身份标识，兼作嵌入式 DSL 的默认数据集引用名 */
     id?: string;
-    /** 嵌入式 DSL 使用的显式数据集引用 */
+    /** 嵌入式 DSL 使用的显式数据集引用名 */
     dataRef?: string;
     /** 运行时数据行 */
     rows: Array<DataRecord>;
-    /** 行数据 DSL 不叠加第二份 runtime 绑定 */
+    /** 互斥占位字段，行数据 DSL 入口不接受 `preparedData` */
     preparedData?: never;
-    /** mark 与 guide React 子组件 */
+    /** 图元、比例尺、坐标轴、图例与组合布局等 React 子声明 */
     children: ReactNode;
     /** 字段名与字段类型模型 */
     model?: IRDataModel;
@@ -125,17 +119,15 @@ export type PlotDslProps = PlotCommonProps &
     fieldMap?: FieldSourcePathMap;
     /** 坐标系输入 */
     coordinate?: InputPlotCoordinate;
-    /** Plot composition 输入 */
+    /** Plot 组合布局输入 */
     composition?: IRPlot['composition'];
-    /** 组合 DSL 前插入的 Plot data transforms */
+    /** 装配在子声明之前执行的根级数据变换 */
     dataTransforms?: Array<IRDataTransformDeclaration>;
-    /** 由 mark 组件收集的 transform shortcut 定义 */
+    /** 将特定图元形态转换为根级数据变换的简写扩展 */
     markTransformShortcuts?: Array<MarkTransformShortcutDefinition>;
   };
 
-/**
- * <Plot> props，spec 入口与组合 DSL 入口二选一
- */
+/** `<Plot>` 组件属性，`spec` 入口与组合 DSL 入口二选一 */
 export type PlotProps = PlotIRProps | PlotDslProps;
 
 /** 从 React 面板 props 组装 Plot Vanilla Input 的 Scope 部分 */
@@ -222,7 +214,7 @@ const PlotComponent: FC<PlotProps> = props => {
   }, [authored, request]);
   const notifyLineage = useMemo(() => {
     if (request === undefined || onLineage === undefined) return undefined;
-    // 宿主可重复发布同一作者输入的成功帧；同一观察者只交付一次该请求的溯源。
+    // 宿主可重复发布同一作者输入的成功帧，同一观察者仅交付一次该请求的溯源
     let delivered = false;
     return () => {
       if (delivered) return;
@@ -251,7 +243,7 @@ const PlotComponent: FC<PlotProps> = props => {
   );
 };
 
-/** Plot React authoring 入口 */
+/** Plot React 绘图组件，支持独立渲染或嵌入 `<Layout>` 场景 */
 export const Plot = PlotComponent as InputEmbeddablePlotComponent;
 
 Plot.displayName = PlotDisplayName.Plot;

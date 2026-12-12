@@ -16,7 +16,12 @@ const pointContinuousPositionScaleTypes = new Set<string>([
   BuiltinPlotScale.Radial,
 ]);
 
-/** 只转换作者明确声明的四边留白，自动策略由最终图元交给 Plot */
+/**
+ * 将点图配方显式声明的 `domainPadding` 转换为位置比例尺上的默认定义域留白
+ * @param context 比例尺默认值解析上下文
+ * @returns 补齐 `domainPadding` 后的比例尺操作列表
+ * @throws {RetikzChartError} 当按 `left`/`right`/`top`/`bottom` 指定单边留白但坐标系并非 `cartesian-2d` 时抛出
+ */
 export const resolvePointScaleDefaults = (
   context: ChartScaleDefaultsResolveContext,
 ): ReadonlyArray<IRPlotScaleOperation> => {

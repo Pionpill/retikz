@@ -33,13 +33,13 @@ export type MarkValueResolverOptions<T> = {
 };
 
 /**
- * 把 schema 定义的 mark 样式值解析为「行 → 属性值」函数，供内置图元复用
+ * 将图元视觉通道的字段编码解析为逐行属性值函数，供内置图元与通道定义复用
  * @template T 字段解析器产出的视觉值类型
  * @param encoding 字段编码；省略时不产生解析结果
  * @param model 当前数据的完整字段模型
  * @param options 字段类型限制与值解析策略
- * @returns 逐行解析器与字段元数据；未绑定时返回 undefined
- * @throws {RetikzPlotError} 已知字段类型与 expectedFieldType 不一致
+ * @returns 逐行解析器与字段元数据；未绑定时返回 `undefined`
+ * @throws {RetikzPlotError} 当编码绑定了比例尺，或已知字段类型与 `expectedFieldType` 不一致时抛出
  */
 export const createMarkValueResolver = <T>(
   encoding: IRPlotChannel | undefined,
@@ -64,7 +64,11 @@ export const createMarkValueResolver = <T>(
   };
 };
 
-/** 将数据层的布尔分类值还原为绘图布尔属性 */
+/**
+ * 将数据层的布尔或布尔字符串分类值还原为绘图布尔属性
+ * @param value 原始字段值
+ * @returns 解析出的布尔值；无法识别时返回 `undefined`
+ */
 export const booleanChannelValue = (value: unknown): boolean | undefined => {
   if (typeof value === 'boolean') return value;
   if (value === 'true') return true;

@@ -1,6 +1,10 @@
 import type { BranchDiagramDefinitionOptions } from '@retikz/diagram/branch';
 
-/** 从 adapter props 提取只供 Branch provider assembly 使用的 definitions */
+/**
+ * 从配置对象中提取 Branch、Diagram 与 Graph 扩展定义字段，供依赖提供者装配使用
+ * @param props 包含扩展定义字段的配置对象
+ * @returns 仅包含扩展定义字段的新对象
+ */
 export const branchDiagramDefinitionOptionsOf = (
   props: BranchDiagramDefinitionOptions,
 ): BranchDiagramDefinitionOptions => ({

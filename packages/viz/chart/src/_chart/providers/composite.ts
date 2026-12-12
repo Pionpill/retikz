@@ -9,7 +9,11 @@ import { contextualizeChartFailure } from './diagnostics';
 import { resolveChartFromProvider } from './resolve';
 import type { ChartProviderRegistry } from './types';
 
-/** 创建当前 family 使用的 Core composite key */
+/**
+ * 创建指定 family 对应的 Core composite provider key
+ * @param family Chart family 名称
+ * @returns 冻结的 Core composite provider key
+ */
 export const chartProviderKeyOf = (family: string): CompositeCoreProviderKey =>
   Object.freeze({ capability: 'composite', namespace: CHART_NAMESPACE, type: family });
 
@@ -40,7 +44,12 @@ const chartProposalOf = (
   };
 };
 
-/** 从当前 active recipe registry 创建 layout-aware Chart composite */
+/**
+ * 根据当前活跃的配方注册表创建支持布局协商的 Chart composite 定义
+ * @param registry 当前编译边界的 Chart provider 注册表
+ * @returns Core composite 定义
+ * @throws {RetikzChartError} 当 `registry.recipes` 为空时抛出 `CHART_PROVIDER_REGISTRY_INVALID`
+ */
 export const createChartDefinition = (
   registry: ChartProviderRegistry,
 ): CompositeDefinition<IRChartSource, typeof CHART_NAMESPACE, string> => {

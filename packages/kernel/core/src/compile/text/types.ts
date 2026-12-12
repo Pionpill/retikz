@@ -3,6 +3,7 @@ import type { Position } from '@retikz/math';
 import type { TextFont, TextInlineSegment, TextMeasurer } from '../../contract';
 import type { IRTextFlow, IRBoundaryLabel } from '../../schemas';
 import type { CompileWarningCode } from '../_shared';
+import type { ClipRegistry } from '../resource';
 import type { LoweredTexPath, TexLowerer } from './tex';
 
 /** 布局阶段消费的文字或公式输入，不含宿主外观 */
@@ -16,6 +17,14 @@ type InlineSegmentPaint = {
   readonly fill?: string;
   /** 与块透明度相乘的 segment 透明度 */
   readonly opacity?: number;
+};
+
+/** 文本图元输出所需的数值舍入与裁剪路径登记能力 */
+export type TextEmitContext = {
+  /** 坐标与尺寸舍入函数 */
+  round: (value: number) => number;
+  /** 超宽单行文本裁剪时登记裁剪路径 */
+  registerClipPath?: ClipRegistry['registerPath'];
 };
 
 /** 混排行当前外观，独立于测量结果 */

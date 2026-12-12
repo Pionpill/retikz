@@ -13,7 +13,7 @@ export type TokenizeHighlightCodeInput = {
   theme: HighlightTheme;
 };
 
-type HighlightLanguage = 'typescript' | 'tsx' | 'json' | 'bash' | 'tree' | 'text';
+type HighlightLanguage = 'javascript' | 'typescript' | 'tsx' | 'json' | 'bash' | 'tree' | 'text';
 
 /** 只为树状结构中的行尾说明着色，其余字符保持纯文本 */
 const TreeLanguage = {
@@ -24,6 +24,8 @@ const TreeLanguage = {
 } satisfies LanguageRegistration;
 
 const LANGUAGE_ALIASES: Readonly<Record<string, HighlightLanguage>> = {
+  js: 'javascript',
+  javascript: 'javascript',
   ts: 'typescript',
   typescript: 'typescript',
   tsx: 'tsx',
@@ -44,6 +46,7 @@ const THEME_NAMES = {
 
 const highlighterPromise = createHighlighterCore({
   langs: [
+    bundledLanguages.javascript,
     bundledLanguages.typescript,
     bundledLanguages.tsx,
     bundledLanguages.json,

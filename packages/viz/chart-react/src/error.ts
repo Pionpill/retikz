@@ -16,9 +16,13 @@ type RetikzChartReactErrorOptions = Readonly<{
   cause?: unknown;
 }>;
 
-/** Chart React 包未细分领域错误的统一结构化错误 */
+/** Chart React 包统一的结构化错误 */
 export class RetikzChartReactError extends RetikzError<RetikzChartReactErrorCode, Readonly<{ message: string }>> {
-  /** 创建保留原始消息与 cause 的 Chart React 包错误 */
+  /**
+   * 创建 Chart React 运行时错误
+   * @param message 面向调用方的错误消息
+   * @param options 可选的原始异常信息
+   */
   constructor(message: string, options?: RetikzChartReactErrorOptions) {
     super({
       code: RetikzChartReactErrorCode.Default,

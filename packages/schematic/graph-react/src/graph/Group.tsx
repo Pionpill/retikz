@@ -7,10 +7,10 @@ import { GraphDisplayName } from '../display-name';
 import type { GraphEmbeddableComponent } from '../embeddable-component';
 import { collectGroupInput } from './authoring';
 
-/** Group Source 的 React 编写参数 */
+/** `<Group>` 组件属性 */
 export type GroupProps = Omit<InputGroup, 'children'> &
   Readonly<{
-    /** 任意 Kernel 或 Tier 2 semantic children */
+    /** 分组内按声明顺序排列的 Core 或 Tier 2 子元素 */
     children?: ReactNode;
   }>;
 
@@ -21,7 +21,7 @@ const createGroupInput = (props: Readonly<Record<string, unknown>>, context: Rea
 
 const GroupComponent: FC<GroupProps> = () => null;
 
-/** 将 Group Source 接入 React 编写流程 */
+/** 在 React 中声明一个带可见外框与局部上下文的 Graph 分组容器 */
 export const Group = GroupComponent as GraphEmbeddableComponent<GroupProps>;
 
 Group.displayName = GraphDisplayName.Group;

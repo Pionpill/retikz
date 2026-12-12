@@ -4,12 +4,12 @@ import type { FC } from 'react';
 import { DiagramDisplayName } from '../display-name';
 import type { FlowMarkerComponent } from './authoring';
 
-/** Flow Relation 的 React 编写参数 */
+/** `<FlowRelation>` 声明组件属性 */
 export type FlowRelationProps = InputFlowRelation;
 
 const FlowRelationComponent: FC<FlowRelationProps> = () => null;
 
-/** 声明 FlowDiagram 根级 Relation */
+/** 在 `<FlowDiagram>` 根级声明单条 Flow 关系连线 */
 export const FlowRelation = FlowRelationComponent as FlowMarkerComponent<FlowRelationProps>;
 
 FlowRelation.displayName = DiagramDisplayName.FlowRelation;

@@ -16,9 +16,13 @@ type RetikzChartVanillaErrorOptions = Readonly<{
   cause?: unknown;
 }>;
 
-/** Chart Vanilla 包未细分领域错误的统一结构化错误 */
+/** Chart Vanilla 包统一的结构化错误 */
 export class RetikzChartVanillaError extends RetikzError<RetikzChartVanillaErrorCode, Readonly<{ message: string }>> {
-  /** 创建保留原始消息与 cause 的 Chart Vanilla 包错误 */
+  /**
+   * 创建 Chart Vanilla 运行时错误
+   * @param message 面向调用方的错误消息
+   * @param options 可选的原始异常信息
+   */
   constructor(message: string, options?: RetikzChartVanillaErrorOptions) {
     super({
       code: RetikzChartVanillaErrorCode.Default,

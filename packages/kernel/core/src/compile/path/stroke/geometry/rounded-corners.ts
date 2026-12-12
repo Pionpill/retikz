@@ -84,16 +84,23 @@ type RoundedCommandsResult = {
   sourceStepIndexes: Array<number>;
 };
 
-const appendRoundedCommands = (
-  output: Array<PathCommand>,
-  outputStepIndexes: Array<number>,
-  outputSpans: Array<Array<StrokeCornerSpan>>,
-  rounded: ReadonlyArray<PathCommand>,
-  lineStepIndexes: ReadonlyArray<number>,
-  sourceCommandIndexes: ReadonlyArray<number>,
-  segments: ReadonlyArray<LineSegment>,
-  moveStepIndex?: number,
-): void => {
+/** 单段圆角折线的输入命令、来源索引与原始直线段 */
+type RoundedRunCommands = {
+  /** 倒角后的路径命令序列 */
+  rounded: ReadonlyArray<PathCommand>;
+  /** 与原始直线段逐项对应的 source step 索引 */
+  lineStepIndexes: ReadonlyArray<number>;
+  /** 与原始直线段逐项对应的源命令索引 */
+  sourceCommandIndexes: ReadonlyArray<number>;
+  /** 参与倒角的原始直线段 */
+  segments: ReadonlyArray<LineSegment>;
+  /** 闭合多边形替换原 move 时继承的步序索引 */
+  moveStepIndex?: number;
+};
+
+const appendRoundedCommands = (target: RoundedCommandsResult, source: RoundedRunCommands): void => {
+  const { commands: output, sourceStepIndexes: outputStepIndexes, spans: outputSpans } = target;
+  const { rounded, lineStepIndexes, sourceCommandIndexes, segments, moveStepIndex } = source;
   let lineIndex = -1;
   let cursor: [number, number] = segments[0].from;
   const parameter = (index: number, point: [number, number]): number => {
@@ -185,6 +192,7 @@ export const applyRoundedCorners = ({
   const out: Array<PathCommand> = [];
   const outStepIndexes: Array<number> = [];
   const spans: Array<Array<StrokeCornerSpan>> = [];
+  const target: RoundedCommandsResult = { commands: out, sourceStepIndexes: outStepIndexes, spans };
   const originalSpan = (index: number): Array<StrokeCornerSpan> => [
     { sourceCommandIndex: index, sourceRange: [0, 1], commandRange: [0, 1] },
   ];
@@ -254,16 +262,13 @@ export const applyRoundedCorners = ({
         const moveStepIndex = outStepIndexes.pop();
         spans.pop();
         const indexes = Array.from({ length: segs.length }, (_, index) => cmdStart + index);
-        appendRoundedCommands(
-          out,
-          outStepIndexes,
-          spans,
-          rounded.map(command => contourToPathCommand(command, round)),
-          indexes.map(index => sourceStepIndexes[index]),
-          indexes,
-          segs,
+        appendRoundedCommands(target, {
+          rounded: rounded.map(command => contourToPathCommand(command, round)),
+          lineStepIndexes: indexes.map(index => sourceStepIndexes[index]),
+          sourceCommandIndexes: indexes,
+          segments: segs,
           moveStepIndex,
-        );
+        });
         i = closeIdx + 1;
         continue;
       }
@@ -274,15 +279,14 @@ export const applyRoundedCorners = ({
       const segs = runSegments(run);
       const fillets = filletContour(segs, radius, false);
       const rounded = contourCommands(segs, radius, fillets, false);
-      appendRoundedCommands(
-        out,
-        outStepIndexes,
-        spans,
-        rounded.filter(command => command.kind !== 'move').map(command => contourToPathCommand(command, round)),
-        sourceStepIndexes.slice(cmdStart, cmdEnd),
-        Array.from({ length: segs.length }, (_, index) => cmdStart + index),
-        segs,
-      );
+      appendRoundedCommands(target, {
+        rounded: rounded
+          .filter(command => command.kind !== 'move')
+          .map(command => contourToPathCommand(command, round)),
+        lineStepIndexes: sourceStepIndexes.slice(cmdStart, cmdEnd),
+        sourceCommandIndexes: Array.from({ length: segs.length }, (_, index) => cmdStart + index),
+        segments: segs,
+      });
       continue;
     }
 

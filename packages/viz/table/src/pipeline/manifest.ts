@@ -12,21 +12,21 @@ import { RetikzTableError } from '../error';
 import type { TableBorderEdge, CompiledTableLayout } from './layout';
 import type { TableCellPlanResolution, TableDefaultsResolution, TableEncodingResolution } from './rule';
 
-/** manifest 中的 style、plan 与 encoding lineage 输入 */
+/** 构造布局清单时所需的样式、计划与视觉编码溯源上下文 */
 type TableManifestBuildContext = Readonly<{
-  /** 当前有效 Core Theme 的 style */
+  /** 当前生效的 Core 主题名称 */
   name?: ThemeName;
-  /** 当前有效 Core Theme 的 mode */
+  /** 当前生效的 Core 明暗主题模式 */
   themeMode: ThemeMode;
-  /** 同次 resolved Table defaults */
+  /** 同次编译解析出的表格默认样式结果 */
   defaultTable: TableDefaultsResolution;
-  /** 同次 presented model */
+  /** 同次编译产出的呈现阶段模型 */
   presented: PresentedTableModel;
-  /** 可选同次 resolved Cell plans */
+  /** 可选的同次编译单元格计划列表 */
   plans?: ReadonlyArray<TableCellPlanResolution>;
-  /** 同次 ordered encoding seed */
+  /** 同次编译产出的视觉编码摘要列表 */
   encodings?: ReadonlyArray<TableEncodingResolution>;
-  /** 同次 visual scale resolutions 产出的 Legend descriptor seed */
+  /** 同次视觉比例尺解析产出的图例描述列表 */
   legendDescriptors: ReadonlyArray<TableLegendDescriptor>;
 }>;
 
@@ -34,7 +34,16 @@ const alignmentError = (detail: string): never => {
   throw new RetikzTableError(`table: internal cell alignment: ${detail}`);
 };
 
-/** 从 canonical model 与布局构造待 artifact schema 接纳的 manifest candidate */
+/**
+ * 根据规范语义模型、布局几何、可见边框与溯源上下文构造表格布局清单
+ * @param tableId 可选的公开表格标识
+ * @param model 规范语义表格模型
+ * @param layout 已求解的表格轨道与单元格几何
+ * @param borderEdges 已合并的可见边框线段列表
+ * @param manifestContext 样式、呈现、规则与视觉编码的溯源上下文
+ * @returns 符合 `TableLayoutManifestSchema` 结构的清单对象
+ * @throws {RetikzTableError} 当布局几何、呈现结果或单元格计划与语义模型无法逐项对齐时抛出
+ */
 export const buildTableLayoutManifest = (
   tableId: string | undefined,
   model: SemanticTableModel,

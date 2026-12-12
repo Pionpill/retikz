@@ -1,6 +1,6 @@
 import type { ScenePrimitive, TextLine } from '../../../contract';
 import type { CanonicalNode } from '../../../resolve';
-import type { ClipRegistry } from '../../resource';
+import type { TextEmitContext } from '../../text';
 import { calculateAlphabeticBaselineY, emitTextLine } from '../../text';
 import type { CompiledNodeLayout } from '../types';
 
@@ -55,9 +55,9 @@ const nodeBaselineYsOf = (layout: Pick<CompiledNodeLayout, 'geometry' | 'text'>,
 export const emitCompiledNodeText = (
   layout: Pick<CompiledNodeLayout, 'geometry' | 'text'>,
   style: CompiledNodeTextStyle,
-  round: Round,
-  registerClipPath?: ClipRegistry['registerPath'],
+  context: TextEmitContext,
 ): Array<ScenePrimitive> => {
+  const { round } = context;
   const text = layout.text;
   if (text === undefined) return [];
   if (text.kind === 'inline') {
@@ -81,8 +81,7 @@ export const emitCompiledNodeText = (
         },
         originX,
         baselineYs[index],
-        round,
-        registerClipPath,
+        context,
       );
     });
   }

@@ -31,29 +31,29 @@ import { RetikzChartReactError } from '../error';
 import { mergeAmbientPlotThemeDefinitions, mergePlotRuntimeLowerOptions } from './helpers';
 
 /**
- * Chart concrete Chart 共用的 React 根属性
- * @template TSource 当前 chartType 的精确 Chart 输入声明类型，关联 recipe 与运行时组装
+ * 各具体图表 React 组件共用的根级属性
+ * @template TSource 当前 chartType 的精确 Chart Source IR 类型
  */
 export type TypedChartCommonProps<TSource extends IRChartSource> = ChartPanelProps &
   ChartThemeDefinitionsProps &
   Pick<TSource, 'id' | 'background' | 'defaultChart' | 'dataExecution'> &
   ChartDataRuntimeProps &
   Readonly<{
-    /** Core host Theme 环境 */
+    /** 宿主 Scene 的 Core 主题配置 */
     theme?: IRScene['theme'];
-    /** Chart Source 数据配置 */
+    /** 图表引用的数据源名称及可选字段模型 */
     data?: TSource['data'];
-    /** Chart Source 外层尺寸 */
+    /** 图表外层布局配置（宽高、内边距与槽位间距） */
     layout?: TSource['layout'];
-    /** Chart 根坐标系选择；与 `ChartCoordinate` declaration 互斥 */
+    /** 图表根级坐标系选择，与 `<ChartCoordinate>` 子声明互斥 */
     coordinate?: InputChartCoordinate;
-    /** Chart 固定 presentation slots */
+    /** 图表展示区域配置（标题、副标题、注释、来源），与对应展示子声明按槽位互斥 */
     presentation?: TSource['presentation'];
-    /** 当前 chartType 的 exact recipe slots；chartType 由具体组件身份确定 */
+    /** 当前图表的配方配置（`chartType` 由组件身份确定），与对应配方子声明按槽位互斥 */
     recipe?: Partial<Omit<TSource['recipe'], 'chartType'>>;
-    /** 显式 Plot-owned fragment */
+    /** 显式补充的 Plot 级配置片段，与 `<ChartExtension>` 子声明互斥 */
     plotExtension?: TSource['plotExtension'];
-    /** 与结构化根配置等价的 headless declarations */
+    /** 声明式子组件（数据、布局、坐标系、展示文本、配方字段映射、属性、图元与 Plot 扩展） */
     children?: ReactNode;
   }>;
 
@@ -158,10 +158,15 @@ const presentationOf = (
 };
 
 /**
- * 从 typed Point declarations 组装 Vanilla 精确输入
- * @template TProps 具体图表 React 组件或声明组件接受的属性类型
- * @template TSource 当前 chartType 的精确 Chart 输入声明类型，关联 recipe 与运行时组装
- * @template TInput 交给 Vanilla factory 与嵌入 adapter 的领域输入类型
+ * 合并具体图表的 React 根属性与子声明，校验互斥槽位并组装对应的 Vanilla 输入对象
+ * @template TProps 具体图表 React 组件接受的属性类型
+ * @template TSource 当前 chartType 的精确 Chart Source IR 类型
+ * @template TInput 交给 Vanilla 工厂函数与嵌入适配器的领域输入类型
+ * @param props 具体图表组件的根属性
+ * @param declarations 从 `props.children` 收集到的全部子声明结果
+ * @param encodingsDeclarationName 当前图表对应的字段映射声明组件名，用于缺失报错提示
+ * @returns 规范化后交给 Vanilla 适配器的图表输入对象
+ * @throws {RetikzChartReactError} 当同一槽位同时由根属性与子声明提供、缺少运行时数据或缺少必填字段映射时抛出
  */
 export const createTypedChartInput = <
   TProps extends TypedChartCommonProps<TSource>,
@@ -343,10 +348,14 @@ export const createTypedChartInput = <
 };
 
 /**
- * 创建共享 InputEmbed 生命周期接线的 concrete Chart 组件
- * @template TProps 具体图表 React 组件或声明组件接受的属性类型
- * @template TSource 当前 chartType 的精确 Chart 输入声明类型，关联 recipe 与运行时组装
- * @template TInput 交给 Vanilla factory 与嵌入 adapter 的领域输入类型
+ * 创建支持独立渲染与嵌入外层 `<Layout>` 的具体图表 React 组件
+ * @template TProps 具体图表 React 组件接受的属性类型
+ * @template TSource 当前 chartType 的精确 Chart Source IR 类型
+ * @template TInput 交给 Vanilla 嵌入适配器的领域输入类型
+ * @param displayName 组件的 `displayName`
+ * @param createInput 将 React 属性与子声明转换为 Vanilla 输入的函数
+ * @param adapter 当前图表对应的同步 `InputEmbed` 适配器
+ * @returns 可独立渲染也可作为 Tier 2 嵌入节点的 React 图表组件
  */
 export const createTypedChartComponent = <
   TProps extends TypedChartCommonProps<TSource>,

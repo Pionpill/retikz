@@ -12,89 +12,89 @@ import type {
   IRDataExecution,
 } from '../transform';
 
-/** 预检失败的可定位诊断 */
+/** 能力预检失败时的结构化诊断条目 */
 export type DataTransformDiagnostic = Readonly<{
-  /** 零基声明下标；源级失败可省略 */
+  /** 出错变换阶段在声明数组中的零基下标；源级失败时省略 */
   operationIndex?: number;
-  /** 可用的参数或依赖位置 */
+  /** 可定位的参数或依赖路径 */
   path?: string;
-  /** 稳定诊断分类 */
+  /** 诊断分类码 */
   code: string;
-  /** 失败原因 */
+  /** 失败原因说明 */
   message: string;
 }>;
 
 /**
- * 实际阶段输入；原生源仅用于第一阶段
+ * 变换阶段接收的实际数据输入；原生数据源句柄仅用于首阶段
  * @template TSource 原生数据源句柄类型，关联数据绑定与执行器支持的源
  */
 export type InputDataTransformStage<TSource> =
   | Readonly<{
-      /** 区分首阶段原生源和前一阶段计算结果 */
+      /** 首阶段原生数据源输入判别值 */
       kind: 'source';
-      /** 只供首阶段消费的原生数据源句柄 */
+      /** 仅在首阶段消费的原生数据源句柄 */
       source: TSource;
       /** 输入源已确定的字段模型 */
       model: FieldModel;
     }>
   | Readonly<{
-      /** 区分首阶段原生源和前一阶段计算结果 */
+      /** 上游阶段计算结果输入判别值 */
       kind: 'result';
-      /** 前一阶段实际生成的数据行、模型及来源记录 */
+      /** 上一阶段产出的数据行、字段模型及血缘记录 */
       result: DataTransformResult;
     }>;
 
 /**
- * 模型预检输入；下游结果尚未生成时不需提供假 rows
+ * 能力预检阶段使用的输入描述（仅携带源句柄或字段模型，不含实际行数据）
  * @template TSource 原生数据源句柄类型，关联数据绑定与执行器支持的源
  */
 export type DataTransformInputDescriptor<TSource> =
   | Readonly<{
-      /** 区分原生源预检与下游结果模型预检 */
+      /** 原生数据源预检判别值 */
       kind: 'source';
-      /** 用于查询执行能力的原生源句柄，不在预检中读取行 */
+      /** 用于查询外部执行能力的原生源句柄 */
       source: TSource;
-      /** 当前阶段预期可见的字段模型 */
+      /** 当前阶段可见的字段模型 */
       model: FieldModel;
     }>
   | Readonly<{
-      /** 区分原生源预检与下游结果模型预检 */
+      /** 下游结果模型预检判别值 */
       kind: 'result';
       /** 当前阶段预期可见的字段模型 */
       model: FieldModel;
     }>;
 
-/** 整次请求固定的来源与事件保留要求 */
+/** 整次执行请求固定的溯源与血缘记录要求 */
 export type DataTransformExecutionRequirements = Readonly<{
-  /** 各阶段是否必须保留本次输入已有的真实来源 */
+  /** 各阶段是否须保留输入行已有的来源标记 */
   preserveProvenance: boolean;
-  /** 可选事件开关、采样预算与 sink */
+  /** 可选血缘记录开关、采样预算与事件接收器 */
   lineage?: DataLineageOptions;
 }>;
 
-/** 单次调用的宿主配置；不改变执行器默认值 */
+/** 单次变换执行请求的覆盖选项 */
 export type DataTransformRequestOptions = Readonly<{
-  /** 宿主根执行配置 */
+  /** 本次请求的根执行策略覆写 */
   dataExecution?: IRDataExecution;
-  /** 请求保留本次输入真实来源 */
+  /** 是否要求保留本次输入的真实行来源 */
   provenance?: boolean;
   /**
-   * true 使用默认事件配置，对象自定义配置；false 或省略时不追加记录
+   * 为 `true` 时使用默认血缘配置，传对象时自定义配置；为 `false` 或省略时不记录执行事件
    * @default false
    */
   lineage?: boolean | DataLineageOptions;
-  /** 请求取消信号 */
+  /** 用于中止本次预检与计算的取消信号 */
   signal?: AbortSignal;
 }>;
 
 /**
- * 引用相同语义 Definition 的阶段计算入口
+ * 通过预检并绑定至特定语义定义的单阶段计算入口
  * @template TSource 原生数据源句柄类型，关联数据绑定与执行器支持的源
  */
 export type DataTransformStageImplementation<TSource> = Readonly<{
-  /** 经过 adapter 明确适配的语义身份 */
+  /** 该实现所对应的变换语义定义身份 */
   definition: AnyTransformDefinition;
-  /** 消费本次实际输入，不重新查询原始 source */
+  /** 执行本阶段变换并返回带有完整字段模型的结果 */
   execute: (input: InputDataTransformStage<TSource>) => DataTransformResult | Promise<DataTransformResult>;
 }>;
 
@@ -105,13 +105,13 @@ export type DataTransformStageImplementation<TSource> = Readonly<{
  */
 export type DataTransformStageSupport<TSource> =
   | Readonly<{
-      /** 能力支持判别值，表示该阶段可由对应实现执行 */
+      /** 表示该阶段可由对应实现承接 */
       kind: 'supported';
       /** 通过预检的阶段计算入口 */
       implementation: DataTransformStageImplementation<TSource>;
     }>
   | Readonly<{
-      /** 能力支持判别值，表示该阶段无法由当前入口执行 */
+      /** 表示该阶段无法由当前入口承接 */
       kind: 'unsupported';
       /** 无法支持该阶段的可定位诊断原因 */
       diagnostics: Array<DataTransformDiagnostic>;
@@ -148,23 +148,23 @@ export type DataTransformProviderRegistration<TSource> = Readonly<{
 }>;
 
 /**
- * 有作用域的执行器默认值与本地/外部计算实现
+ * 创建数据变换执行器时的默认策略与本地/外部实现配置
  * @template TSource 原生数据源句柄类型，关联数据绑定与执行器支持的源
  */
 export type DataTransformExecutionOptions<TSource> = Readonly<{
-  /** 最低优先级的执行配置 */
+  /** 最低优先级的默认执行策略 */
   dataExecution?: IRDataExecution;
-  /** 按唯一名称引用的外部入口 */
+  /** 按唯一名称引用的外部执行提供者列表 */
   externalProviders?: ReadonlyArray<DataTransformProviderRegistration<TSource>>;
-  /** 显式本地 transform 计算 */
+  /** 额外注册的本地变换计算实现 */
   transformImplementations?: ReadonlyArray<AnyTransformImplementation>;
-  /** 显式本地统计计算 */
+  /** 额外注册的本地统计归约实现 */
   statisticsReducerImplementations?: ReadonlyArray<AnyStatisticsReducerImplementation>;
-  /** 显式本地选择计算 */
+  /** 额外注册的本地行选择实现 */
   rowSelectorImplementations?: ReadonlyArray<AnyRowSelectorImplementation>;
-  /** 显式本地拟合计算 */
+  /** 额外注册的本地回归拟合实现 */
   regressionImplementations?: ReadonlyArray<AnyRegressionImplementation>;
-  /** 明确授权的规范源物化；只在全部预检完成后调用 */
+  /** 将原生源句柄物化为规范数据结果的回调，仅在全部预检通过后的本地执行阶段调用 */
   materializeSource?: (
     source: TSource,
     model: FieldModel,
@@ -175,36 +175,36 @@ export type DataTransformExecutionOptions<TSource> = Readonly<{
   ) => DataTransformResult | Promise<DataTransformResult>;
 }>;
 
-/** 一个真实输入的单次执行权 */
+/** 绑定到具体输入的单次执行句柄 */
 export type DataTransformExecution = Readonly<{
-  /** 第一次调用即消耗；等待、成功、失败或取消后均不可再次调用 */
+  /** 触发实际计算；单次执行句柄在首次调用即消耗，重复调用将同步抛错 */
   execute: () => DataTransformResult | Promise<DataTransformResult>;
 }>;
 
 /**
- * 本请求固定的模型计划，可绑定尚未生成的不同分区
+ * 预检完成后的阶段执行计划，可重复绑定至符合同一模型的实际输入
  * @template TSource 原生数据源句柄类型，关联数据绑定与执行器支持的源
  */
 export type DataTransformPreparation<TSource> =
   | Readonly<{
-      /** 完整模型计划准备成功或不支持的判别值 */
+      /** 表示全部阶段预检通过、可绑定执行 */
       kind: 'ready';
-      /** 把固定模型计划绑定到一个实际输入，创建单次执行权 */
+      /** 将固定计划绑定到实际输入并创建单次执行句柄 */
       bind: (input: InputDataTransformStage<TSource>) => DataTransformExecution;
     }>
   | Readonly<{
-      /** 完整模型计划准备成功或不支持的判别值 */
+      /** 表示存在无法承接的阶段 */
       kind: 'unsupported';
-      /** 模型计划无法完成时的可定位诊断 */
+      /** 预检失败的可定位诊断列表 */
       diagnostics: Array<DataTransformDiagnostic>;
     }>;
 
 /**
- * 模型预检与实际计算绑定分离的执行器
+ * 将能力预检与实际计算分离的数据变换执行器
  * @template TSource 原生数据源句柄类型，关联数据绑定与执行器支持的源
  */
 export type DataTransformExecutor<TSource> = Readonly<{
-  /** 固定全部阶段选择；bind/execute 不重新路由 */
+  /** 完成各阶段能力预检并固定实现路由；后续 `bind` 与 `execute` 严格按该计划运行 */
   prepare: (
     input: DataTransformInputDescriptor<TSource>,
     resolution: DataTransformResolution,
@@ -213,26 +213,26 @@ export type DataTransformExecutor<TSource> = Readonly<{
 }>;
 
 /**
- * 宿主数据引用的真实 runtime 输入
+ * 宿主向运行时注入的单个命名数据集输入
  * @template TSource 原生数据源句柄类型，关联数据绑定与执行器支持的源
  */
 export type DataInputBinding<TSource> =
   | Readonly<{
-      /** 区分直接行数据、已完成结果与原生源绑定 */
+      /** 直接行数据输入判别值 */
       kind: 'rows';
-      /** 直接提供的规范数据行 */
+      /** 规范数据行数组 */
       rows: Array<DataRecord>;
     }>
   | Readonly<{
-      /** 区分直接行数据、已完成结果与原生源绑定 */
+      /** 上游计算结果输入判别值 */
       kind: 'result';
       /** 已完成的数据变换结果及字段模型 */
       result: DataTransformResult;
     }>
   | Readonly<{
-      /** 区分直接行数据、已完成结果与原生源绑定 */
+      /** 原生数据源句柄输入判别值 */
       kind: 'source';
-      /** 交由相应执行器解释的原生数据源句柄 */
+      /** 交由对应执行器解析的原生数据源句柄 */
       source: TSource;
     }>;
 

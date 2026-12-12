@@ -24,7 +24,7 @@ const layerFields = object({
   graphRules: array(GraphRuleSchema).optional(),
 });
 
-/** Core composite 的开放字段仍是 JSON；只接纳父 Graph 要读取的字段，不替第三方解释其载荷 */
+/** 校验可被 Graph 作用域递归投影的子节点，仅验证 Graph 上下文需要读取的语义与局部配置字段 */
 export const GraphProjectableChildSchema = ChildSchema.superRefine((root, ctx) => {
   const inspect = (value: unknown, path: PropertyPath): void => {
     const reject = (field: PropertyPath, message: string) =>
@@ -37,7 +37,7 @@ export const GraphProjectableChildSchema = ChildSchema.superRefine((root, ctx) =
     const { namespace, type, children } = record;
     const drawable = record as IRChild;
     if (isBlockPart(drawable)) {
-      // Validate only the slots Graph traverses. The Standard definition validates its own shell.
+      // 仅校验 Graph 需要遍历的槽位，Block 外壳由 Standard 自身定义负责校验
       if (children !== undefined && !Array.isArray(children)) {
         reject(['children'], 'Expected an array of drawable children.');
         return;

@@ -10,21 +10,21 @@ import { TableCellLocationSchema, TableCellPayloadKind, TableCellRoleSchema } fr
 import { TableFormatterRefSchema } from './formatter';
 import { TablePresentationRefSchema } from './presentation';
 
-/** Table value predicate 的判别值 */
+/** 单元格原始值谓词类型枚举 */
 export const TableValuePredicateKind = {
   /** 严格标量相等 */
   Equal: 'equal',
   /** 严格标量集合成员 */
   OneOf: 'oneOf',
-  /** 同型字符串或数值关系比较 */
+  /** 同类型字符串或数值关系比较 */
   Compare: 'compare',
-  /** 同型字符串或数值区间 */
+  /** 同类型字符串或数值区间 */
   Between: 'between',
-  /** null / non-null 判定 */
+  /** 是否为 `null` 的判定 */
   Null: 'null',
 } as const;
 
-/** Table value compare predicate 的运算符 */
+/** 单元格原始值关系比较运算符枚举 */
 export const TableValueCompareOperator = {
   /** 小于 */
   LessThan: 'lt',
@@ -36,10 +36,10 @@ export const TableValueCompareOperator = {
   GreaterThanOrEqual: 'gte',
 } as const;
 
-/** Table value predicate 判别值 */
+/** 单元格原始值谓词类型 */
 export type TableValuePredicateKind = ValueOf<typeof TableValuePredicateKind>;
 
-/** Table value compare 运算符 */
+/** 单元格原始值关系比较运算符 */
 export type TableValueCompareOperator = ValueOf<typeof TableValueCompareOperator>;
 
 const uniqueArray = <T extends ZodType>(item: T, message: string) =>

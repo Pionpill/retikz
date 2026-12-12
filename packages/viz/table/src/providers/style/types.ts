@@ -3,30 +3,30 @@ import type { CanonicalTheme, ThemeMode } from '@retikz/core';
 import type { IRTableDefaults } from '../../schemas';
 import type { DeepReadonly } from '../../shared';
 
-/** Table style resolver 使用的 Core effective Theme 形态 */
+/** 表格主题样式解析器消费的 Core 主题最小上下文 */
 export type TableThemeContext = Pick<CanonicalTheme, 'name' | 'mode' | 'colors'>;
 
-/** Table defaults 来源在 resolver inspection 中的稳定分类 */
+/** 表格默认样式来源层的分类 */
 type TableThemeDefaultsLayerKind = 'neutral' | 'style';
 
-/** 一个实际参与 Table defaults cascade 的来源层 */
+/** 参与表格默认样式级联的单层来源记录 */
 export type TableThemeDefaultsSource = DeepReadonly<{
-  /** 来源分类 */
+  /** 来源层分类 */
   kind: TableThemeDefaultsLayerKind;
-  /** 稳定来源路径 */
+  /** 稳定的来源层路径标识 */
   path: string;
-  /** 该来源贡献的稀疏 defaults */
+  /** 该层贡献的稀疏默认值片段 */
   defaults?: IRTableDefaults;
 }>;
 
-/** Table defaults resolver 的完整环境与来源结果 */
+/** 表格主题默认样式的完整解析结果 */
 export type TableThemeDefaultsResolution = DeepReadonly<{
-  /** 可选的有效 Core style 名称 */
+  /** 可选的生效 Core 主题名称 */
   name?: string;
-  /** 有效 Core Theme mode */
+  /** 当前生效的 Core 明暗主题模式 */
   mode: ThemeMode;
-  /** baseline 与 style definition 合并后的 defaults */
+  /** 基线与主题定义合并后的最终稀疏默认值 */
   defaults: IRTableDefaults;
-  /** 按实际级联顺序排列的 defaults 来源 */
+  /** 按实际级联顺序排列的默认样式来源层 */
   layers: ReadonlyArray<TableThemeDefaultsSource>;
 }>;

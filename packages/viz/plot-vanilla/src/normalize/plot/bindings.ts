@@ -307,7 +307,7 @@ const normalizeFacetConfiguration = (facet: InputPlotFacet): IRPlotFacetConfigur
 
 /** 把 scaffold authoring 输入转为 canonical tracks arrangement */
 const normalizeScaffold = (scaffold: InputPlotScaffold, coordinate: IRPlotCoordinateOperation): SharedScaffold => {
-  /** 按显式 view、scaffold 模板或 authoring 默认解析 track view id */
+  // 按显式 view、scaffold 模板或默认规则解析轨道的视图 ID
   const scaffoldTrackViewIdOf = (
     sourceScaffold: Pick<InputPlotScaffold, 'id' | 'viewIdTemplate'>,
     track: InputPlotTrack,
@@ -470,7 +470,7 @@ const normalizeTopologyBindings = (
   };
 };
 
-/** 把 authoring-only axis、facet 与 scaffold binding 展开为 Plot Source IR 字段 */
+/** 把编写期坐标轴、分面与轨道绑定简写展开为规范 `IRPlot` 字段 */
 export const normalizePlotBindings = (context: PlotBindingsNormalizationContext): PlotBindingsNormalizationResult => {
   const { marks, guides, scales, coordinate, composition, facets, scaffolds } = context;
   marks.forEach(assertMarkBindingCompatibility);

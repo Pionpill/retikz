@@ -13,7 +13,7 @@ import { ChartDefaultsSchema } from './theme';
 
 const ChartPaddingSchema = LayoutContainerBoxSchema.shape.padding.unwrap();
 
-/** Chart 外部 layout 的正有限尺寸 */
+/** 图表外层布局配置（宽高、内边距与展示区域间距）的校验 schema */
 export const ChartLayoutSchema = strictObject({
   width: PositiveNumberSchema.optional().describe('External Chart border-box width'),
   height: PositiveNumberSchema.optional().describe('External Chart border-box height'),
@@ -66,9 +66,12 @@ export type ChartSourceShape<TFamily extends string, TRecipe extends ZodType> = 
 };
 
 /**
- * 按 family 与精确 recipe schema 创建 strict Source schema
+ * 按指定 family 与精确配方 schema 创建严格的 Chart Source schema，并校验根级 `coordinate` 与 `plotExtension.composition` 互斥
  * @template TFamily Chart family 判别字段的字面量类型
  * @template TRecipe 校验具体 chartType recipe 的 schema 类型
+ * @param family 稳定的 Chart family 字面量
+ * @param recipe 具体 chartType 对应的配方校验 schema
+ * @returns 完整的严格 Chart Source schema
  */
 export const createChartSourceSchema = <TFamily extends string, TRecipe extends ZodType>(
   family: TFamily,
@@ -92,22 +95,22 @@ export const createChartSourceSchema = <TFamily extends string, TRecipe extends 
 type IRChartSourceShell = ZodInfer<typeof ChartSourceShellSchema>;
 
 /**
- * Chart Source 的通用typed shell形态
- * @description exact recipe schema仍是运行时真源；erased shell只把开放owner operation保留为unknown字段，避免伪造闭合通用encoding union
+ * Chart Source IR 的通用外壳类型
+ * @description 运行时仍由各 chartType 的精确 schema 执行严格校验，此外壳类型用于跨类型解析与注册表边界
  */
 export type IRChartSource = Omit<IRChartSourceShell, 'recipe'> &
   Readonly<{
-    /** 经具体 chartType schema 校验的字段映射、属性与有序 mark 声明 */
+    /** 经具体 chartType schema 校验的字段映射、属性与有序图元声明 */
     recipe: Readonly<{
-      /** 当前exact recipe Definition的全局key */
+      /** 全局唯一的配方标识 */
       chartType: string;
-      /** 由exact chartType schema验证的开放owner operation与字段mapping */
+      /** 经具体 chartType schema 校验的字段映射集合 */
       encodings: Readonly<Record<string, unknown>>;
-      /** 当前recipe的constant property slots */
+      /** 当前配方的常量视觉与行为属性 */
       properties?: JsonObject;
-      /** 当前recipe允许的有序Chart marks */
+      /** 当前配方允许的有序作者侧 Chart mark 列表 */
       marks?: ReadonlyArray<JsonObject>;
-      /** exact recipe可拥有的其它已验证字段 */
+      /** 具体配方扩展的其他已校验字段 */
       [key: string]: unknown;
     }>;
   }>;

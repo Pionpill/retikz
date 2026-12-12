@@ -1,9 +1,10 @@
 import type { CompileWarning, IRScene } from '@retikz/core';
-import type { PropertyPath } from '@retikz/foundation';
+import type { IdAllocator, PropertyPath } from '@retikz/foundation';
 
 import type {
   finalizeSceneCompilation,
   CompileElementExecutor,
+  CompileNamespaceKey,
   CompileOwnerKey,
   CompileRuntime,
   NamespaceFrameChange,
@@ -12,8 +13,16 @@ import type {
   SubtreeCompileState,
 } from '../../execute';
 import type { executeWeaveScope } from '../element';
-import type { InputWeavePending, WeaveContribution, WeaveEntry, WeaveReferenceRead, WeaveRoot } from '../shared';
+import type {
+  InputWeavePending,
+  WeaveContribution,
+  WeaveEntry,
+  WeaveReferenceRead,
+  WeaveRoot,
+  WeaveScopeEntry,
+} from '../shared';
 import type { WeaveNameIndex, WeaveTransaction } from '../state';
+import type { WeaveTaskQueue } from './queue';
 
 /** 父容器读取的子输出，来自本批子树或已发布的只读贡献 */
 export type WeaveAssembledOutput = SubtreeCompileState | WeaveContribution['output'];
@@ -98,4 +107,42 @@ export type WeaveExecutionSelection = {
   retained: ReadonlyMap<WeaveEntry, WeaveContribution>;
   /** 待计算或待验证的声明 */
   pending: Map<WeaveEntry, WeaveUpdateRequest>;
+};
+
+/** 单次候选批次的共享状态与任务队列，供各阶段模块函数显式读写 */
+export type WeaveExecutionRuntime = {
+  /** 批次输入与外部回调能力 */
+  readonly context: WeaveExecutionContext;
+  /** 驱动选定的复用资格与待计算声明 */
+  readonly selection: WeaveExecutionSelection;
+  /** 单点孤立编辑时的唯一目标条目 */
+  readonly isolatedScope: WeaveEntry | undefined;
+  /** ⚡单直接变化子项所属的布局父 Scope，查询就绪时跳过兄弟扫描 */
+  readonly layoutParent: WeaveScopeEntry | undefined;
+  /** 根元素执行器 */
+  readonly rootExecutor: CompileElementExecutor;
+  /** 根输出帧 */
+  readonly rootFrame: SubtreeCompileRuntime;
+  /** 局部作用域 ID 分配器 */
+  readonly scopeIds: IdAllocator;
+  /** 本批已初始化的条目执行记录 */
+  readonly executions: Map<WeaveEntry, WeaveElementExecution>;
+  /** 本批命名空间标识表 */
+  readonly namespaces: Map<WeaveRoot | WeaveScopeEntry, CompileNamespaceKey>;
+  /** 本批作用域来源归属表 */
+  readonly owners: Map<WeaveScopeEntry, CompileOwnerKey>;
+  /** 已组装的只读或局部输出缓存 */
+  readonly assembled: Map<WeaveEntry, WeaveAssembledOutput>;
+  /** 子输出可见性变化、需刷新分组输出的祖先作用域 */
+  readonly changedOutputs: Set<WeaveScopeEntry>;
+  /** 正在检查依赖的条目集合 */
+  readonly checking: Set<WeaveEntry>;
+  /** 已完成上游依赖检查的条目集合 */
+  readonly checked: Set<WeaveEntry>;
+  /** ⚡跳过本批已重编译且未发布名称的连续实例缓存 */
+  readonly previousCandidates: Map<number, number>;
+  /** 本批作者 Composite 声明的输出地址表 */
+  readonly addressed: Map<WeaveEntry, Set<string>>;
+  /** 同步任务就绪队列 */
+  readonly queue: WeaveTaskQueue;
 };

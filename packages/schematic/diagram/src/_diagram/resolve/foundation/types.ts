@@ -6,54 +6,54 @@ import type { DiagramThemeDefinition } from '../../contract';
 import type { IRDiagramDefaults, IRDiagramFrame, IRDiagramPresentation } from '../../schemas';
 import type { CanonicalDiagramTheme } from '../theme';
 
-/** Diagram Foundation 解析使用的持久化片段集合 */
+/** Diagram 共享外框与展示区解析所需的输入片段 */
 export type DiagramFoundationSource = Readonly<{
   /** 图示标题、说明与显式图例内容 */
   presentation?: IRDiagramPresentation;
-  /** 覆盖主题的外框样式与区域间距 */
+  /** 覆盖主题的外框样式、图例停靠位置与区域间距 */
   frame?: IRDiagramFrame;
-  /** 应用于当前图示的稀疏默认片段 */
+  /** 当前图示实例声明的稀疏默认配置 */
   defaultDiagram?: IRDiagramDefaults;
 }>;
 
-/** Diagram Foundation 解析所需的调用位置上下文 */
+/** 解析 Diagram 共享外框与展示区所需的上下文 */
 export type DiagramFoundationResolveContext = Readonly<{
-  /** 当前宿主已经解析的 Core 主题 */
+  /** 当前生效的完整 Core Theme */
   theme: CanonicalTheme;
-  /** 可供当前图示选择的主题样式定义 */
+  /** 按名称索引的 Diagram 主题定义注册表 */
   diagramThemeDefinitions: ReadonlyMap<string, DiagramThemeDefinition>;
 }>;
 
-/** Diagram Foundation 解析后的完整 Frame */
+/** 解析完成并补全默认值的完整 Diagram 外框配置 */
 type CanonicalDiagramFrame = Readonly<{
-  /** 图例相对绘图区的最终方位 */
+  /** 图例相对主绘图区的停靠方位 */
   legendPosition: Side;
-  /** 图例沿绘图区交叉轴的对齐方式 */
+  /** 图例沿停靠边切线方向的对齐方式 */
   legendAlign: NonNullable<IRDiagramFrame['legendAlign']>;
-  /** 标题和说明区域之间的净间距 */
+  /** 标题与说明之间的间距，单位为用户单位 */
   titleDescriptionGap: number;
-  /** 标题说明块与绘图图例主体之间的净间距 */
+  /** 标题区与主绘图区之间的间距，单位为用户单位 */
   headingMainGap: number;
-  /** 绘图区与图例之间的净间距 */
+  /** 主绘图区与图例之间的间距，单位为用户单位 */
   drawingLegendGap: number;
   /** 外框边界与内部区域之间的内边距 */
   padding: number | IRBoxSpacing | undefined;
-  /** 已合并主题与显式覆盖的背景绘制输入 */
+  /** 合并主题与显式覆盖后的外框背景 */
   background?: IRSurface['background'];
-  /** 已合并主题与显式覆盖的外框描边 */
+  /** 合并主题与显式覆盖后的外框边框 */
   border?: IRSurface['border'];
-  /** 外框最终圆角半径 */
+  /** 外框圆角半径 */
   cornerRadius: number;
-  /** 内部内容超出外框时的可见性策略 */
+  /** 内容超出外框时的溢出策略 */
   overflow: LayoutOverflow;
 }>;
 
-/** Diagram Foundation lowering 的 canonical 输入 */
+/** Diagram 共享外框与展示区下沉所需的完整解析结果 */
 export type DiagramFoundationResolution = Readonly<{
   /** 待装配的标题、说明与显式图例内容 */
   presentation?: IRDiagramPresentation;
-  /** 已完成默认值与主题合并的外框参数 */
+  /** 已补全默认值与主题覆盖的完整外框配置 */
   frame: CanonicalDiagramFrame;
-  /** 用于标题与说明的最终文字外观 */
+  /** 标题与说明区域最终生效的文字外观 */
   presentationAppearance: CanonicalDiagramTheme['presentation'];
 }>;

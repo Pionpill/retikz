@@ -27,6 +27,7 @@ const intervalContributesBaseline = (mark: IRPlotIntervalMark, axis: 'primary' |
   );
 };
 
+/** 判断区间图元在指定坐标角色上是否消费位置编码通道（`band` 与 `span` 消费，`extent`、`proportional`、`full` 不消费） */
 export const intervalBoundConsumesRoleChannel = (mark: IRPlotIntervalMark, role: DimensionRole): boolean => {
   const bound = resolveIntervalBound(mark, role);
   return bound.kind === IntervalBoundKind.Band || bound.kind === IntervalBoundKind.Span;
@@ -73,9 +74,9 @@ export const createRoleDataAccess = (
   markRegistry: CoordinateResolveContext['markRegistry'],
   markDataViewsForRole: (role: DimensionRole) => Array<MarkDataView>,
 ) => {
-  // 收集某角色（位置 scale 名 + 通道角色）下所有 mark 的通道原始值（不预过滤）：
-  //   连续 scale 内部过滤为有限数求 extent、分类 scale 按数据序去重推断 domain。
-  // role 决定从哪个通道取值：cartesian 用 x/y；polar 用 angle??x / radius??y（mark 不写死笛卡尔）。
+  // 收集指定角色下所有图元的通道原始值（不预过滤）：
+  // 连续比例尺内部过滤为有限数求极值，分类比例尺按数据出现顺序去重推断定义域
+  // 角色决定通道来源（如笛卡尔为 x/y，极坐标为 angle/radius）
   const collectValues = (
     role: DimensionRole,
     axis: 'primary' | 'secondary' | undefined,
@@ -107,7 +108,7 @@ export const createRoleDataAccess = (
         for (const row of inputs) out.push(positionValue(position[role], row));
     }
 
-    // 值轴从 baseline 起：interval span / extent 按实际 role 纳入 0；path closure 仍由调用方显式请求。
+    // 值轴从基线起始：区间图元按实际角色纳入 0，路径闭合基线由调用方显式请求
     if (
       axis !== undefined &&
       node.marks.some(
@@ -182,11 +183,8 @@ export const createRoleDataAccess = (
     return types;
   };
 
-  /**
-   * 解析某 role 的有效 order 并检查绑定字段之间的顺序冲突
-   * @description 收集该 role 各绑定字段的非默认 order（!=='appearance'）：
-   *   ≥2 个不同非默认 order → throw；恰好 1 个 → 返回它；0 个 → undefined（保持现状出现序）
-   */
+  // 解析某角色的有效排序并检查绑定字段之间的顺序冲突：
+  // 收集该角色各绑定字段的非默认 order（非 'appearance'），多于 1 个不同排序时报错，恰好 1 个时返回，否则返回 undefined
   const resolveRoleOrder = (role: DimensionRole): NonNullable<IRDataFieldDefinition['order']> | undefined => {
     const found: Array<NonNullable<IRDataFieldDefinition['order']>> = [];
 

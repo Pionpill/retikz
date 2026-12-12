@@ -6,14 +6,14 @@ import type { IRTableCellLayoutDefaults } from '../../schemas';
 
 /** 表格结构解析选项 */
 export type TableStructureResolveOptions = Readonly<{
-  /** 根 Table 外部数据引用 */
+  /** 表格根绑定的外部数据引用 */
   data?: IRDataReference;
-  /** 在 Cell padding 物化前应用的已解析区域默认值 */
+  /** 在单元格内边距补全前生效的按区域默认内边距 */
   defaultCellLayout?: IRTableCellLayoutDefaults | null;
-  /** 宿主注入的外部 datasets */
+  /** 宿主注入的外部行数据集 */
   datasets?: ExternalDatasets;
-  /** 本次准备的规范结果，不再次解析源数据 */
+  /** 已完成预处理的数据结果 */
   preparedData?: PreparedTableData;
-  /** 用户自定义 structure definitions */
+  /** 自定义表格结构定义列表 */
   structureDefinitions?: ReadonlyArray<AnyTableStructureDefinition>;
 }>;

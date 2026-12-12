@@ -1,4 +1,4 @@
-/** 本包显式 React 组件显示名，不参与组件识别 */
+/** 本包 React 组件的 `displayName` 常量表 */
 export const ChartDisplayName = {
   BubbleChart: 'RetikzChartBubbleChart',
   BubbleEncodings: 'RetikzChartBubbleEncodings',

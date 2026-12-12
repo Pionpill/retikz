@@ -17,9 +17,11 @@ export const hasProjectCell = (coordinate: CoordinateFrame): coordinate is CellP
 };
 
 /**
- * 从 coordinate definition schema 中提取 registry key
- * @description definition schema 必须是包含 `type: z.literal('<coordinate-type>')` 的 ZodObject；
- *   该 literal 值就是 IR 中 `coordinate.type` 的真实判别串，也是 registry 的唯一键
+ * 从坐标系定义的 `schema.shape.type` 字面量提取注册表键
+ * @description 传入的 `schema` 必须为包含非空字符串字面量 `type` 的 `ZodObject`
+ * @param schema 坐标系定义的 Zod schema
+ * @returns 提取到的坐标系类型标识字符串
+ * @throws {RetikzPlotError} 当 `schema` 不是对象 schema 或 `type` 不是非空字符串字面量时抛出
  */
 export const extractCoordinateType = (schema: ZodType): string => {
   if (!(schema instanceof ZodObject)) {
