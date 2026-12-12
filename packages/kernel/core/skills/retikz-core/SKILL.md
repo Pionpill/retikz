@@ -1,51 +1,71 @@
 ---
 name: retikz-core
-description: Draw a Kernel JSON scene with nodes, coordinates, paths and scopes, without a framework or diagram provider.
+description: Create Retikz Core diagrams as compact JSON IR and export SVG or Canvas PNG. Includes a working scene, styles, paths and CLI commands.
 ---
 
-Use the installed CLI from the project directory: `pnpm exec retikz`, or the project's own `./node_modules/.bin/retikz` (PowerShell: `.\node_modules\.bin\retikz.cmd`). These run the same CLI. Once that binary works, it needs no global package manager or Corepack download.
+Start drawing from this guide. Skip setup probes, examples and schema calls unless blocked.
 
-## Build a scene
+## Start with a complete scene
 
-Use a fixed `viewBox` for a requested frame. Coordinates increase right and down; node positions are centers. Use the [JavaScript generator](scripts/generate-anchored-connection.js) to build ordinary JSON IR without importing Retikz, or start directly from the [JSON scene](examples/anchored-connection.json). To run the generator from your project directory and write `scene.json` there:
+Draw the requested content first. Use spacing and contrast for hierarchy; skip decorative icons, panels and repeated captions unless they convey information. Preserve required labels and distinctions.
 
-```sh
-node node_modules/@retikz/core/skills/retikz-core/scripts/generate-anchored-connection.js
+Use node anchors for connections and let Core trim the line and orient the arrow. Each directed path needs its own `arrow`: **`defaults.path.arrow` styles existing arrows but never creates them**. Start with the built-in arrow size; explicit length and width scale with stroke width.
+
+```json
+{
+  "type": "scene",
+  "version": 1,
+  "viewBox": { "x": 0, "y": 0, "width": 360, "height": 120 },
+  "children": [
+    { "type": "node", "id": "a", "position": [70, 60], "text": "A" },
+    { "type": "node", "id": "b", "position": [290, 60], "text": "B" },
+    {
+      "type": "path",
+      "arrow": { "end": { "shape": "stealth" } },
+      "children": [
+        { "type": "step", "kind": "move", "to": { "id": "a", "anchor": "right" } },
+        { "type": "step", "kind": "line", "to": { "id": "b", "anchor": "left" } }
+      ]
+    }
+  ]
+}
 ```
 
-Change the frame, positions and routing to match the drawing. For free geometry, a step's `to` can be an `[x, y]` pair instead of an anchor. A path needs at least two steps. Use `{type:'step', kind:'curve', control, to}` for a quadratic or `kind:'cubic'` with `control1`, `control2`, and `to`; controls are not waypoints. Close a filled outline with `{type:'step', kind:'cycle'}`. Label fonts and text colors belong on the label itself; arrowhead dimensions scale with stroke width.
+Coordinates increase right and down. Nodes center on `position`; side anchors are `left`, `right`, `top`, `bottom`. Box fields are siblings on the node: `{"layout":{"minimumSize":{"width":96,"height":40}},"cornerRadius":8}`. For unboxed text use transparent stroke and fill as below.
 
-For repeated elements, design the saved IR around the shared fields before generating the children:
+## Share styles before generating children
 
-- Put the family inside a `scope` with `defaults.node` (style, layout, shape) or `defaults.path` (style, settings for existing labels and arrows). Keep connected nodes, waypoints and routes in the same reference context and preserve paint order.
-- Emit only the varying properties on each child. Spreading a common style into every child in a JS loop makes the script shorter, not the JSON. Inspect the serialized scene for repeated font, layout or stroke objects.
-- Keep distinct shapes and annotations. For repeated, independent strokes with the same paint, use subpaths starting with `move` in one path when they need no separate arrows, labels or targets.
+For repeated labels, define a scope before the loop. Emit only overrides; spreading a shared style repeats it in JSON. `style.font` accepts e.g. `{family:'Microsoft YaHei, sans-serif',size:16,weight:'bold',style:'italic'}`.
 
-## Choosing fields
-
-| Need                     | Author fields                                                                                                                                                       |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Text at a point          | A node with `position`, `text`, `style.textColor` and `style.font` (`family`, `size`, `weight`, `style`).                                                           |
-| Box around text          | The default node shape is a rectangle. Set `layout.minimumSize`, `layout.padding`, top-level `cornerRadius`, and `style.fill` / `stroke` / `strokeWidth` as needed. |
-| Lines, contours, symbols | Build path steps from the drawing coordinates. Set `style.stroke`, `strokeWidth`, `fill` or `dashPattern` on the path, not on individual steps.                     |
-
-## Look up only what's missing
-
-The [plain JSON connector](examples/anchored-connection.json), [filled path](examples/path-steps.json), and [grouped route through a named coordinate](examples/showcase.json) are alternatives for different needs, not a sequence of setup steps. A `scope` moves its children together; a `coordinate` names an invisible waypoint. Domain composites require a registered provider.
-
-Start from the example when it already covers the geometry. If validation or the design requires an unfamiliar field, query that specific field. For example, to get the keys of a font object rather than printing an entire node schema in PowerShell:
-
-```powershell
-$cli = '.\node_modules\.bin\retikz.cmd'
-$font = (& $cli schema core node --path style.font | Out-String | ConvertFrom-Json).schema
-$font.properties.PSObject.Properties.Name
+```js
+const labels = {
+  type: 'scope',
+  defaults: {
+    node: { style: { stroke: '#00000000', fill: '#00000000', textColor: '#183b39', font: { size: 16 } } },
+  },
+  children: [],
+};
+scene.children.push(labels);
+for (const [x, y, text] of points) labels.children.push({ type: 'node', position: [x, y], text });
 ```
 
-Use the [manifest](manifest.json) for unknown component names. Keep values from a query for related lookups; recursively expanding a whole scene also expands variants irrelevant to the drawing.
+Use `defaults.node.layout` and `defaults.path.style` similarly. Defaults belong on scopes, never the scene root. Preserve paint order and keep connected elements together. Skip scopes that cost more than they save.
+
+## Geometry
+
+Use textless nodes for simple shapes instead of tracing their outlines. For a dot set `shape:'circle'` and `layout:{padding:0,minimumSize:{width:8,height:8}}` (diameter 8). For a rectangle use the default shape and `cornerRadius:0`. Set stroke and fill explicitly inside text scopes.
+
+For free paths use `to: [x,y]` instead of an anchor. Start with a move, then add at least one step. Close filled outlines with `{type:'step', kind:'cycle'}`. Set label fonts and colors on the label.
+
+Draw smooth outlines with a few quadratic (`kind:'curve', control, to`) or cubic (`kind:'cubic', control1, control2, to`) steps instead of dense line samples. Keep required crossings and extrema as endpoints; controls are not waypoints. Preserve measured vertices and sharp corners.
+
+For ticks, grids or hatching, collect `move` / `line` pairs in one path per style. Separate strokes that overlap or need their own arrows, labels or targets. Give IDs to referenced elements, not every static stroke.
+
+Path style example: `style:{stroke:'#486476',strokeWidth:2,dashPattern:[6,4],fill:'#00000000'}`.
 
 ## Deliver from one source
 
-After writing the scene, validate and render the requested formats. For example, in PowerShell:
+Serialize once with `JSON.stringify(scene)` (no indentation). In one shell, run the generator, validate, export only requested formats and check the result. Stop at the first error. PowerShell (SVG):
 
 ```powershell
 $cli = '.\node_modules\.bin\retikz.cmd'
@@ -53,7 +73,14 @@ $cli = '.\node_modules\.bin\retikz.cmd'
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 & $cli render scene.json -o result.svg --json
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-& $cli render scene.json -o result.png --json
+[xml]$svg = Get-Content result.svg -Raw -Encoding UTF8
+$svg.svg.viewBox
 ```
 
-The commands and their stdout are the execution record. Report the actual paths and diagnostics from those receipts; inspect the rendered files for visual or task-specific requirements that validation cannot establish.
+For Canvas use `-o result.png` instead of the SVG output and omit XML checks. Use receipts for paths and diagnostics. Review layout, connections and text together. Select relevant elements rather than printing entire files.
+
+## Only if needed
+
+See the [manifest](manifest.json) for unknown components. Query missing fields once with `retikz schema core <component> --path <field>`, not the whole scene.
+
+For missing patterns: [curves and fills](examples/path-steps.json), [shared styles and waypoints](examples/showcase.json), [computed routes](scripts/generate-scene.js).

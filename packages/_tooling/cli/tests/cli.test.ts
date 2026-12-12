@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -452,10 +453,22 @@ test('help option prints usage with exit code 0 and core skill examples validate
 
   const examplesDir = fileURLToPath(new URL('../../../kernel/core/skills/retikz-core/examples', import.meta.url));
   const exampleFiles = (await readdir(examplesDir)).filter(file => file.endsWith('.json')).sort();
-  expect(exampleFiles).toEqual(['anchored-connection.json', 'path-steps.json', 'showcase.json']);
+  expect(exampleFiles).toEqual(['path-steps.json', 'showcase.json']);
 
   const directory = await mkdtemp(join(tmpdir(), 'retikz-core-examples-'));
   onTestFinished(() => rm(directory, { recursive: true, force: true }));
+
+  const generator = join(examplesDir, '..', 'scripts', 'generate-scene.js');
+  execFileSync(process.execPath, [generator], { cwd: directory });
+  const generated = join(directory, 'scene.json');
+  const source = await readFile(generated, 'utf8');
+  expect(source).toBe(JSON.stringify(JSON.parse(source)));
+  expect((await cli(['validate', generated], 0)).warnings).toEqual([]);
+  const generatedSvg = join(directory, 'scene.svg');
+  await cli(['render', generated, '-o', generatedSvg], 0);
+  const diagram = await readFile(generatedSvg, 'utf8');
+  expect(diagram).toContain('Router');
+  expect(diagram).toContain('Archive');
 
   for (const file of exampleFiles) {
     const examplePath = join(examplesDir, file);
@@ -467,9 +480,7 @@ test('help option prints usage with exit code 0 and core skill examples validate
     expect(rendered.warnings, file).toEqual([]);
     const svg = await readFile(output, 'utf8');
     expect(svg, file).toContain('<svg');
-    if (file === 'anchored-connection.json') {
-      expect(svg).toContain('edge');
-    } else if (file === 'path-steps.json') {
+    if (file === 'path-steps.json') {
       expect(svg).toContain('<path');
     } else if (file === 'showcase.json') {
       expect(svg).toContain('Client');

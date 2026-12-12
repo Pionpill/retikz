@@ -2,11 +2,10 @@ import type { Lang } from '@/i18n';
 
 import cliPackagesRef from '../../../../../../../../packages/_tooling/cli/skills/retikz/references/packages.md?raw';
 import cliSkill from '../../../../../../../../packages/_tooling/cli/skills/retikz/SKILL.md?raw';
-import coreAnchoredExample from '../../../../../../../../packages/kernel/core/skills/retikz-core/examples/anchored-connection.json?raw';
 import corePathStepsExample from '../../../../../../../../packages/kernel/core/skills/retikz-core/examples/path-steps.json?raw';
 import coreShowcaseExample from '../../../../../../../../packages/kernel/core/skills/retikz-core/examples/showcase.json?raw';
 import coreManifest from '../../../../../../../../packages/kernel/core/skills/retikz-core/manifest.json?raw';
-import coreGenerator from '../../../../../../../../packages/kernel/core/skills/retikz-core/scripts/generate-anchored-connection.js?raw';
+import coreGenerator from '../../../../../../../../packages/kernel/core/skills/retikz-core/scripts/generate-scene.js?raw';
 import coreSkill from '../../../../../../../../packages/kernel/core/skills/retikz-core/SKILL.md?raw';
 import type { SkillEntry, SkillLocalizedText, SkillTreeNode } from './types';
 
@@ -75,18 +74,6 @@ export const PACKAGE_SKILLS = {
       content: coreManifest,
     },
     {
-      id: 'examples/anchored-connection.json',
-      kind: 'example',
-      packagePath: '@retikz/core/skills/retikz-core/examples/anchored-connection.json',
-      format: 'json',
-      title: 'anchored-connection.json',
-      description: {
-        zh: '固定画布内放置两个命名节点，并用带标签和箭头的路径连接节点相对锚点的最小 Core 场景。',
-        en: 'Minimal fixed-frame Core scene connecting two named nodes with a labeled stealth arrow between facing anchors.',
-      },
-      content: coreAnchoredExample,
-    },
-    {
       id: 'examples/path-steps.json',
       kind: 'example',
       packagePath: '@retikz/core/skills/retikz-core/examples/path-steps.json',
@@ -111,14 +98,14 @@ export const PACKAGE_SKILLS = {
       content: coreShowcaseExample,
     },
     {
-      id: 'scripts/generate-anchored-connection.js',
+      id: 'scripts/generate-scene.js',
       kind: 'script',
-      packagePath: '@retikz/core/skills/retikz-core/scripts/generate-anchored-connection.js',
+      packagePath: '@retikz/core/skills/retikz-core/scripts/generate-scene.js',
       format: 'javascript',
-      title: 'generate-anchored-connection.js',
+      title: 'generate-scene.js',
       description: {
-        zh: '用 Node.js 生成两个节点及其连线，将紧凑的 JSON IR 写入当前目录的 scene.json。',
-        en: 'Generate two connected nodes with Node.js and write compact JSON IR to scene.json in the working directory.',
+        zh: '根据目标列表计算画幅和节点位置，批量生成曲线连线，复用分组样式并写出紧凑的 scene.json。',
+        en: 'Compute the frame and node positions from a destination list, generate curved routes with shared styles, and write compact JSON IR to scene.json.',
       },
       content: coreGenerator,
     },
