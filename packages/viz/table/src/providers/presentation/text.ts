@@ -3,7 +3,7 @@ import { strictObject } from 'zod';
 import { defineCellPresentation } from '../../contract';
 import { BuiltinTableCellPresentation } from '../../schemas';
 
-/** 内置 text Cell presentation */
+/** 将标量值转为 Core 文本节点的内置单元格呈现器 */
 export const TEXT_CELL_PRESENTATION = defineCellPresentation({
   name: BuiltinTableCellPresentation.Text,
   optionsSchema: strictObject({}),

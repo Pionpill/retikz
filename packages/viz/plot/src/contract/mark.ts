@@ -6,38 +6,45 @@ export type InputMarkInstance = { kind: 'single' } | { kind: 'rows'; rows: Array
 /** 单个几何目标的真实实例身份，独立实例没有数据行 */
 export type MarkInstance = { kind: 'single' } | { kind: 'row'; row: DataRecord; transformedIndex: number };
 
-/** 将实例来源展开为稳定有序的几何消费目标，空结果保持为空 */
+/**
+ * 将图元实例来源展开为稳定有序的实例列表
+ * @param input 单例或多行数据实例来源
+ * @returns 展开后的实例列表；输入为空行集时返回空数组
+ */
 export const markInstances = (input: InputMarkInstance): Array<MarkInstance> =>
   input.kind === 'single'
     ? [{ kind: 'single' }]
     : input.rows.map((row, transformedIndex) => ({ kind: 'row', row, transformedIndex }));
 
-/** 取得声明内稳定的实例键，独立实例不借用行索引 */
+/**
+ * 取得图元声明内稳定的实例键
+ * @param instance 单个图元实例
+ * @returns 独立实例返回 `'single'`，数据行实例返回变换后行索引的字符串形式
+ */
 export const markInstanceKey = (instance: MarkInstance): string =>
   instance.kind === 'single' ? 'single' : String(instance.transformedIndex);
 
 /**
- * 区间柱（interval mark）摆放上下文：lowering 与 locator 共享的一次性派生量
- * @description 每 mark 构造一次（buildIntervalContext），随后逐行复用——把 band group 的子带划分
- *   （seriesRank / subWidth）收进一处，杜绝两处各算各的漂移。堆叠经 extent bounds 表达、不再走 ctx
+ * 区间图元摆放上下文，供图元下沉与定位器共用
+ * @description 每个区间图元构造一次并逐行复用，统一提供分类子带划分与比例宽度累积区间
  */
 export type IntervalContext = {
-  /** 按 role 保存的 band 子带上下文；仅 interval lowering / locator 共享，不进 IR */
+  /** 按坐标角色保存的分类带宽与子带划分上下文 */
   byRole: Partial<
     Record<
       string,
       {
-        /** 类别带宽（group 切子带、plain 直接用） */
+        /** 当前角色的类别带宽 */
         bandwidth: number;
-        /** band group 子带字段（bounds.<role> = band{group} 时有值；否则 undefined = 整带） */
+        /** 分组子带字段；配置 `band` 分组时存在，否则使用整条带宽 */
         group?: string;
-        /** group 值 → 子带序号（按数据序去重推断，与 lowering 一致） */
+        /** 分组取值到子带序号的映射，按数据首次出现顺序排列 */
         seriesRank: Map<string | number, number>;
-        /** 单子带宽（bandwidth / 子带数；无 group 下 = bandwidth） */
+        /** 单个子带宽度；无分组时等于 `bandwidth` */
         subWidth: number;
       }
     >
   >;
-  /** 按 role 保存的比例宽度累积区间；供 variable-width interval lowering / locator 共享，不进 IR */
+  /** 按坐标角色保存的比例宽度累积区间，供不等宽区间图元与定位器共用 */
   proportionalByRole?: Partial<Record<string, Map<DataRecord, [number, number]>>>;
 };

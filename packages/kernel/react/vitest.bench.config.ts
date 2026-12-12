@@ -2,7 +2,12 @@
 
 import { createRetikzDevPlugin } from '../../../config/vite/dev-plugin';
 import { BenchmarkReporter } from '../../../scripts/benchmarks/reporter';
-import { isSceneLifecycle, sceneBenchmarkFiles, sceneLifecycleBudget } from '../_benchmarks/scene-scales';
+import {
+  isSceneLifecycle,
+  sceneBatchBudget,
+  sceneBenchmarkFiles,
+  sceneLifecycleBudget,
+} from '../_benchmarks/scene-scales';
 
 export default defineConfig({
   plugins: [createRetikzDevPlugin()],
@@ -30,6 +35,18 @@ export default defineConfig({
         budgets: scenario => {
           if (scenario.id.endsWith('/reference') || scenario.id.endsWith('/single')) return undefined;
           if (isSceneLifecycle(scenario.id)) return sceneLifecycleBudget(scenario.id);
+          const [family, phase, scale] = scenario.id.split(' > ').at(-1)!.split('/');
+          if (family === 'element-batch') {
+            const count = Number(scale);
+            if (phase === 'update') return sceneBatchBudget(count);
+            return {
+              kind: 'workload',
+              metric: 'p50',
+              warningMs: count <= 100 ? 1 : 4,
+              errorMs: count <= 100 ? 2 : 8,
+              rationale: '百级/千级声明的补丁推导分别预留 1–2ms / 4–8ms，更新链路还需转换 JSX、归一化与提交',
+            };
+          }
           return {
             kind: 'workload',
             metric: 'p50',

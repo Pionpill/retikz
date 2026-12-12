@@ -35,8 +35,13 @@ import type { PlotsLoweringOptions } from './types';
 export const plotMarkTransformsOf = (mark: IRPlotMark): Array<IRDataTransformDeclaration> => mark.transforms ?? [];
 
 /**
- * 全部作用域先固定实现，再绑定本次根与实际分区进行单次计算
- * @template TSource 原生数据源句柄类型，关联数据绑定与执行器支持的源；默认 never 表示不接入原生源
+ * 为 Plot 的根、图元与分面作用域异步准备数据变换计划，并绑定一次性的执行入口
+ * @template TSource 原生数据源句柄类型，关联数据绑定与执行器支持的源；默认 `never` 表示不接入原生源
+ * @param spec Plot 根 IR 节点
+ * @param request 数据绑定、执行器、血缘与取消信号等准备参数
+ * @param options Plot 编译选项
+ * @returns 可执行一次的 `PlotDataPreparation` 句柄
+ * @throws {RetikzPlotError} 缺少目标数据绑定、绑定选项冲突、执行器不支持变换计划或准备阶段失败时抛出
  */
 export const preparePlotData = async <TSource = never>(
   spec: IRPlot,

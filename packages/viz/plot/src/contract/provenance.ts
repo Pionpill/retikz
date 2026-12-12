@@ -2,39 +2,42 @@ import type { DataRecord } from '@retikz/data';
 import type { JsonObject, JsonValue } from '@retikz/foundation';
 
 /**
- * provenance 下沉上下文：贯穿 expand -> mark -> guide，承载 plotId / dataReference / 各开关
- * @description provenance 关时不构造此对象（传 undefined），mark / guide 据此决定是否写 id / meta
+ * 数据来源追踪下沉上下文，贯穿展开、图元与引导组件下沉阶段
+ * @description 当所有来源追踪开关均关闭时不构造该对象（传入 `undefined`），下游据此省略 `id` 与 `meta`
  */
 export type ProvenanceContext = {
-  /** root.id；存在时作为 plot-local id 前缀，缺省则内部元素匿名 */
+  /** 绘图根节点标识；存在时作为绘图内元素 `id` 的命名空间前缀 */
   plotId?: string;
-  /** 数据集引用名，写入 root / per-datum meta */
+  /** 数据集引用名，写入根层与逐数据项 `meta` */
   dataReference: string;
-  /** 是否给每个 datum node 写 per-datum meta */
+  /** 是否为每个数据项节点写入逐数据项 `meta` */
   datumProvenance: boolean;
-  /** 数据属性名：把该字段值绑定成 `<plotId>.datum.<value>` 的 Node.id */
+  /** 数据项标识字段名，用于将字段值绑定为 `<plotId>.datum.<slug>` 形式的节点 `id` */
   datumIdField?: string;
 };
 
-/** datum id 登记器：行 -> `<plotId>.datum.<slug>`，由 expand 构造一次并跨 mark 共享 */
+/**
+ * 数据项标识登记器，按数据行生成 `<plotId>.datum.<slug>` 形式的唯一标识
+ * @param row 当前数据行
+ * @returns 生成的稳定节点标识
+ */
 export type DatumIdRegistrar = (row: DataRecord) => string;
 
-/**
- * 单个 mark 下沉时的 provenance 上下文
- * @description contract 层定义该形状，provider 只消费它，避免 contract 反向依赖 provider 实现
- */
+/** 单个图元下沉时携带的来源追踪上下文 */
 export type MarkProvenance = {
-  /** plot 级 provenance 上下文 */
+  /** 绘图级来源追踪上下文 */
   context: ProvenanceContext;
-  /** 当前 mark 在 spec.marks 的序号 */
+  /** 当前图元在 `spec.marks` 中的序号 */
   markIndex: number;
-  /** plot 级 datum id 登记器；无 datumIdField 或无 plotId 时省略 */
+  /** 绘图级数据项标识登记器；未配置 `datumIdField` 或缺少 `plotId` 时省略 */
   registerDatumId?: DatumIdRegistrar;
 };
 
 /**
- * 把任意值转成 id 路径段
- * @description 非字符串走 String()；点号会与 plot-local 命名层级冲突，因此替换为下划线
+ * 将任意值转为安全的标识路径段
+ * @description 非字符串值通过 `String()` 转换；点号会与绘图内命名层级冲突，因此替换为下划线
+ * @param value 待转换的任意值
+ * @returns 不含点号的路径段字符串
  */
 export const slug = (value: unknown): string => String(value).replace(/\./g, '_');
 
@@ -48,7 +51,12 @@ const toJsonValue = (value: unknown): JsonValue => {
   return String(value);
 };
 
-/** mark 图层来源 meta，写在每个 mark 的图层 Scope */
+/**
+ * 构造图元图层 Scope 的来源元数据
+ * @param markType 图元类型名
+ * @param markIndex 图元在 `spec.marks` 中的序号
+ * @returns 写入图元图层 Scope 的来源元数据对象
+ */
 export const markLayerMeta = (markType: string, markIndex: number): JsonObject => ({
   source: PLOT_SOURCE,
   layer: 'mark',
@@ -56,20 +64,35 @@ export const markLayerMeta = (markType: string, markIndex: number): JsonObject =
   markIndex,
 });
 
-/** guide 图层来源 meta，写在轴 / 网格 Scope */
+/**
+ * 构造坐标轴或网格图层 Scope 的来源元数据
+ * @param layer 引导图层类别（`'axis'` 或 `'grid'`）
+ * @param dimension 绑定的坐标系维度名
+ * @returns 写入引导图层 Scope 的来源元数据对象
+ */
 export const guideLayerMeta = (layer: 'axis' | 'grid', dimension: string): JsonObject => ({
   source: PLOT_SOURCE,
   layer,
   dimension,
 });
 
-/** root 来源 meta，写在外层 plot Scope */
+/**
+ * 构造外层 Plot 根 Scope 的来源元数据
+ * @param dataReference 绑定的数据集引用名
+ * @returns 写入根 Scope 的来源元数据对象
+ */
 export const rootMeta = (dataReference: string): JsonObject => ({
   source: PLOT_SOURCE,
   dataReference,
 });
 
-/** series Path 来源 meta，写在每条 series Path */
+/**
+ * 构造按系列分组路径的来源元数据
+ * @param markType 图元类型名
+ * @param markIndex 图元在 `spec.marks` 中的序号
+ * @param series 当前路径所属的系列值
+ * @returns 写入系列 Path 的来源元数据对象
+ */
 export const seriesPathMeta = (markType: string, markIndex: number, series: unknown): JsonObject => ({
   source: PLOT_SOURCE,
   layer: 'mark',
@@ -78,7 +101,17 @@ export const seriesPathMeta = (markType: string, markIndex: number, series: unkn
   series: toJsonValue(series),
 });
 
-/** per-datum 来源 meta，写在 point / interval / sector 的每个 datum Node */
+/**
+ * 构造单个数据项节点的来源元数据
+ * @param context 绘图级来源追踪上下文
+ * @param markType 图元类型名
+ * @param markIndex 图元在 `spec.marks` 中的序号
+ * @param transformedIndex 当前行在变换后结果中的索引
+ * @param sourceIndex 原始数据源中的单行索引
+ * @param series 当前数据项所属的系列值
+ * @param sourceIndices 聚合行对应的多个原始数据源索引列表；非空时优先于 `sourceIndex`
+ * @returns 写入数据项节点的来源元数据对象
+ */
 export const datumMeta = (
   context: ProvenanceContext,
   markType: string,
@@ -102,7 +135,13 @@ export const datumMeta = (
   return meta;
 };
 
-/** mark 图层 scope.id，存在 plotId 时生成 plot-local 稳定 id */
+/**
+ * 生成图元图层 Scope 的稳定标识
+ * @param plotId 绘图根节点标识
+ * @param markId 图元显式声明的标识
+ * @param markIndex 图元在 `spec.marks` 中的序号
+ * @returns 绘图内唯一图层标识；未提供 `plotId` 时返回 `undefined`
+ */
 export const markLayerId = (
   plotId: string | undefined,
   markId: string | undefined,
@@ -112,7 +151,15 @@ export const markLayerId = (
   return markId !== undefined ? `${plotId}.${markId}` : `${plotId}.mark.${markIndex}`;
 };
 
-/** guide scope.id，存在 plotId 时按 guide owner 与 paint phase 生成 plot-local 稳定 id */
+/**
+ * 生成坐标轴或网格图层 Scope 的稳定标识
+ * @param plotId 绘图根节点标识
+ * @param guideId 引导组件显式声明的标识
+ * @param layer 引导图层类别（`'axis'` 或 `'grid'`）
+ * @param dimension 绑定的坐标系维度名
+ * @param coordinateView 可选的坐标视图标识
+ * @returns 绘图内唯一引导图层标识；未提供 `plotId` 时返回 `undefined`
+ */
 export const guideLayerId = (
   plotId: string | undefined,
   guideId: string | undefined,

@@ -45,6 +45,12 @@ const polarSegmentAngles = (skeleton: ReadonlyArray<number>, start: number, end:
   return [start, ...middle, end];
 };
 
+/**
+ * 判断两个角度（单位为度）在圆周上是否指向同一方向
+ * @param left 第一个角度（度）
+ * @param right 第二个角度（度）
+ * @returns 余弦与正弦分量差均在 `DEFAULT_EPSILON` 内时返回 `true`
+ */
 export const samePolarDirection = (left: number, right: number): boolean => {
   const leftRadians = (left * Math.PI) / 180;
   const rightRadians = (right * Math.PI) / 180;
@@ -55,7 +61,12 @@ export const samePolarDirection = (left: number, right: number): boolean => {
   );
 };
 
-/** 非零角向 sweep 的起止方向是否重合 */
+/**
+ * 判断非零角向跨度的起止角度是否方向重合（形成闭合圆周）
+ * @param startAngle 起始角度（度）
+ * @param endAngle 终止角度（度）
+ * @returns 起止角度不相等且方向重合时返回 `true`
+ */
 export const isClosedPolarSweep = (startAngle: number, endAngle: number): boolean =>
   Math.abs(endAngle - startAngle) > DEFAULT_EPSILON && samePolarDirection(startAngle, endAngle);
 
@@ -278,10 +289,10 @@ const projectPolarChord = (input: InputPolarCoordinate, thetaDeg: number, radius
 };
 
 /**
- * 建二维极坐标运行时坐标帧
- * @description θ=primary.coordinate(angleValue)（度）、r=secondary.coordinate(radiusValue)；
- *   返回 [cx + r·cos(θ°), cy + r·sin(θ°)]，屏幕 y 向下、0°=+x、90°=+y（与 core polar 约定一致）。
- *   frame 同时提供 projectCell，将 x/y 输出区间闭式投影为 sector，供 interval / reference band 使用
+ * 创建二维极坐标运行时坐标帧
+ * @description 角度按屏幕 y 向下、`0°` 指向 `+x`、`90°` 指向 `+y` 的约定投影，并支持 `sector` 与直弦 `contour` 单元投影
+ * @param input 已解析的圆心、内外半径、角度范围、插值模式、角向骨架与位置比例尺
+ * @returns 二维极坐标运行时坐标帧
  */
 export const createPolarCoordinate = (input: InputPolarCoordinate): PolarCoordinateFrame => {
   const projectPolar = (thetaDeg: number, radius: number): Position | null =>
@@ -425,8 +436,13 @@ export const createPolarCoordinate = (input: InputPolarCoordinate): PolarCoordin
 };
 
 /**
- * 固定半径 Polar 边界下沉为 Core path steps
- * @description polar 使用精确 arc；chord 按 frame 的有序结构骨架连接，完整 sweep 在至少三个方向时闭合
+ * 将固定半径的极坐标边界下沉为 Core Path 步骤序列
+ * @description `polar` 模式生成精确圆或圆弧步骤；`chord` 模式沿 `frame.angularSkeleton` 生成折线，闭合跨度在至少有 3 个方向时自动闭合
+ * @param frame 二维极坐标帧
+ * @param radius 目标半径（用户坐标单位）
+ * @param interpolation 连接模式，默认取 `frame.interpolation`
+ * @param angleSpan 起止角度范围（度），默认取 `[frame.startAngle, frame.endAngle]`
+ * @returns 路径步骤序列；顶点数不足或无法投影时返回 `null`
  */
 export const polarFixedRadiusSteps = (
   frame: PolarCoordinateFrame,
@@ -541,9 +557,10 @@ export type InputPolar1DCoordinate = {
 };
 
 /**
- * 建一维极坐标运行时坐标帧
- * @description 单一 x 角色被解释为角向值，并投影到固定 radius 的圆周上。该 frame 只表达点/路径位置，
- *   不提供 projectCell；需要面积 cell 时必须使用 polar2D 或自定义带 projectCell 的 frame
+ * 创建一维极坐标运行时坐标帧
+ * @description 单一 `x` 角色映射为角向并投影到固定半径的圆周上；一维坐标无面积单元语义，不提供 `projectCell`
+ * @param input 已解析的圆心、固定半径、角度范围、连续性标记与角向比例尺
+ * @returns 一维极坐标运行时坐标帧
  */
 export const createPolar1DCoordinate = (input: InputPolar1DCoordinate): Polar1DCoordinateFrame => {
   const projectPolar = (thetaDeg: number, radius: number): Position | null =>
@@ -625,10 +642,12 @@ export type PolarVertex = {
 };
 
 /**
- * 连续角轴段内采样：在 [θ, r] scale 输出空间线性插值，逐点反投影成屏幕弧点
- * @description 相邻顶点间插 RETIKZ_POLAR_SEGMENT_SAMPLES 个中间点（在度 + 半径空间线性，非原始数据空间），
- *   使数据空间「常半径变角」的直边在屏幕弯成弧。顶点数 < 2 时直接返回各顶点投影点（不采样）。
- *   调用方只应在 frame.continuousAngle 为 true 时使用；分类角轴的相邻类别应保持弦连接
+ * 在连续角向极坐标输出空间 `[theta, radius]` 中对相邻顶点进行段内线性插值，并投影为屏幕弧点序列
+ * @description 适用于极坐标弧线插值模式；分类角轴的相邻类别应保持直弦连接。顶点数少于 2 时直接返回各顶点的投影点
+ * @param frame 二维极坐标帧
+ * @param vertices 按顺序排列的极坐标顶点列表
+ * @param options 可选配置；`closed: true` 时自动补全回到首顶点的闭合段
+ * @returns 采样并投影后的屏幕坐标点列表
  */
 export const densifyPolarSegments = (
   frame: PolarCoordinateFrame,

@@ -169,14 +169,23 @@ const shapeBoundaryResolutionOf = (layout: CompiledBoundaryGeometry): CanonicalN
   isShape: true,
 });
 
+/** 连接面求值的可选绑定、外边距与诊断选项 */
+export type BoundaryEvaluateOptions = {
+  /** 显式指定的连接面配置；省略时使用节点默认连接面 */
+  boundary?: IRBoundary;
+  /** 是否在拟合后的连接面上应用节点 margin */
+  applyMargin?: boolean;
+  /** 已完成确定化的连接面绑定，避免重复查表 */
+  canon?: CanonicalNodeBoundary;
+  /** 连接面求值过程中的诊断回调 */
+  warn?: (code: string, message: string) => void;
+  /** 连接面缓存与路径归属状态 */
+  state?: BoundaryState;
+};
+
 /** 选取已绑定的连接面配置并结合布局几何求值 */
-const bindLayoutBoundary = (
-  layout: CompiledBoundaryGeometry,
-  boundary: IRBoundary | undefined,
-  canon?: CanonicalNodeBoundary,
-  warn?: (code: string, message: string) => void,
-  state?: BoundaryState,
-) => {
+const bindLayoutBoundary = (layout: CompiledBoundaryGeometry, options: BoundaryEvaluateOptions = {}) => {
+  const { boundary, canon, warn, state } = options;
   const resolution =
     canon ??
     (boundary === 'shape'
@@ -204,14 +213,11 @@ const bindLayoutBoundary = (
 export const evaluateBoundaryPoint = (
   layout: CompiledBoundaryGeometry,
   toward: Position,
-  boundary?: IRBoundary,
-  canon?: CanonicalNodeBoundary,
-  warn?: (code: string, message: string) => void,
-  state?: BoundaryState,
+  options: Omit<BoundaryEvaluateOptions, 'applyMargin'> = {},
 ): Position => {
-  const { def, rect, params } = bindLayoutBoundary(layout, boundary, canon, warn, state);
+  const { def, rect, params } = bindLayoutBoundary(layout, options);
   const raw = def.computeBoundaryPoint(calculateExpandedBoundaryRect(rect, layout.geometry.margin), toward, params);
-  return snapshotProviderPosition(`Boundary '${boundaryKey(boundary)}' boundaryPoint`, raw);
+  return snapshotProviderPosition(`Boundary '${boundaryKey(options.boundary)}' boundaryPoint`, raw);
 };
 
 /** 注册项允许由调用方持有；仅优化未被替换的内置求交实现 */
@@ -267,12 +273,10 @@ const orthogonalRectangleExit = (
 export const clipBoundaryPolyline = (
   layout: CompiledBoundaryGeometry,
   points: ReadonlyArray<Position>,
-  boundary?: IRBoundary,
-  canon?: CanonicalNodeBoundary,
-  warn?: (code: string, message: string) => void,
-  state?: BoundaryState,
+  options: Omit<BoundaryEvaluateOptions, 'applyMargin'> = {},
 ): Array<Position> => {
-  const { def, rect, params } = bindLayoutBoundary(layout, boundary, canon, warn, state);
+  const { boundary } = options;
+  const { def, rect, params } = bindLayoutBoundary(layout, options);
   const outer = calculateExpandedBoundaryRect(rect, layout.geometry.margin);
   const center: Position = [outer.x, outer.y];
   let positionOwner: string | undefined;
@@ -316,11 +320,9 @@ export const clipBoundaryPolyline = (
 export const evaluateNamedBoundaryAnchor = (
   layout: CompiledBoundaryGeometry,
   name: string,
-  boundary?: IRBoundary,
-  applyMargin = false,
-  canon?: CanonicalNodeBoundary,
-  state?: BoundaryState,
+  options: Omit<BoundaryEvaluateOptions, 'warn'> = {},
 ): Position => {
+  const { boundary, applyMargin = false } = options;
   if (isAnchor(name)) {
     if (name === CenterAnchor.Center) {
       const own = snapshotOptionalProviderPosition(
@@ -342,7 +344,7 @@ export const evaluateNamedBoundaryAnchor = (
       return own ?? rectOps.anchor(shapeRect, name);
     }
 
-    const { def, rect, params } = bindLayoutBoundary(layout, boundary, canon, undefined, state);
+    const { def, rect, params } = bindLayoutBoundary(layout, options);
     const anchorRect = applyMargin ? calculateExpandedBoundaryRect(rect, layout.geometry.margin) : rect;
     const raw = def.resolveAnchor?.(anchorRect, name, params);
     return (
@@ -367,15 +369,13 @@ export const evaluateNamedBoundaryAnchor = (
 export const evaluateAngleBoundaryPoint = (
   layout: CompiledBoundaryGeometry,
   angleDeg: number,
-  boundary?: IRBoundary,
-  applyMargin = false,
-  canon?: CanonicalNodeBoundary,
-  state?: BoundaryState,
+  options: Omit<BoundaryEvaluateOptions, 'warn'> = {},
 ): Position => {
+  const { boundary, applyMargin = false } = options;
   const rad = angleDeg * DEG_TO_RAD;
   const lx = Math.cos(rad);
   const ly = Math.sin(rad);
-  const { def, rect, params } = bindLayoutBoundary(layout, boundary, canon, undefined, state);
+  const { def, rect, params } = bindLayoutBoundary(layout, options);
   const boundaryRect = applyMargin ? calculateExpandedBoundaryRect(rect, layout.geometry.margin) : rect;
   const rot = boundaryRect.rotate ?? 0;
   const cosR = Math.cos(rot);
@@ -400,10 +400,15 @@ const evaluateNamedAnchor = (
   state?: BoundaryState,
 ): IRPosition => {
   if (ANGLE_RE.test(anchorName)) {
-    return evaluateAngleBoundaryPoint(layout, Number(anchorName), boundary, true, canon, state);
+    return evaluateAngleBoundaryPoint(layout, Number(anchorName), { boundary, applyMargin: true, canon, state });
   }
 
-  return evaluateNamedBoundaryAnchor(layout, anchorName, boundary, isAnchor(anchorName), canon, state);
+  return evaluateNamedBoundaryAnchor(layout, anchorName, {
+    boundary,
+    applyMargin: isAnchor(anchorName),
+    canon,
+    state,
+  });
 };
 
 /** 不经过 WeakMap 缓存解析视觉 shape 的边上比例点 */
@@ -439,7 +444,8 @@ export const evaluateAnchorReference = (
   canon?: CanonicalNodeBoundary,
   state?: BoundaryState,
 ): IRPosition => {
-  if (typeof anchor === 'number') return evaluateAngleBoundaryPoint(layout, anchor, boundary, true, canon, state);
+  if (typeof anchor === 'number')
+    return evaluateAngleBoundaryPoint(layout, anchor, { boundary, applyMargin: true, canon, state });
   if (typeof anchor === 'string') return evaluateNamedAnchor(layout, anchor, boundary, canon, state);
   return calculateEdgePoint(layout, anchor.side, anchor.fraction);
 };

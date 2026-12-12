@@ -4,12 +4,12 @@ import { renderToSvg } from '@retikz/vanilla';
 
 import type { TableRenderer, TableRenderArtifactOptions, TableRenderArtifactResult, TableRenderOptions } from './types';
 
-/** 执行 Table schema 校验、lowering、Core compile 与 SVG 输出 */
+/** 执行表格编译与服务端 SVG 字符串渲染 */
 const renderTableImpl = (
   spec: IRTable,
   options: TableRenderOptions | TableRenderArtifactOptions = {},
 ): string | TableRenderArtifactResult => {
-  /** 判断 renderTable 是否请求 artifact sidecar */
+  // 判断调用方是否请求同时返回布局清单产物
   const requestsArtifacts = (
     renderOptions: TableRenderOptions | TableRenderArtifactOptions,
   ): renderOptions is TableRenderArtifactOptions => renderOptions.artifacts === true;
@@ -27,5 +27,5 @@ const renderTableImpl = (
   return Object.freeze({ svg, manifest: result.manifest });
 };
 
-/** 把单个 Table spec 一次性渲染为 SSR SVG，并可返回 layout manifest */
+/** 同步编译单个表格 IR 并渲染为 SVG 字符串；当 `artifacts: true` 时一并返回同次布局清单 */
 export const renderTable = renderTableImpl as TableRenderer;

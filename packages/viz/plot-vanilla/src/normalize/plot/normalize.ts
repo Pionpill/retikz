@@ -15,7 +15,13 @@ import type { InputPlot, InputPlotMark } from './input';
 import { applyDeclaration } from './member-normalizer';
 import { normalizePlotRoot } from './plot-root';
 
-/** 将 Plot Vanilla 输入归一为唯一的 Plot Source IR */
+/**
+ * 将 Plot 编写输入归一化为规范 `IRPlot`
+ * @template TMark 输入中包含的图元类型
+ * @param input Plot 编写输入
+ * @returns 归一化后的 `IRPlot`
+ * @throws {RetikzPlotVanillaError} 绑定简写冲突或未提供任何坐标系/组合布局来源时抛出
+ */
 export const normalizePlot = <TMark extends InputPlotMark>(input: InputPlot<TMark>): IRPlot => {
   const { marks, guides = [], facets = [], scaffolds = [], coordinate, composition, ...base } = input;
   const normalized = normalizePlotBindings({
@@ -45,7 +51,13 @@ export const normalizePlot = <TMark extends InputPlotMark>(input: InputPlot<TMar
   };
 };
 
-/** 把 JSON-safe Plot declarations 归一化为 Plot member fragment 与 runtime sidecar */
+/**
+ * 将收集到的 Plot 声明集合归一化为可序列化成员片段与运行时附属对象
+ * @param collection 收集器产出的声明与运行时数据源
+ * @param context 宿主归一化上下文
+ * @returns 包含成员片段与运行时附属对象的结果
+ * @throws {RetikzPlotVanillaError} 声明冲突、非法扩展子节点或 `resolveLabel` 缺少图元 ID 时抛出
+ */
 export const normalizePlotDeclarations = (
   collection: PlotDeclarationCollection,
   context: PlotAuthoringContext,

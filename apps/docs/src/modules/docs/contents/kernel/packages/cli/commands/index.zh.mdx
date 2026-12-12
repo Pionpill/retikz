@@ -1,0 +1,160 @@
+---
+title: 命令行与回执
+description: 查阅 retikz 全部子命令参数、--json 机器回执协议、退出码约定、输入限制与随包 Skill 机制。
+---
+
+`retikz` 是 `@retikz/cli` 提供的二进制入口，面向终端脚本、CI 检查和自动化 Agent 调用。所有子命令都支持 `--json` 输出单条结构化回执，并以确定退出码区分参数错误、输入错误、环境缺失与文件 I/O 失败。
+
+## 命令一览
+
+| 命令                                            | 位置参数             | 专用选项                                      | 职责                                      |
+| ----------------------------------------------- | -------------------- | --------------------------------------------- | ----------------------------------------- |
+| `retikz doctor`                                 | 无                   | —                                             | 报告 Node 与包版本、文本度量器与可用格式  |
+| `retikz schema [<package> [<name>]]`            | `0–2` 个             | `--path <field.path>`、`--depth <levels>`     | 实时查询已安装包的输入侧 JSON Schema      |
+| `retikz validate <file\|->`                     | `1` 个（文件或 `-`） | —                                             | 校验 IR Schema 并试编译一次，返回诊断信息 |
+| `retikz render <file\|-> -o <out.svg\|out.png>` | `1` 个（文件或 `-`） | `-o` / `--output`、`--theme`、`--dpr`、`--bg` | 单次编译并原子写出 SVG 或 PNG             |
+
+通用选项适用于全部命令：
+
+- `--json`：在 stdout 输出单条机器回执 JSON（换行结尾），不再向 stderr 单独打印诊断文本。
+- `-h` / `--help`：输出简明用法说明；与 `--json` 同用时返回 `data.usage`。
+
+## 各子命令行为
+
+### `doctor`
+
+探测当前运行环境与实际加载到的包版本，不读取任何 IR 文件。探测 `@napi-rs/canvas` 时会以 1×1 空白场景走通一次 `@retikz/render/canvas-node`，确认原生二进制在当前平台上真实可用。
+
+返回 `data` 字段如下：
+
+| 字段           | 类型                     | 说明                                                                       |
+| -------------- | ------------------------ | -------------------------------------------------------------------------- |
+| `node`         | `string`                 | 当前 `process.version`                                                     |
+| `versions`     | `Record<string, string>` | `@retikz/cli`、`@retikz/core`、`@retikz/reconciler`、`@retikz/render` 版本 |
+| `packages`     | `Array<string>`          | 当前注册可用于 `schema` 查询的包短名列表（当前为 `['core']`）              |
+| `formats`      | `Array<'svg' \| 'png'>`  | 可用输出格式；原生 Canvas 不可用时只含 `['svg']`                           |
+| `measurer`     | `'canvas' \| 'fallback'` | 当前文本度量器；`'canvas'` 表示原生精准测量，`'fallback'` 表示估算         |
+| `nativeCanvas` | `boolean`                | `@napi-rs/canvas` 原生绑定是否可用                                         |
+| `png`          | `boolean`                | 是否支持 PNG 导出（与 `nativeCanvas` 一致）                                |
+
+### `schema`
+
+按三级目录从已安装包公开入口实时导出输入侧 JSON Schema：
+
+- `retikz schema`：返回 `{ packages }`，列出每个可查询包的短名 `name`、npm 包名 `packageName` 与简介。
+- `retikz schema <package>`：读取包内 `skills/retikz-<package>/manifest.json`，返回 `{ packageName, version, schemas }`（按组件名排序）。
+- `retikz schema <package> <name>`：加载对应公开 Zod Schema 并按 `{ io: 'input', reused: 'ref', unrepresentable: 'any' }` 导出属性视图，返回 `{ packageName, version, name, description, schema }`。
+
+`--path` 与 `--depth` 仅在同时指定 `<package>` 和 `<name>` 时可用：
+
+- `--path <field.path>`：以 `.` 分隔作者字段名，自动穿透 `$ref`、联合分支与数组项；字段不存在或路径为空段时返回 `UNKNOWN_SCHEMA_PATH`（退出码 `2`）。
+- `--depth <levels>`：非负整数，默认 `1`，按可见对象属性层级计数；设为 `0` 时返回仅含可达 `$defs` 的自包含完整契约。
+
+### `validate`
+
+从指定文件路径或标准输入（`-`）读取 UTF-8 JSON，依次完成大小检查、JSON 解析、节点数与嵌套深度检查、`SceneSchema` 校验和单次 `SceneReconciler` 试编译。
+
+成功时 `data` 返回 `{ theme, measurer }`，编译期产生的告警汇总在回执的 `warnings` 数组中。
+
+### `render`
+
+复用与 `validate` 相同的校验与单次编译链路，再根据 `-o` / `--output` 的文件扩展名（忽略大小写，仅接受 `.svg` 或 `.png`）写出产物：
+
+- `--theme light|dark`：显式覆盖场景主题模式；省略时沿用 IR 中的 `theme.mode`（默认 `'light'`）。
+- `--dpr <scale>`：仅限 PNG，正有限数，默认 `1`。
+- `--bg <color>`：仅限 PNG，非空白背景色字符串；省略时保留透明通道。
+- **原子替换**：输出先以独占方式写入目标目录中的临时文件，成功后再 `rename` 到目标路径，并在 `finally` 中清理临时文件；编译或写入失败不会损坏已有成品。
+- SVG 渲染会自动补全根节点的 `xmlns="http://www.w3.org/2000/svg"`，并收集动画降级告警（`SVG_ANIMATION_WARN`）。
+
+## 输出模式与机器回执
+
+<DocTabs defaultValue="json">
+<DocTab value="json" label="--json 机器回执">
+
+传 `--json` 时，无论成功或失败，stdout 只输出一行完整 JSON 回执，stderr 不额外输出诊断：
+
+```json
+{
+  "receiptVersion": 1,
+  "command": "render",
+  "ok": true,
+  "errors": [],
+  "warnings": [],
+  "artifacts": [{ "path": "figure.svg", "format": "svg", "bytes": 1842 }],
+  "data": { "theme": "light", "measurer": "canvas" }
+}
+```
+
+| 字段             | 说明                                                                |
+| ---------------- | ------------------------------------------------------------------- |
+| `receiptVersion` | 固定为 `1`                                                          |
+| `command`        | 解析到的首个子命令名（参数失败时尽量预扫识别，帮助模式为 `'help'`） |
+| `ok`             | `exitCode === 0` 时为 `true`                                        |
+| `errors`         | 失败时的结构化 `Diagnostic` 列表                                    |
+| `warnings`       | 编译与 SVG 渲染阶段收集的告警列表                                   |
+| `artifacts`      | 本次成功写出的产物清单（含 `path`、`format`、`bytes`）              |
+| `data`           | 命令成功时的载荷数据                                                |
+
+</DocTab>
+<DocTab value="human" label="默认终端输出">
+
+不传 `--json` 时：
+
+- `errors` 与 `warnings` 逐条写到 stderr，格式为 `code: path: message`（无 `path` 时省略该段）。
+- 命令成功时，`render` 不向 stdout 输出内容；`doctor`、`schema`、`validate` 以缩进 JSON 打印 `data`；`--help` 打印纯文本用法说明。
+
+</DocTab>
+</DocTabs>
+
+### 诊断与 JSON Pointer
+
+每条 `Diagnostic` 包含 `code`、`message` 以及可选的 `path` 与 `hint`：
+
+- `path` 采用 RFC 6901 JSON Pointer（如 `/children/0/position/1`），指向原始 IR 中的位置；`~` 转义为 `~0`，`/` 转义为 `~1`。
+- 空字符串 `""` 指向根对象；缺少 `path` 字段表示无法可靠定位到单个 IR 节点，不应将其当作根路径。
+- 针对联合类型（union）校验失败，CLI 会先排除根类型或判别字段（`type` / `kind` / `namespace`）不匹配的分支，避免跨分支噪音掩盖真实出错字段。
+
+## 退出码与限制
+
+### 退出码契约
+
+| 退出码 | 含义             | 典型触发场景与回执码                                                                               |
+| ------ | ---------------- | -------------------------------------------------------------------------------------------------- |
+| `0`    | 成功             | 命令执行完成且无阻塞错误（允许携带 `warnings`）                                                    |
+| `1`    | 内部或未知异常   | 未分类异常（`INTERNAL`）、已安装包清单或 Schema 导出损坏                                           |
+| `2`    | 参数或用法错误   | 未知子命令、非法选项组合、`UNKNOWN_PACKAGE`、`UNKNOWN_SCHEMA`、`UNKNOWN_SCHEMA_PATH`、超限 `--dpr` |
+| `3`    | 输入与编译错误   | `IR_LIMIT`、`JSON_PARSE`、`IR_TYPE`、`IR_SCHEMA`、Core 编译错误、`PNG_SIZE`（基础画布超限）        |
+| `4`    | 依赖或后端不可用 | 目标包不可解析（`PACKAGE_UNAVAILABLE`）、PNG 缺少可用 `@napi-rs/canvas`（`CANVAS_UNAVAILABLE`）    |
+| `5`    | 文件 I/O 错误    | 源文件不存在、输出目录不可写等系统调用失败（`FILE_IO`）                                            |
+
+### 输入与位图限制
+
+- **输入体积**：文件与标准输入共享 8 MiB 上限；解析后最多 500,000 个 JSON 值、最多 128 层嵌套。
+- **PNG 位图分配**：输出宽高必须为正，且 `ceil(width * dpr)` 与 `ceil(height * dpr)` 均不超过 `16384` px，总像素不超过 `16,777,216`（16M 像素）。若 `dpr=1` 可容纳仅因倍率过大超限，返回退出码 `2` 并提示降低 DPR；若基础尺寸本身超限，返回退出码 `3` 与 `PNG_SIZE`。
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    {
+      title: 'Agent Skill',
+      description: '了解 @retikz/cli 入口 Skill 与各领域包 Skill 的分层接入方式',
+      url: '/kernel/packages/cli/skills',
+    },
+    {
+      title: 'Node 编程接口',
+      description: '在 Node.js 进程内直接调用 prepareDiagram、renderPrepared、renderPng 与 describeSchema',
+      url: '/kernel/packages/cli/node-api',
+    },
+    {
+      title: 'API 参考',
+      description: '查看 @retikz/cli 全部导出的函数签名、类型字段与错误码',
+      url: '/kernel/packages/cli/reference',
+    },
+    {
+      title: '使用指南',
+      description: '按端到端步骤体验 doctor、schema 查询、validate 排错与 render 导出',
+      url: '/kernel/packages/cli/usage',
+    },
+  ]}
+/>

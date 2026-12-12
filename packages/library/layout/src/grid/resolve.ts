@@ -17,34 +17,42 @@ const DEFAULT_GRID_ALIGN_ITEMS = GridLayoutSchema.shape.alignItems.parse(undefin
 const DEFAULT_GRID_JUSTIFY_CONTENT = GridLayoutSchema.shape.justifyContent.parse(undefined);
 const DEFAULT_GRID_ALIGN_CONTENT = GridLayoutSchema.shape.alignContent.parse(undefined);
 
-/** 已确定跨度的网格轴放置配置 */
+/** 已补齐默认跨度的单轴网格放置配置 */
 export type CanonicalGridPlacement = IRGridPlacement & Required<Pick<IRGridPlacement, 'span'>>;
 
-/** 已展开 margin 与轴放置配置的 Grid 子项 */
+/** 已展开外边距并补齐行列放置默认跨度的网格子项配置 */
 export type CanonicalGridLayoutItem = Omit<IRGridLayoutItem, 'margin' | 'column' | 'row'> & {
-  /** 已展开为四边数值的子项外边距 */
+  /** 展开为四边数值的子项外边距 */
   margin: LayoutInsets;
-  /** 已展开简写的列放置声明 */
+  /** 已补齐默认跨度的列放置配置 */
   column: CanonicalGridPlacement;
-  /** 已展开简写的行放置声明 */
+  /** 已补齐默认跨度的行放置配置 */
   row: CanonicalGridPlacement;
 };
 
-/** Grid 求解器消费的完整容器配置 */
+/** 供网格布局求解器直接消费的完整容器配置，所有省略字段均已补齐默认值 */
 export type CanonicalGridLayout = Pick<IRGridLayout, 'id' | 'key'> &
   Required<Omit<IRGridLayout, keyof IRLayoutContainerBox | 'children' | 'id' | 'key' | 'paintOnly' | 'pointerEvents'>> &
   CanonicalLayoutContainerBox & {
-    /** 按作者顺序排列的已解析 Grid 子项 */
+    /** 按作者顺序排列的已解析网格子项列表 */
     children: Array<CanonicalGridLayoutItem>;
   };
 
-/** 确定轴放置跨度，保留自动定位的空 start */
+/**
+ * 补齐单轴放置配置的默认跨度，省略起点时保持为空以交由自动放置
+ * @param source 作者声明的单轴放置配置
+ * @returns 跨度已确定的单轴放置配置
+ */
 const resolveGridPlacement = (source: IRGridPlacement | undefined): CanonicalGridPlacement => ({
   ...source,
   span: source?.span ?? DEFAULT_GRID_PLACEMENT_SPAN,
 });
 
-/** 在轨道测量前确定 Grid 容器与子项配置 */
+/**
+ * 解析网格布局输入节点，补齐容器盒模型、轨道默认值、对齐策略及子项外边距与跨度
+ * @param source 网格布局的原始输入节点
+ * @returns 字段完整、可供布局管线直接求解的网格容器配置
+ */
 export const resolveGridLayout = (source: IRGridLayout): CanonicalGridLayout => ({
   ...source,
   ...resolveLayoutContainerBox(source),

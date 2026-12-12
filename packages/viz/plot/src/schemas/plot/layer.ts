@@ -23,6 +23,7 @@ export const PlotLayerZIndex = {
   Interaction: 900,
 } as const;
 
+/** Plot 语义图层默认堆叠次序取值 */
 export type PlotLayerZIndex = ValueOf<typeof PlotLayerZIndex>;
 
 /** 校验绘图语义图层的堆叠次序覆盖 */

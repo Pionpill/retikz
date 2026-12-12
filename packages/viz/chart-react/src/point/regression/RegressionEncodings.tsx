@@ -3,9 +3,9 @@ import type { FC } from 'react';
 
 import { ChartDisplayName } from '../../display-name';
 
-/** Regression 字段映射声明属性 */
+/** `RegressionEncodings` 组件的属性 */
 export type RegressionEncodingsProps = IRRegressionChartEncodings;
 
-/** 声明 Regression 精确字段映射 */
+/** 声明回归图的精确字段映射，作为 `<RegressionChart>` 的直接子声明使用 */
 export const RegressionEncodings: FC<RegressionEncodingsProps> = () => null;
 RegressionEncodings.displayName = ChartDisplayName.RegressionEncodings;

@@ -4,14 +4,17 @@ import { NonNegativeNumberSchema } from '@retikz/foundation';
 import { array, literal, never, strictObject, string, union, enum as zodEnum } from 'zod';
 import type { ZodType, input as ZodInput } from 'zod';
 
-/** 树节点复用 Core 的形状、外观与文字布局 */
+/** 校验树节点的稀疏外观覆盖，允许覆盖节点形状（`shape`）、描边填充样式（`style`）与文字排布布局（`layout`） */
 export const TreeNodeSchema = strictObject({
   shape: NodeSchema.shape.shape.describe('Node shape; defaults to circle after merging overrides.'),
   style: NodeSchema.shape.style,
   layout: NodeSchema.shape.layout,
 });
 
-/** 节点静态默认真源，合并稀疏作者配置后应用 */
+/**
+ * 校验并补齐树节点的默认配置，在合并全局 `defaultNode` 与局部 `node` 覆盖后应用
+ * @description 默认形状为 `'circle'`，默认描边为 `'currentColor'`、线宽 `1`、填充 `'none'`，默认最小尺寸 `32`、内边距 `2`、外边距 `0`
+ */
 export const TreeNodeDefaultsSchema = TreeNodeSchema.extend({
   shape: NodeSchema.shape.shape.unwrap().default('circle'),
   style: NodeSchema.shape.style.unwrap().extend({
@@ -26,10 +29,13 @@ export const TreeNodeDefaultsSchema = TreeNodeSchema.extend({
   }),
 });
 
-/** 父子连接复用 Core 路径外观，结构由 Tree 决定 */
+/** 父子连线复用的核心路径外观配置，路径端点与折线几何由树布局生成 */
 const TreePathSchema = PathSchema.omit({ type: true, id: true, children: true, kind: true, kindOptions: true });
 
-/** 稀疏连接覆盖，默认直线，分数仅用于三段折线 */
+/**
+ * 校验树父子连线的稀疏覆盖配置，支持直线（`'straight'`）、两段直角折线（`'-|'`、`'|-'`）与三段折线（`'-|-'`、`'|-|'`）
+ * @description 中间转折比例 `fraction` 仅在三段折线分支中接受
+ */
 export const TreeConnectionSchema = union([
   strictObject({
     route: zodEnum(['straight', '-|', '|-']).optional(),
@@ -43,7 +49,7 @@ export const TreeConnectionSchema = union([
   }),
 ]);
 
-/** 路径静态默认在稀疏覆盖合并后物化 */
+/** 树连线路径的默认外观配置，在合并全局与节点级覆盖后补齐默认描边、填充与空标记列表 */
 const TreePathDefaultsSchema = TreePathSchema.extend({
   style: PathSchema.shape.style.unwrap().extend({
     stroke: PathSchema.shape.style.unwrap().shape.stroke.default('currentColor'),
@@ -53,7 +59,10 @@ const TreePathDefaultsSchema = TreePathSchema.extend({
   marks: PathSchema.shape.marks.unwrap().default([]),
 });
 
-/** 连接静态默认真源，不用于提前物化逐项覆盖 */
+/**
+ * 校验并补齐树父子连线的完整默认配置，在合并全局 `defaultConnection` 与节点级 `connection` 后应用
+ * @description 默认路由为 `'straight'`，路径默认描边为 `'currentColor'`、线宽 `1`、填充 `'none'`、标记为空数组
+ */
 export const TreeConnectionDefaultsSchema = union([
   TreeConnectionSchema.options[0].extend({
     route: TreeConnectionSchema.options[0].shape.route.unwrap().default('straight'),
@@ -62,14 +71,14 @@ export const TreeConnectionDefaultsSchema = union([
   TreeConnectionSchema.options[1].extend({ path: TreePathDefaultsSchema }),
 ]);
 
-/** 树的物理方向与边界净间距 */
+/** 校验树的整体布局配置，包含生长方向（`direction` 默认 `'down'`）、相邻层级间距（`levelGap` 默认 `32`）与兄弟子树包络间距（`siblingGap` 默认 `24`） */
 export const TreeLayoutSchema = strictObject({
   direction: zodEnum(['down', 'up', 'right', 'left']).default('down').describe('Direction from root to descendants.'),
   levelGap: NonNegativeNumberSchema.default(32).describe('Clearance between adjacent levels.'),
   siblingGap: NonNegativeNumberSchema.default(24).describe('Clearance between sibling subtree envelopes.'),
 });
 
-/** 显式节点的非递归字段真源 */
+/** 校验显式树节点对象除 `children` 外的字段，包含节点 `id`、文本内容 `content`、局部节点覆盖 `node` 及入边配置 `connection` */
 export const TreeItemFieldsSchema = strictObject({
   id: NodeSchema.shape.id,
   content: string().optional().describe('Literal node text; omitted means an empty visible node.'),
@@ -79,7 +88,7 @@ export const TreeItemFieldsSchema = strictObject({
     .describe('Parent-child connection overrides; false hides the connection.'),
 });
 
-/** 显式节点或文字叶节点 */
+/** 校验递归树节点声明，支持纯文本叶节点字符串，或带局部配置及有序子节点列表（允许 `null` 空占位槽）的节点对象 */
 export const TreeItemSchema: ZodType<IRTreeItem, IRTreeItem> = union([
   string(),
   TreeItemFieldsSchema.extend({
@@ -89,7 +98,10 @@ export const TreeItemSchema: ZodType<IRTreeItem, IRTreeItem> = union([
   }),
 ]);
 
-/** 以根节点描述的静态有序树 */
+/**
+ * 校验树（Tree）组件的完整声明输入，以 `root` 描述静态有序树结构（传 `null` 表示空树，根节点不可配置入边 `connection`）
+ * @description 支持全局 `defaultNode` 与 `defaultConnection` 覆盖，并校验整棵树中显式节点 `id` 互不重复
+ */
 export const TreeSchema = CompositeBaseSchema.extend({
   namespace: literal('standard').describe('Standard composite namespace.'),
   type: literal('tree').describe('Tree composite discriminator.'),
@@ -123,22 +135,22 @@ export const TreeSchema = CompositeBaseSchema.extend({
   visit(source.root, ['root']);
 });
 
-/** 文字叶节点或带子节点和局部配置的递归节点 */
+/** 树节点声明输入，可为纯文本叶节点字符串，或包含局部样式、入边与有序子节点的递归对象 */
 export type IRTreeItem =
   | string
   | (ZodInput<typeof TreeItemFieldsSchema> & {
-      /** 有序子节点；null 保留空子槽 */
+      /** 有序子节点列表；传入 `null` 时保留对应位置的空子槽以维持兄弟对齐 */
       children?: Array<IRTreeItem | null>;
     });
 
-/** 树节点的稀疏外观与文字布局覆盖 */
+/** 树节点的局部形状、样式与文字布局覆盖配置 */
 export type IRTreeNode = ZodInput<typeof TreeNodeSchema>;
 
-/** 树父子连线的稀疏路由与路径外观覆盖 */
+/** 树父子连线的路由方式、折点比例与路径外观覆盖配置 */
 export type IRTreeConnection = ZodInput<typeof TreeConnectionSchema>;
 
-/** 树的生长方向与层级/兄弟间距配置 */
+/** 树的生长方向、相邻层级间距与兄弟子树间距配置 */
 export type IRTreeLayout = ZodInput<typeof TreeLayoutSchema>;
 
-/** 以 root 描述结构并保留完整 Scope 的静态树 Source */
+/** 树（Tree）组件的声明式输入类型，以 `root` 描述整棵有序树并继承容器作用域属性 */
 export type IRTree = Omit<ZodInput<typeof TreeSchema>, keyof IRScopeProps> & IRScopeProps;

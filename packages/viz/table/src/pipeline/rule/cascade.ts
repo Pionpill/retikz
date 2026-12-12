@@ -28,22 +28,29 @@ const BORDER_SIDES = ['top', 'right', 'bottom', 'left'] as const;
 
 type MutableAppearanceTrace = Partial<Record<TableCellAppearanceTracePath, TableCellPlanSource>>;
 
-/** 把 trace path 收窄到公开闭合枚举 */
+/** 校验并收窄外观溯源路径到规范叶路径枚举 */
 const tracePathOf = (path: string): TableCellAppearanceTracePath => TableCellAppearanceTracePathSchema.parse(path);
 
-/** 删除被整体 replacement 覆盖的旧 winner 路径 */
+/** 移除被整体替换字段覆盖的旧溯源子路径 */
 const removeTraceSubtree = (trace: MutableAppearanceTrace, path: string): void => {
   Object.keys(trace).forEach(key => {
     if (key === path || key.startsWith(`${path}/`)) delete trace[key as TableCellAppearanceTracePath];
   });
 };
 
-/** 写入单个 appearance winner */
+/** 写入单个外观叶路径的胜出者来源 */
 const setTrace = (trace: MutableAppearanceTrace, path: string, source: TableCellPlanSource): void => {
   trace[tracePathOf(path)] = structuredClone(source);
 };
 
-/** 按 Cell appearance 的闭合字段规则合并一次 patch */
+/**
+ * 按单元格外观的字段级联规则合并单次补丁并同步更新逐叶溯源
+ * @param appearance 当前累积的单元格外观
+ * @param currentTrace 当前外观的逐叶来源溯源
+ * @param patch 待叠加的外观补丁
+ * @param source 本次补丁对应的来源标识
+ * @returns 已递归冻结的新外观对象与更新后的逐叶溯源
+ */
 export const cascadeTableCellAppearance = (
   appearance: IRTableCellAppearance,
   currentTrace: TableCellAppearanceTrace,

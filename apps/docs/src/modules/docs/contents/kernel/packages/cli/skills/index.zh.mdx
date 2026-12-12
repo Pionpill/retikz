@@ -1,0 +1,64 @@
+---
+title: Agent Skill
+description: 了解 @retikz/cli 随包入口 Skill 与各领域包 Skill 的分层协作机制，并浏览 retikz 随包 Skill 卡片。
+---
+
+Retikz 的 Agent Skill 采用**随包分发、按包分层**的方式组织，随各 npm 包一起发布，始终与当前安装版本保持一致，不另存离线 Schema。
+
+## 分层与接入方式
+
+随着支持 CLI 的领域包增多，Skill 分为两层协作：
+
+| 层级       | 分发位置                          | 职责                                                                    |
+| ---------- | --------------------------------- | ----------------------------------------------------------------------- |
+| 入口 Skill | `@retikz/cli` (`skills/retikz/`)  | 提供紧凑 JSON、校验、导出和按需诊断的命令，以及可用包索引               |
+| 领域 Skill | 各功能包 (`skills/retikz-<pkg>/`) | 提供该领域包的 IR 写法、可查询组件清单 `manifest.json` 与最小可运行示例 |
+
+- **按需组合加载**：Agent 宿主加载入口 `retikz` Skill 后，按任务需要的图形领域一并引入对应包的 Skill 目录（例如绘制 Core 图形时加载 `@retikz/core` 的 `skills/retikz-core/`）。
+- **显式注册**：仅通过包管理器安装 npm 包不会自动向外部 Agent 宿主注册 Skill，需要按所用宿主的方式将 `node_modules/@retikz/<pkg>/skills/...` 接入技能目录。
+- **单一真源**：Skill 不内联完整 Schema，需要字段定义时一律通过 `retikz schema <package> <name> --path ...` 向当前已安装包实时查询。
+
+## 在项目中加载 Core 绘图技能
+
+如果宿主从项目的 `.agents/skills/` 发现技能，将以下两个**完整目录**复制或链接到对应位置。保留子目录，确保示例和脚本的相对链接可用。使用副本时，升级 npm 包后也要更新副本。
+
+| 安装包中的目录                                  | 项目中的目录                  |
+| ----------------------------------------------- | ----------------------------- |
+| `node_modules/@retikz/cli/skills/retikz/`       | `.agents/skills/retikz/`      |
+| `node_modules/@retikz/core/skills/retikz-core/` | `.agents/skills/retikz-core/` |
+
+加载后可直接从 Core 的场景示例开始，写入紧凑 JSON，再运行 `validate` 和 `render`。不确定字段时用 `schema --path` 查询对应分支，输出后端不可用时用 `doctor` 排查。
+
+## 随包技能文件
+
+点击卡片在弹窗中查看 `@retikz/cli` 随包分发的入口 Skill 与包索引全文：
+
+<PackageSkill skill="retikz" />
+
+## 已接入的领域 Skill
+
+| CLI 包短名 | npm 包         | 随包目录              | 技能文档                              |
+| ---------- | -------------- | --------------------- | ------------------------------------- |
+| `core`     | `@retikz/core` | `skills/retikz-core/` | [skill · 技能](/kernel/tooling/skill) |
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    {
+      title: 'skill · 技能',
+      description: '浏览 @retikz/core 随包分发的 retikz-core Skill、manifest.json、JSON 示例与 Node.js 生成脚本',
+      url: '/kernel/tooling/skill',
+    },
+    {
+      title: '使用指南',
+      description: '按端到端步骤体验 doctor、三级 schema 查询、validate 与 render',
+      url: '/kernel/packages/cli/usage',
+    },
+    {
+      title: '命令行与回执',
+      description: '查阅 --json 机器回执协议、诊断 JSON Pointer 与 0-5 退出码契约',
+      url: '/kernel/packages/cli/commands',
+    },
+  ]}
+/>

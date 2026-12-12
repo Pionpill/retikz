@@ -100,8 +100,8 @@ const assertValidGuideDimensions = (
 };
 
 /**
- * 按坐标系必填角色集校验每个位置 mark 的 encoding
- * @description sector 无位置通道（角度来自累积界）→ 跳过；其余 mark 缺任一必填角色通道 → fail-loud
+ * 按坐标系必填角色集校验每个位置图元的编码
+ * @description 区间图元的 `extent` 与 `full` 边界不消费该角色的位置通道；其余图元缺少任一必填角色时报错
  */
 const assertRequiredPositionChannels = (
   coordinateType: string,
@@ -192,7 +192,7 @@ export const resolveCoordinateFrame = (
   const scaleByName = new Map(node.scales.map(scale => [scale.name, scale] as const));
   const positionChannels = createPositionChannelDefinitions(roles, context.channels);
 
-  // 建 frame 前校验：guide 维度按坐标系合法集校验 + mark 必填位置角色校验，均 fail-loud。
+  // 建 frame 前校验：guide 维度按坐标系合法集校验，并检查 mark 必填位置角色
   assertValidGuideDimensions(coordinateOperation.type, roles, axisGuides);
   assertKnownPositionEncodingRoles(coordinateOperation.type, roles, node.marks);
   assertRequiredPositionChannels(coordinateOperation.type, roles, node.marks);
@@ -204,8 +204,7 @@ export const resolveCoordinateFrame = (
     markDataViewsForRole,
   );
 
-  // 解析角色 scale：显式绑定 → 查表（未声明仍抛，typo 守卫）+ 对该 role **全部**字段做兼容校验；
-  //   省略 → 按字段类型派生（要求该 role 字段类型一致，混类型 fail-loud）。兼容校验只对「声明 model 的类型」生效。
+  // 解析角色比例尺：显式绑定时查表并校验该角色全部字段类型；省略时按字段类型派生，混类型时报错
   const resolveScaleForRole = (
     role: DimensionRole,
     scaleName: string | undefined,
@@ -565,7 +564,7 @@ export const resolveCoordinateFrame = (
     return scale;
   };
 
-  // legend 预留：按 position 在对应边让出带宽，plotArea 据此收窄（决策 ⑩）
+  // 图例预留按位置在对应边让出带宽，绘图区据此收窄
   const resolution = coordinateDefinition.resolve(parsedCoordinateOperation as never, {
     width,
     height,

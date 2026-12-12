@@ -16,10 +16,11 @@ const maxLabelWidth = (
   labels.length === 0 ? 0 : Math.max(...labels.map(text => measure({ type: 'node', ...node, text }, fontSize).width));
 
 /**
- * 由整图尺寸 + axis 占位测量 plot area（d3 margin convention）
- * @description 基础留白按每个屏幕维度的首根轴估算，其余轴的外延由调用方反馈到 reserve。
- *   自动留白使用 Core 文字测量结果，用户 context.margin 可逐边覆盖。
- *   margin 之和 ≥ 尺寸（plot area 非正）→ 抛清晰错误，不静默出退化坏图
+ * 根据整图尺寸、坐标轴刻度占位与额外预留计算绘图区矩形和最终四边留白
+ * @description 自动留白使用 Core 文字测量结果，用户 `context.margin` 可逐边覆盖
+ * @param context 包含尺寸、坐标轴、额外预留、边距覆盖与文字测量能力的布局上下文
+ * @returns 计算得到的绘图区矩形与四边留白
+ * @throws {RetikzPlotError} 当任一边留白非有限或为负，或留白之和超出画布尺寸导致无可用绘图区时抛出
  */
 export const layoutPlotArea = (context: PlotAreaLayoutContext): PlotAreaLayout => {
   const { width, height } = context.size;

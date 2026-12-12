@@ -3,39 +3,42 @@ import type { FC, ReactNode } from 'react';
 
 import { StandardDisplayName } from '../../display-name';
 
-/** Standard Legend 标题 marker 的属性 */
+/** 图例标题标记组件 `LegendTitle` 的属性配置 */
 export type LegendTitleProps = Readonly<{
-  /** 转换为唯一标题 IRChild 的 React element */
+  /** 表示图例标题的单个可转换 React 绘图元素 */
   children: ReactNode;
 }>;
 
-/** Standard Legend 离散条目 marker 的属性 */
+/** 离散图例项标记组件 `LegendItem` 的属性配置 */
 export type LegendItemProps = Readonly<{
-  /** Legend 内稳定且唯一的条目标识 */
+  /** 条目在当前图例内稳定且唯一的非空标识，映射到标准图例项的 `key` 字段 */
   itemKey: string;
-  /** 转换为唯一视觉样本 IRChild 的 React element */
+  /** 直观展示该条目样式的单个可转换 React 绘图元素 */
   sample: ReactNode;
-  /** 转换为可选标签 IRChild 的 React element */
+  /** 紧随视觉样本显示的单个可选说明标签绘图元素 */
   children?: ReactNode;
 }>;
 
-/** Standard Legend 连续样本 marker 的属性 */
+/** 连续色带样本标记组件 `LegendRamp` 的属性配置 */
 export type LegendRampProps = Readonly<{
-  /** 转换为唯一连续视觉样本 IRChild 的 React element */
+  /** 呈现连续渐变或标尺样式的单个可转换 React 绘图元素 */
   children: ReactNode;
 }>;
 
-/** Standard Legend 连续刻度 marker 的属性 */
+/** 连续图例刻度标记组件 `LegendTick` 的属性配置 */
 export type LegendTickProps = Readonly<{
-  /** Legend 内稳定且唯一的刻度标识 */
+  /** 刻度在当前图例内稳定且唯一的非空标识，映射到标准图例刻度的 `key` 字段 */
   tickKey: string;
-  /** 沿连续样本主轴的归一化位置 */
+  /** 刻度沿连续样本主轴的归一化位置（范围 `0` 到 `1`），需按声明顺序非递减 */
   offset: number;
-  /** 转换为可选刻度标签 IRChild 的 React element */
+  /** 标注该刻度含义的单个可选说明标签绘图元素 */
   children?: ReactNode;
 }>;
 
-/** 声明 Legend 标题，只能作为 Legend 的直接 child */
+/**
+ * 声明图例标题的语义标记组件，必须作为 `Legend` 的直接子元素使用（允许包裹在 `Fragment` 内）
+ * @description 每个 `Legend` 至多包含一个 `LegendTitle`，独立渲染时会抛出 `RetikzStandardError`
+ */
 export const LegendTitle: FC<LegendTitleProps> = () => {
   throw new RetikzStandardError({
     code: RetikzStandardErrorCode.AuthoringInvalid,
@@ -46,7 +49,10 @@ export const LegendTitle: FC<LegendTitleProps> = () => {
 
 LegendTitle.displayName = StandardDisplayName.LegendTitle;
 
-/** 声明 Legend 离散条目，只能作为 items Legend 的直接 child */
+/**
+ * 声明单个离散图例项的语义标记组件，仅可作为离散条目形态 `Legend` 的直接子元素使用（允许包裹在 `Fragment` 内）
+ * @description 独立渲染或在非离散形态 `Legend` 中使用时会抛出 `RetikzStandardError`
+ */
 export const LegendItem: FC<LegendItemProps> = () => {
   throw new RetikzStandardError({
     code: RetikzStandardErrorCode.AuthoringInvalid,
@@ -57,7 +63,10 @@ export const LegendItem: FC<LegendItemProps> = () => {
 
 LegendItem.displayName = StandardDisplayName.LegendItem;
 
-/** 声明 Legend 连续样本，只能作为 ramp Legend 的直接 child */
+/**
+ * 声明连续色带视觉样本的语义标记组件，仅可作为连续色带形态 `Legend` 的直接子元素使用（允许包裹在 `Fragment` 内）
+ * @description 每个连续色带形态 `Legend` 必须且只能包含一个 `LegendRamp`，独立渲染时会抛出 `RetikzStandardError`
+ */
 export const LegendRamp: FC<LegendRampProps> = () => {
   throw new RetikzStandardError({
     code: RetikzStandardErrorCode.AuthoringInvalid,
@@ -68,7 +77,10 @@ export const LegendRamp: FC<LegendRampProps> = () => {
 
 LegendRamp.displayName = StandardDisplayName.LegendRamp;
 
-/** 声明 Legend 连续刻度，只能作为 ramp Legend 的直接 child */
+/**
+ * 声明连续色带刻度的语义标记组件，仅可作为连续色带形态 `Legend` 的直接子元素使用（允许包裹在 `Fragment` 内）
+ * @description 独立渲染或在非连续形态 `Legend` 中使用时会抛出 `RetikzStandardError`
+ */
 export const LegendTick: FC<LegendTickProps> = () => {
   throw new RetikzStandardError({
     code: RetikzStandardErrorCode.AuthoringInvalid,

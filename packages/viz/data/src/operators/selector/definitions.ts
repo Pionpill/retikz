@@ -196,7 +196,7 @@ const outsideQuantileBandSelectorImplementation = defineRowSelectorImplementatio
   },
 });
 
-/** 内置 row selector 定义集合；内置与自定义 selector 共享同一 registry 分派流程 */
+/** 内置行选择器语义定义列表，与自定义选择器共用同一注册与分派流程 */
 export const BUILTIN_ROW_SELECTORS: ReadonlyArray<AnyRowSelectorDefinition> = freezeDefinitions([
   minSelectorDefinition,
   maxSelectorDefinition,
@@ -208,7 +208,7 @@ export const BUILTIN_ROW_SELECTORS: ReadonlyArray<AnyRowSelectorDefinition> = fr
   outsideQuantileBandSelectorDefinition,
 ]);
 
-/** 内置同步计算集合；与语义 registry 分离 */
+/** 内置行选择器同步计算实现列表 */
 export const BUILTIN_ROW_SELECTOR_IMPLEMENTATIONS: ReadonlyArray<AnySynchronousRowSelectorImplementation> =
   freezeDefinitions([
     minSelectorImplementation,

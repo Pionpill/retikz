@@ -359,9 +359,8 @@ export type PlotDataArtifactLowerResult = {
 };
 
 /**
- * 把一个Plot IR根节点与外部数据一次性解析并下沉，同时返回runtime sidecar可复用的数据artifact
- * @description 编排：校验 ref/scale → 收集轴值 → 建归一化 scale → 建投影器（resolveFrame）→ 各 mark 下沉 → 包 localNamespace Scope。
- *   root id → Scope.id（plot-design §8.1）；provenance 开 → 外层 Scope + 各层 / datum 带来源 meta + `<plotId>.` 内部 id
+ * 把一个 Plot IR 根节点与外部数据一次性解析并下沉，同时返回运行时可复用的数据产物
+ * @description 按序校验数据集引用与比例尺、构建坐标帧并下沉各图元，最后包入 `localNamespace` 作用域；根 `id` 作为外层作用域 ID，启用溯源时写入来源元数据与带 `<plotId>.` 前缀的内部 ID
  */
 export const lowerPlotWithDataArtifact = (
   node: IRPlot,
@@ -459,7 +458,7 @@ export const lowerPlotWithDataArtifact = (
     ...overrides,
   });
 
-  // 通道 registry：内置 definition 先注册，自定义 definition 再合并；mark / node / path 通道统一解析。
+  // 通道注册表：先注册内置定义再合并自定义定义，统一解析 mark、node 与 path 通道
   const channelRegistry = resolveChannelRegistry({
     custom: options.definitions?.channels,
     resolveLabel: options.resolveLabel,
@@ -661,13 +660,13 @@ export const lowerPlotWithDataArtifact = (
   const arrangementResolveOf = (arrangement: CoordinateArrangement | undefined): CompositionResolve | undefined =>
     resolveArrangementPolicy(compositionResolve, arrangement);
 
-  // plot 级 datum id 登记器：datumIdField + plotId 在时建一份，线穿全 mark——跨 mark 共享 seen，
-  // 两 datum-bearing mark（point + bar）撞同 `<plotId>.datum.<value>` 即 fail loud（#2）。
+  // Plot 级 datum ID 登记器：同时配置 datumIdField 与 plotId 时创建并在所有图元间共享，
+  // 若两个携带数据的图元生成相同的 `<plotId>.datum.<value>` 则立即报错
   const registerDatumId: DatumIdRegistrar | undefined =
     provenance && provenance.datumIdField !== undefined && provenance.plotId !== undefined
       ? createDatumIdRegistrar(provenance.datumIdField, provenance.plotId)
       : undefined;
-  /** 按当前视图的数据与 frame 下沉 mark；根和分面分别提供自己的身份与引用表 */
+  // 按当前视图的数据与 frame 下沉 mark；根与分面分别提供各自的身份与引用表
   const lowerMarkLayer = (
     { dataView, mark, markIndex }: MarkDataView,
     frame: CoordinateFrame,
@@ -1413,16 +1412,15 @@ export const lowerPlotWithDataArtifact = (
     ...lowerRootLegends(plotArea, rootMarkDataViews),
   ];
 
-  // 无 id：root = localNamespace 内容 scope（可带 provenance meta）。
+  // 无 id：根即为 localNamespace 内容作用域（启用溯源时附带 provenance meta）
   if (node.id === undefined) {
     const base: IRScope = { type: 'scope', localNamespace: true, children };
     const child = provenance ? { ...base, meta: rootMeta(provenance.dataReference) } : base;
     return { child, dataArtifact };
   }
 
-  // 有 id：外层 panel scope（id、非 localNamespace → 面板 bbox 注册父帧、外部可见）
-  //   ⊃ [ 内层 localNamespace 内容 scope（封内部 datum/series id、承 provenance meta）, 二维坐标的 plotArea 不可见 carrier ]。
-  // 让面板 bbox `<plotId>` 与二维绘图区 `<plotId>.plotArea` 都落在 localNamespace 之外、外部兄弟可锚（组合连线）。
+  // 有 id：外层面板作用域注册面板边界框，内层 localNamespace 作用域封装内部 datum/series ID 与 provenance meta，
+  // 并附带二维坐标的不可见 plotArea 载体，使面板 `<plotId>` 与 `<plotId>.plotArea` 对外部兄弟节点可锚定
   const inner: IRScope = { type: 'scope', localNamespace: true, children };
   const innerContent: IRScope = provenance ? { ...inner, meta: rootMeta(provenance.dataReference) } : inner;
   if (!supportsPlotArea(defaultFrame)) {
@@ -1452,8 +1450,10 @@ const lowerPlot = (
 ): IRChild => lowerPlotWithDataArtifact(node, datasets, options, effectiveTheme, undefined, preparedData).child;
 
 /**
- * 构造 plot 的 Tier 2 下沉逻辑，供 core `CompileOptions.composites` 注入
- * @description 数据闭进函数、不进 IR；返回的 CompositeDefinition 把 plot composite 节点展开成 core Scope/Node/Path
+ * 构造 Plot 与图例的组合节点下沉定义，供 Core 编译选项 `composites` 注入
+ * @param datasets 按引用名索引的外部行数据集，经闭包绑定供下沉时读取
+ * @param options Plot 编译选项
+ * @returns 包含 Plot 组合定义与图例定义的二元组
  */
 export const createPlotCompositeDefinitions = (
   datasets: ExternalDatasets,

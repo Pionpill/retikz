@@ -4,7 +4,7 @@ import { defineCellFormatter } from '../../contract';
 import { RetikzTableError } from '../../error';
 import { BuiltinTableCellFormatter } from '../../schemas';
 
-/** 把 boolean 映射为显式标签的内置 formatter */
+/** 将布尔值与空值映射为指定文案的内置单元格格式化器 */
 export const BOOLEAN_CELL_FORMATTER = defineCellFormatter({
   name: BuiltinTableCellFormatter.Boolean,
   optionsSchema: strictObject({

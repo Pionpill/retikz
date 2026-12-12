@@ -12,20 +12,20 @@ import {
 import { ChartFamily, ChartType } from '../constants';
 import { ScatterChartEncodingsSchema } from './encoding-schema';
 
-/** Scatter recipe 的精确 constant properties schema */
+/** 散点图配方的常量属性 schema */
 export const ScatterChartPropertiesSchema = PointPropertiesSchema.extend({
   autoPadding: PointAutoPaddingSchema.optional(),
   domainPadding: PointPositionDomainPaddingSchema.optional(),
 }).describe('Scatter Chart constant properties');
 
-/** Scatter recipe 允许的有序 Chart mark schema */
+/** 散点图作者侧图元载荷 schema */
 export const ScatterChartMarkSchema = createPointChartMarkSchema(
   ChartType.Scatter,
   PointMarkEncodingSchema,
   PointPropertiesSchema,
 ).describe('Scatter Chart mark payload');
 
-/** Scatter recipe 的严格 recipe envelope */
+/** 散点图配方载荷 schema */
 export const ScatterChartRecipeSchema = strictObject({
   chartType: literal(ChartType.Scatter).describe('Globally unique Scatter recipe key'),
   encodings: ScatterChartEncodingsSchema,
@@ -34,7 +34,7 @@ export const ScatterChartRecipeSchema = strictObject({
   marks: array(ScatterChartMarkSchema).optional(),
 }).describe('Scatter Chart recipe payload');
 
-/** Scatter Chart 精确 Source schema */
+/** 散点图完整 Source IR 的精确校验 schema */
 export const ScatterChartSchema = createChartSourceSchema(ChartFamily.Point, ScatterChartRecipeSchema).describe(
   'Scatter Chart Source IR',
 );

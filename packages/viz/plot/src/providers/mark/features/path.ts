@@ -51,15 +51,17 @@ import { pointsToCurveSteps } from './path-curve';
 import { lowerPathInstances } from './path-instances';
 
 /**
- * 取一行的位置通道值 → [xValue, yValue]（坐标系无关；投影交给 frame.project，frame 把 x/y 重解释为对应角色）
- * @description x/y 是唯一位置通道（坐标系决定其含义）
+ * 读取路径图元单行数据的 `[x, y]` 位置通道原始值
+ * @param mark 路径图元声明
+ * @param row 当前数据行
+ * @returns 由 `x` 与 `y` 原始值组成的二元组
  */
 export const resolveRolePosition = (mark: IRPlotPathMark, row: DataRecord): [unknown, unknown] => [
   roleValue(mark, 'x', row),
   roleValue(mark, 'y', row),
 ];
 
-/** 按 order / 数据序排好一组行（path 共用连接顺序） */
+/** 解析当前坐标帧下生效的曲线类型；极坐标下将不支持的单调曲线回落为 `linear` */
 const effectivePathCurve = (curve: PathCurve | undefined, frame: CoordinateFrame): PathCurve => {
   if (isPolarCoordinateFrame(frame) && (curve === PathCurve.MonotoneX || curve === PathCurve.MonotoneY)) {
     return PathCurve.Linear;
@@ -68,13 +70,23 @@ const effectivePathCurve = (curve: PathCurve | undefined, frame: CoordinateFrame
   return curve ?? PathCurve.Linear;
 };
 
-/** 按图元 order 字段稳定排序数据行 */
+/**
+ * 按指定排序字段稳定排序数据行；未指定 `order` 时原样返回原数组
+ * @param rows 待排序的数据行列表
+ * @param order 排序字段路径；省略时保持输入顺序
+ * @returns 排序后的新数组或原数组
+ */
 export const orderRows = (rows: Array<DataRecord>, order: string | undefined): Array<DataRecord> =>
   order ? [...rows].sort((a, b) => compareRowsByFieldPath(a, b, order)) : rows;
 
 /**
- * 把一组有序行投影成上沿屏幕点（坐标系无关）
- * @description cartesian / polar 分类角轴 / closed 走弦（顶点直连）；polar 连续角轴段内采样弯弧
+ * 将有序数据行投影为路径上沿的屏幕坐标点序列
+ * @description 极坐标连续插值模式下沿 `[theta, radius]` 段内采样成弧；其他模式直接投影各行顶点
+ * @param mark 路径图元声明
+ * @param ordered 已按连接顺序排列的数据行
+ * @param frame 当前运行时坐标帧
+ * @param closed 是否按闭合轨迹处理首尾衔接
+ * @returns 有效投影后的屏幕坐标点列表
  */
 export const buildOutlinePoints = (
   mark: IRPlotPathMark,
@@ -367,7 +379,18 @@ const pathMarkOptions = (mark: IRPlotPathMark): Partial<Pick<IRPath, 'marks' | '
   ...(mark.properties?.arrow === undefined ? {} : { arrow: mark.properties.arrow }),
 });
 
-/** 按 series 分组并构造独立 scope owner */
+/**
+ * 按系列字段拆分数据行，并为每个非空系列构造独立的 Core Scope 容器
+ * @param mark 路径图元声明
+ * @param rows 完整数据行列表
+ * @param seriesField 用于分组的系列字段路径
+ * @param buildSteps 将单个系列的数据行构造成路径步骤分段列表的回调
+ * @param paintOf 计算单个分段填充与描边样式的回调
+ * @param channels 已解析的图元通道集合
+ * @param markProvenance 可选的图元来源追踪上下文
+ * @returns 按系列顺序排列的 Core Scope 列表
+ * @throws {RetikzPlotError} 当两个不同系列值规整后碰撞到同一个系列锚点 `id` 时抛出
+ */
 export const buildSeriesPathScopes = (
   mark: IRPlotPathMark,
   rows: Array<DataRecord>,
@@ -441,7 +464,15 @@ export const buildSeriesPathScopes = (
   return scopes;
 };
 
-/** 解析 path 图元在当前通道与默认值下使用的 paint */
+/**
+ * 解析路径图元在当前通道与默认值下使用的填充或描边 paint
+ * @param mark 图元声明
+ * @param channels 已解析的图元通道集合
+ * @param channel 需要解析的 paint 通道名（`'fill'` 或 `'stroke'`）
+ * @param rows 当前分段数据行（取首行作为代表行求值）
+ * @param fallback 未绑定通道且无默认值时的回退 paint
+ * @returns 解析出的 paint 值或回退值
+ */
 export const markPaintOf = (
   mark: IRPlotMark,
   channels: MarkChannels,
@@ -478,9 +509,12 @@ const assertColorConstantWithinSeries = (rows: Array<DataRecord>, seriesField: s
 };
 
 /**
- * path mark（path）的有效 series 字段
- * @description 显式 mark.encodings.series 优先；无显式 series 但有 categorical color 字段 → 隐式按 color 拆系列。
- *   显式 series 与 color 字段并存且 color 在 series 内不恒定 → fail-loud
+ * 解析路径图元的有效系列分组字段
+ * @description 显式 `encodings.series` 优先；省略时若存在 `encodings.color` 则隐式按颜色字段拆系列
+ * @param mark 图元声明；非路径图元返回 `undefined`
+ * @param rows 用于校验 `series` 与 `color` 一致性的数据行
+ * @returns 生效的系列分组字段路径；不分系列时返回 `undefined`
+ * @throws {RetikzPlotError} 当显式 `series` 与 `color` 并存且颜色在同一系列内不恒定时抛出
  */
 export const pathSeriesField = (mark: IRPlotMark, rows: Array<DataRecord>): string | undefined => {
   if (mark.type !== BuiltinPlotMark.Path) return undefined;
@@ -661,7 +695,16 @@ const pathAnchorCoordinates = (
   return coordinates;
 };
 
-/** 把 path mark 与数据行下沉为 core IR 图层 */
+/**
+ * 将路径图元与数据行下沉为 Core IR 图层 Scope
+ * @param mark 图元声明
+ * @param rows 当前图元的数据行
+ * @param frame 当前运行时坐标帧
+ * @param channels 已解析的图元通道集合
+ * @param ctx 图元下沉上下文
+ * @returns 下沉生成的图元图层 Scope；无可绘制路径时返回 `null`
+ * @throws {RetikzPlotError} 当坐标系不支持当前路径配置（如自定义坐标系下声明闭合路径）时抛出
+ */
 export const lowerPathLayer = (
   mark: IRPlotMark,
   rows: Array<DataRecord>,

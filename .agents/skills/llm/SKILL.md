@@ -1,11 +1,11 @@
 ---
 name: llm
-description: Use when matching GPT or Gemini to a Retikz task, handing off between model families, selecting authorized workers or reviewers, or applying Gemini documentation rewrite rules.
+description: Use when matching GPT or Gemini to a Retikz task, orchestrating multi-agent staged collaboration (design, implementation, review, docs) and cross-LLM handoffs, selecting authorized workers or reviewers, or applying Gemini documentation rewrite rules.
 ---
 
 # LLM 分工与选型
 
-本技能帮助你按任务选择模型、分配已获授权的角色。先看共用准则，再按模型系列读 [GPT](gpt/SKILL.md) 或 [Gemini](gemini/SKILL.md)。
+本技能帮助你按任务选择模型、分配已获授权的角色，并编排多 Agent 阶段协同。先看共用准则，再按需要读[多 Agent 阶段协同](collaboration.md)、[GPT](gpt/SKILL.md) 或 [Gemini](gemini/SKILL.md)。
 
 ## 按当前交付物选模型
 
@@ -30,7 +30,7 @@ description: Use when matching GPT or Gemini to a Retikz task, handing off betwe
 
 任务规模与授权由根 [AGENTS.md](../../../AGENTS.md) 和所属开发流程决定；单模型选型或写文档不启动委派。
 
-一个任务只设一名主控，不为委派拆碎问题。角色、文件范围、轮次和升级路径以已批准计划为准；复杂问题转交诊断时，原主控保留集成与裁决职责。记录当轮实际模型 ID、实例与思考强度，沿用用户指定档位，不静默替换。
+一个任务只设一名主控，不为委派拆碎问题。角色、文件范围、轮次和升级路径以已批准计划为准；复杂问题转交诊断时，原主控保留集成与裁决职责。记录当轮实际模型 ID、实例与思考强度；所有模型调度默认显式使用 `high` 思考强度（Gemini 默认 `Neon` `high`），沿用用户指定档位，不静默替换。
 
 主控负责 source of truth、计划、验收标准、任务拆分、依赖、集成验证与 finding 裁决。owning flow 允许主 agent 实现时，主控可以直接处理未委派文件。
 
@@ -42,4 +42,4 @@ description: Use when matching GPT or Gemini to a Retikz task, handing off betwe
 
 每波结束后由主控核对跨文件改动与所有权，并统一运行受影响范围的格式化、Oxlint、类型检查、测试和构建。冲突或共享状态污染使该波失效，后续改为串行。
 
-评审使用已授权的独立角色，worker 不自动成为 reviewer；常规评审和交叉评审分别按对应流程执行。
+评审使用已授权的独立角色，worker 不自动成为 reviewer；常规评审和同快照盲审分别按对应流程执行。需要将任务拆分为设计、实现、审阅、文档并启用跨 LLM 分工与互审时，读[多 Agent 阶段协同](collaboration.md)（全流程须先获用户确认；交由异源 LLM 处理的阶段，发起方不再调用同源 subagent）。

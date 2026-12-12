@@ -5,35 +5,32 @@ import type { PreparedPlotData } from '@retikz/plot';
 import type { PlotsLoweringOptions } from '@retikz/plot';
 import type { FC } from 'react';
 
-/** Chart React 的宿主 Scope 输入
- *
- * `panel` 只包装 Chart 在父 Scope 中的变换、裁剪与主题；它与 Source
- * 自身的 identity、Theme 和 layout 保持独立
+/**
+ * Chart React 组件的外层宿主 Scope 面板属性
+ * @description `panel` 配置图表在父 Scope 中的定位、变换、层级、裁剪与主题，与图表自身的 `id`、`layout` 及主题相互独立
  */
 export type ChartPanelProps = Readonly<{
-  /** 嵌入图表外部的可选面板配置 */
+  /** 包裹在图表外层的可选宿主面板配置 */
   panel?: InputChartPanel;
 }>;
 
-/** Chart React 命名主题 Definition 输入 */
+/** Chart React 组件的命名主题与 Plot lowering 运行时选项 */
 export type ChartThemeDefinitionsProps = Readonly<{
-  /** 当前具体 chartType provider 可见的命名 Chart Theme Definition */
+  /** 当前图表可见的命名 Chart 主题定义列表 */
   chartThemeDefinitions?: ReadonlyArray<ChartThemeDefinition>;
-  /** Plot lowering runtime options；不写入 Chart Source */
+  /** 透传给 Plot lowering 的运行时选项 */
   lowerOptions?: PlotsLoweringOptions;
 }>;
 
-/**
- * Chart runtime 数据入口二选一；数据声明组件可提供缺省rows
- */
+/** Chart React 组件的运行时数据属性（`rows` 与 `preparedData` 二选一，也可通过 `<ChartData>` 提供） */
 export type ChartDataRuntimeProps =
   | {
-      /** 直接提供的行数据，与 preparedData 互斥 */
+      /** 直接传入的数据行数组，与 `preparedData` 互斥 */
       rows?: Array<DataRecord>;
       preparedData?: never;
     }
   | {
-      /** 当前图表已完成的数据计算，与 rows 互斥 */
+      /** 已预先准备好的 Plot 数据集，与 `rows` 互斥 */
       preparedData: PreparedPlotData;
       rows?: never;
     };

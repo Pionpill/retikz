@@ -15,24 +15,28 @@ const DEFAULT_FLEX_ITEM_BASIS = FlexLayoutItemSchema.shape.basis.parse(undefined
 const DEFAULT_FLEX_ITEM_GROW = FlexLayoutItemSchema.shape.grow.parse(undefined);
 const DEFAULT_FLEX_ITEM_SHRINK = FlexLayoutItemSchema.shape.shrink.parse(undefined);
 
-/** 已确定 flex 分配因子和 margin 的子项 */
+/** 已补全默认弹性参数并展开四边外边距的 Flex 子项配置 */
 export type CanonicalFlexLayoutItem = Omit<IRFlexLayoutItem, 'basis' | 'grow' | 'shrink' | 'margin'> &
   Required<Pick<IRFlexLayoutItem, 'basis' | 'grow' | 'shrink'>> & {
     /** 已展开为四边数值的子项外边距 */
     margin: LayoutInsets;
   };
 
-/** Flex 求解器消费的完整容器配置 */
+/** 供 Flex 布局求解管线使用的完整规范化容器配置 */
 export type CanonicalFlexLayout = Omit<IRFlexLayout, keyof IRLayoutContainerBox | 'children' | 'gap'> &
   CanonicalLayoutContainerBox &
   Required<Pick<IRFlexLayout, 'direction' | 'wrap' | 'justifyContent' | 'alignItems' | 'alignContent'>> & {
-    /** 已展开为物理行列间距的配置 */
+    /** 已展开为独立行列数值的间距配置 */
     gap: Exclude<NonNullable<IRFlexLayout['gap']>, number>;
-    /** 按作者顺序排列的已解析 Flex 子项 */
+    /** 按原始输入顺序排列的已规范化 Flex 子项列表 */
     children: Array<CanonicalFlexLayoutItem>;
   };
 
-/** 在测量前确定 Flex 的容器及子项配置 */
+/**
+ * 将稀疏的 Flex 源配置补全默认值并展开简写，生成可供测量与求解使用的规范化配置
+ * @param source 原始 Flex 布局源 IR 配置
+ * @returns 已补全容器盒模型、排列参数、行列间距及各子项默认值的规范化配置
+ */
 export const resolveFlexLayout = (source: IRFlexLayout): CanonicalFlexLayout => {
   const gap = source.gap ?? DEFAULT_FLEX_GAP;
   return {

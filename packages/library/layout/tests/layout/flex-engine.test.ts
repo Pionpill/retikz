@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { FlexLayoutWrap, LayoutAlignment, LayoutDistribution } from '../../src';
+import { FlexLayoutWrap, LayoutAlignment, LayoutAlignmentWithBaseline, LayoutDistribution } from '../../src';
 import { resolveSpaceDistribution } from '../../src/_layout/distribution';
 import {
   formFlexLines,
@@ -124,7 +124,7 @@ describe('共享 Flex 引擎', () => {
         slotSize: 10,
         marginStart: 2,
         marginEnd: 3,
-        alignment: LayoutAlignment.FirstBaseline,
+        alignment: LayoutAlignmentWithBaseline.FirstBaseline,
         firstBaselineOffset: 6,
       },
       {
@@ -144,8 +144,12 @@ describe('共享 Flex 引擎', () => {
     expect(resolveFlexItemCrossSlotStart(line, 8, { start: 2, end: 3 }, LayoutAlignment.Start, 0)).toBe(12);
     expect(resolveFlexItemCrossSlotStart(line, 8, { start: 2, end: 3 }, LayoutAlignment.Center, 0)).toBe(20.5);
     expect(resolveFlexItemCrossSlotStart(line, 8, { start: 2, end: 3 }, LayoutAlignment.End, 0)).toBe(29);
-    expect(resolveFlexItemCrossSlotStart(line, 8, { start: 2, end: 3 }, LayoutAlignment.FirstBaseline, 4)).toBe(24);
-    expect(resolveFlexItemCrossSlotStart(line, 8, { start: 2, end: 3 }, LayoutAlignment.LastBaseline, 6)).toBe(36);
+    expect(
+      resolveFlexItemCrossSlotStart(line, 8, { start: 2, end: 3 }, LayoutAlignmentWithBaseline.FirstBaseline, 4),
+    ).toBe(24);
+    expect(
+      resolveFlexItemCrossSlotStart(line, 8, { start: 2, end: 3 }, LayoutAlignmentWithBaseline.LastBaseline, 6),
+    ).toBe(36);
   });
 
   it('以拉伸方式分布交叉线并保持起始顺序稳定', () => {

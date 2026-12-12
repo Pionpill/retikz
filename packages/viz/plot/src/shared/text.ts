@@ -21,7 +21,11 @@ const textProbeOf = (node: IRNode, fontSize: number): IRNode => ({
   layout: { ...node.layout, padding: 0, minimumSize: 0 },
 });
 
-/** 将标签测量绑定到当前编译的宿主测量器、主题及 TeX 环境 */
+/**
+ * 将标签测量绑定到当前编译的宿主测量器、主题及 TeX 环境
+ * @param context 当前复合节点的 Core 编译上下文
+ * @returns 基于该上下文测量未旋转标签尺寸的函数
+ */
 export const createPlotTextMeasurer =
   (context: CompositeCompileContext): PlotLabelMeasure =>
   (node, fontSize) => {
@@ -46,7 +50,12 @@ export type GuideTextStyle = Partial<
   >
 >;
 
-/** 把 guide 文本外观投影为 Core Node 的分组字段，供测量与绘制共用 */
+/**
+ * 将引导元素文本外观转换为 Core Node 所需的样式、布局与旋转字段
+ * @param value 轴或图例的文本外观配置
+ * @param fontSize 当配置中未指定字号时回退使用的字号
+ * @returns 可直接用于文本测量与绘制的 Core Node 属性片段
+ */
 export const guideTextSourceProps = (
   value: GuideTextStyle,
   fontSize?: number,

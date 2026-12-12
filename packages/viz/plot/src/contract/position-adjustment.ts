@@ -184,25 +184,29 @@ export type PositionAdjustmentDefinition<
   TOperation extends IRPlotPositionAdjustmentOperation = IRPlotPositionAdjustmentOperation,
 > = RolePositionAdjustmentDefinition<TOperation> | ScreenPositionAdjustmentDefinition<TOperation>;
 
-/** Position Adjustment Definition 的作者入口 */
+/** 位置调整能力定义的作者入口函数类型 */
 export type DefinePositionAdjustment = {
   /**
-   * 定义角色空间的位置调整
+   * 定义角色空间的位置调整能力
    * @template TOperation 该空间的 schema、包络测量与位置初始化共同消费的操作类型
+   * @param definition 角色空间位置调整定义
+   * @returns 原样返回传入的角色空间位置调整定义
    */
   <TOperation extends IRPlotPositionAdjustmentOperation>(
     definition: RolePositionAdjustmentDefinition<TOperation>,
   ): RolePositionAdjustmentDefinition<TOperation>;
   /**
-   * 定义屏幕空间的位置调整
+   * 定义屏幕空间的位置调整能力
    * @template TOperation 该空间的 schema、包络测量与位置初始化共同消费的操作类型
+   * @param definition 屏幕空间位置调整定义
+   * @returns 原样返回传入的屏幕空间位置调整定义
    */
   <TOperation extends IRPlotPositionAdjustmentOperation>(
     definition: ScreenPositionAdjustmentDefinition<TOperation>,
   ): ScreenPositionAdjustmentDefinition<TOperation>;
 };
 
-/** 定义一个 Position Adjustment Definition */
+/** 定义角色空间或屏幕空间的位置调整能力 */
 export const definePositionAdjustment = ((definition: unknown) => definition) as DefinePositionAdjustment;
 
 /** Position Adjustment registry 内部宽类型 */
@@ -244,7 +248,12 @@ export type AnyPositionAdjustmentDefinition =
       ) => ReadonlyArray<ScreenPositionAdjustmentResultTarget>;
     };
 
-/** 从 Definition schema 的 `kind` literal 提取 registry key */
+/**
+ * 从位置调整定义的 `schema.shape.kind` 字面量提取注册表键
+ * @param schema 位置调整定义的 Zod schema，须为包含非空字面量 `kind` 字段的对象 schema
+ * @returns 提取到的非空位置调整 `kind` 字符串
+ * @throws {RetikzPlotError} 当 `schema` 不是对象 schema 或 `kind` 不是非空字符串字面量时抛出
+ */
 export const extractPositionAdjustmentKind = (schema: ZodType): string => {
   if (!(schema instanceof ZodObject)) {
     throw new RetikzPlotError(

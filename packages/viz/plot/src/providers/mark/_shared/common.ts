@@ -60,8 +60,11 @@ export const DEFAULT_FILL = 'currentColor';
 export type MarkPaint = IRPaintValue;
 
 /**
- * 按通道名读取逐行值 resolver
+ * 按通道名读取逐行视觉值解析器
  * @template T 调用方按已知通道契约读取的视觉值类型
+ * @param channels 图元已解析的通道集合
+ * @param channel 通道名称
+ * @returns 逐行视觉值解析函数；未解析该通道时返回 `undefined`
  */
 export const channelValueOf = <T extends ChannelValue>(
   channels: MarkChannels,
@@ -69,15 +72,20 @@ export const channelValueOf = <T extends ChannelValue>(
 ): ChannelValueResolver<T> | undefined => channels.values?.[channel] as ChannelValueResolver<T> | undefined;
 
 /**
- * 按通道名读取已解析的默认值
+ * 按通道名读取已解析的通道默认值
  * @template T 调用方按已知通道契约读取的默认视觉值类型
+ * @param channels 图元已解析的通道集合
+ * @param channel 通道名称
+ * @returns 已解析的默认值；未设置时返回 `undefined`
  */
 export const channelDefaultOf = <T extends ChannelValue>(channels: MarkChannels, channel: string): T | undefined =>
   channels.defaults?.[channel] as T | undefined;
 
 /**
- * 把若干「已就位 node + 其颜色」按颜色分组，每色一子 Scope（fill 上提到子 Scope 的 nodeDefault）
- * @description 颜色不逐 node 写：N 行同色 → 一个子 Scope 设 fill，IR 体积 O(色数) 而非 O(行数)
+ * 将已就位节点按填充颜色分组，并为每组生成共享 `node` 默认样式的子 Scope
+ * @param placed 带可选颜色的已就位节点列表
+ * @param styleFor 根据分组填充色生成子 Scope 节点默认样式的工厂函数
+ * @returns 按颜色分子 Scope 的外层图层 Scope
  */
 export const colorGroupedScope = (
   placed: Array<{ color: string | undefined; node: IRNode }>,
@@ -101,14 +109,22 @@ export const colorGroupedScope = (
   return { type: 'scope', children };
 };
 
-/** 提取透明度常量因子，字段绑定留给通道解析 */
+/**
+ * 返回图元的常量透明度配置
+ * @param opacity 图元属性中的透明度常量（标量或分因子对象）
+ * @returns 原样返回传入的透明度配置
+ */
 export const constantMarkOpacity = (
   opacity: NonNullable<IRNodeDefault['style']>['opacity'],
 ): NonNullable<IRNodeDefault['style']>['opacity'] => {
   return opacity;
 };
 
-/** 收集 mark 上可直接提升为 Node 默认样式的常量值 */
+/**
+ * 收集图元上未被字段编码覆盖、可提升为节点默认样式的描边与透明度常量
+ * @param mark 图元声明
+ * @returns 包含有效描边与透明度常量的节点默认样式片段
+ */
 export const constantNodeStyleOverrides = (mark: IRPlotMark): Partial<IRNodeDefault> => {
   const stroke = markProperty<MarkPaint>(mark, 'stroke');
   const strokeWidth = markProperty<number>(mark, 'strokeWidth');
@@ -129,8 +145,15 @@ export const constantNodeStyleOverrides = (mark: IRPlotMark): Partial<IRNodeDefa
 };
 
 /**
- * datum node 装饰器：provenance 开时给 node 挂 per-datum meta（datumProvenance）+ datum id（datumIdField）
- * @description 关 provenance / 无 markProvenance → 原样返回，不写 id/meta
+ * 在来源追踪开启时为数据项节点或路径附加逐数据项 `meta` 与稳定 `id`
+ * @template T Core 节点或路径类型
+ * @param node 待装饰的 Core 节点或路径
+ * @param row 当前数据行
+ * @param transformedIndex 当前行在变换结果中的下标
+ * @param markType 图元类型名
+ * @param markProvenance 图元级来源追踪上下文；省略时原样返回 `node`
+ * @param seriesValue 当前数据项所属的系列值
+ * @returns 附加了来源元数据与数据项标识的副本，或未开启追踪时的原节点
  */
 export const decorateDatum = <T extends IRNode | IRPath>(
   node: T,
@@ -186,7 +209,16 @@ const collapseResolvedLabels = <T>(labels: Array<T>): T | Array<T> | undefined =
   return labels.length === 1 ? labels[0] : labels;
 };
 
-/** 把 plot Node label 配置解析为 core Node label */
+/**
+ * 将图元的节点标签配置与字段编码解析为 Core 节点标签
+ * @param labels 固定节点标签配置（字符串、单对象或数组）
+ * @param row 当前数据行；独立实例为 `undefined`
+ * @param labelResolver 首标签内容通道的逐行解析函数
+ * @param encodings 标签字段编码配置
+ * @param channels 已解析的图元通道集合（含标签叶子样式投递）
+ * @returns 单个 Core 节点标签、标签数组或 `undefined`
+ * @throws {RetikzPlotError} 当标签配置为 `placement: 'inside'` 且同时启用 `pin` 时抛出
+ */
 export const resolveNodeMarkLabels = (
   labels: string | IRPlotMarkNodeLabel | ReadonlyArray<string | IRPlotMarkNodeLabel> | undefined,
   row: DataRecord | undefined,
@@ -212,7 +244,15 @@ export const resolveNodeMarkLabels = (
   return collapseResolvedLabels(resolved);
 };
 
-/** 把 plot path label 配置解析为 core Path label */
+/**
+ * 将图元的路径标签配置与字段编码解析为 Core 路径标签
+ * @param labels 固定路径标签配置（字符串、单对象或数组）
+ * @param row 当前数据行；独立实例为 `undefined`
+ * @param labelResolver 首标签内容通道的逐行解析函数
+ * @param encodings 标签字段编码配置
+ * @param channels 已解析的图元通道集合（含标签叶子样式投递）
+ * @returns 单个 Core 路径标签、标签数组或 `undefined`
+ */
 export const resolveGeometryMarkLabels = (
   labels: string | IRPlotMarkPathLabel | ReadonlyArray<string | IRPlotMarkPathLabel> | undefined,
   row: DataRecord | undefined,
@@ -240,8 +280,13 @@ export const resolveGeometryMarkLabels = (
 type PositionEncodedMark = IRPlotPointMark | IRPlotPathMark | IRPlotIntervalMark;
 
 /**
- * priority-1 宿主 label：若位置 mark 带 `label` 且该行解析出内容，给 datum Node 填 core NodeLabelSchema
- * @description 零新建 Node：position / distance / pin 直接落 core label（边框相对定位 + 引线由 core 负责）
+ * 当位置图元配置了标签且当前行解析出内容时，将 Core 节点标签挂载到数据项节点
+ * @param node 待挂载标签的 Core 节点
+ * @param mark 所属图元声明
+ * @param row 当前数据行
+ * @param labelResolver 首标签内容通道的逐行解析函数
+ * @param channels 已解析的图元通道集合
+ * @returns 挂载标签后的节点副本，或无标签内容时的原节点
  */
 export const attachDatumLabel = (
   node: IRNode,
@@ -263,7 +308,14 @@ export const attachDatumLabel = (
   return label === undefined ? node : { ...node, label };
 };
 
-/** 把已解析的 Node 通道值交付到单个 core Node */
+/**
+ * 将已解析的逐行 Node 通道值原地写入单个 Core 节点
+ * @param node 目标 Core 节点
+ * @param mark 所属图元声明
+ * @param row 当前数据行
+ * @param channels 已解析的图元通道集合
+ * @param nodeKind 当前节点的几何形态类别
+ */
 export const applyNodeChannelDeliveries = (
   node: IRNode,
   mark: IRPlotMark,
@@ -277,7 +329,15 @@ export const applyNodeChannelDeliveries = (
   }
 };
 
-/** 把已解析的 Path 通道值交付到单个 core Path */
+/**
+ * 将已解析的 Path 通道值及丝带宽度规则应用到单个 Core 路径
+ * @param path 目标 Core 路径
+ * @param mark 所属图元声明
+ * @param row 当前数据行或代表行；独立实例为 `undefined`
+ * @param channels 已解析的图元通道集合
+ * @returns 应用通道与丝带配置后的 Core 路径
+ * @throws {RetikzPlotError} 当丝带路径未能解析出有效宽度时抛出
+ */
 export const applyPathChannelDeliveries = (
   path: IRPath,
   mark: IRPlotMark,
@@ -312,7 +372,13 @@ export const applyPathChannelDeliveries = (
   return path;
 };
 
-/** 给图层外层 Scope 挂显式 mark id，并在 provenance 开启时补齐合成 id 与来源 meta */
+/**
+ * 为图元外层 Scope 挂载显式图元标识，并在开启来源追踪时补充合成 `id` 与图层来源 `meta`
+ * @param layer 待包装的图元外层 Scope
+ * @param mark 图元标识与类型信息
+ * @param layerContext 图元来源追踪上下文或完整下沉上下文
+ * @returns 补充了 `id` 与 `meta` 的图层 Scope
+ */
 export const attachMarkLayer = (
   layer: IRScope,
   mark: Pick<IRPlotMark, 'id' | 'type'>,
@@ -343,7 +409,16 @@ export const attachMarkLayer = (
 export const failLoudMessage = (markType: string, frameType: string): string =>
   `plot: ${markType} mark is not supported under the ${frameType} coordinate system (this coordinate system does not provide the geometry for ${markType} marks this round)`;
 
-/** 按真实实例身份注册节点或完整路径锚点 */
+/**
+ * 按真实实例身份为节点或完整路径登记并挂载稳定锚点 `id`
+ * @template T Core 节点或路径类型
+ * @param node 待挂载锚点的 Core 节点或路径
+ * @param mark 所属图元声明
+ * @param instance 当前图元实例身份
+ * @param ctx 图元下沉上下文；未配置锚点规则或缺少锚点注册表时原样返回 `node`
+ * @param role 可选的锚点角色名，用于区分同一目标上的多个锚点
+ * @returns 挂载锚点 `id` 后的副本，或未启用锚点时的原对象
+ */
 export const attachMarkAnchor = <T extends IRNode | IRPath>(
   node: T,
   mark: PositionEncodedMark,
@@ -366,13 +441,21 @@ export const attachMarkAnchor = <T extends IRNode | IRPath>(
   return { ...node, id: identity.id };
 };
 
-/** 收集坐标角色字段 */
+/**
+ * 收集图元全部位置角色输入引用的数据字段
+ * @param mark 位置类图元声明
+ * @param fields 字段收集器
+ */
 export const collectPositionRoleFields = (mark: PositionEncodedMark, fields: FieldCollector): void => {
   for (const position of markPositionInputs(mark))
     for (const input of Object.values(position)) fields.addField(positionField(input));
 };
 
-/** 收集注册的直接视觉字段目标，结构目标由其宿主收集 */
+/**
+ * 收集图元编码中直接声明的视觉通道与丝带宽度字段
+ * @param mark 位置类图元声明
+ * @param fields 字段收集器
+ */
 export const collectEncodingChannelFields = (mark: PositionEncodedMark, fields: FieldCollector): void => {
   for (const [target, binding] of Object.entries(mark.encodings ?? {})) {
     if (target === 'ribbon') {
@@ -387,7 +470,11 @@ export const collectEncodingChannelFields = (mark: PositionEncodedMark, fields: 
   }
 };
 
-/** 收集标签内容及已声明叶子编码的字段依赖 */
+/**
+ * 收集标签内容及已声明叶子样式编码引用的数据字段
+ * @param label 标签字段编码来源（字符串简写、单对象或数组）
+ * @param fields 字段收集器
+ */
 export const collectMarkLabelFields = (label: MarkLabelFieldSource, fields: FieldCollector): void => {
   for (const entry of labelEntries(label)) {
     fields.addField(entry.text);
@@ -396,14 +483,19 @@ export const collectMarkLabelFields = (label: MarkLabelFieldSource, fields: Fiel
 };
 
 /**
- * 收集 datum label 引用的字段
- * @description label 挂在 mark 顶层，但内容仍可能绑定数据字段；它不是位置 role，也不是 channel delivery
+ * 收集图元附属数据项标签引用的数据字段
+ * @param mark 位置类图元声明
+ * @param fields 字段收集器
  */
 export const collectDatumLabelFields = (mark: PositionEncodedMark, fields: FieldCollector): void => {
   collectMarkLabelFields(mark.encodings?.label, fields);
 };
 
-/** 收集锚点 id 配置引用的源字段 */
+/**
+ * 收集锚点 `template` 中 `{field:...}` 占位符引用的源字段
+ * @param anchorId 图元锚点标识配置
+ * @param fields 字段收集器
+ */
 export const collectAnchorIdFields = (anchorId: IRPlotAnchorId | undefined, fields: FieldCollector): void => {
   if (anchorId === undefined) return;
 
@@ -413,8 +505,9 @@ export const collectAnchorIdFields = (anchorId: IRPlotAnchorId | undefined, fiel
 };
 
 /**
- * 位置类 mark 的通用 encoding 字段收集入口
- * @description point / path / interval 共用 shared encoding；具体样式字段再由 node/path channel definition 派生收集
+ * 收集位置类图元共用的位置、通道、标签、端点目标键及锚点字段依赖
+ * @param mark 位置类图元声明
+ * @param fields 字段收集器
  */
 export const collectCommonEncodingFields = (mark: PositionEncodedMark, fields: FieldCollector): void => {
   if (mark.type === 'path' && mark.encodings.steps !== undefined)
@@ -433,10 +526,7 @@ export const collectCommonEncodingFields = (mark: PositionEncodedMark, fields: F
 
 type ChannelDefinitionMap = Readonly<Record<string, { channel: string }>>;
 
-/**
- * 根据 channel definition 的注册名收集 mark 顶层同名字段
- * @description node/path 内置通道名由 channel 层单一维护；mark 侧只声明自己消费哪类 channel，避免再维护一份平行字段列表
- */
+/** 根据通道定义表收集图元中对应通道的字段引用 */
 const collectChannelDefinitionFields = (
   mark: IRPlotMark,
   fields: FieldCollector,
@@ -445,15 +535,26 @@ const collectChannelDefinitionFields = (
   for (const def of Object.values(definitions)) fields.addChannel(markChannelEncoding(mark, def.channel));
 };
 
-/** 收集当前 mark 消费的内置 Node channel 字段 */
+/**
+ * 收集图元消费的内置 Node 通道字段
+ * @param mark 图元声明
+ * @param fields 字段收集器
+ */
 export const collectNodeChannelFields = (mark: IRPlotMark, fields: FieldCollector): void =>
   collectChannelDefinitionFields(mark, fields, BUILTIN_NODE_CHANNELS);
 
-/** 收集当前 mark 消费的内置 Path channel 字段 */
+/**
+ * 收集图元消费的内置 Path 通道字段
+ * @param mark 图元声明
+ * @param fields 字段收集器
+ */
 export const collectPathChannelFields = (mark: IRPlotMark, fields: FieldCollector): void =>
   collectChannelDefinitionFields(mark, fields, BUILTIN_PATH_CHANNELS);
 
-/** Node 类 mark 默认可消费的通道类型集合 */
+/**
+ * 返回 Node 类图元默认可消费的通道种类集合
+ * @returns 包含 `Mark`、`Scope`、`Node`、`Label` 的通道种类集合
+ */
 export const nodeChannelKinds = (): ReturnType<NonNullable<MarkDefinition['channelKinds']>> =>
   new Set([
     ChannelDefinitionKind.Mark,
@@ -462,7 +563,10 @@ export const nodeChannelKinds = (): ReturnType<NonNullable<MarkDefinition['chann
     ChannelDefinitionKind.Label,
   ]);
 
-/** Path 类 mark 默认可消费的通道类型集合 */
+/**
+ * 返回 Path 类图元默认可消费的通道种类集合
+ * @returns 包含 `Mark`、`Scope`、`Path`、`Label` 的通道种类集合
+ */
 export const pathChannelKinds = (): ReturnType<NonNullable<MarkDefinition['channelKinds']>> =>
   new Set([
     ChannelDefinitionKind.Mark,

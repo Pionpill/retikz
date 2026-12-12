@@ -13,31 +13,31 @@ import {
 import { ChartFamily, ChartType } from '../constants';
 import { StripChartEncodingsSchema } from './encoding-schema';
 
-/** Strip jitter shorthand，不允许作者指定由 Plot 自动选择的 role */
+/** 条带图确定性抖动配置 schema，抖动坐标轴由 Plot 自动确定 */
 export const StripChartJitterSchema = JitterPositionAdjustmentSchema.omit({ kind: true, role: true }).describe(
   'Strip deterministic jitter shorthand without an authored coordinate role',
 );
 
-/** Strip recipe 的精确 constant properties schema */
+/** 条带图配方的常量属性 schema */
 export const StripChartPropertiesSchema = PointPropertiesSchema.extend({
   jitter: StripChartJitterSchema.optional(),
   autoPadding: PointAutoPaddingSchema.optional(),
   domainPadding: PointPositionDomainPaddingSchema.optional(),
 }).describe('Strip Chart constant properties');
 
-/** Strip authored mark 的精确 constant properties schema */
+/** 条带图作者侧图元的常量属性 schema */
 export const StripChartMarkPropertiesSchema = PointPropertiesSchema.extend({
   jitter: StripChartJitterSchema.optional(),
 }).describe('Strip Chart mark constant properties');
 
-/** Strip recipe 允许的有序 Chart mark schema */
+/** 条带图作者侧图元载荷 schema */
 export const StripChartMarkSchema = createPointChartMarkSchema(
   ChartType.Strip,
   PointMarkEncodingSchema,
   StripChartMarkPropertiesSchema,
 ).describe('Strip Chart mark payload');
 
-/** Strip recipe 的严格 recipe envelope */
+/** 条带图配方载荷 schema */
 export const StripChartRecipeSchema = strictObject({
   chartType: literal(ChartType.Strip).describe('Globally unique Strip recipe key'),
   encodings: StripChartEncodingsSchema,
@@ -46,7 +46,7 @@ export const StripChartRecipeSchema = strictObject({
   marks: array(StripChartMarkSchema).optional(),
 }).describe('Strip Chart recipe payload');
 
-/** Strip Chart 精确 Source schema */
+/** 条带图完整 Source IR 的精确校验 schema */
 export const StripChartSchema = createChartSourceSchema(ChartFamily.Point, StripChartRecipeSchema).describe(
   'Strip Chart Source IR',
 );
@@ -66,5 +66,5 @@ export type IRStripChartProperties = ZodInfer<typeof StripChartPropertiesSchema>
 /** 条带图抖动配置类型 */
 export type IRStripChartJitter = ZodInfer<typeof StripChartJitterSchema>;
 
-/** 条带图内部 mark 属性类型 */
+/** 条带图作者侧图元属性类型 */
 export type IRStripChartMarkProperties = ZodInfer<typeof StripChartMarkPropertiesSchema>;

@@ -21,15 +21,15 @@ import { TableLegendDescriptorSchema } from '../encoding';
 import { TableCellAppearanceTracePathSchema, TableCellPlanSourceSchema } from '../plan';
 import { TableCellSourceSchema } from '../structure';
 
-/** Table border contribution 的闭合来源类型 */
+/** 表格边框贡献来源枚举 */
 export const TableBorderContributionOrigin = {
-  /** 显式 Table、Cell 或 rule border */
+  /** 来自表格、单元格或规则的显式边框声明 */
   Explicit: 'explicit',
-  /** Table Source defaults 产生的 border */
+  /** 来自表格样式默认层的边框声明 */
   Defaults: 'defaults',
 } as const;
 
-/** Table border contribution 的闭合来源类型值 */
+/** 表格边框贡献来源类型 */
 export type TableBorderContributionOrigin = ValueOf<typeof TableBorderContributionOrigin>;
 
 const TableBorderSideSchema = zodEnum(['top', 'right', 'bottom', 'left']);
@@ -243,7 +243,7 @@ export const TableDefaultsSourceRecordSchema: ReturnType<
   defaults: TableDefaultsSchema.optional().describe('Sparse defaults contributed by this source.'),
 }).describe('One Table defaults source preserved in effective cascade order.');
 
-/** 显式引用已有 schema，避免声明生成时展开深层 defaults 而丢失类型 */
+/** 校验表格样式解析结果，包括生效主题模式、汇总默认值与级联来源层 */
 export const TableManifestStyleSchema: ReturnType<
   typeof strictObject<{
     name: ZodOptional<typeof NonBlankStringSchema>;
@@ -317,7 +317,7 @@ const hasOwnPath = (value: unknown, path: ReadonlyArray<string>): boolean => {
   return current !== undefined;
 };
 
-/** 将 Cell appearance pointer 映射回正式 defaults Source 中的叶路径 */
+/** 将单元格外观追溯路径映射为默认样式来源中的属性路径 */
 const defaultsPathOfAppearanceTrace = (
   cell: ZodInfer<typeof TableCellManifestEntrySchema>,
   tracePath: string,
@@ -326,7 +326,7 @@ const defaultsPathOfAppearanceTrace = (
   return ['defaultAppearance', location, ...tracePath.split('/').filter(Boolean)];
 };
 
-/** 校验 Cell defaults trace 指向实际贡献最终叶的来源层 */
+/** 校验单元格默认外观溯源指向实际生效的默认来源层 */
 const refineAppearanceDefaultsProvenance = (
   cell: ZodInfer<typeof TableCellManifestEntrySchema>,
   trace: ZodInfer<typeof TableCellManifestEntrySchema>['appearanceTrace'][number],
@@ -349,7 +349,7 @@ const refineAppearanceDefaultsProvenance = (
   });
 };
 
-/** 校验 Source defaults provenance 与有效 defaults layer 严格对应 */
+/** 校验边框默认来源溯源与生效的默认来源层一致 */
 const refineBorderDefaultsProvenance = (
   contribution: ManifestContribution,
   cells: ReadonlyArray<ZodInfer<typeof TableCellManifestEntrySchema>>,
@@ -590,7 +590,7 @@ const refineTableLayoutManifest = (
   });
 };
 
-/** 复用各 manifest 字段的 schema 类型，保留发布声明中的精确 JSON 契约 */
+/** 校验单次表格编译产出的只读布局清单，涵盖边界、轨道、单元格、边框、样式、视觉编码与图例描述 */
 export const TableLayoutManifestSchema: typeof TableLayoutManifestBaseSchema =
   TableLayoutManifestBaseSchema.superRefine(refineTableLayoutManifest).describe(
     'Detached immutable Table layout manifest emitted as a composite artifact.',

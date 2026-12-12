@@ -10,17 +10,32 @@ import { SlopeChartType } from '../constants';
 import { SlopeChartMarkSchema, SlopeChartPropertiesSchema, SlopePathPropertiesSchema } from './schema';
 import type { IRSlopeChartProperties, IRSlopeMark } from './schema';
 
-/** 读取经过 Chart encoding resolve 的直接字段 */
+/**
+ * 从坡度图编码解析结果中读取指定槽位的直接字段名
+ * @param encodings 经编码解析后的字段映射对象
+ * @param slot 编码槽位名称
+ * @returns 对应的字段名
+ */
 export const slopeFieldOf = (encodings: JsonObject, slot: string): string => {
   const mapping = encodings[slot];
   return typeof mapping === 'string' ? mapping : (mapping as ChartResolvedFieldMapping).field;
 };
 
-/** 从显式名称或配对字段确定阶段顺序 */
+/**
+ * 确定坡度图起点与终点的阶段名称元组，缺省时回退到 `start` 与 `end` 映射字段名
+ * @param encodings 经编码解析后的字段映射对象
+ * @param properties 坡度图属性配置
+ * @returns `[起点阶段名, 终点阶段名]` 二元组
+ */
 export const slopeStagesOf = (encodings: JsonObject, properties: IRSlopeChartProperties): [string, string] =>
   properties.stages ?? [slopeFieldOf(encodings, 'start'), slopeFieldOf(encodings, 'end')];
 
-/** 每行独立展开为连接路径与两端的观测点、标签 */
+/**
+ * 将坡度图语义图元展开为连接线段及可选的两端观测点与标签 Plot mark 序列
+ * @param encodings 经编码解析后的字段映射对象
+ * @param properties 合并后的坡度图属性配置
+ * @returns 包含连接路径及可选端点 Plot mark 的非空元组
+ */
 export const resolveSlopeMarkGroup = (
   encodings: JsonObject,
   properties: IRSlopeChartProperties,

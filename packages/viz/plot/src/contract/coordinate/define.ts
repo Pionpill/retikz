@@ -56,11 +56,9 @@ export type CoordinateScaleBinding<TCoordinateOperation extends IRPlotCoordinate
 }>;
 
 /**
- * 坐标系 definition.resolve 的共享上下文
- * @description 这里暴露的是坐标系无关的能力：画布尺寸、数据取值、scale 解析、guide 下沉与 provenance。
- *   definition 不应该绕过这些 helper 另建平行数据 / scale 语义
+ * 坐标系定义解析回调 `resolve` 接收的共享上下文
+ * @description 暴露坐标系无关的画布尺寸、数据收集、比例尺解析、引导组件下沉与来源追踪能力
  */
-
 export type CoordinateDefinitionResolveContext = {
   /** 当前 Core 编译环境的标签测量 */
   textMeasurer: PlotLabelMeasure;
@@ -76,7 +74,7 @@ export type CoordinateDefinitionResolveContext = {
   margin?: Partial<BoundsInsets>;
   /** plot layout / decoration 触发的自动预留；内置坐标系把它叠加到自动 plotArea 边距 */
   layoutReserve?: Partial<BoundsInsets>;
-  /** legend 预留区域；内置坐标系用它收窄 plotArea，自定义坐标系 v1 通常保持满画布 */
+  /** 图例预留区域；内置坐标系据此收窄绘图区，自定义坐标系可按需决定是否消费 */
   legendReserve: Partial<BoundsInsets>;
   /** overlay scope 共享的目标 plotArea；给定时坐标系仍独立训练 scale，但使用该矩形作为 range */
   plotAreaOverride?: CoordinatePlotArea;
@@ -231,25 +229,26 @@ export const defineCoordinate = <TCoordinateOperation extends IRPlotCoordinateOp
   def: CoordinateDefinition<TCoordinateOperation>,
 ): CoordinateDefinition<TCoordinateOperation> => def;
 
-/** createCoordinateFrame 的可选运行时能力 */
+/** `createCoordinateFrame` 的可选运行时能力配置 */
 export type CoordinateFrameOptions = {
-  /** 是否支持绘图区背景、边框和区域锚点
+  /**
+   * 是否支持绘图区背景、边框和区域锚点
    * @default true
    */
   supportsPlotArea?: boolean;
-  /** 各角色位置 scale；供 guide 画轴。省略 → 该坐标系无轴 */
+  /** 各角色位置比例尺，供引导组件绘制坐标轴；省略表示该坐标系不绘制坐标轴 */
   roleScales?: Partial<Record<DimensionRole, PositionScale>>;
   /** 映射后角色递增的屏幕切向；提供时必须同时提供两段投影 */
   tangentAt?: CoordinateFrame['tangentAt'];
-  /** 正交 cell → CellGeometry；实现了才支持 cell 类 mark（interval / sector），省略 → cell 类 mark fail-loud */
+  /** 正交单元到几何形态的投影函数；提供后才支持区间类图元，省略时区间类图元直接报错 */
   projectCell?: CoordinateFrame['projectCell'];
   /** 映射后的角色端点沿坐标几何连接 */
   projectSegment?: CoordinateFrame['projectSegment'];
-  /** 原始角色值经 position scale 映射；支持 role-space placement 时与 projectMappedRoles 一起提供 */
+  /** 原始角色值经位置比例尺映射；支持角色空间位置调整时须与 `projectMappedRoles` 一同提供 */
   mapRoles?: (values: ReadonlyArray<unknown>) => ReadonlyArray<number> | null;
-  /** 已映射角色值投影到屏幕；支持 role-space placement 时与 mapRoles 一起提供 */
+  /** 已映射角色值投影到屏幕；支持角色空间位置调整时须与 `mapRoles` 一同提供 */
   projectMappedRoles?: (values: ReadonlyArray<number>) => Position | null;
-  /** role-space placement containment 的 coordinate 边界度量 */
+  /** 角色空间位置调整边界约束所需的坐标边界度量 */
   placementBoundary?: NonNullable<CoordinateFrame['placementBoundary']>;
 };
 

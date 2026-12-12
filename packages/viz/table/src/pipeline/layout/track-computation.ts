@@ -7,17 +7,23 @@ const assertFiniteNonnegative = (value: number, name: string): void => {
     throw new RetikzTableError(`table: ${name} must be a finite nonnegative number`);
 };
 
-/** 单个轨道在 constrained 求解阶段的数值状态 */
+/** 单个轨道在受约束求解阶段的数值状态 */
 type TrackState = Readonly<{
-  /** 不允许被可用空间压缩的初始尺寸 */
+  /** 不可被可用空间压缩的基础尺寸 */
   base: number;
-  /** 非弹性增长上限；弹性轨道使用正无穷 */
+  /** 非弹性增长上限；弹性轨道为正无穷 */
   growthLimit: number;
-  /** 弹性分配权重；零表示非弹性轨道 */
+  /** 弹性分配权重；0 表示非弹性轨道 */
   flexFactor: number;
 }>;
 
-/** 归并当前测量贡献，并校验新出现的尺寸与轨道引用 */
+/**
+ * 归并逐轨道测量尺寸贡献并校验下标与数值合法性
+ * @param trackCount 规范轨道总数
+ * @param contributions 待归并的轨道尺寸贡献列表
+ * @returns 与轨道同序的逐轨道最大贡献数组
+ * @throws {RetikzTableError} 当轨道下标越界或贡献尺寸非有限非负值时抛出
+ */
 export const collectTableTrackContributions = (
   trackCount: number,
   contributions: InputTableTrackSizing['contributions'],
@@ -85,7 +91,7 @@ const constrainedStateOf = (track: CanonicalTableTrackSize, contribution: number
   }
 };
 
-/** 对非弹性 bounded 轨道做顺序无关的等额 water-fill，并返回不可消费的剩余空间 */
+/** 对非弹性有界轨道执行与顺序无关的等额注水增长，返回剩余未消耗空间 */
 const growBoundedTracks = (
   sizes: Array<number>,
   states: ReadonlyArray<TrackState>,
@@ -132,7 +138,7 @@ const growBoundedTracks = (
   return remaining;
 };
 
-/** 按归一化正权重分配剩余空间，并把不可均分的浮点 residual 确定性留给末轨 */
+/** 按归一化正权重向弹性轨道分配剩余空间，并将浮点余量确定性地归入末条弹性轨道 */
 const growFlexibleTracks = (sizes: Array<number>, states: ReadonlyArray<TrackState>, remaining: number): void => {
   if (!(remaining > 0)) return;
 
@@ -157,7 +163,12 @@ const growFlexibleTracks = (sizes: Array<number>, states: ReadonlyArray<TrackSta
   });
 };
 
-/** 从数值 contribution 与可选轴约束确定 canonical 轨道尺寸 */
+/**
+ * 根据逐轨道内容贡献与可选轴向可用空间求解规范轨道最终尺寸
+ * @param input 规范轨道尺寸、内容贡献、轨道间距与可选可用空间
+ * @returns 已冻结的逐轨道最终尺寸数组
+ * @throws {RetikzTableError} 当可用空间或贡献参数非有限非负值时抛出
+ */
 export const computeTableTracks = (input: InputTableTrackSizing): ReadonlyArray<number> => {
   if (input.availableSize !== undefined) {
     assertFiniteNonnegative(input.availableSize, 'availableSize');

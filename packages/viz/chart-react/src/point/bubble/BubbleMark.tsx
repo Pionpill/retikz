@@ -4,12 +4,12 @@ import type { FC } from 'react';
 import type { ChartMarkOf } from '../../_authoring';
 import { ChartDisplayName } from '../../display-name';
 
-/** Bubble Chart mark 的精确 Source payload */
+/** 气泡图作者侧图元的完整 Source IR 载荷 */
 export type BubbleChartMark = Extract<ChartMarkOf<IRBubbleChart>, { kind: 'bubble' }>;
 
-/** BubbleMark React 属性；组件身份固定 mark kind，不暴露 kind 与 size 字段 */
+/** `BubbleMark` 组件的属性，`kind` 由组件身份固定为 `'bubble'` */
 export type BubbleMarkProps = Omit<BubbleChartMark, 'kind'>;
 
-/** Chart-owned Bubble mark 声明组件，只由直接父级 BubbleChart 吸收 */
+/** 声明气泡图的附加或覆盖图元，作为 `<BubbleChart>` 的直接子声明使用 */
 export const BubbleMark: FC<BubbleMarkProps> = () => null;
 BubbleMark.displayName = ChartDisplayName.BubbleMark;

@@ -11,6 +11,7 @@ import { BuiltinLayoutAlignmentGuideName, LayoutAlignmentGuideDimension, LayoutI
 import type { LayoutRect } from '../_layout';
 import {
   LayoutAlignment,
+  LayoutAlignmentWithBaseline,
   alignResolvedLayoutSlot,
   boundedAxisProposal,
   compensatedLayoutSum,
@@ -38,12 +39,24 @@ import type { IROverlayLayout, OverlayLayoutArtifact } from './schema';
 import type { OverlayHeightProfileItem, OverlayWidthProfileItem } from './solve';
 import { placeOverlayItem, resolveOverlayHeight, resolveOverlayWidth, sortOverlayPaintOrder } from './solve';
 
+/** 待测量与定位的叠放子项记录 */
 type MeasuredOverlayItem = Pick<PlacedOverlayItem, 'authored' | 'sourceIndex'>;
 
+/** 仅包含水平槽位宽度的轻量测量结果 */
 type OverlayWidthResult = { slotSize: { width: number } };
+
+/** 垂直测量阶段的返回结果，基线对齐子项保留完整试算结果，其余子项仅保留槽位高度 */
 type OverlayYResult = LayoutChildResult | { slotSize: { height: number } };
 
-/** 同一 profile 的水平测量阶段，不访问垂直贡献 */
+/**
+ * 测量单个叠放子项在指定固有模式下的水平槽位宽度
+ * @description 坐标定位子项若声明了显式宽高则按精确尺寸试算，否则按当前固有模式测量；对齐定位子项在容器存在有限垂直约束时会扣除上下外边距作为垂直上限参考
+ * @param context 核心编译器传入的求值上下文
+ * @param item 待测量的叠放子项
+ * @param mode 当前请求的固有尺寸测量模式
+ * @param finiteYLimit 容器内容区域的有限垂直高度上限；无有限上限时为 `undefined`
+ * @returns 仅包含水平槽位宽度的测量结果
+ */
 const probeOverlayWidth = (
   context: CompositeCompileContext,
   item: MeasuredOverlayItem,
@@ -68,11 +81,24 @@ const probeOverlayWidth = (
   };
 };
 
-/** 计算包含 padding 的单轴 container contribution */
+/**
+ * 计算叠加容器两侧内边距后的单轴总贡献尺寸
+ * @param content 容器内容区域在该轴上的需求尺寸
+ * @param start 轴起始侧的容器内边距
+ * @param end 轴结束侧的容器内边距
+ * @returns 包含两侧内边距的容器总尺寸贡献
+ */
 const containerContribution = (content: number, start: number, end: number): number =>
   compensatedLayoutSum([start, content, end]);
 
-/** 选择 Overlay 对父级暴露的稳定 baseline guide */
+/**
+ * 计算叠放容器对外暴露的首基线或末基线垂直坐标
+ * @description 若存在参与对应基线对齐的子项则直接返回共享基线目标；否则按作者声明正序（首基线）或逆序（末基线）查找首个具备真实基线的子项，均无真实基线时回退到首项边界
+ * @param name 需要提取的内置基线名称
+ * @param placed 参与容器尺寸计算的对齐模式已定位子项列表（非空）
+ * @param baselineTarget 已求解的共享基线目标坐标；无对应基线参与者时为 `undefined`
+ * @returns 相对叠放容器坐标系的基线垂直坐标
+ */
 const outgoingOverlayGuide = (
   name: BuiltinLayoutAlignmentGuideName,
   placed: ReadonlyArray<PlacedOverlayItem>,
@@ -88,12 +114,24 @@ const outgoingOverlayGuide = (
   return placedGuideCoordinate(traversal[0], name).coordinate;
 };
 
-/** 编译 Layout OverlayLayout 的双 profile probe、placement、stacking 与 replay 流程 */
+/**
+ * 编译叠放布局节点并生成完整的布局结果与编译产物
+ * @description 依次完成配置解析、水平与垂直尺寸测量、对齐与坐标锚点定位、基线对齐协调、按层级顺序回放子项以及布局产物组装
+ * @param sourceLayout 叠放布局的声明式输入节点
+ * @param context 核心编译器传入的完整布局求值上下文
+ * @returns 包含布局作用域子节点、容器分配边界、对外基线引导与叠放布局产物的完整编译结果
+ */
 export function compileOverlayLayout(
   sourceLayout: IROverlayLayout,
   context: CompositeCompileContext & { evaluation: Readonly<{ kind: 'layout' }> },
 ): CompositeCompileResult<OverlayLayoutArtifact>;
-/** 根据统一求值需求返回完整布局或指定轴贡献 */
+/**
+ * 按求值上下文需求编译叠放布局，返回完整布局结果或指定坐标轴的尺寸贡献
+ * @description 当上下文仅请求单轴或双轴尺寸贡献时，会在计算出对应轴尺寸后提前返回，跳过最终子项回放与产物生成
+ * @param sourceLayout 叠放布局的声明式输入节点
+ * @param context 核心编译器传入的布局或尺寸贡献求值上下文
+ * @returns 完整布局编译结果或对应坐标轴的尺寸贡献结果
+ */
 export function compileOverlayLayout(
   sourceLayout: IROverlayLayout,
   context: CompositeCompileContext,
@@ -147,7 +185,7 @@ export function compileOverlayLayout(
         : intrinsicAxisProposal(mode);
     const alignment = item.authored.alignSelf ?? node.alignItems;
     const probed: OverlayYResult =
-      alignment === LayoutAlignment.FirstBaseline || alignment === LayoutAlignment.LastBaseline
+      alignment === LayoutAlignmentWithBaseline.FirstBaseline || alignment === LayoutAlignmentWithBaseline.LastBaseline
         ? requiredSourceChildProbe(context, item.sourceIndex, { x: contextualX, y: yProposal })
         : { slotSize: { height: measureLayoutAxis(context, item.sourceIndex, { x: contextualX, y: yProposal }, 'y') } };
     yCache.set(cacheKey, probed);
@@ -174,7 +212,10 @@ export function compileOverlayLayout(
           offset: item.authored.offset,
           sizeParticipation: item.authored.sizeParticipation,
         };
-        if (alignment === LayoutAlignment.FirstBaseline || alignment === LayoutAlignment.LastBaseline) {
+        if (
+          alignment === LayoutAlignmentWithBaseline.FirstBaseline ||
+          alignment === LayoutAlignmentWithBaseline.LastBaseline
+        ) {
           return {
             ...base,
             alignment,
@@ -301,7 +342,10 @@ export function compileOverlayLayout(
         ? geometry.slot
         : alignResolvedLayoutSlot(geometry.slot, result, justify, alignment);
     let y = geometry.translation.y;
-    if (authored.placement.kind === OverlayPlacementKind.Aligned && alignment === LayoutAlignment.FirstBaseline) {
+    if (
+      authored.placement.kind === OverlayPlacementKind.Aligned &&
+      alignment === LayoutAlignmentWithBaseline.FirstBaseline
+    ) {
       const target = firstTarget ?? content.y;
       y =
         target -
@@ -320,7 +364,10 @@ export function compileOverlayLayout(
             BuiltinLayoutAlignmentGuideName.FirstBaseline,
           ).offset,
       };
-    } else if (authored.placement.kind === OverlayPlacementKind.Aligned && alignment === LayoutAlignment.LastBaseline) {
+    } else if (
+      authored.placement.kind === OverlayPlacementKind.Aligned &&
+      alignment === LayoutAlignmentWithBaseline.LastBaseline
+    ) {
       const target = lastTarget ?? content.y + content.height;
       y =
         target -

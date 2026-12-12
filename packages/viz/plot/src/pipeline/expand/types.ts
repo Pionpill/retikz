@@ -24,44 +24,53 @@ import type { PlotLabelMeasure } from '../../shared';
 
 export type { CoordinateFrameResolution, MarkDataView } from '../../resolve/coordinate';
 
-/** Plot 运行时布局覆盖；未声明的字段沿用下沉阶段的默认值 */
+/** Plot 运行时布局覆盖，未声明字段沿用默认布局值 */
 export type PlotLayoutOverrides = {
-  /** 整图宽（user units），默认 480 */
+  /**
+   * 整图宽度（用户坐标单位）
+   * @default 480
+   */
   width?: number;
-  /** 整图高（user units），默认 300 */
+  /**
+   * 整图高度（用户坐标单位）
+   * @default 300
+   */
   height?: number;
-  /** label 字号（测量占位 + 实绘 label 共用），默认 DEFAULT_FONT_SIZE */
+  /**
+   * 标签字号，供测量占位与绘制共用
+   * @default 11
+   */
   fontSize?: number;
-  /** 逐边覆盖自动测量的 margin */
+  /** 逐边覆盖自动测量的边距 */
   margin?: Partial<BoundsInsets>;
 };
 
-/** Plot 运行时扩展定义集合；内置与注入定义共用注册与解析流程 */
+/** Plot 运行时扩展定义集合，内置与自定义定义共用注册与解析流程 */
 export type PlotDefinitions = {
   /** 当前请求注入的分类顺序定义 */
   fieldOrders?: ReadonlyArray<FieldOrderDefinition>;
-  /** 运行时注入的 Plot Theme definitions */
+  /** 运行时注入的命名 Plot 主题定义 */
   plotThemeDefinitions?: ReadonlyArray<PlotThemeDefinition>;
   /**
-   * 自定义坐标系 definition 数组（运行时函数，不进 IR）：spec 的 `coordinate: {type:<customType>, ...config}` 据此解析投影
-   * @description 让用户插入任意坐标系几何（曲线一维 / 拱形 x 轴等），无需给坐标系枚举塞成员、也不破坏 IR JSON 化。未注册 type → fail-loud
+   * 自定义坐标系定义列表
+   * @description 用于解析 `coordinate` 中的自定义 `type` 投影几何；遇到未注册类型时直接报错
    */
   coordinates?: Array<AnyCoordinateDefinition>;
-  /** 自定义 transform definitions；内置项与自定义项通过同一个 registry 解析 */
+  /** 自定义数据变换定义列表，与内置变换共用同一注册表 */
   transforms?: Array<AnyTransformDefinition>;
-  /** 当前运行注入的拟合 Definition */
+  /** 当前运行注入的回归拟合定义列表 */
   regressions?: Array<AnyRegressionDefinition>;
-  /** 自定义 statistics reducer definitions；内置项与自定义项通过同一个 registry 解析 */
+  /** 自定义统计归约器定义列表，与内置归约器共用同一注册表 */
   statisticsReducers?: Array<AnyStatisticsReducerDefinition>;
-  /** 自定义 row selector definitions；内置项与自定义项通过同一个 registry 解析 */
+  /** 自定义行选择器定义列表，与内置选择器共用同一注册表 */
   rowSelectors?: Array<AnyRowSelectorDefinition>;
-  /** 自定义 scale definitions；position 与 channel scale 共用解析后的 registry */
+  /** 自定义比例尺定义列表，位置比例尺与通道比例尺共用注册表 */
   scales?: Array<ScaleDefinition>;
-  /** 自定义 channel definitions；position、mark、node 与 path channel 共用 registry */
+  /** 自定义通道定义列表，位置、标签、图元、作用域、节点与路径通道共用注册表 */
   channels?: Array<AnyChannelDefinition>;
-  /** 自定义 Position Adjustment definitions；内置与自定义按 kind 共用 registry */
+  /** 自定义位置调整定义列表，与内置调整按 `kind` 共用注册表 */
   positionAdjustments?: ReadonlyArray<AnyPositionAdjustmentDefinition>;
-  /** 自定义字段格式 definitions；definition 提供蕴含类型与 canonical parser */
+  /** 自定义字段格式定义列表，提供推断类型与规范化解析器 */
   formats?: Array<FieldFormatDefinition>;
 };
 
@@ -77,7 +86,7 @@ export type PlotImplementations = {
   regressions?: ApplyTransformsOptions['regressionImplementations'];
 };
 
-/** createPlotCompositeDefinitions 运行时选项；尺寸、registry 与 runtime resolver 均不进入 Plot IR */
+/** `createPlotCompositeDefinitions` 的运行时编译选项 */
 export type PlotsLoweringOptions = {
   /** 布局尺寸、字号与边距覆盖 */
   layout?: PlotLayoutOverrides;
@@ -85,17 +94,26 @@ export type PlotsLoweringOptions = {
   definitions?: PlotDefinitions;
   /** 本地同步数据计算实现 */
   implementations?: PlotImplementations;
-  /** 总开关：开启才写 layer/series meta + 合成 `<plotId>.` 内部 id；默认 false 时不写 provenance id/meta */
+  /**
+   * 是否开启来源追踪，开启后写入图层与系列 `meta` 及 `<plotId>.` 前缀内部标识
+   * @default false
+   */
   provenance?: boolean;
-  /** 每个 datum Node 写 per-datum 来源 meta（hit-test；O(rows) 增量，蕴含需 provenance 开），默认 false */
+  /**
+   * 是否为每个数据项节点写入逐数据项来源 `meta`（需同时开启 `provenance`）
+   * @default false
+   */
   datumProvenance?: boolean;
-  /** 数据属性名：把该字段值绑成 `<plotId>.datum.<值>` 的 Node.id（opt-in 可连接；缺字段 / 重复值 fail loud） */
+  /** 数据项标识字段名，将该字段值绑定为 `<plotId>.datum.<值>` 形式的节点 `id`；缺字段或重复值时报错 */
   datumIdField?: string;
-  /** 供 AnchorId.generator 引用的运行时函数；IRPlot 只保存生成器键 */
+  /** 供 `AnchorId.generator` 引用的运行时标识生成函数表 */
   anchorIdGenerators?: Record<string, AnchorIdGenerator>;
-  /** 逻辑字段 → 物理数据路径映射（按数据集 reference 键，不进 IR）；需 data.model；缺省恒等 */
+  /** 按数据集引用名配置的逻辑字段到物理数据路径映射表；需配合 `data.model` 使用 */
   datasetFieldMaps?: Record<string, FieldSourcePathMap>;
-  /** 抽样校验绑定数据（字段缺失 / 不可强制 → fail-loud）；默认关、不 warn */
+  /**
+   * 是否抽样校验绑定数据的字段缺失与类型兼容性
+   * @default false
+   */
   validateData?:
     | boolean
     | {
@@ -106,20 +124,19 @@ export type PlotsLoweringOptions = {
         sampleRows?: number;
       };
   /**
-   * 非法 / 缺失值策略（运行时、不进 IR）：`'skip'`（默认）归一化写 NaN/undefined 哨兵、不删行，
-   * 下游 mark 自跳非法几何；`'error'` 在 transform 之前对 spec 参与字段全量校验，遇任一非法 / 缺失即 fail-loud
+   * 非法或缺失字段值的处理策略
+   * @description `'skip'` 在归一化阶段写入 `NaN` 或 `undefined` 哨兵并由下游跳过非法几何；`'error'` 在变换前对参与字段全量校验并在首个非法或缺失值处报错
+   * @default 'skip'
    */
   invalid?: 'skip' | 'error';
-  /** 程序化字段解析逃生舱（运行时函数，不进 IR）：按字段名覆盖类型 + 自定义值解析；返回 undefined → 回退 model/推断 + 内置 coerce */
+  /** 程序化字段解析回调，按字段名覆盖类型或自定义取值；返回 `undefined` 时回退内置类型推断与转换 */
   resolveField?: FieldResolver;
   /**
-   * datum label 内容逃生舱（运行时函数，不进 IR）：按 mark id 映射的「行 → 完全自定义标签串」
-   * @description 优先级最高（resolveLabel > field+format > value），覆盖该 mark 的 label / text 内容声明。
-   *   按 mark id 取（宿主 mark 的 priority-1 label / 独立 TextMark 的 priority-2 text 共用）；未命中的 mark 走声明层 field/value/format。
-   *   不进 IRPlot，故不破坏 IR JSON 可序列化
+   * 按图元 `id` 索引的运行时标签文本回调
+   * @description 优先级高于字段绑定与固定文本内容，同时适用于附属标签与文本点图元；未命中 `id` 的图元沿用声明式配置
    */
   resolveLabel?: Record<string, LabelResolver>;
-  /** 自定义命名配色 scheme；IR 只保存 scheme 名，runtime 解析为插值函数 */
+  /** 自定义命名配色方案插值器表，供比例尺按名称解析颜色插值函数 */
   colorSchemes?: Record<string, (t: number) => string>;
 };
 

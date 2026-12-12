@@ -17,7 +17,11 @@ import {
 const MARK_CENTER = 5;
 const OUTER_CIRCLE_RADIUS = 4.25;
 
-/** 提取标记图元共享的描边与特效样式 */
+/**
+ * 从标记绘制上下文中提取路径图元共享的不透明度、虚线、线帽与阴影样式
+ * @param context 标记绘制上下文
+ * @returns 共享的视觉样式字段集合
+ */
 const sharedVisualStyle = (
   context: MarkEmitContext,
 ): Pick<
@@ -43,7 +47,14 @@ const sharedVisualStyle = (
   dashOffset: context.dashOffset,
 });
 
-/** 构造纯描边路径图元 */
+/**
+ * 构造无填充的纯描边路径图元
+ * @description 当上下文未指定 `lineJoin` 且调用方提供了备选拐角样式时，使用该备选值
+ * @param context 标记绘制上下文
+ * @param commands 构成标记轮廓的路径命令序列
+ * @param lineJoin 上下文未指定拐角样式时的回退值
+ * @returns 纯描边路径图元
+ */
 const strokePath = (
   context: MarkEmitContext,
   commands: Array<PathCommand>,
@@ -58,7 +69,13 @@ const strokePath = (
   ...(lineJoin !== undefined && context.lineJoin === undefined ? { lineJoin } : {}),
 });
 
-/** 构造填充路径图元 */
+/**
+ * 构造带填充的路径图元
+ * @param context 标记绘制上下文
+ * @param commands 构成标记轮廓的路径命令序列
+ * @param stroke 描边样式，默认沿用 `context.stroke`
+ * @returns 带填充的路径图元
+ */
 const filledPath = (
   context: MarkEmitContext,
   commands: Array<PathCommand>,
@@ -72,7 +89,14 @@ const filledPath = (
   ...sharedVisualStyle(context),
 });
 
-/** 构造以标记中心为圆心的圆形图元 */
+/**
+ * 构造以标记局部坐标系中心 `(5, 5)` 为圆心的圆形图元
+ * @param context 标记绘制上下文
+ * @param radius 圆半径
+ * @param fill 填充样式
+ * @param stroke 描边样式
+ * @returns 圆形场景图元
+ */
 const centeredCircle = (
   context: MarkEmitContext,
   radius: number,
@@ -97,7 +121,14 @@ const centeredCircle = (
   lineJoin: context.lineJoin,
 });
 
-/** 生成居中正多边形的闭合命令列表 */
+/**
+ * 生成以标记中心为圆心的闭合正多边形路径命令
+ * @param sides 正多边形边数
+ * @param radius 外接圆半径
+ * @param startAngle 首个顶点的起始弧度
+ * @param round 坐标舍入函数
+ * @returns 闭合的正多边形路径命令序列
+ */
 const regularPolygonCommands = (
   sides: number,
   radius: number,
@@ -117,17 +148,27 @@ const regularPolygonCommands = (
   return commands;
 };
 
-/** 实心填充底色解析：当标记处于空心默认模式时回退使用描边色 */
+/**
+ * 解析空心默认标记在启用底色填充时的填充样式
+ * @description 未启用填充时返回 `'none'`；启用后若上下文填充为 `'none'`，则回退使用描边色
+ * @param context 标记绘制上下文
+ * @param filled 是否启用圆形底色填充
+ * @returns 实际应用的填充样式
+ */
 const resolveBackdropFill = (context: MarkEmitContext, filled: boolean): PathPrimitive['fill'] => {
   if (!filled) return 'none';
   return context.fill === 'none' ? context.stroke : context.fill;
 };
 
-/** 混合实心/描边标记的外环描边解析：当未显式指定描边时回退使用填充色 */
+/**
+ * 解析混合实心与描边标记的外环描边样式，当未显式指定描边时回退使用填充色
+ * @param context 标记绘制上下文
+ * @returns 实际应用的外环描边样式
+ */
 const resolveOutlineStroke = (context: MarkEmitContext): PathPrimitive['stroke'] =>
   context.stroke === 'none' ? context.fill : context.stroke;
 
-/** 圆内加号标记（⊕） */
+/** 圆内加号路径标记定义，默认仅描边，可通过 `filled` 参数启用圆形底色填充 */
 export const oplusMarkDefinition = defineMark({
   name: BuiltinExtensionMarkName.Oplus,
   hollow: true,
@@ -147,7 +188,7 @@ export const oplusMarkDefinition = defineMark({
   },
 });
 
-/** 圆内叉号标记（⊗） */
+/** 圆内叉号路径标记定义，默认仅描边，可通过 `filled` 参数启用圆形底色填充 */
 export const otimesMarkDefinition = defineMark({
   name: BuiltinExtensionMarkName.Otimes,
   hollow: true,
@@ -168,7 +209,7 @@ export const otimesMarkDefinition = defineMark({
   },
 });
 
-/** 辐射米字星标记（6 线或 8 线） */
+/** 辐射米字星路径标记定义，在标记中心绘制均匀分布的 6 条或 8 条过中心射线 */
 export const asteriskMarkDefinition = defineMark({
   name: BuiltinExtensionMarkName.Asterisk,
   hollow: true,
@@ -191,7 +232,7 @@ export const asteriskMarkDefinition = defineMark({
   },
 });
 
-/** 沿切向水平短横标记（-） */
+/** 沿路径切向绘制的水平短横路径标记定义 */
 export const dashMarkDefinition = defineMark({
   name: BuiltinExtensionMarkName.Dash,
   hollow: true,
@@ -206,7 +247,7 @@ export const dashMarkDefinition = defineMark({
   },
 });
 
-/** 空心五角星标记 */
+/** 仅描边、采用圆角拐点的空心五角星路径标记定义 */
 export const openStarMarkDefinition = defineMark({
   name: BuiltinExtensionMarkName.OpenStar,
   hollow: true,
@@ -229,7 +270,7 @@ export const openStarMarkDefinition = defineMark({
   },
 });
 
-/** 等长 / 位宽刻度线标记（支持 1–3 条、倾角与间距） */
+/** 刻度线路径标记定义，可绘制 1 至 3 条等长平行刻度线并配置倾角与中心间距 */
 export const ticksMarkDefinition = defineMark({
   name: BuiltinExtensionMarkName.Ticks,
   hollow: true,
@@ -252,7 +293,7 @@ export const ticksMarkDefinition = defineMark({
   },
 });
 
-/** 多重沿线折角记号（> / >> / >>>） */
+/** 多重沿线折角路径标记定义，沿路径切向绘制 1 至 3 个连续折角记号 */
 export const chevronsMarkDefinition = defineMark({
   name: BuiltinExtensionMarkName.Chevrons,
   hollow: true,
@@ -272,7 +313,7 @@ export const chevronsMarkDefinition = defineMark({
   },
 });
 
-/** 居中实心正三角形标记（顶点朝局部 +x） */
+/** 居中实心正三角形路径标记定义，主顶点朝向局部 X 轴正方向 */
 export const triangleMarkDefinition = defineMark({
   name: BuiltinExtensionMarkName.Triangle,
   emit: context => {
@@ -281,7 +322,7 @@ export const triangleMarkDefinition = defineMark({
   },
 });
 
-/** 居中空心正三角形标记 */
+/** 居中空心正三角形路径标记定义，主顶点朝向局部 X 轴正方向 */
 export const openTriangleMarkDefinition = defineMark({
   name: BuiltinExtensionMarkName.OpenTriangle,
   hollow: true,
@@ -291,7 +332,7 @@ export const openTriangleMarkDefinition = defineMark({
   },
 });
 
-/** 居中实心正五边形标记 */
+/** 居中实心正五边形路径标记定义，主顶点朝向上方（局部 Y 轴负方向） */
 export const pentagonMarkDefinition = defineMark({
   name: BuiltinExtensionMarkName.Pentagon,
   emit: context => {
@@ -300,7 +341,7 @@ export const pentagonMarkDefinition = defineMark({
   },
 });
 
-/** 居中空心正五边形标记 */
+/** 居中空心正五边形路径标记定义，主顶点朝向上方（局部 Y 轴负方向） */
 export const openPentagonMarkDefinition = defineMark({
   name: BuiltinExtensionMarkName.OpenPentagon,
   hollow: true,
@@ -310,7 +351,7 @@ export const openPentagonMarkDefinition = defineMark({
   },
 });
 
-/** 半填充圆标记（支持 left / right / top / bottom 四向半填充） */
+/** 半填充圆路径标记定义，绘制完整外圆轮廓并按 `side` 参数填充左、右、上或下半圆 */
 export const halfCircleMarkDefinition = defineMark({
   name: BuiltinExtensionMarkName.HalfCircle,
   emit: context => {
@@ -358,7 +399,7 @@ export const halfCircleMarkDefinition = defineMark({
   },
 });
 
-/** 靶点标记（外空心圆环 + 内实心圆点） */
+/** 靶点路径标记定义，由外侧空心圆环与中心实心圆点叠加组成 */
 export const bullseyeMarkDefinition = defineMark({
   name: BuiltinExtensionMarkName.Bullseye,
   emit: context => {
@@ -370,7 +411,7 @@ export const bullseyeMarkDefinition = defineMark({
   },
 });
 
-/** 路径断口标记（成对并列的双波浪或双折线） */
+/** 路径断口标记定义，绘制成对并列的双波浪线或双折线以表示路径省略或截断 */
 export const breakMarkDefinition = defineMark({
   name: BuiltinExtensionMarkName.BreakMark,
   hollow: true,

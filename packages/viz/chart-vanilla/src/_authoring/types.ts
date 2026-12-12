@@ -9,50 +9,53 @@ import type { InputChartCoordinate, InputChartPresentation } from '../_normalize
 import type { InputChartPanel } from '../_shared';
 
 /**
- * Chart 各 concrete chartType 共用的 Vanilla 输入字段
- * @template TSource 当前 chartType 的精确 Chart 输入声明类型，关联 recipe 与运行时组装
+ * 各具体图表在 Vanilla 入口共用的配置字段
+ * @template TSource 当前 chartType 的精确 Chart Source IR 类型
  */
 export type InputChartCommon<TSource extends IRChartSource> = InputChartPresentation &
   RequireExactlyOne<{
-    /** 直接输入的行数据，与 preparedData 互斥 */
+    /** 直接传入的行数据数组，与 `preparedData` 二选一 */
     rows: Array<DataRecord>;
-    /** 当前图表已完成的数据计算，与 rows 互斥 */
+    /** 已预先准备好的 Plot 数据集，与 `rows` 二选一 */
     preparedData: PreparedPlotData;
   }> &
   Readonly<{
-    /** 根级执行配置 */
+    /** 根级数据执行配置 */
     dataExecution?: TSource['dataExecution'];
-    /** 稳定的数据引用；省略时固定为 `chart.data` */
+    /**
+     * 图表引用的数据集名称
+     * @default 'chart.data'
+     */
     dataRef?: string;
-    /** 可选的 Plot 数据模型 */
+    /** 可选的字段语义数据模型 */
     dataModel?: TSource['data']['model'];
-    /** Chart 外层尺寸 */
+    /** 图表外层布局配置（宽高、内边距与槽位间距） */
     layout?: TSource['layout'];
-    /** Chart 根坐标系选择 */
+    /** 图表根级坐标系选择 */
     coordinate?: InputChartCoordinate;
-    /** Chart Source 身份 */
+    /** 图表的可选稳定标识 */
     id?: string;
     /** 图表表面的背景样式 */
     background?: TSource['background'];
-    /** 沿用图表输入结构的稀疏默认值 */
+    /** 图表外壳的稀疏默认配置 */
     defaultChart?: TSource['defaultChart'];
-    /** Core host Theme 环境 */
+    /** 宿主 Scene 的 Core 主题配置 */
     theme?: IRScene['theme'];
-    /** 当前编译边界可见的命名 Chart Theme Definition */
+    /** 当前编译边界可见的命名 Chart 主题定义 */
     chartThemeDefinitions?: ReadonlyArray<ChartThemeDefinition>;
-    /** Plot lowering 的运行时选项 */
+    /** 透传给 Plot lowering 的运行时选项 */
     lowerOptions?: PlotsLoweringOptions;
-    /** Chart Source 外层宿主 Scope */
+    /** 包裹在图表外层的可选宿主 Scope 面板配置 */
     panel?: InputChartPanel;
-    /** Core 宿主的主题定义 */
+    /** 宿主 Scene 的 Core 主题定义列表 */
     themeDefinitions?: ReadonlyArray<ThemeDefinition>;
-    /** 显式 Plot-owned fragment */
+    /** 显式补充的 Plot 级配置片段 */
     plotExtension?: TSource['plotExtension'];
   }>;
 
 /**
- * 从精确 Chart Source 推导对应的 plain normalizer 输入
- * @template TSource 当前 chartType 的精确 Chart 输入声明类型，关联 recipe 与运行时组装
+ * 从精确 Chart Source 类型推导对应的无框架 normalizer 输入类型
+ * @template TSource 当前 chartType 的精确 Chart Source IR 类型
  */
 export type InputTypedChart<TSource extends { data: object; recipe: object }> = InputChartPresentation &
   Omit<TSource, 'namespace' | 'type' | 'presentation' | 'recipe' | 'coordinate'> &

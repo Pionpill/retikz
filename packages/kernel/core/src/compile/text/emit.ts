@@ -1,9 +1,10 @@
+import type { Position } from '@retikz/math';
+
 import type { GroupPrimitive, TextContentLine, TextPrimitive } from '../../contract';
 import { combineOpacity } from '../../resolve';
 import { createCompileInvariantError } from '../_shared';
-import type { ClipRegistry } from '../resource';
 import { emitTexPrimitive } from './tex';
-import type { CompiledTextBlockLayout, CompiledTextLineLayout, TextLinePaint } from './types';
+import type { CompiledTextBlockLayout, CompiledTextLineLayout, TextEmitContext, TextLinePaint } from './types';
 
 /** 行高近似系数 */
 const LINE_HEIGHT_FACTOR = 1.2;
@@ -14,8 +15,7 @@ export const emitTextLine = (
   paint: TextLinePaint,
   originX: number,
   baselineY: number,
-  round: (value: number) => number,
-  registerClipPath?: ClipRegistry['registerPath'],
+  { round, registerClipPath }: TextEmitContext,
 ): Array<TextPrimitive | GroupPrimitive> => {
   const primitives: Array<TextPrimitive | GroupPrimitive> = [];
 
@@ -89,12 +89,12 @@ export const emitTextBlock = (
     /** 块内行对齐方式 */
     textAlign: 'start' | 'middle' | 'end';
   },
-  left: number,
-  top: number,
-  round: (value: number) => number,
-  registerClipPath?: ClipRegistry['registerPath'],
-): Array<TextPrimitive | GroupPrimitive> =>
-  layout.lines.flatMap(({ lineLayout, sourceLineIndex, baselineOffset }) => {
+  origin: Position,
+  context: TextEmitContext,
+): Array<TextPrimitive | GroupPrimitive> => {
+  const [left, top] = origin;
+  const { round } = context;
+  return layout.lines.flatMap(({ lineLayout, sourceLineIndex, baselineOffset }) => {
     const offset =
       paint.textAlign === 'start' ? 0 : (layout.width - lineLayout.width) / (paint.textAlign === 'end' ? 1 : 2);
     const primitives = emitTextLine(
@@ -107,8 +107,7 @@ export const emitTextBlock = (
       },
       left + offset,
       top + baselineOffset,
-      round,
-      registerClipPath,
+      context,
     );
     // 单片段行直接使用块对齐，保持图元锚点与作者的行对齐一致
     if (primitives.length === 1 && primitives[0].type === 'text') {
@@ -120,3 +119,4 @@ export const emitTextBlock = (
     }
     return primitives;
   });
+};

@@ -19,7 +19,7 @@ const buildRegressionChartRuntime = (input: RegressionChartOptions) => {
   );
 };
 
-/** 绑定当前配方的同步转换 */
+/** 回归图的同步 `InputEmbed` 适配器 */
 export const regressionChartInputEmbedAdapter = {
   kind: 'chart.regression',
   lower: (input: RegressionChartOptions, _context: InputEmbedContext) =>
@@ -27,7 +27,9 @@ export const regressionChartInputEmbedAdapter = {
 };
 
 /**
- * 创建可直接组合到 Vanilla Scene 的 Regression 节点
+ * 创建可直接嵌入 Vanilla Scene 的回归图节点
+ * @param options 回归图数据、字段映射、拟合配置、展示区域与样式配置
+ * @returns 绑定回归图适配器的 `InputEmbed` 节点
  */
 export const regressionChart = (options: RegressionChartOptions): InputEmbed<RegressionChartOptions> =>
   embed({

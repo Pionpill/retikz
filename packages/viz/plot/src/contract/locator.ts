@@ -35,11 +35,11 @@ export type PlotLocatorOptions = {
   track?: string;
 };
 
-/** plot locator：把逻辑地址解析成 scene 锚点 */
+/** Plot 定位器，将逻辑数据地址解析为场景锚点 */
 export type PlotLocator = {
-  /** 按 transformedIndex 解析 datum 锚点 */
+  /** 按变换后行索引解析数据项锚点 */
   datum: (transformedIndex: number, opts?: PlotLocatorOptions) => PlotAnchorResolution | null;
-  /** 按 series 值解析该 series 的区域锚点 */
+  /** 按系列值解析对应系列的区域锚点 */
   series: (value: string | number, opts?: PlotLocatorOptions) => PlotAnchorResolution | null;
   /** 按点路径字符串解析锚点 */
   resolve: (address: string) => PlotAnchorResolution | null;

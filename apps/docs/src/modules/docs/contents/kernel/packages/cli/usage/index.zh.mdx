@@ -1,0 +1,175 @@
+---
+title: 使用指南
+description: 使用 retikz 检查运行环境、三级查询输入侧 Schema、校验 JSON IR 并导出 SVG 与 PNG。
+---
+
+不启动浏览器或前端框架，也能通过 `retikz` 命令完成环境诊断、Schema 探索、IR 校验与 SVG / PNG 导出。本页展示命令行端到端流程；完整选项规格、回执字段与退出码见[命令行与回执](/kernel/packages/cli/commands)。
+
+## 端到端工作流
+
+<DocSteps>
+<DocStep title="检查环境与文本度量后端">
+
+先运行 `doctor` 确认已安装版本、可用输出格式与实际生效的文本度量器：
+
+```sh
+retikz doctor --json
+```
+
+关注回执中的 `data.measurer`（`'canvas'` 或 `'fallback'`）、`data.formats`（`['svg', 'png']` 或 `['svg']`）与 `data.packages`（当前包含 `'core'`）。对字宽敏感的布局或需要导出 PNG 时，应先确认 `data.measurer` 为 `'canvas'`。
+
+</DocStep>
+<DocStep title="按三级目录探索输入侧 Schema">
+
+`retikz schema` 从已安装包公开 Zod Schema 实时生成输入侧视图，按“包目录 → 组件目录 → 作者字段”逐层缩小范围：
+
+```sh
+# 1. 查看受支持的包短名（当前为 core）
+retikz schema
+
+# 2. 查看 core 包的 5 个可查询组件（scene / scope / node / coordinate / path）
+retikz schema core
+
+# 3. 查看组件顶层作者字段（默认 --depth 1）
+retikz schema core node
+
+# 4. 直达嵌套作者字段或指定展开层级
+retikz schema core node --path style.font
+retikz schema core node --path style --depth 2
+
+# 5. 仅在确需完整自包含契约（含 $defs）时使用 --depth 0
+retikz schema core scene --depth 0
+```
+
+`--path` 使用 `.` 分隔作者字段名，自动穿透 `$ref`、联合分支与数组项；`--depth` 只统计展开的对象属性层级。有限深度视图用于探索，不替代 `validate`。
+
+</DocStep>
+<DocStep title="校验并试编译 JSON IR">
+
+准备一份 UTF-8 JSON 场景文件 `scene.json`（例如最小双节点连线场景）：
+
+```json
+{
+  "type": "scene",
+  "version": 1,
+  "viewBox": { "x": 0, "y": 0, "width": 360, "height": 120 },
+  "children": [
+    {
+      "type": "node",
+      "id": "a",
+      "position": [70, 60],
+      "text": "A",
+      "layout": { "minimumSize": { "width": 80, "height": 40 } },
+      "style": { "fill": "#e5f2f1", "textColor": "#183b39", "font": { "size": 18 } }
+    },
+    { "type": "node", "id": "b", "position": [290, 60], "text": "B" },
+    {
+      "type": "path",
+      "style": { "strokeWidth": 2 },
+      "arrow": { "end": { "shape": "stealth" } },
+      "label": { "text": "edge", "side": "top", "distance": 8, "font": { "size": 14 } },
+      "children": [
+        { "type": "step", "kind": "move", "to": { "id": "a", "anchor": "right" } },
+        { "type": "step", "kind": "line", "to": { "id": "b", "anchor": "left" } }
+      ]
+    }
+  ]
+}
+```
+
+可以手写 UTF-8 JSON，也可以用 [Core Skill](/kernel/tooling/skill) 随包提供的脚本按目标列表生成一对多分发图。在已安装 `@retikz/core` 的项目根目录运行以下命令，脚本会写入当前目录的 `scene.json`：
+
+```sh
+node node_modules/@retikz/core/skills/retikz-core/scripts/generate-scene.js
+```
+
+运行 `validate` 同时执行 Schema 校验与单次试编译：
+
+```sh
+retikz validate scene.json --json
+```
+
+通过时退出码为 `0` 并返回生效的 `theme` 与 `measurer`；失败时退出码为 `3`，`errors` 中带有指向原始 IR 字段的 JSON Pointer `path`（如 `/children/0/position/1`），按路径修正后重试即可。
+
+</DocStep>
+<DocStep title="导出 SVG 或 PNG">
+
+`render` 按 `-o` 的扩展名选择 SVG 或 PNG 输出，单次调用只编译一次，并通过同目录临时文件原子替换目标文件：
+
+<DocTabs defaultValue="svg">
+<DocTab value="svg" label="导出 SVG">
+
+```sh
+retikz render scene.json -o figure.svg
+retikz render scene.json -o figure-dark.svg --theme dark --json
+```
+
+</DocTab>
+<DocTab value="png" label="导出 PNG">
+
+```sh
+retikz render scene.json -o figure.png
+retikz render scene.json -o figure@2x.png --dpr 2 --bg "#ffffff" --json
+```
+
+</DocTab>
+</DocTabs>
+
+</DocStep>
+</DocSteps>
+
+## 基础用法
+
+### 覆盖主题与 PNG 选项
+
+- `--theme light|dark`：在 `render` 时临时覆盖场景主题；省略时保留 IR 中的 `theme.mode`（默认 `'light'`）。
+- `--dpr <scale>`：仅限 PNG，有限正数，默认 `1`（`dpr=1` 时像素宽高等于场景单位宽高）。
+- `--bg <color>`：仅限 PNG，非空白 CSS 颜色字符串；省略时保留透明背景。
+
+<ComponentAlert
+  type="tip"
+  title="独立 CLI 仅包含内置主题"
+  description="文档站预览中的示例命名主题不会自动注册到独立 CLI 中。编写供命令行渲染的 IR 时，使用内置主题或在元素上显式声明样式字段。"
+/>
+
+### 从标准输入读取 IR
+
+把输入路径写成 `-`，`validate` 与 `render` 会直接从标准输入读取 UTF-8 JSON，适合脚本管道与无临时文件调用：
+
+```sh
+cat scene.json | retikz validate - --json
+cat scene.json | retikz render - -o figure.svg --json
+```
+
+## 错误与限制
+
+- **文本度量降级**：当 `retikz doctor --json` 报告 `data.measurer` 为 `"fallback"` 且需要原生度量或 PNG 时，可在 CLI 所在项目显式补装可选依赖（如 `npm install --include=optional @retikz/cli@<version>`），再次运行 `doctor` 确认转为 `"canvas"`。
+- **当前已注册包范围**：独立 CLI 当前仅内置注册 `core`（`@retikz/core`）；Standard、Plot、Graph 等领域 Composite 需要对应领域包与 provider，不属于 Core 原语。
+- **输入与位图上限**：单份 IR 不超过 8 MiB、500,000 个 JSON 值与 128 层嵌套；PNG 限制见[命令行与回执](/kernel/packages/cli/commands#输入与位图限制)。
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    {
+      title: '命令行与回执',
+      description: '查阅全部子命令选项、--json 机器回执协议与 0-5 退出码契约',
+      url: '/kernel/packages/cli/commands',
+    },
+    {
+      title: 'Node 编程接口',
+      description: '在 Node.js 进程内调用 prepareDiagram 一次编译并复用多格式导出',
+      url: '/kernel/packages/cli/node-api',
+    },
+    {
+      title: 'Agent Skill',
+      description: '了解入口 Skill 与领域包 Skill 的分层接入方式，查看 retikz Skill 原文',
+      url: '/kernel/packages/cli/skills',
+    },
+    {
+      title: 'skill · 技能',
+      description: '查看 @retikz/core 随包分发的 retikz-core SKILL.md 与 manifest.json',
+      url: '/kernel/tooling/skill',
+    },
+  ]}
+/>

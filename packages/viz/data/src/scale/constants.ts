@@ -34,4 +34,5 @@ export const BuiltinDataScale = {
   Diverging: 'diverging',
 } as const;
 
+/** 内置通用标量映射类型取值 */
 export type BuiltinDataScale = ValueOf<typeof BuiltinDataScale>;

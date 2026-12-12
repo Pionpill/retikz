@@ -224,7 +224,7 @@ const refineBodySections = (
   }
 };
 
-/** 具体对象结构块 Schema，描述属性及其当前值与可选方法 */
+/** 具体对象结构块 Schema，用于展示实例属性、当前值以及可选方法与泛型参数 */
 export const ObjectBlockSchema = EntityTemplateBaseSchema.extend({
   type: literal('objectBlock'),
   attributes: AttributesSchema,
@@ -232,19 +232,19 @@ export const ObjectBlockSchema = EntityTemplateBaseSchema.extend({
   ...createSectionFields('templates', 'attributes', 'methods'),
 }).describe('Concrete object: properties and their current values, with optional methods.');
 
-/** 类型声明结构块 Schema，支持表达式定义或结构成员二选一 */
+/** 类型声明结构块 Schema，支持通过 `definition` 展示类型表达式，或通过 `attributes`/`methods` 展示结构成员，两种形态互斥 */
 export const TypeBlockSchema = union([
   TypeShellSchema.extend({ definition: EntityNameSchema }),
   TypeShellSchema.extend(TypeStructureSchema.shape),
 ]).describe('Type declaration: either a definition expression or any combination of structural fields, never both.');
 
-/** 类定义结构块 Schema，支持访问修饰成员与构造函数（省略 constructor 不读取原型属性） */
+/** 类定义结构块 Schema，支持实例与静态成员、访问修饰符、泛型参数及构造函数重载 */
 export const ClassBlockSchema = union([
   ClassShellSchema,
   ClassShellSchema.extend({ constructor: ConstructorRowsSchema }),
 ]).describe('Class definition with access-controlled members and constructors.');
 
-/** 类实例结构块 Schema，描述运行时状态及可选类名与构造信息 */
+/** 类实例结构块 Schema，用于展示运行时属性值、所属类名、构造调用及成员方法 */
 export const InstanceBlockSchema = EntityTemplateBaseSchema.extend({
   type: literal('instanceBlock'),
   className: EntityNameSchema.optional(),
@@ -253,7 +253,7 @@ export const InstanceBlockSchema = EntityTemplateBaseSchema.extend({
   ...createSectionFields('templates', 'attributes', 'constructors', 'methods'),
 }).describe('Concrete instance with actual state and optional class name and construction details.');
 
-/** 函数结构块 Schema，描述泛型、参数、返回值与逻辑区 */
+/** 函数结构块 Schema，用于展示泛型参数、形参列表、返回值与支持文本、字段或嵌套绘图的逻辑区 */
 export const FunctionBlockSchema = EntityTemplateBaseSchema.extend({
   type: literal('functionBlock'),
   params: ParamsSchema,
@@ -270,7 +270,7 @@ export const FunctionBlockSchema = EntityTemplateBaseSchema.extend({
     'Callable with parameters, return description, generic parameters, and a non-executable body of text, structured fields, drawings, or sections.',
   );
 
-/** 独立逻辑结构块 Schema，用于展示规则、阶段或状态流转 */
+/** 独立逻辑结构块 Schema，用于展示规则、阶段或状态流转，内容支持纯文本、结构化字段、嵌入式绘图或分组子区 */
 export const LogicBlockSchema = EntityTemplateBaseSchema.omit({ templates: true })
   .extend({
     type: literal('logicBlock'),
@@ -284,7 +284,7 @@ export const LogicBlockSchema = EntityTemplateBaseSchema.omit({ templates: true 
     'Standalone logic, rules, or state transitions composed of text, structured fields, drawings, or grouped sections.',
   );
 
-/** 分发包结构块 Schema，展示依赖、入口、子模块与公开导出 */
+/** 分发包结构块 Schema，用于展示上游依赖、子路径入口、内部子模块与包级公开导出 */
 export const PackageBlockSchema = EntityBaseSchema.extend({
   type: literal('packageBlock'),
   dependencies: ModuleEntriesSchema.describe('Upstream packages this package depends on.'),
@@ -296,7 +296,7 @@ export const PackageBlockSchema = EntityBaseSchema.extend({
   ...createSectionFields('dependencies', 'entries', 'modules', 'exports'),
 }).describe('Distribution package with optional dependencies, subpath entries, sub-modules, and package exports.');
 
-/** 模块结构块 Schema，展示导入、子模块、导出与内部实现 */
+/** 模块结构块 Schema，用于展示外部导入、子模块、公开导出与内部实现成员 */
 export const ModuleBlockSchema = EntityBaseSchema.extend({
   type: literal('moduleBlock'),
   imports: ModuleEntriesSchema.describe('External packages or sibling modules imported by this module.'),
@@ -306,7 +306,7 @@ export const ModuleBlockSchema = EntityBaseSchema.extend({
   ...createSectionFields('imports', 'modules', 'exports', 'internals'),
 }).describe('Exportable module, folder, or sub-entry with optional imports, child modules, exports, and internals.');
 
-/** 全部代码实体结构块的联合 Schema */
+/** 全部内置代码实体结构块的联合 Schema */
 export const CodeEntitySchema = union([
   ObjectBlockSchema,
   TypeBlockSchema,
@@ -329,25 +329,26 @@ type RawCodeEntitySource = ZodInput<typeof CodeEntitySchema>;
 
 type WithoutIdentity<TEntity> = TEntity extends unknown ? Omit<TEntity, 'namespace' | 'type'> : never;
 
-/** 函数逻辑区中的结构化键值字段，省略 label 时退化为纯值行并保留可选连线 id */
+/** 函数或逻辑区中的结构化键值字段；省略 `label` 时渲染为纯值行，并支持配置用于连线的 `id` */
 export type FunctionBodyField = ZodInput<typeof FunctionBodyFieldSchema>;
 
 /**
- * 函数逻辑区单个行项：纯文本、结构化字段或嵌入式绘图
+ * 函数或逻辑区中的单个行项，可为纯文本、结构化键值字段或嵌入式绘图节点
  * @template TChild 嵌入式绘图节点类型，默认使用 Core `IRChild`
  */
 export type FunctionBodyItem<TChild = IRChild> = string | FunctionBodyField | TChild;
 
 /**
- * 函数逻辑区中的独立子分区，对应展开后的一个 `BlockSection`
+ * 函数或逻辑区中的独立子分区，编译后展开为一个 `blockSection`
  * @template TChild 子分区内嵌入式绘图节点类型，默认使用 Core `IRChild`
  */
 export type FunctionBodySection<TChild = IRChild> = Omit<ZodInput<typeof FunctionBodySectionSchema>, 'items'> & {
+  /** 子分区内按顺序排列的非空行项列表，可混排文本、结构化字段与嵌入式绘图 */
   items: Array<FunctionBodyItem<TChild>>;
 };
 
 /**
- * 函数逻辑区输入：单段描述、混合行数组或多子分区
+ * 函数或逻辑区的内容输入，支持单段文本、混合行项数组或按子分区组织的结构
  * @template TChild 逻辑区内嵌入式绘图节点类型，默认使用 Core `IRChild`
  */
 export type FunctionBody<TChild = IRChild> =
@@ -355,18 +356,18 @@ export type FunctionBody<TChild = IRChild> =
   | Array<FunctionBodyItem<TChild>>
   | { sections: Array<FunctionBodySection<TChild>> };
 
-/** 持久化的代码实体结构块 Source 联合类型 */
+/** 全部内置代码实体结构块的联合 IR 类型 */
 export type IRCodeEntity =
   | Exclude<RawCodeEntitySource, { type: 'functionBlock' | 'logicBlock' | 'typeBlock' }>
   | (ZodInput<typeof TypeShellSchema> & TypeContents)
   | (Omit<ZodInput<typeof FunctionBlockSchema>, 'body'> & { body?: FunctionBody })
   | (Omit<ZodInput<typeof LogicBlockSchema>, 'body'> & { body?: FunctionBody });
 
-/** 代码实体结构块的类型判别字面量联合 */
+/** 内置代码实体结构块的类型判别标识联合，对应各实体的 `type` 字段 */
 export type CodeEntityKind = IRCodeEntity['type'];
 
 /**
- * 指定代码实体类型的作者输入配置（不含固定 namespace 与 type）
- * @template TKind 代码实体类型判别名
+ * 指定内置代码实体类型的创建配置，省略固定的 `namespace` 与 `type` 字段
+ * @template TKind 目标代码实体的类型判别标识
  */
 export type CodeEntityOptions<TKind extends CodeEntityKind> = WithoutIdentity<Extract<IRCodeEntity, { type: TKind }>>;

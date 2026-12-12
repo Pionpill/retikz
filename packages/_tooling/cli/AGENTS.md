@@ -17,5 +17,13 @@
 
 - 仓库外的盲测项目固定命名为 `retikz-cli-playground`；它是临时目录，不初始化 `.git`，也不纳入任何 Git 仓库。主 agent 按上述步骤准备该项目，将 tarball 放在其 `artifacts/` 中。包内示例验通只说明安装和渲染正常，不算盲测结果。
 - 获准盲测后，主 agent 可从当前会话用 `create_session` 创建全新子会话，显式指定 playground 为 `workspace`、`worktree: false`；无需用户切换项目。不要派共享源码工作区的普通 subagent。
-- 只交付任务和输出要求，不传父会话、源码路径、开发 Skill、示例路径或参考 IR。让子会话只依据已安装的 CLI、随包说明和 Skill 作答，返回实际命令和所要求的结果；包级任务按统一规范交付并分别评审 JSON IR、SVG 和 Canvas PNG，失败时报告卡点。
+- 只交付任务、阅读范围和输出要求，不传父会话、源码路径、开发 Skill、示例路径或参考 IR。作答者只能查阅授权包的 `skills/` 子树，不读包根 README 或其他包文件；可运行安装版 CLI，按授权范围查询 schema。返回实际命令和所要求的结果；包级任务按统一规范交付并分别评审 JSON IR、SVG 和 Canvas PNG，失败时报告卡点。
 - 指定工作目录不限制文件读取。若要求子会话无法访问源码或外部资料，应在权限受限的账户或容器内运行 agent 本身，并限制相应文件、网络和工具访问；不要把同级目录当作沙箱。
+
+## 文档同步
+
+修改 `@retikz/cli` 或任一领域包随包 Skill 后，按改动面同步 `apps/docs`（中英文成对更新）：
+
+- **命令、选项、回执、退出码、限制或 Node API 变化**：同步 `apps/docs/src/modules/docs/contents/kernel/packages/cli/`（总纲、`usage`、`commands`、`node-api`）；若涉及包入口结构或依赖变化，同步 `cli-package-overview.tsx` 及 `.i18n.ts`。
+- **根导出签名、类型或 JSDoc 变化**：同步 `apps/docs/scripts/api-reference/cli{,.en}.ts`、`reference-groups.ts`（联合分支变更时同步 `branch-labels.ts`），重新生成 `kernel/packages/cli/reference/_includes/generated.{zh,en}.mdx`，不手改生成物。
+- **随包 `skills/` 增删改文件或新包接入 `schema` 目录**：在 `apps/docs/src/modules/docs/components/mdx-content/package-skill/registry.ts` 维护 `?raw` 条目与双语 `description`，正文统一使用 `<PackageSkill skill="<name>" />`（不复制原文）；新领域包接入 CLI 时，同步该领域文档的技能页与 `kernel/packages/cli/skills/index.{zh,en}.mdx` 的「已接入的领域 Skill」表。

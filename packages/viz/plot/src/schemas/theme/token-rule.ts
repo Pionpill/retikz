@@ -24,7 +24,7 @@ const PlotAxisRuleDimensionListSchema = array(NonBlankStringSchema)
   })
   .describe('Non-empty unique Plot Axis dimensions selected by one Source rule');
 
-/** Plot Source Axis rule 的 dimension selector */
+/** 校验 Plot 坐标轴规则的维度选择器 */
 export const PlotAxisRuleSelectorSchema = strictObject({
   dimension: union([NonBlankStringSchema, PlotAxisRuleDimensionListSchema]).describe(
     'One or more open Plot Axis dimensions selected by this rule',
@@ -39,7 +39,7 @@ const hasDefinedVisualField = (value: unknown): boolean => {
   return Object.values(value).some(field => hasDefinedVisualField(field));
 };
 
-/** Plot Source 中按 Axis dimension 应用的有序视觉规则 */
+/** 校验按坐标轴维度应用的有序 Plot 视觉规则 */
 export const PlotAxisRuleSchema = strictObject({
   select: PlotAxisRuleSelectorSchema.describe('Axis dimensions matched by this rule'),
   axis: PlotAxisDefaultsSchema.describe('Non-empty sparse Axis visual defaults applied to matched guides'),
@@ -56,5 +56,5 @@ export const PlotAxisRuleSchema = strictObject({
   })
   .describe('Ordered Plot Source rule scoped to existing Axis guides');
 
-/** Plot Source Axis rule 列表 */
+/** 校验有序 Plot 坐标轴规则列表 */
 export const PlotAxisRulesSchema = array(PlotAxisRuleSchema).describe('Ordered Plot Source Axis rules');

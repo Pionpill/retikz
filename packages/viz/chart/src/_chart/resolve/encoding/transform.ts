@@ -151,10 +151,15 @@ type ChartEncodingTransformResolution = Readonly<{
 }>;
 
 /**
- * 解析直接字段映射，并将聚合映射合并为 Data 汇总操作
- * @template TSource 当前 chartType 的精确 Chart 输入声明类型，关联 recipe 与运行时组装
- * @template TEncodingSlot 当前 recipe 允许的字段映射槽位名称
+ * 解析直接字段映射，并将全部聚合映射合并为一条 Data `summarize` 操作
+ * @template TSource 当前 chartType 的精确 Chart Source IR 类型
+ * @template TEncodingSlot 当前配方允许的字段映射槽位名称
  * @template TConsumerSlot 当前消费方实际使用的字段映射槽位子集
+ * @param context 编码解析上下文
+ * @param encodingSlots 当前配方的有序编码槽位列表
+ * @param consumers 各编码槽位的字段消费声明
+ * @returns 改写为直接字段绑定的映射对象与派生的数据汇总操作列表
+ * @throws {RetikzChartError} 当消费槽位未声明、聚合器未注册或非法、输出字段重名或与 `plotExtension.transform` 冲突时抛出
  */
 export const resolveChartEncodingTransforms = <
   TSource extends IRChartSource,

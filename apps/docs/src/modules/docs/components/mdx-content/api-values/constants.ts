@@ -43,6 +43,7 @@ import {
   GridAutoFlow,
   GridOverlap,
   LayoutAlignment,
+  LayoutAlignmentWithBaseline,
   LayoutDistribution,
   LayoutOverflow,
   LayoutSizeParticipation,
@@ -198,6 +199,9 @@ export const API_VALUE_REGISTRY = {
   },
   LayoutAlignment: {
     values: Object.values(LayoutAlignment),
+  },
+  LayoutAlignmentWithBaseline: {
+    values: Object.values(LayoutAlignmentWithBaseline),
   },
   LayoutDistribution: {
     values: Object.values(LayoutDistribution),

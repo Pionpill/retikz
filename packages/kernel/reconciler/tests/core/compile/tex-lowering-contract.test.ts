@@ -78,7 +78,7 @@ describe('[tex-lowering]多路径契约', () => {
       { color: '#333', opacity: 0.5, segments: [{ fill: '#0af', opacity: 0.8 }] },
       0,
       6,
-      value => value,
+      { round: value => value },
     ) as Array<GroupPrimitive>;
 
     expect(group.children).toHaveLength(2);
@@ -124,7 +124,7 @@ describe('[tex-lowering]多路径契约', () => {
       }),
     });
 
-    const [group] = emitTextLine(line, { segments: [{}] }, 0, 1, value => value) as Array<GroupPrimitive>;
+    const [group] = emitTextLine(line, { segments: [{}] }, 0, 1, { round: value => value }) as Array<GroupPrimitive>;
     const [path] = group.children as Array<PathPrimitive>;
 
     expect(path).not.toHaveProperty('fill');
@@ -155,7 +155,7 @@ describe('[tex-lowering]多路径契约', () => {
     command.to[0] = 99;
     lowered.paths.length = 0;
 
-    const [group] = emitTextLine(line, { segments: [{}] }, 0, 1, value => value) as Array<GroupPrimitive>;
+    const [group] = emitTextLine(line, { segments: [{}] }, 0, 1, { round: value => value }) as Array<GroupPrimitive>;
     const [path] = group.children as Array<PathPrimitive>;
 
     expect(path.commands).toEqual([{ kind: 'move', to: [0, 0] }]);

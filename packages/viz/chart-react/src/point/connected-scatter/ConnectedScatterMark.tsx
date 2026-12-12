@@ -4,12 +4,12 @@ import type { FC } from 'react';
 import type { ChartMarkOf } from '../../_authoring';
 import { ChartDisplayName } from '../../display-name';
 
-/** Connected Scatter Chart mark 的精确 Source payload */
+/** 连接散点图作者侧图元的完整 Source IR 载荷 */
 export type ConnectedScatterChartMark = Extract<ChartMarkOf<IRConnectedScatterChart>, { kind: 'connected-scatter' }>;
 
-/** ConnectedScatterMark React 属性；组件身份固定 mark kind */
+/** `ConnectedScatterMark` 组件的属性，`kind` 由组件身份固定为 `'connected-scatter'` */
 export type ConnectedScatterMarkProps = Omit<ConnectedScatterChartMark, 'kind'>;
 
-/** Chart-owned Connected Scatter mark 声明组件，只由直接父级 ConnectedScatterChart 吸收 */
+/** 声明连接散点图的附加或覆盖图元，作为 `<ConnectedScatterChart>` 的直接子声明使用 */
 export const ConnectedScatterMark: FC<ConnectedScatterMarkProps> = () => null;
 ConnectedScatterMark.displayName = ChartDisplayName.ConnectedScatterMark;

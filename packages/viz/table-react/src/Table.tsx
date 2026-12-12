@@ -13,7 +13,7 @@ import { TableDisplayName } from './display-name';
 import { createReactTableInput, ReactTableRuntimeKind, resolveReactTableRuntime } from './table-runtime';
 import { TableRuntimeView } from './table-view';
 
-/** Table standalone 入口复用的 Kernel Layout 宿主 props */
+/** 独立渲染表格时透传给 `<Layout>` 的宿主展示与编译属性 */
 export type TableLayoutHostProps = Pick<
   LayoutProps & CompileOptions,
   | 'handlers'
@@ -39,53 +39,56 @@ export type TableLayoutHostProps = Pick<
   | 'paths'
   | 'lowerTex'
 > & {
-  /** standalone Layout 宿主容器的 CSS 样式 */
+  /** 独立渲染模式下外层 `<Layout>` 容器的内联 CSS 样式 */
   containerStyle?: CSSProperties;
 };
 
-/** 三个 Table 组件共享的宿主展示与 lowering props */
+/** `<Table>`、`<DetailTable>` 与 `<ManualTable>` 共享的宿主与扩展属性 */
 export type TableCommonProps = TableLayoutHostProps &
   TablesLoweringOptions & {
-    /** Cell 内嵌 Tier 2 内容所需的额外 composite definitions */
+    /** 单元格内嵌 Tier 2 内容所需的额外组合定义 */
     composites?: ReadonlyArray<AnyCompositeDefinition>;
-    /** standalone 渲染后接收 Table layout manifest */
+    /**
+     * 独立渲染完成且布局清单内容发生变化时触发的回调
+     * @param manifest 本次编译产出的只读表格布局清单
+     */
     onManifest?: (manifest: TableLayoutManifest) => void;
   };
 
-/** 通用 Table 使用与 Vanilla 一致的行数据或就绪结果 */
+/** 通用表格的数据供给属性，`datasets` 与 `preparedData` 互斥 */
 export type TableDatasetProps = InputTableData;
 
-/**
- * 明细表接收行数据或就绪结果
- */
+/** 明细表格的数据供给属性，须在 `rows` 与 `preparedData` 中二选一 */
 export type DetailTableDatasetProps = RequireExactlyOne<{
-  /** 明细表直接消费的行数据，与 preparedData 互斥 */
+  /** 明细表格直接消费的原始记录数组，与 `preparedData` 互斥 */
   rows: Array<DataRecord>;
-  /** 明细表已完成的数据计算，与 rows 互斥 */
+  /** 已完成异步准备的表格数据结果，与 `rows` 互斥 */
   preparedData: PreparedTableData;
 }>;
 
-/**
- * 通用Table的精确作者输入
- */
+/** `<Table>` 通用表格组件的属性 */
 export type TableProps = TableCommonProps &
   TableDatasetProps & {
-    /** 已构造的完整 Table IR */
+    /** 已构造的完整顶层表格组合 IR */
     spec: IRTable;
-    /** 覆盖 spec 的根执行配置；两处同时提供时拒绝重复声明 */
+    /** 补充到 `spec` 的根数据执行配置；不可与 `spec.dataExecution` 同时提供，且不适用于手工表格 */
     dataExecution?: IRDataExecution;
   };
 
 /**
- * 带静态 Tier 2 adapter 的 Table React 组件
- * @template TProps 可嵌入 Table 组件接受的属性类型
+ * 附带静态 Tier 2 嵌入式适配器协议的表格 React 组件类型
+ * @template TProps 可嵌入表格组件接受的属性类型
  */
 export type InputEmbeddableTableComponent<TProps> = FC<TProps> & {
-  /** 标识可由 Core React 收集的 Tier 2 表格组件 */
+  /** 标识可由 Core React `<Layout>` 收集的 Tier 2 嵌入式组件 */
   isTier2Embeddable: true;
-  /** 将 Table 输入接入 Core 的领域 adapter */
+  /** 将表格输入接入 Core 编译管线的领域适配器 */
   inputEmbedAdapter: InputEmbedAdapter<InputTableEmbed>;
-  /** 将作者属性转换为 Vanilla Table 输入 */
+  /**
+   * 将 React 组件属性转换为可供 Vanilla 适配器消费的嵌入输入
+   * @param props 表格 React 组件接收的属性对象
+   * @returns 供 `tableInputEmbedAdapter` 消费的标准化嵌入输入
+   */
   createInputEmbedProps: (props: Readonly<Record<string, unknown>>) => InputTableEmbed;
 };
 
@@ -93,7 +96,7 @@ const TableComponent: FC<TableProps> = props => (
   <TableRuntimeView runtime={resolveReactTableRuntime(ReactTableRuntimeKind.Table, props)} />
 );
 
-/** 渲染任意合法 Table spec 的通用 React 入口 */
+/** 渲染任意合法顶层表格 IR 的通用 React 组件，既可独立使用也可嵌入 Core `<Layout>` */
 export const Table = TableComponent as InputEmbeddableTableComponent<TableProps>;
 Table.displayName = TableDisplayName.Table;
 Table.isTier2Embeddable = true;

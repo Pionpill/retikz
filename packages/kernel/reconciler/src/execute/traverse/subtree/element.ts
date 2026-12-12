@@ -31,7 +31,7 @@ import {
   orderCompileArtifacts,
 } from '../../shared';
 import { resolveStructuralAlignmentGuides, PATH_PLACEHOLDER } from '../_shared';
-import type { InternalScenePrimitive, TreeOutputState } from '../_shared';
+import type { InternalScenePrimitive, PreparedChildSite, TreeExecutionHost, TreeOutputState } from '../_shared';
 import type { CompositeMemoSlot } from '../composite';
 import { compileComposite } from '../composite';
 import { visitCoordinate, visitNode, queuePathChild, flushPendingPathEmissions } from '../leaf';
@@ -52,10 +52,27 @@ const emptyDefaults: MergedScopeDefaults = Object.freeze({});
 /** 未指定祖先变换时共享只读空链，不作为批内输出容器使用 */
 const emptyTransforms: ReadonlyArray<Transform> = Object.freeze([]);
 
+/** 编译单个子元素时的可选定位、深度与组件运行时参数 */
+export type CompileChildOptions = {
+  /** 是否为当前子树执行根的直接子项 */
+  isRoot?: boolean;
+  /** 由生成 Scope 继承的父出现位置 */
+  scopeOccurrence?: CompileOccurrenceLocator;
+  /** 当前组件嵌套深度 */
+  compositeDepth?: number;
+  /** 增量作者实例显式传入的运行时输入绑定 */
+  authoredInput?: CompositeInputScope;
+  /** 作者实例的增量记忆槽位 */
+  memoSlot?: CompositeMemoSlot;
+};
+
 /** 共享元素执行与输出工作区；计算顺序由所属驱动选择 */
 export class CompileElementExecutor {
   /** 当前执行的输出记录 */
   readonly output: TreeOutputState = { zIndexMap: new WeakMap(), pendingPathCount: 0 };
+
+  /** 复用于所有叶节点访问的宿主视图，避免在遍历热路径重复分配 */
+  private readonly leafHost: TreeExecutionHost;
 
   /** 当前子树根组件在测量模式下返回的分配贡献 */
   private rootContribution: LayoutContribution | undefined;
@@ -67,7 +84,9 @@ export class CompileElementExecutor {
     private readonly rootChildren: ReadonlyArray<IRChild>,
     private readonly runtime: CompileRuntime,
     private readonly options: SubtreeCompileOptions & SubtreeCompileHost,
-  ) {}
+  ) {
+    this.leafHost = { runtime, output: this.output };
+  }
 
   /** 创建当前执行的根环境与输出收集容器 */
   createRootRuntime(): SubtreeCompileRuntime {
@@ -179,7 +198,7 @@ export class CompileElementExecutor {
         }),
     );
     for (const [index, child] of children.entries())
-      this.compileChild(child, index, runtime, isRoot, scopeOccurrence, compositeDepth);
+      this.compileChild(child, index, runtime, { isRoot, scopeOccurrence, compositeDepth });
   }
 
   /** 准备声明的来源与输入绑定并编译，不生成子节点计算任务 */
@@ -187,12 +206,15 @@ export class CompileElementExecutor {
     child: IRChild,
     index: number,
     runtime: SubtreeCompileRuntime,
-    isRoot = false,
-    scopeOccurrence?: CompileOccurrenceLocator,
-    compositeDepth = this.options.compositeDepth ?? 0,
-    authoredInput?: CompositeInputScope,
-    memoSlot?: CompositeMemoSlot,
+    options: CompileChildOptions = {},
   ): CompileOwnerKey | undefined {
+    const {
+      isRoot = false,
+      scopeOccurrence,
+      compositeDepth = this.options.compositeDepth ?? 0,
+      authoredInput,
+      memoSlot,
+    } = options;
     const generated = scopeOccurrence !== undefined || (isRoot ? (this.options.generated ?? false) : false);
     const semanticOwner =
       runtime.context.compileOwner === undefined
@@ -224,12 +246,8 @@ export class CompileElementExecutor {
           : selectCompositeInputScope(runtime.context.compositeInput, ['children', index]));
     this.compilePreparedChild(
       child,
-      index,
       { context: { ...runtime.context, compositeInput: runtimeInputs }, state: runtime.state },
-      occurrence,
-      compositeDepth,
-      generated,
-      semanticOwner,
+      { index, occurrence, compositeDepth, generated, semanticOwner },
       memoSlot,
     );
     return semanticOwner;
@@ -238,44 +256,34 @@ export class CompileElementExecutor {
   /** 编译已准备来源与输入绑定的子项，并统一包装外部编译失败 */
   private compilePreparedChild(
     child: IRChild,
-    index: number,
     frame: SubtreeCompileRuntime,
-    occurrence: CompileOccurrenceLocator,
-    compositeDepth: number,
-    generated: boolean,
-    semanticOwner?: CompileOwnerKey,
+    site: PreparedChildSite,
     memoSlot?: CompositeMemoSlot,
   ): void {
     try {
-      this.runtime.state.execution.withWarningOccurrence(occurrence, () => {
-        {
-          this.compileElement(child, index, frame, occurrence, compositeDepth, generated, semanticOwner, memoSlot);
-        }
+      this.runtime.state.execution.withWarningOccurrence(site.occurrence, () => {
+        this.compileElement(child, frame, site, memoSlot);
       });
     } catch (thrown) {
       if (isFatalProbeError(thrown)) throw thrown;
 
       const providerKey = 'namespace' in child ? `${child.namespace}.${child.type}` : child.type;
       if (isLayoutProbeRecoverableError(thrown)) {
-        throw enrichLayoutProbeError(thrown, providerKey, occurrence);
+        throw enrichLayoutProbeError(thrown, providerKey, site.occurrence);
       }
 
       throw createLayoutProbeRecoverableError(safeErrorMessage(thrown, 'Child compilation threw a non-Error value'), {
         cause: thrown,
         providerKey,
-        occurrence,
+        occurrence: site.occurrence,
       });
     }
   }
 
   private compileElement(
     child: IRChild,
-    index: number,
     frame: SubtreeCompileRuntime,
-    occurrence: CompileOccurrenceLocator,
-    compositeDepth: number,
-    generated: boolean,
-    semanticOwner?: CompileOwnerKey,
+    site: PreparedChildSite,
     memoSlot?: CompositeMemoSlot,
   ): void {
     if ('namespace' in child) {
@@ -288,7 +296,8 @@ export class CompileElementExecutor {
             compileSubtree: this.options.compileSubtree,
             acceptContribution: this.acceptContribution.bind(this),
             registerScopeChildren: (scope, compile) => (this.scopeChildren ??= new WeakMap()).set(scope, compile),
-            compilePreparedChild: (...args) => this.compilePreparedChild(...args),
+            compilePreparedChild: (preparedChild, preparedFrame, preparedSite) =>
+              this.compilePreparedChild(preparedChild, preparedFrame, preparedSite),
             compileScopeChild: (ir, scopeIndex, scopeFrame, options) =>
               visitScope(
                 this.runtime,
@@ -306,49 +315,45 @@ export class CompileElementExecutor {
           },
         },
         child,
-        index,
         frame,
-        occurrence,
-        compositeDepth,
+        site,
         {
           memoSlot,
           probe: this.options.probe,
           measurementAxis: child === this.rootChildren[0] ? this.options.measurementAxis : undefined,
-          semanticOwner,
         },
       );
       if (contribution !== undefined) this.rootContribution = contribution;
       return;
     }
-    const elementRuntime = this.runtime;
     switch (child.type) {
       case 'node':
-        visitNode(elementRuntime, this.output, child, index, frame, occurrence, semanticOwner);
+        visitNode(this.leafHost, child, frame, site);
         break;
       case 'coordinate':
-        visitCoordinate(elementRuntime, child, index, frame, occurrence, this.output);
+        visitCoordinate(this.leafHost, child, frame, site);
         break;
       case 'scope':
         visitScope(
-          elementRuntime,
+          this.runtime,
           this.output,
           {
             compileChildren: this.compileChildren.bind(this),
           },
           child,
-          index,
+          site.index,
           frame,
           {
             captureScopeTargets: this.options.captureScopeTargets,
-            generatedOccurrence: generated ? occurrence : undefined,
+            generatedOccurrence: site.generated ? site.occurrence : undefined,
             compileNested: this.scopeChildren?.get(child),
-            compositeDepth,
-            semanticOwner,
+            compositeDepth: site.compositeDepth,
+            semanticOwner: site.semanticOwner,
           },
         );
         break;
       default:
-        queuePathChild(elementRuntime, this.output, child, index, frame, occurrence, semanticOwner);
+        queuePathChild(this.leafHost, child, frame, site);
     }
   }
 

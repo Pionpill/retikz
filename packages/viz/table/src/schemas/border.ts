@@ -4,26 +4,26 @@ import type { ValueOf } from '@retikz/foundation';
 import { array, discriminatedUnion, enum as zodEnum, literal, number, strictObject } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
-/** Table border 候选判别值 */
+/** 表格边框候选类型枚举 */
 export const TableBorderKind = {
-  /** 显式抑制边线 */
+  /** 显式隐藏边线 */
   None: 'none',
-  /** Core 可表达的线候选 */
+  /** Core 可绘制的描边线候选 */
   Line: 'line',
 } as const;
 
-/** Table border 拓扑模式 */
+/** 表格边框拓扑模式枚举 */
 export const TableBorderMode = {
-  /** 共享边参与确定性冲突解析 */
+  /** 相邻单元格共享边合并并按优先级冲突解析 */
   Collapse: 'collapse',
-  /** 每个真实 Cell side 独立绘制 */
+  /** 每个单元格的四条物理边独立绘制 */
   Separate: 'separate',
 } as const;
 
-/** Table border 候选判别值 */
+/** 表格边框候选类型 */
 export type TableBorderKind = ValueOf<typeof TableBorderKind>;
 
-/** Table border 拓扑模式 */
+/** 表格边框拓扑模式 */
 export type TableBorderMode = ValueOf<typeof TableBorderMode>;
 
 const buildNonEmptyFieldsRefineOptions = (label: string) => ({
@@ -79,7 +79,7 @@ export const TableCellBordersSchema = strictObject({
   left: TableBorderSchema.optional().describe('Optional left-side border candidate.'),
 }).describe('Optional physical-side border candidates for one Table Cell.');
 
-/** Table Cell defaults 的稀疏物理侧边框片段，null 用于清除低优先级候选 */
+/** 校验单元格四条物理边的稀疏边框默认值，`null` 用于清除下层默认值 */
 export const TableCellBordersDefaultsSchema = strictObject({
   top: TableBorderSchema.nullable()
     .optional()
@@ -105,7 +105,7 @@ export const TableOuterBordersSchema = strictObject({
   left: TableBorderSchema.optional().describe('Optional left-side outer border candidate.'),
 }).describe('Sparse physical-side candidates for the Table outer boundary.');
 
-/** Table outer defaults 的稀疏物理侧片段，null 用于清除低优先级候选 */
+/** 校验表格四条外边界的稀疏边框默认值，`null` 用于清除下层默认值 */
 export const TableOuterBordersDefaultsSchema = strictObject({
   top: TableBorderSchema.nullable().optional().describe('Optional top-side outer candidate or null to clear defaults.'),
   right: TableBorderSchema.nullable()
@@ -129,7 +129,7 @@ export const TableBordersSchema = strictObject({
   vertical: TableBorderSchema.optional().describe('Optional internal column-boundary default candidate.'),
 }).describe('Table-wide border topology and default candidates.');
 
-/** Table defaults 的边框布局片段，null 用于清除低优先级模式或候选 */
+/** 校验表格边框拓扑与网格边框默认值，`null` 用于清除下层默认值 */
 export const TableBordersDefaultsSchema = strictObject({
   mode: TableBorderModeSchema.nullable()
     .optional()
@@ -143,23 +143,23 @@ export const TableBordersDefaultsSchema = strictObject({
   .refine(value => Object.keys(value).length > 0, buildNonEmptyFieldsRefineOptions('Table border defaults'))
   .describe('Sparse Table border defaults for existing Table edges.');
 
-/** 单个 Table border 候选 IR */
+/** 单个表格边框候选 IR */
 export type IRTableBorder = ZodInfer<typeof TableBorderSchema>;
 
-/** Cell 四侧 border 候选 IR */
+/** 单元格四边边框候选 IR */
 export type IRTableCellBorders = ZodInfer<typeof TableCellBordersSchema>;
 
-/** Table Cell 稀疏边框默认 IR */
+/** 单元格稀疏边框默认值 IR */
 export type IRTableCellBordersDefaults = ZodInfer<typeof TableCellBordersDefaultsSchema>;
 
-/** Table outer boundary 的四侧稀疏 border 候选 IR */
+/** 表格外边界四边边框候选 IR */
 export type IRTableOuterBorders = ZodInfer<typeof TableOuterBordersSchema>;
 
-/** Table outer 稀疏边框默认 IR */
+/** 表格外边界稀疏边框默认值 IR */
 export type IRTableOuterBordersDefaults = ZodInfer<typeof TableOuterBordersDefaultsSchema>;
 
-/** Table 根 border 默认与模式 IR */
+/** 表格边框拓扑与默认候选 IR */
 export type IRTableBorders = ZodInfer<typeof TableBordersSchema>;
 
-/** Table 稀疏边框布局默认 IR */
+/** 表格稀疏边框布局默认值 IR */
 export type IRTableBordersDefaults = ZodInfer<typeof TableBordersDefaultsSchema>;

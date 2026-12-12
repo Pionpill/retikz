@@ -17,7 +17,7 @@ const encodingSlots = ['x', 'y', 'order', 'series', 'row', 'column', 'facet'] as
 const propertySlots = ['path', 'point'] as const;
 const seriesScaleName = chartRecipeId('line', 'scale.series');
 
-/** Line 的精确配方，只组合已有 Plot 能力 */
+/** 折线图的内建配方定义 */
 export const lineChartDefinition: ChartRecipeDefinition<IRLineChart> = defineChartRecipe({
   chartType: 'line',
   schema: LineChartSchema,

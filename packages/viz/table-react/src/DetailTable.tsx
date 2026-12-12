@@ -10,14 +10,12 @@ import { TableRuntimeView } from './table-view';
 
 type DetailTableRootProps = TableCommonProps & DetailTableDatasetProps & Omit<InputDetailTableConfig, 'columns'>;
 
-/**
- * 明细表 React 组件的 props
- */
+/** `<DetailTable>` 明细表格组件的属性 */
 export type DetailTableProps = DetailTableRootProps &
   RequireExactlyOne<{
-    /** 按显示顺序声明的完整明细列输入，与 children 互斥 */
+    /** 按显示顺序声明的明细列配置数组，与 `children` 互斥 */
     columns: Array<InputTableDetailColumn>;
-    /** 按声明顺序收集的 DetailColumn markers，与 columns 互斥 */
+    /** 按声明顺序排列的 `<DetailColumn>` 子节点，与 `columns` 互斥 */
     children: ReactNode;
   }>;
 
@@ -25,7 +23,7 @@ const DetailTableComponent: FC<DetailTableProps> = props => (
   <TableRuntimeView runtime={resolveReactTableRuntime(ReactTableRuntimeKind.Detail, props)} />
 );
 
-/** 从 records 与 columns 构造并渲染 detail Table */
+/** 根据记录数据与列配置构造并渲染明细表格，既可独立使用也可嵌入 Core `<Layout>` */
 export const DetailTable = DetailTableComponent as InputEmbeddableTableComponent<DetailTableProps>;
 DetailTable.displayName = TableDisplayName.DetailTable;
 DetailTable.isTier2Embeddable = true;

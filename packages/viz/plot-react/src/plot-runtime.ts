@@ -9,28 +9,26 @@ import { buildPlotAuthoring } from './adapter';
 import { RetikzPlotReactError } from './error';
 import type { PlotProps } from './Plot';
 
-/**
- * `Plot` props 的完整 authoring 结果
- */
+/** `<Plot>` 属性解析后的完整下沉输入 */
 export type PlotAuthoringResolution = Readonly<{
-  /** 完整 Plot Source IR */
+  /** 规范 `IRPlot` 根节点 */
   spec: IRPlot;
 
-  /** 将绘图描述降低为 Core 图元时的运行时选项 */
+  /** 将绘图描述下沉为 Core 图元时的运行时选项 */
   lowerOptions: PlotsLoweringOptions;
 }> &
   RequireExactlyOne<{
     /** 传给 Plot 下沉阶段的外部行数据集 */
     readonly datasets: ExternalDatasets;
-    /** 与 spec 匹配的就绪数据 */
+    /** 与 `spec` 匹配的已完成数据计算结果 */
     readonly preparedData: PreparedPlotData;
   }>;
 
 /** `resolvePlotAuthoring` 的可选嵌入与默认数据引用配置 */
 export type PlotAuthoringResolveOptions = Readonly<{
-  /** 是否为 Tier 2 embedded authoring */
+  /** 是否处于嵌入式 Plot 渲染模式 */
   embedded?: boolean;
-  /** DSL 缺省时使用的稳定数据引用 */
+  /** 组合 DSL 缺省时使用的稳定数据引用名 */
   defaultDataReference?: string;
 }>;
 
@@ -126,7 +124,11 @@ const applyPlotPropsToSpec = (
 };
 
 /**
- * 解析 `<Plot>` props 为下沉运行时输入
+ * 将 `<Plot>` 组件属性解析为下沉阶段所需的规范 IR、数据输入与运行时选项
+ * @param props `<Plot>` 组件属性（`spec` 入口或组合 DSL 入口）
+ * @param options 可选的嵌入模式与默认数据引用配置
+ * @returns 解析后的 `PlotAuthoringResolution`
+ * @throws {RetikzPlotReactError} `spec` 与根属性重复声明 `dataExecution` 时抛出
  */
 export const resolvePlotAuthoring = (
   props: PlotProps,
@@ -151,8 +153,8 @@ export const resolvePlotAuthoring = (
     spec = applyPlotPropsToSpec(props.spec, props);
     datasets = props.datasets ?? {};
   } else {
-    // DSL 入口：model 经 buildPlotIR 注入 data.model **并改走 type-driven 派生**（省略 AUTO 位置 scale 绑定，
-    // 否则 model 的 temporal/nominal 不会派生 time/band、甚至被当显式 linear 校验）。扁平 fieldMap 映射到数据集名。
+    // DSL 入口：model 经 buildPlotAuthoring 注入 data.model 并改走按字段类型派生（省略自动位置比例尺绑定，
+    // 否则 temporal/nominal 字段无法派生 time/band），同时将扁平 fieldMap 映射到当前数据集名
     const authoring = buildPlotAuthoring(props.children, dataRef, {
       id: props.id,
       width: props.width,
@@ -180,7 +182,10 @@ export const resolvePlotAuthoring = (
 };
 
 /**
- * 解析一组 `<Plot>` props 对应的 runtime-only 图元链路
+ * 根据 `<Plot>` 属性与指定编译环境同步计算图元血缘产物
+ * @param props `<Plot>` 组件属性
+ * @param options 嵌入标记与独立下沉所用的 Core 编译环境
+ * @returns 图元血缘结果；当 `props.lineage === false` 时返回 `undefined`
  */
 export const compilePlotLineageFromProps = (
   props: PlotProps,

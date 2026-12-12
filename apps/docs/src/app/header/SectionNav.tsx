@@ -64,7 +64,9 @@ export const SectionNav: FC<SectionNavProps> = props => {
         id: section.id,
         label: section.label,
         path: buildDocPath(areaId, section.id, null),
-        active: sectionId === section.id,
+        active:
+          sectionId === section.id ||
+          (areaId === 'kernel' && section.id === 'components' && (sectionId === 'visual' || sectionId === 'tooling')),
         icon: resolveHeaderSectionIcon(areaId, section.id),
         version: getDocPackageVersion({ moduleId: areaId, sectionId: section.id }),
       },

@@ -34,6 +34,7 @@ export const PointAutoPaddingSchema = union([
   }),
 ]).describe('Automatic point padding strategy; false disables implicit contributions from this mark');
 
+/** 点图元的自动留白策略配置，设为 `false` 可关闭隐式留白贡献 */
 export type IRPlotPointAutoPadding = ZodInfer<typeof PointAutoPaddingSchema>;
 
 /** 校验节点相对屏幕或坐标角色的方向意图 */
@@ -128,7 +129,8 @@ export const PointMarkSchema = strictObject({
 /** 点图元的位置、文本与节点外观字段编码 */
 export type IRPlotPointMarkEncoding = ZodInfer<typeof PointMarkEncodingSchema>;
 
-/** point mark（散点 + 文本标签） */
+/** 点图元 IR，用于绘制散点、符号或文本节点 */
 export type IRPlotPointMark = ZodInfer<typeof PointMarkSchema>;
 
+/** 节点相对屏幕或坐标角色的方向对齐配置 */
 export type IRPlotMarkOrientation = ZodInfer<typeof MarkOrientationSchema>;

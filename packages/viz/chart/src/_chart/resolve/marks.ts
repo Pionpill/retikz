@@ -78,7 +78,14 @@ const resolveOneMark = (
   return resolution.marks;
 };
 
-/** 通过 recipe-local binding 解析 authored Chart marks */
+/**
+ * 按配方声明的 mark binding 解析作者侧 `recipe.marks` 并汇总其继承消费的槽位
+ * @param source 待解析的 Chart Source IR
+ * @param recipe 包含 `chartType` 与允许 mark binding 列表的配方定义
+ * @param resolvedEncodings 经编码解析阶段产出的直接字段绑定对象
+ * @returns 解析后的作者侧图元列表及各 mark 继承消费的槽位集合
+ * @throws {RetikzChartError} 当 mark `kind` 非法、未被当前配方允许或同类 mark 重复声明 `override: true` 时抛出
+ */
 export const resolveChartMarks = (
   source: IRChartSource,
   recipe: Pick<ChartRecipeDefinition, 'chartType' | 'marks'>,
@@ -135,7 +142,13 @@ export const resolveChartMarks = (
   };
 };
 
-/** 按 Chart mark kind 合并内建 semantic groups 与 authored marks */
+/**
+ * 按 `kind` 合并内建语义图元组与作者侧图元，并为每组分配隔离的默认颜色组
+ * @param recipe 配方解析得到的内建语义图元组结果
+ * @param authored 作者侧图元的解析结果
+ * @returns 合并后的扁平 Plot mark 序列与未命中覆盖目标时产生的告警列表
+ * @throws {RetikzChartError} 当内建语义图元 `kind` 为空或重复时抛出
+ */
 export const resolveChartSemanticMarks = (
   recipe: ChartRecipeResolution,
   authored: ChartMarksResolution,

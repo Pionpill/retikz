@@ -1,50 +1,64 @@
 import type { ValueOf } from '@retikz/foundation';
 
-/** Axes 坐标轴端点的箭头模式 */
+/** 坐标轴两端箭头的放置模式 */
 export const AxesArrowMode = {
+  /** 两端均不绘制箭头 */
   None: 'none',
+  /** 仅在坐标轴正方向端点绘制箭头 */
   Positive: 'positive',
+  /** 仅在坐标轴负方向端点绘制箭头 */
   Negative: 'negative',
+  /** 在坐标轴正负两端均绘制箭头 */
   Both: 'both',
 } as const;
 
-/** Axes 规则刻度覆盖的轴向范围 */
+/** 按固定间距生成刻度时覆盖的半轴范围 */
 export const AxesTickExtent = {
+  /** 仅在正半轴生成刻度 */
   Positive: 'positive',
+  /** 仅在负半轴生成刻度 */
   Negative: 'negative',
+  /** 在正负两条半轴上均生成刻度 */
   Both: 'both',
 } as const;
 
-/** Axes 刻度线段相对轴线的伸出侧 */
+/** 刻度短线相对坐标轴垂直伸出的方向 */
 export const AxesTickSide = {
+  /** 朝垂直坐标轴的正侧伸出（横轴向上，纵轴向右） */
   Positive: 'positive',
+  /** 朝垂直坐标轴的负侧伸出（横轴向下，纵轴向左） */
   Negative: 'negative',
+  /** 沿轴线两侧对称平分伸出 */
   Both: 'both',
 } as const;
 
-/** Axes 刻度来源类型 */
+/** 坐标轴刻度的生成来源类型 */
 export const AxesTickSourceKind = {
+  /** 按固定步长自动枚举刻度 */
   Spacing: 'spacing',
+  /** 使用显式指定的刻度值列表 */
   Values: 'values',
 } as const;
 
-/** Axes 轴名所在的轴端 */
+/** 坐标轴名称标签所在的轴端方向 */
 export const AxesLabelEnd = {
+  /** 放置在坐标轴正方向端点外侧 */
   Positive: 'positive',
+  /** 放置在坐标轴负方向端点外侧 */
   Negative: 'negative',
 } as const;
 
-/** Axes 坐标轴端点箭头模式取值 */
+/** 坐标轴两端箭头放置模式的联合类型 */
 export type AxesArrowMode = ValueOf<typeof AxesArrowMode>;
 
-/** Axes 规则刻度覆盖范围取值 */
+/** 规则刻度覆盖半轴范围的联合类型 */
 export type AxesTickExtent = ValueOf<typeof AxesTickExtent>;
 
-/** Axes 刻度线段伸出侧取值 */
+/** 刻度短线伸出侧方向的联合类型 */
 export type AxesTickSide = ValueOf<typeof AxesTickSide>;
 
-/** Axes 刻度来源类型取值 */
+/** 坐标轴刻度来源类型的联合类型 */
 export type AxesTickSourceKind = ValueOf<typeof AxesTickSourceKind>;
 
-/** Axes 轴名端点取值 */
+/** 坐标轴名称标签所在轴端的联合类型 */
 export type AxesLabelEnd = ValueOf<typeof AxesLabelEnd>;

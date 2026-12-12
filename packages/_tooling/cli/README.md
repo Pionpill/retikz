@@ -2,6 +2,8 @@
 
 A Node.js host for Retikz scenes. Install the package to get the `retikz` command.
 
+For Core drawings, start with the complete scene and export commands in `node_modules/@retikz/core/skills/retikz-core/SKILL.md`. The commands below are individual references, not setup steps. Run only the queries you need.
+
 ```sh
 retikz doctor --json
 retikz schema

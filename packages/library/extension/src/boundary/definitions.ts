@@ -39,7 +39,14 @@ const COMPASS_ANCHORS: ReadonlyArray<Anchor> = [
   Anchor.TopRight,
 ];
 
-/** 对基准矩形双半轴叠加有符号留白，保留旋转角度并确保结果保持正宽高 */
+/**
+ * 对基准矩形的宽、高半轴同步叠加有符号留白，并保留旋转角度
+ * @param base 原始中心矩形
+ * @param gap 叠加到两个半轴上的用户单位留白，正值外扩、负值内缩
+ * @param name 当前连接面名称，用于构造错误上下文
+ * @returns 调整尺寸后的中心矩形
+ * @throws {RetikzExtensionError} 叠加留白后任一半轴小于等于 `0` 时抛出 `GeometryInvalid` 错误
+ */
 const expandBoxByGap = (base: CenteredBox, gap: number, name: string): CenteredBox => {
   const halfWidth = base.width / 2 + gap;
   const halfHeight = base.height / 2 + gap;
@@ -60,7 +67,14 @@ const expandBoxByGap = (base: CenteredBox, gap: number, name: string): CenteredB
   };
 };
 
-/** 计算圆角矩形或胶囊在标准 8 方位上的轮廓锚点（支持旋转坐标系） */
+/**
+ * 计算圆角矩形或胶囊轮廓在标准八个方向上的世界坐标锚点
+ * @description 四向主轴锚点落在各边中点，四个对角锚点沿圆角弧线 45 度位置向内缩进；未知锚点名返回 `undefined`
+ * @param box 已含旋转信息的连接面中心矩形
+ * @param name 待解析的锚点名称
+ * @param radius 已夹紧后的圆角半径
+ * @returns 对应的世界坐标点；不支持该锚点名时返回 `undefined`
+ */
 const roundedRectAnchor = (box: CenteredBox, name: OpenString<Anchor>, radius: number): Position | undefined => {
   const halfWidth = box.width / 2;
   const halfHeight = box.height / 2;
@@ -88,7 +102,10 @@ const roundedRectAnchor = (box: CenteredBox, name: OpenString<Anchor>, radius: n
   }
 };
 
-/** 四向主轴端口连接面：连线吸附到上下左右 4 个中点 */
+/**
+ * 四向主轴端口连接面定义
+ * @description 根据目标方向在局部坐标系中的主轴分量，将连线吸附到上、右、下、左四条边的中点，且仅解析这四个主轴方向锚点
+ */
 export const cardinalBoundaryDefinition = defineBoundary<CardinalBoundaryParams>({
   name: BuiltinExtensionBoundaryName.Cardinal,
   paramsSchema: CardinalBoundaryParamsSchema,
@@ -118,7 +135,10 @@ export const cardinalBoundaryDefinition = defineBoundary<CardinalBoundaryParams>
   },
 });
 
-/** 左右双端口连接面：连线仅吸附左/右边界端口，支持纵向 bias */
+/**
+ * 左右双端口连接面定义
+ * @description 连线仅吸附至左边界或右边界的单个端口，纵向位置由 `bias` 在 `-1`（顶端）到 `1`（底端）间线性偏移，且仅解析 `left` 与 `right` 锚点
+ */
 export const horizontalPortsBoundaryDefinition = defineBoundary<HorizontalPortsBoundaryParams>({
   name: BuiltinExtensionBoundaryName.HorizontalPorts,
   paramsSchema: HorizontalPortsBoundaryParamsSchema,
@@ -142,7 +162,10 @@ export const horizontalPortsBoundaryDefinition = defineBoundary<HorizontalPortsB
   },
 });
 
-/** 上下双端口连接面：连线仅吸附上/下边界端口，支持横向 bias */
+/**
+ * 上下双端口连接面定义
+ * @description 连线仅吸附至上边界或下边界的单个端口，横向位置由 `bias` 在 `-1`（左端）到 `1`（右端）间线性偏移，且仅解析 `top` 与 `bottom` 锚点
+ */
 export const verticalPortsBoundaryDefinition = defineBoundary<VerticalPortsBoundaryParams>({
   name: BuiltinExtensionBoundaryName.VerticalPorts,
   paramsSchema: VerticalPortsBoundaryParamsSchema,
@@ -166,7 +189,10 @@ export const verticalPortsBoundaryDefinition = defineBoundary<VerticalPortsBound
   },
 });
 
-/** 八向罗盘端口连接面：按 45° 扇区吸附到 8 个标准方位 */
+/**
+ * 八向罗盘端口连接面定义
+ * @description 按 45 度扇区将连线吸附至八个标准方向锚点；目标点与节点中心重合时默认落到右侧中点
+ */
 export const compassBoundaryDefinition = defineBoundary<CompassBoundaryParams>({
   name: BuiltinExtensionBoundaryName.Compass,
   paramsSchema: CompassBoundaryParamsSchema,
@@ -181,7 +207,10 @@ export const compassBoundaryDefinition = defineBoundary<CompassBoundaryParams>({
   resolveAnchor: (box, name) => (isDirectionalAnchor(name) ? rect.anchor(box, name) : undefined),
 });
 
-/** 胶囊（跑道形）外包络连接面：沿短轴半圆封口，支持 tight / bounds 拟合与 gap */
+/**
+ * 胶囊形外包络连接面定义
+ * @description 沿短轴以半圆封口计算连线交点与八方向轮廓锚点，支持按紧密外包络或视觉包围盒贴合节点并叠加留白 `gap`
+ */
 export const capsuleBoundaryDefinition = defineBoundary<CapsuleBoundaryParams>({
   name: BuiltinExtensionBoundaryName.Capsule,
   paramsSchema: CapsuleBoundaryParamsSchema,
@@ -194,7 +223,10 @@ export const capsuleBoundaryDefinition = defineBoundary<CapsuleBoundaryParams>({
   resolveAnchor: (box, name) => roundedRectAnchor(box, name, Math.min(box.width, box.height) / 2),
 });
 
-/** 圆角矩形连接面：按夹紧后的圆角半径计算射线交点与 8 方位轮廓锚点 */
+/**
+ * 圆角矩形连接面定义
+ * @description 将参数 `radius` 夹紧至短边半长以内后，计算连线与圆角轮廓的交点以及八个标准方向的轮廓锚点
+ */
 export const roundedRectBoundaryDefinition = defineBoundary<RoundedRectBoundaryParams>({
   name: BuiltinExtensionBoundaryName.RoundedRect,
   paramsSchema: RoundedRectBoundaryParamsSchema,
@@ -208,7 +240,10 @@ export const roundedRectBoundaryDefinition = defineBoundary<RoundedRectBoundaryP
     roundedRectAnchor(box, name, Math.min(params.radius, box.width / 2, box.height / 2)),
 });
 
-/** 按边等分多槽位端口连接面：在允许边上均匀分布槽位并吸附夹角最小槽位 */
+/**
+ * 多槽位端口连接面定义
+ * @description 在 `sides` 启用的每条边上均匀分布 `count` 个候选端口，并将连线吸附到与目标方向夹角最小的端口；命名锚点仅解析已启用边上的主轴中点
+ */
 export const sidePortsBoundaryDefinition = defineBoundary<SidePortsBoundaryParams>({
   name: BuiltinExtensionBoundaryName.SidePorts,
   paramsSchema: SidePortsBoundaryParamsSchema,
@@ -276,7 +311,10 @@ export const sidePortsBoundaryDefinition = defineBoundary<SidePortsBoundaryParam
   },
 });
 
-/** 四向独立边距矩形连接面：允许四边非对称外扩或内缩，并保留节点旋转角度 */
+/**
+ * 四向独立边距矩形连接面定义
+ * @description 允许四条边分别指定有符号外扩或内缩边距并保持节点旋转角度；当调整后的宽度或高度小于等于 `0` 时抛出 `GeometryInvalid` 错误
+ */
 export const paddedRectBoundaryDefinition = defineBoundary<PaddedRectBoundaryParams>({
   name: BuiltinExtensionBoundaryName.PaddedRect,
   paramsSchema: PaddedRectBoundaryParamsSchema,
@@ -305,7 +343,10 @@ export const paddedRectBoundaryDefinition = defineBoundary<PaddedRectBoundaryPar
   resolveAnchor: (box, name) => (isDirectionalAnchor(name) ? rect.anchor(box, name) : undefined),
 });
 
-/** 中心点连接面：所有连线与标准方位锚点恒指向偏移后的中心点 */
+/**
+ * 中心点连接面定义
+ * @description 所有连线落点与标准方向锚点均汇聚到节点局部坐标系中的偏移中心点 `(offsetX, offsetY)`
+ */
 export const centerBoundaryDefinition = defineBoundary<CenterBoundaryParams>({
   name: BuiltinExtensionBoundaryName.Center,
   paramsSchema: CenterBoundaryParamsSchema,

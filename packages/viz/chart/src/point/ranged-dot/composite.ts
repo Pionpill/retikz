@@ -6,7 +6,12 @@ import { createChartProviderContribution } from '../../_chart/providers';
 import { ChartFamily } from '../constants';
 import { rangedDotChartDefinition } from './recipe';
 
-/** 创建只安装 Ranged Dot recipe 的 provider contribution */
+/**
+ * 创建注册范围点图配方的 Core provider contribution
+ * @param chartThemeDefinitions 可选的命名 Chart 主题定义列表，默认为空数组
+ * @param lowerOptions 可选的 Plot lowering 运行期选项，默认为空对象
+ * @returns 可注入 Core 编译流程的范围点图 provider contribution
+ */
 export const createRangedDotChartProviderContribution = (
   chartThemeDefinitions: ReadonlyArray<ChartThemeDefinition> = [],
   lowerOptions: PlotsLoweringOptions = {},

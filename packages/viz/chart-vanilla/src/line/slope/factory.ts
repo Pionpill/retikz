@@ -19,14 +19,16 @@ const buildSlopeChartRuntime = (input: SlopeChartOptions) => {
   );
 };
 
-/** 绑定当前配方的同步转换 */
+/** 坡度图的同步 `InputEmbed` 适配器 */
 export const slopeChartInputEmbedAdapter = {
   kind: 'chart.slope',
   lower: (input: SlopeChartOptions, _context: InputEmbedContext) => lowerChartInput(buildSlopeChartRuntime(input)),
 };
 
 /**
- * 创建可直接组合到 Vanilla Scene 的 Slope 节点
+ * 创建可直接嵌入 Vanilla Scene 的坡度图节点
+ * @param options 坡度图数据、字段映射、展示区域与样式配置
+ * @returns 绑定坡度图适配器的 `InputEmbed` 节点
  */
 export const slopeChart = (options: SlopeChartOptions): InputEmbed<SlopeChartOptions> =>
   embed({

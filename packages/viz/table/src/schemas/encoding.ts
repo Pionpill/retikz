@@ -5,25 +5,28 @@ import type { infer as ZodInfer } from 'zod';
 
 import { TableCellSelectorSchema } from './rule';
 
-/** Table Cell 视觉编码可写入的闭合颜色通道 */
+/** 单元格视觉编码可写入的颜色通道枚举 */
 export const TableVisualChannel = {
-  /** Cell 背景填充 */
+  /** 单元格背景填充颜色 */
   BackgroundFill: 'backgroundFill',
-  /** Cell 内容主颜色 */
+  /** 单元格内容主颜色 */
   ContentColor: 'contentColor',
 } as const;
 
-/** Table 内置 Cell visual scale 名 */
+/** 内置单元格视觉比例尺名称枚举 */
 export const BuiltinTableCellVisualScale = {
+  /** 离散分类颜色映射 */
   OrdinalColor: 'ordinal-color',
+  /** 连续数值线性颜色插值 */
   SequentialColor: 'sequential-color',
+  /** 按数值阈值分段的颜色映射 */
   ThresholdColor: 'threshold-color',
 } as const;
 
-/** Table Cell 视觉编码通道 */
+/** 单元格视觉编码颜色通道 */
 export type TableVisualChannel = ValueOf<typeof TableVisualChannel>;
 
-/** Table 内置 visual scale 与自定义注册名共享的开放名称 schema */
+/** 校验内置与自定义注册的单元格视觉比例尺名称 */
 export const TableCellVisualScaleNameSchema = createOpenStringSchema(BuiltinTableCellVisualScale).describe(
   'Registered Table Cell visual scale definition name.',
 );
@@ -50,8 +53,8 @@ export const TableCellVisualEncodingSchema = strictObject({
     .describe('Explicit Legend descriptor opt-in; false or omission produces no descriptor.'),
 }).describe('Ordered Table Cell visual encoding over canonical raw scalar values.');
 
-/** Table visual scale 的 JSON-safe 引用 */
+/** 表格视觉比例尺引用 IR */
 export type IRTableVisualScaleRef = ZodInfer<typeof TableVisualScaleRefSchema>;
 
-/** 表格单元格的有序视觉编码 IR */
+/** 单元格视觉编码声明 IR */
 export type IRTableCellVisualEncoding = ZodInfer<typeof TableCellVisualEncodingSchema>;

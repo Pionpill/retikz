@@ -162,7 +162,7 @@ export const createMarkPaddingContext = (
   };
 
   return {
-    /** 使用尺寸通道的实际输出确定留白上界，包含自定义映射的观测结果 */
+    // 使用尺寸通道的实际输出确定留白上界，包含自定义映射的观测结果
     maximumRadiusOf: (view: MarkDataView): number => {
       const resolved = resolveMarkChannels(view.mark, {
         ...channels,
@@ -184,11 +184,11 @@ export const createMarkPaddingContext = (
     get revision() {
       return revision;
     },
-    /** 每轮只收集本轮最终 range，不混用预布局尺寸或上轮约束 */
+    // 每轮只收集本轮最终 range，不混用预布局尺寸或上轮约束
     beginLayout: (): void => {
       for (const group of groups.values()) group.observations.clear();
     },
-    /** 布局完成后统一求解共享域，返回本轮是否已稳定 */
+    // 布局完成后统一求解共享域，返回本轮是否已稳定
     finishLayout: (): boolean => {
       const previousRevision = revision;
 
@@ -220,7 +220,7 @@ export const createMarkPaddingContext = (
     },
     groupOf: (name: string, role: string, views: Array<MarkDataView>): string =>
       JSON.stringify([name, role, views.map(view => [view.markIndex, identityOf(view.dataView.rows)])]),
-    /** 在当前映射上撤销留白，得到实际 placement 位置的基准参数 */
+    // 在当前映射上撤销留白，得到实际 placement 位置的基准参数
     positionOf: (
       key: string,
       coordinate: number,
