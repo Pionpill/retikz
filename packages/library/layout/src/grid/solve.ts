@@ -1,7 +1,7 @@
 import { BuiltinLayoutAlignmentGuideName, LayoutAlignmentGuideDimension } from '@retikz/core';
 
 import type { LayoutAxisSpan } from '../_layout';
-import { LayoutAlignment, compensatedLayoutSum, structuralGuideOffsetOf } from '../_layout';
+import { LayoutAlignmentWithBaseline, compensatedLayoutSum, structuralGuideOffsetOf } from '../_layout';
 import type { PlacedGridItem } from './layout-state';
 import type { IRGridTrack } from './schema';
 
@@ -87,7 +87,7 @@ export const resolveGridRowMetrics = (
       ordinary,
       compensatedLayoutSum([participant.margin.top, slotHeight, participant.margin.bottom]),
     );
-    if (participant.alignment === LayoutAlignment.FirstBaseline) {
+    if (participant.alignment === LayoutAlignmentWithBaseline.FirstBaseline) {
       const guide = structuralGuideOffsetOf(
         participant.result,
         LayoutAlignmentGuideDimension.Y,
@@ -98,7 +98,7 @@ export const resolveGridRowMetrics = (
       hasFirst = true;
     }
 
-    if (participant.alignment === LayoutAlignment.LastBaseline) {
+    if (participant.alignment === LayoutAlignmentWithBaseline.LastBaseline) {
       const guide = structuralGuideOffsetOf(
         participant.result,
         LayoutAlignmentGuideDimension.Y,

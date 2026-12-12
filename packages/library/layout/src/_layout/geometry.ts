@@ -2,7 +2,7 @@ import type { IRClip, LayoutAlignmentGuideDimension, LayoutAxisProposal } from '
 import type { BoundsInsets, BoundsRect } from '@retikz/math';
 
 import { RetikzLayoutError, RetikzLayoutErrorCode } from '../errors';
-import { LayoutAlignment, LayoutAxisSizeKind } from './constants';
+import { LayoutAlignment, LayoutAlignmentWithBaseline, LayoutAxisSizeKind } from './constants';
 import type { IRLayoutAxisSize } from './schema';
 
 /** 布局求解器使用的只读矩形，坐标有限且宽高为非负有限数 */
@@ -228,7 +228,7 @@ export const outsetLayoutRect = (rect: LayoutRect, margin: LayoutInsets): Layout
 
 /**
  * 在给定轴区间内按对齐方式计算子槽位的起始坐标
- * @description `LayoutAlignment.End` 与 `LayoutAlignment.LastBaseline` 靠结束边对齐，`LayoutAlignment.Center` 居中对齐，其余对齐方式均从 `start` 开始放置
+ * @description `LayoutAlignment.End` 与 `LayoutAlignmentWithBaseline.LastBaseline` 靠结束边对齐，`LayoutAlignment.Center` 居中对齐，其余对齐方式均从 `start` 开始放置
  * @param start 可用区间的起始坐标
  * @param availableSize 可用区间的总长度
  * @param slotSize 子槽位自身的长度
@@ -239,9 +239,9 @@ export const alignedSlotStart = (
   start: number,
   availableSize: number,
   slotSize: number,
-  alignment: LayoutAlignment,
+  alignment: LayoutAlignmentWithBaseline,
 ): number => {
-  if (alignment === LayoutAlignment.End || alignment === LayoutAlignment.LastBaseline) {
+  if (alignment === LayoutAlignment.End || alignment === LayoutAlignmentWithBaseline.LastBaseline) {
     return start + availableSize - slotSize;
   }
 
@@ -271,7 +271,7 @@ export const alignAllocationInSlot = (
   slot: LayoutRect,
   allocation: LayoutRect,
   axis: LayoutAlignmentGuideDimension,
-  alignment: LayoutAlignment,
+  alignment: LayoutAlignmentWithBaseline,
 ): number => {
   const slotAxis = rectAxis(slot, axis);
   const allocationAxis = rectAxis(allocation, axis);

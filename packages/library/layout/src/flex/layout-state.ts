@@ -1,6 +1,6 @@
 import type { LayoutAlignmentGuideDimension, LayoutChildResult } from '@retikz/core';
 
-import type { KeyedLayoutItem, LayoutAlignment, LayoutInsets, LayoutRect } from '../_layout';
+import type { KeyedLayoutItem, LayoutAlignmentWithBaseline, LayoutInsets, LayoutRect } from '../_layout';
 import type { CanonicalFlexLayoutItem } from './resolve';
 
 /** Flex 主轴与交叉轴对应的物理坐标轴 */
@@ -56,5 +56,5 @@ export type PlacedFlexItem = {
   /** 将子项自身分配边界对齐到目标位置所需的二维平移量 */
   translation: { x: number; y: number };
   /** 子项实际生效的交叉轴对齐方式 */
-  alignment: LayoutAlignment;
+  alignment: LayoutAlignmentWithBaseline;
 };

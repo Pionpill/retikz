@@ -2,7 +2,7 @@ import type { LayoutChildResult } from '@retikz/core';
 import { LayoutAlignmentGuideDimension } from '@retikz/core';
 import { mergeBoundsRects } from '@retikz/math';
 
-import type { LayoutAlignment } from './constants';
+import type { LayoutAlignment, LayoutAlignmentWithBaseline } from './constants';
 import { LayoutSpacingKind } from './constants';
 import type { LayoutAxisSpan, LayoutInsets, LayoutRect } from './geometry';
 import { alignedSlotStart, outsetLayoutRect } from './geometry';
@@ -196,7 +196,7 @@ export const alignResolvedLayoutSlot = (
   available: LayoutRect,
   result: LayoutChildResult,
   horizontal: LayoutAlignment,
-  vertical: LayoutAlignment,
+  vertical: LayoutAlignmentWithBaseline,
 ): LayoutRect => ({
   x: alignedSlotStart(available.x, available.width, result.slotSize.width, horizontal),
   y: alignedSlotStart(available.y, available.height, result.slotSize.height, vertical),

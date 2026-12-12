@@ -16,6 +16,7 @@ import {
   createGridLayout,
   gridLayoutDefinition,
   LayoutAlignment,
+  LayoutAlignmentWithBaseline,
   LayoutDistribution,
   LayoutItemKind,
   LayoutOverflow,
@@ -313,7 +314,7 @@ describe('GridLayout 编译契约', () => {
           { kind: 'fixed', value: 20 },
           { kind: 'fixed', value: 20 },
         ],
-        alignItems: LayoutAlignment.FirstBaseline,
+        alignItems: LayoutAlignmentWithBaseline.FirstBaseline,
         children: [
           {
             kind: LayoutItemKind.Grid,
@@ -348,7 +349,7 @@ describe('GridLayout 编译契约', () => {
         size: { x: { kind: 'fixed', value: 20 }, y: { kind: 'fixed', value: 10 } },
         columns: [{ kind: 'fixed', value: 20 }],
         rows: [{ kind: 'fixed', value: 10 }],
-        alignItems: LayoutAlignment.LastBaseline,
+        alignItems: LayoutAlignmentWithBaseline.LastBaseline,
         children: [
           {
             kind: LayoutItemKind.Grid,

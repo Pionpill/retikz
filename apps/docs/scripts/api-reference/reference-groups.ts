@@ -1162,6 +1162,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'FlexLayoutDirection',
         'FlexLayoutWrap',
         'LayoutAlignment',
+        'LayoutAlignmentWithBaseline',
         'LayoutAxisSizeKind',
         'LayoutDistribution',
         'LayoutItemKind',

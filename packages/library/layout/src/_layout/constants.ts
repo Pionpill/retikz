@@ -23,7 +23,7 @@ export const LayoutItemKind = {
   Overlay: 'overlay',
 } as const;
 
-/** 子项在物理轴可用空间内的对齐方式 */
+/** 子项在物理轴上的基础对齐方式 */
 export const LayoutAlignment = {
   /** 与轴起始边对齐 */
   Start: 'start',
@@ -33,22 +33,20 @@ export const LayoutAlignment = {
   End: 'end',
   /** 沿轴拉伸以填满可用空间 */
   Stretch: 'stretch',
+} as const;
+
+/** 支持首行和末行基线的子项对齐方式 */
+export const LayoutAlignmentWithBaseline = {
+  ...LayoutAlignment,
   /** 与首行基线对齐 */
   FirstBaseline: 'first-baseline',
   /** 与末行基线对齐 */
   LastBaseline: 'last-baseline',
 } as const;
 
-/** 沿物理轴分配剩余空间的方式 */
+/** 沿物理轴分配剩余空间的方式，拉伸作用于可伸展的行或轨道 */
 export const LayoutDistribution = {
-  /** 子项紧靠轴起始边，将剩余空间留在末尾 */
-  Start: 'start',
-  /** 子项居中排列，将剩余空间均分到两端 */
-  Center: 'center',
-  /** 子项紧靠轴结束边，将剩余空间留在起始侧 */
-  End: 'end',
-  /** 拉伸子项或轨道以吸收剩余空间 */
-  Stretch: 'stretch',
+  ...LayoutAlignment,
   /** 首尾紧贴容器边界，仅在相邻项之间均分剩余空间 */
   SpaceBetween: 'space-between',
   /** 在每个子项两侧分配等量剩余空间，两端空间为项间空间的一半 */
@@ -79,8 +77,11 @@ export type LayoutAxisSizeKind = ValueOf<typeof LayoutAxisSizeKind>;
 /** 布局子项所属容器种类取值 */
 export type LayoutItemKind = ValueOf<typeof LayoutItemKind>;
 
-/** 子项对齐方式取值 */
+/** 子项基础对齐方式取值 */
 export type LayoutAlignment = ValueOf<typeof LayoutAlignment>;
+
+/** 包含基线对齐的子项对齐方式取值 */
+export type LayoutAlignmentWithBaseline = ValueOf<typeof LayoutAlignmentWithBaseline>;
 
 /** 剩余空间分布方式取值 */
 export type LayoutDistribution = ValueOf<typeof LayoutDistribution>;

@@ -1,6 +1,6 @@
 import type { LayoutChildResult } from '@retikz/core';
 
-import type { KeyedLayoutItem, LayoutAlignment, LayoutInsets, LayoutRect } from '../_layout';
+import type { KeyedLayoutItem, LayoutAlignmentWithBaseline, LayoutInsets, LayoutRect } from '../_layout';
 import type { CanonicalGridLayoutItem } from './resolve';
 
 /** 已分配行列轨道、等待尺寸测量与最终定位的网格子项 */
@@ -26,7 +26,7 @@ export type PlacedGridItem = Omit<MeasuredGridItem, 'authored'> & {
   /** 子项在容器局部坐标系中解析后的槽位矩形 */
   slotBounds: LayoutRect;
   /** 生效的垂直对齐方式 */
-  alignment: LayoutAlignment;
+  alignment: LayoutAlignmentWithBaseline;
   /** 最终定位阶段试算得到的子项布局结果 */
   result: LayoutChildResult;
   /** 将子项内容放置到最终位置的二维平移量 */

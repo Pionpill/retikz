@@ -7,7 +7,8 @@ import type { infer as ZodInfer, RefinementCtx, input as ZodInput } from 'zod';
 import {
   LAYOUT_NAMESPACE,
   LayoutAlignment,
-  LayoutAlignmentSchema,
+  LayoutAlignmentWithBaseline,
+  LayoutAlignmentWithBaselineSchema,
   LayoutArtifactContainerSchema,
   LayoutArtifactItemBaseSchema,
   LayoutContainerBoxSchema,
@@ -68,7 +69,7 @@ export const FlexLayoutItemSchema = LayoutItemBaseSchema.extend({
   shrink: NonNegativeNumberSchema.default(1).describe('Non-negative factor applied to the base slot for shrink.'),
   min: NonNegativeNumberSchema.optional().describe('Optional authored hard minimum main-axis slot.'),
   max: NonNegativeNumberSchema.optional().describe('Optional authored hard maximum main-axis slot.'),
-  alignSelf: LayoutAlignmentSchema.optional().describe(
+  alignSelf: LayoutAlignmentWithBaselineSchema.optional().describe(
     'Optional cross-axis alignment overriding the container alignment.',
   ),
 })
@@ -95,7 +96,7 @@ const FlexLayoutBaseSchema = CompositeBaseSchema.extend({
   justifyContent: FlexMainDistributionSchema.default(LayoutDistribution.Start).describe(
     'Distribution of remaining main-axis space within each line.',
   ),
-  alignItems: LayoutAlignmentSchema.default(LayoutAlignment.Stretch).describe(
+  alignItems: LayoutAlignmentWithBaselineSchema.default(LayoutAlignment.Stretch).describe(
     'Default cross-axis alignment for flex items.',
   ),
   alignContent: LayoutDistributionSchema.default(LayoutDistribution.Start).describe(
@@ -114,8 +115,8 @@ type InputFlexLayoutRefinement = ZodInfer<typeof FlexLayoutBaseSchema>;
 const refineFlexLayout = (layout: InputFlexLayoutRefinement, context: RefinementCtx): void => {
   const isColumn =
     layout.direction === FlexLayoutDirection.Column || layout.direction === FlexLayoutDirection.ColumnReverse;
-  const isBaseline = (value: LayoutAlignment | undefined): boolean =>
-    value === LayoutAlignment.FirstBaseline || value === LayoutAlignment.LastBaseline;
+  const isBaseline = (value: LayoutAlignmentWithBaseline | undefined): boolean =>
+    value === LayoutAlignmentWithBaseline.FirstBaseline || value === LayoutAlignmentWithBaseline.LastBaseline;
 
   if (isColumn && isBaseline(layout.alignItems)) {
     context.addIssue({

@@ -178,7 +178,7 @@ export const layoutComponentSchemaLocalizations = {
       offset: '放置后的偏移',
       margin: '对齐或定位分配区域的外边距',
       justifySelf: '覆盖水平对齐',
-      alignSelf: '覆盖垂直对齐',
+      alignSelf: '覆盖垂直对齐。`positioned` 子项只支持基础对齐，容器按基线对齐时需为这类子项显式设置此字段。',
       sizeParticipation: '是否参与固有尺寸轮廓计算',
       zIndex: '整数绘制层级；相同值保持作者声明顺序',
     },

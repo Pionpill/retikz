@@ -13,6 +13,16 @@ export const layoutV01: Release = {
       },
       highlights: [
         {
+          label: {
+            zh: 'BREAKING：拆分基础对齐与基线对齐',
+            en: 'BREAKING: split basic and baseline alignment',
+          },
+          content: {
+            zh: '移除 LayoutEdgeAlignment 与 LayoutEdgeAlignmentSchema，改由 LayoutAlignment 与 LayoutAlignmentSchema 仅承载 start、center、end、stretch 四个基础值；原含基线的引用（包括 FirstBaseline、LastBaseline 常量与校验）请迁移至 LayoutAlignmentWithBaseline 与 LayoutAlignmentWithBaselineSchema。IR 对齐字符串、字段默认值与排版结果不变。',
+            en: 'Removes LayoutEdgeAlignment and LayoutEdgeAlignmentSchema; LayoutAlignment and LayoutAlignmentSchema now cover only the four basic values (start, center, end, and stretch). Migrate baseline references (including FirstBaseline, LastBaseline, and baseline validation) to LayoutAlignmentWithBaseline and LayoutAlignmentWithBaselineSchema. IR alignment strings, defaults, and layout results are unchanged.',
+          },
+        },
+        {
           label: { zh: '按实例绘制排版辅助框', en: 'Per-container layout guides' },
           content: {
             zh: 'Flex、Grid、Overlay 支持 guides。默认投影读取已求解的几何，不参与布局或命中；不引用时可由生产构建裁剪。',

@@ -5,6 +5,7 @@ import type { RefinementCtx, infer as ZodInfer, input as ZodInput } from 'zod';
 
 import {
   LayoutAlignment,
+  LayoutAlignmentWithBaseline,
   LayoutAxisSizeKind,
   LayoutDistribution,
   LayoutItemKind,
@@ -78,18 +79,13 @@ export const LayoutContainerBoxSchema = strictObject({
   overflow: LayoutOverflowSchema.default(LayoutOverflow.Visible).describe('Container visual overflow policy.'),
 }).describe('Shared Box contract for Layout containers.');
 
-/** 校验子项在物理轴上的对齐方式，包含起止边、居中、拉伸及基线对齐 */
-export const LayoutAlignmentSchema = zodEnum(LayoutAlignment).describe(
-  'Item alignment including optional baseline-aware variants.',
-);
+/** 校验不含基线的基础子项对齐方式 */
+export const LayoutAlignmentSchema = zodEnum(LayoutAlignment).describe('Item alignment without baseline variants.');
 
-/** 校验不含基线对齐变体的子项边缘对齐方式 */
-export const LayoutEdgeAlignmentSchema = zodEnum([
-  LayoutAlignment.Start,
-  LayoutAlignment.Center,
-  LayoutAlignment.End,
-  LayoutAlignment.Stretch,
-]).describe('Edge alignment without baseline variants.');
+/** 校验支持首行和末行基线的子项对齐方式 */
+export const LayoutAlignmentWithBaselineSchema = zodEnum(LayoutAlignmentWithBaseline).describe(
+  'Item alignment including first and last baseline alignment.',
+);
 
 /** 校验沿单条物理轴分配正负剩余空间的策略 */
 export const LayoutDistributionSchema = zodEnum(LayoutDistribution).describe(
@@ -179,12 +175,6 @@ export type IRLayoutContainerBox = ZodInput<typeof LayoutContainerBoxSchema>;
 /** 布局子项通用字段的持久化 IR 类型 */
 export type IRLayoutItemBase = Omit<ZodInput<typeof LayoutItemBaseSchema>, 'child'> &
   Pick<ZodInfer<typeof LayoutItemBaseSchema>, 'child'>;
-
-/** 不包含基线对齐变体的物理边对齐方式 */
-export type LayoutEdgeAlignment = Exclude<
-  LayoutAlignment,
-  typeof LayoutAlignment.FirstBaseline | typeof LayoutAlignment.LastBaseline
->;
 
 /** 容器局部坐标系下的布局产物矩形 */
 export type LayoutArtifactRect = ZodInfer<typeof LayoutArtifactRectSchema>;

@@ -8,11 +8,12 @@ import type { infer as ZodInfer, RefinementCtx, input as ZodInput } from 'zod';
 import {
   LAYOUT_NAMESPACE,
   LayoutAlignment,
+  LayoutAlignmentWithBaseline,
   LayoutAlignmentSchema,
+  LayoutAlignmentWithBaselineSchema,
   LayoutArtifactContainerSchema,
   LayoutArtifactItemBaseSchema,
   LayoutContainerBoxSchema,
-  LayoutEdgeAlignmentSchema,
   LayoutItemBaseSchema,
   LayoutItemKind,
   refineUniqueLayoutItemKeys,
@@ -78,7 +79,7 @@ export const OverlayPlacementSchema = discriminatedUnion('kind', [
 const OverlayLayoutItemCommonSchema = LayoutItemBaseSchema.extend({
   kind: literal(LayoutItemKind.Overlay).describe('Discriminator for an item owned by OverlayLayout.'),
   offset: OverlayOffsetPointSchema.default({ x: 0, y: 0 }).describe('Finite post-placement translation.'),
-  justifySelf: LayoutEdgeAlignmentSchema.optional().describe('Optional horizontal alignment override.'),
+  justifySelf: LayoutAlignmentSchema.optional().describe('Optional horizontal alignment override.'),
   sizeParticipation: zodEnum(LayoutSizeParticipation)
     .default(LayoutSizeParticipation.Include)
     .describe('Whether the item contributes to intrinsic container size.'),
@@ -89,12 +90,12 @@ const OverlayAlignedLayoutItemSchema = OverlayLayoutItemCommonSchema.extend({
   placement: OverlayAlignedPlacementSchema.default({ kind: OverlayPlacementKind.Aligned }).describe(
     'Aligned item placement.',
   ),
-  alignSelf: LayoutAlignmentSchema.optional().describe('Optional vertical alignment override.'),
+  alignSelf: LayoutAlignmentWithBaselineSchema.optional().describe('Optional vertical alignment override.'),
 }).describe('Sparse JSON-safe aligned item owned by OverlayLayout.');
 
 const OverlayPositionedLayoutItemSchema = OverlayLayoutItemCommonSchema.extend({
   placement: OverlayPositionedPlacementSchema.describe('Positioned item placement.'),
-  alignSelf: LayoutEdgeAlignmentSchema.optional().describe(
+  alignSelf: LayoutAlignmentSchema.optional().describe(
     'Optional vertical edge alignment override; baseline is unavailable for positioned items.',
   ),
 }).describe('Sparse JSON-safe positioned item owned by OverlayLayout.');
@@ -109,10 +110,10 @@ const OverlayLayoutBaseSchema = CompositeBaseSchema.extend({
   ...LayoutContainerBoxSchema.shape,
   namespace: literal(LAYOUT_NAMESPACE).describe('Composite namespace for Layout capabilities.'),
   type: literal('overlayLayout').describe('Composite type for deterministic overlay layout.'),
-  justifyItems: LayoutEdgeAlignmentSchema.default(LayoutAlignment.Center).describe(
+  justifyItems: LayoutAlignmentSchema.default(LayoutAlignment.Center).describe(
     'Default horizontal alignment inherited by aligned and positioned items.',
   ),
-  alignItems: LayoutAlignmentSchema.default(LayoutAlignment.Center).describe(
+  alignItems: LayoutAlignmentWithBaselineSchema.default(LayoutAlignment.Center).describe(
     'Default vertical alignment inherited by aligned and positioned items.',
   ),
   children: array(OverlayLayoutItemSchema).default([]).describe('Authored overlay items in stable identity order.'),
@@ -122,7 +123,7 @@ type InputOverlayLayoutRefinement = ZodInfer<typeof OverlayLayoutBaseSchema>;
 
 /**
  * 校验叠放容器子项标识唯一性，以及基线对齐相关的跨字段约束
- * @description 坐标定位子项在生效垂直对齐为基线时必须显式改为边对齐；基线对齐的对齐模式子项垂直偏移必须为 0
+ * @description 坐标定位子项在生效垂直对齐为基线时必须显式指定非基线对齐；基线对齐的对齐模式子项垂直偏移必须为 0
  * @param layout 已通过基础字段校验的叠放容器输入
  * @param context Zod 附加校验上下文，用于上报跨字段错误
  */
@@ -130,7 +131,8 @@ const refineOverlayLayout = (layout: InputOverlayLayoutRefinement, context: Refi
   refineUniqueLayoutItemKeys(layout.children, context, 'OverlayLayout');
   layout.children.forEach((item, index) => {
     const alignment = item.alignSelf ?? layout.alignItems;
-    const isBaseline = alignment === LayoutAlignment.FirstBaseline || alignment === LayoutAlignment.LastBaseline;
+    const isBaseline =
+      alignment === LayoutAlignmentWithBaseline.FirstBaseline || alignment === LayoutAlignmentWithBaseline.LastBaseline;
     if (item.placement.kind === OverlayPlacementKind.Positioned && isBaseline) {
       context.addIssue({
         code: 'custom',

@@ -12,6 +12,7 @@ import { BuiltinLayoutAlignmentGuideName, LayoutAlignmentGuideDimension, LayoutI
 import type { LayoutInsets, LayoutRect } from '../_layout';
 import {
   LayoutAlignment,
+  LayoutAlignmentWithBaseline,
   alignAllocationInSlot,
   alignResolvedLayoutSlot,
   boundedAxisProposal,
@@ -78,7 +79,7 @@ const trackTargetOf = (slot: number, axis: 'x' | 'y', margin: LayoutInsets, inte
  * @param size 槽位在当前轴上的可用尺寸
  * @returns 传递给子项试算的单轴尺寸建议
  */
-const itemAxisProposal = (alignment: LayoutAlignment, size: number): LayoutAxisProposal =>
+const itemAxisProposal = (alignment: LayoutAlignmentWithBaseline, size: number): LayoutAxisProposal =>
   alignment === LayoutAlignment.Stretch ? exactAxisProposal(size) : boundedAxisProposal(size);
 
 /**
@@ -240,7 +241,8 @@ export function compileGridLayout(
   const rowConstraints: Array<GridTrackConstraint> = rowItems.map(item => {
     const align = item.authored.alignSelf ?? node.alignItems;
     const isSingleRowBaseline =
-      item.rowSpan === 1 && (align === LayoutAlignment.FirstBaseline || align === LayoutAlignment.LastBaseline);
+      item.rowSpan === 1 &&
+      (align === LayoutAlignmentWithBaseline.FirstBaseline || align === LayoutAlignmentWithBaseline.LastBaseline);
     let yMin: number;
     let yNat: number;
     if (isSingleRowBaseline) {
@@ -277,7 +279,7 @@ export function compileGridLayout(
     if (row.kind === 'fixed') continue;
     const participants = singleRowItems[rowIndex].filter(item => {
       const align = item.authored.alignSelf ?? node.alignItems;
-      return align === LayoutAlignment.FirstBaseline || align === LayoutAlignment.LastBaseline;
+      return align === LayoutAlignmentWithBaseline.FirstBaseline || align === LayoutAlignmentWithBaseline.LastBaseline;
     });
     if (participants.length === 0) continue;
     const metrics = (mode: LayoutIntrinsicMode) =>
@@ -356,7 +358,7 @@ export function compileGridLayout(
     let resolvedSlot = alignResolvedLayoutSlot(slot, result, justify, alignment);
     const x = alignAllocationInSlot(slot, result.allocationBounds, 'x', justify);
     let y: number;
-    if (item.rowSpan === 1 && alignment === LayoutAlignment.FirstBaseline) {
+    if (item.rowSpan === 1 && alignment === LayoutAlignmentWithBaseline.FirstBaseline) {
       const metrics = finalRowMetrics[item.rowStart];
       const target = row.start + (metrics.firstTarget ?? 0);
       y =
@@ -376,7 +378,7 @@ export function compileGridLayout(
             BuiltinLayoutAlignmentGuideName.FirstBaseline,
           ).offset,
       };
-    } else if (item.rowSpan === 1 && alignment === LayoutAlignment.LastBaseline) {
+    } else if (item.rowSpan === 1 && alignment === LayoutAlignmentWithBaseline.LastBaseline) {
       const metrics = finalRowMetrics[item.rowStart];
       const target = row.start + row.size - (metrics.size - (metrics.lastTarget ?? metrics.size));
       y =

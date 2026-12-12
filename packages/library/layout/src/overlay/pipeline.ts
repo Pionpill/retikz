@@ -11,6 +11,7 @@ import { BuiltinLayoutAlignmentGuideName, LayoutAlignmentGuideDimension, LayoutI
 import type { LayoutRect } from '../_layout';
 import {
   LayoutAlignment,
+  LayoutAlignmentWithBaseline,
   alignResolvedLayoutSlot,
   boundedAxisProposal,
   compensatedLayoutSum,
@@ -184,7 +185,7 @@ export function compileOverlayLayout(
         : intrinsicAxisProposal(mode);
     const alignment = item.authored.alignSelf ?? node.alignItems;
     const probed: OverlayYResult =
-      alignment === LayoutAlignment.FirstBaseline || alignment === LayoutAlignment.LastBaseline
+      alignment === LayoutAlignmentWithBaseline.FirstBaseline || alignment === LayoutAlignmentWithBaseline.LastBaseline
         ? requiredSourceChildProbe(context, item.sourceIndex, { x: contextualX, y: yProposal })
         : { slotSize: { height: measureLayoutAxis(context, item.sourceIndex, { x: contextualX, y: yProposal }, 'y') } };
     yCache.set(cacheKey, probed);
@@ -211,7 +212,10 @@ export function compileOverlayLayout(
           offset: item.authored.offset,
           sizeParticipation: item.authored.sizeParticipation,
         };
-        if (alignment === LayoutAlignment.FirstBaseline || alignment === LayoutAlignment.LastBaseline) {
+        if (
+          alignment === LayoutAlignmentWithBaseline.FirstBaseline ||
+          alignment === LayoutAlignmentWithBaseline.LastBaseline
+        ) {
           return {
             ...base,
             alignment,
@@ -338,7 +342,10 @@ export function compileOverlayLayout(
         ? geometry.slot
         : alignResolvedLayoutSlot(geometry.slot, result, justify, alignment);
     let y = geometry.translation.y;
-    if (authored.placement.kind === OverlayPlacementKind.Aligned && alignment === LayoutAlignment.FirstBaseline) {
+    if (
+      authored.placement.kind === OverlayPlacementKind.Aligned &&
+      alignment === LayoutAlignmentWithBaseline.FirstBaseline
+    ) {
       const target = firstTarget ?? content.y;
       y =
         target -
@@ -357,7 +364,10 @@ export function compileOverlayLayout(
             BuiltinLayoutAlignmentGuideName.FirstBaseline,
           ).offset,
       };
-    } else if (authored.placement.kind === OverlayPlacementKind.Aligned && alignment === LayoutAlignment.LastBaseline) {
+    } else if (
+      authored.placement.kind === OverlayPlacementKind.Aligned &&
+      alignment === LayoutAlignmentWithBaseline.LastBaseline
+    ) {
       const target = lastTarget ?? content.y + content.height;
       y =
         target -

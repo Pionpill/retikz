@@ -4,6 +4,7 @@ import { BuiltinLayoutAlignmentGuideName } from '@retikz/core';
 import type { LayoutAxisSpan, LayoutRect } from '../_layout';
 import {
   LayoutAlignment,
+  LayoutAlignmentWithBaseline,
   alignAllocationInSlot,
   exactAxisProposal,
   findAlignmentGuidePosition,
@@ -100,7 +101,7 @@ export const placeFlexItems = ({
 
       const crossSlotSize = slotSizeOn(finalResult, axes.cross);
       const guideName =
-        alignment === LayoutAlignment.LastBaseline
+        alignment === LayoutAlignmentWithBaseline.LastBaseline
           ? BuiltinLayoutAlignmentGuideName.LastBaseline
           : BuiltinLayoutAlignmentGuideName.FirstBaseline;
       const guideOffset = structuralGuideOffsetOf(finalResult, axes.cross, guideName).offset;
@@ -113,14 +114,17 @@ export const placeFlexItems = ({
 
       const mainTranslation = mainSlotStart - rectAxis(finalResult.allocationBounds, axes.main).start;
       let crossTranslation: number;
-      if (alignment === LayoutAlignment.FirstBaseline || alignment === LayoutAlignment.LastBaseline) {
+      if (
+        alignment === LayoutAlignmentWithBaseline.FirstBaseline ||
+        alignment === LayoutAlignmentWithBaseline.LastBaseline
+      ) {
         const baselineName =
-          alignment === LayoutAlignment.FirstBaseline
+          alignment === LayoutAlignmentWithBaseline.FirstBaseline
             ? BuiltinLayoutAlignmentGuideName.FirstBaseline
             : BuiltinLayoutAlignmentGuideName.LastBaseline;
         const target =
           line.crossStart +
-          (alignment === LayoutAlignment.FirstBaseline
+          (alignment === LayoutAlignmentWithBaseline.FirstBaseline
             ? (line.firstTarget ?? 0)
             : (line.lastTarget ?? line.finalCrossSize));
         const source = findAlignmentGuidePosition(finalResult, axes.cross, baselineName).position;

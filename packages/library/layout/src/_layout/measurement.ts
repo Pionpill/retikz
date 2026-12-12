@@ -15,7 +15,7 @@ import {
 
 import { RetikzLayoutError, RetikzLayoutErrorCode } from '../errors';
 import { selectLayoutChild } from '../guides/context';
-import type { LayoutAlignment } from './constants';
+import type { LayoutAlignmentWithBaseline } from './constants';
 import { LayoutAxisSizeKind } from './constants';
 import { compensatedLayoutSum, layoutEpsilon } from './distribution';
 import type { InputLayoutAxisSizeResolution, LayoutInsets } from './geometry';
@@ -200,7 +200,7 @@ export const placedGuideCoordinate = (
  * @throws {RetikzLayoutError} 当显式参与该基线对齐的子项未对齐到同一坐标时抛出 `RetikzLayoutErrorCode.PipelineInvariant`
  */
 export const resolveOutgoingPlacedGuide = (
-  traversal: ReadonlyArray<PlacedGuideTarget & { sourceIndex: number; alignment: LayoutAlignment }>,
+  traversal: ReadonlyArray<PlacedGuideTarget & { sourceIndex: number; alignment: LayoutAlignmentWithBaseline }>,
   name: BuiltinLayoutAlignmentGuideName,
   layout: 'flex' | 'grid',
 ): number => {

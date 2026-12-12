@@ -15,6 +15,7 @@ import {
 import type { LayoutRect } from '../_layout';
 import {
   LayoutAlignment,
+  LayoutAlignmentWithBaseline,
   LayoutAxisSizeKind,
   boundedAxisProposal,
   compensatedLayoutSum,
@@ -251,7 +252,10 @@ export function compileFlexLayout(
     );
   const crossResults = measured.map((item, sourceIndex) => {
     const alignment = item.authored.alignSelf ?? node.alignItems;
-    if (alignment === LayoutAlignment.FirstBaseline || alignment === LayoutAlignment.LastBaseline) {
+    if (
+      alignment === LayoutAlignmentWithBaseline.FirstBaseline ||
+      alignment === LayoutAlignmentWithBaseline.LastBaseline
+    ) {
       const full = requiredSourceChildProbe(context, item.sourceIndex, crossProposalFor(sourceIndex));
       return { size: slotSizeOn(full, axes.cross), full };
     }

@@ -112,7 +112,7 @@ const OccurrenceFigure: FC<OccurrenceFigureProps> = props => {
           { id: 'occ-art-1', anchor: 'left' },
         ]}
         arrow="->"
-        label={{ text: t.publish, position: 'midway', side: 'above', style: { font: { size: 12 }, textColor: 'gray' } }}
+        label={{ text: t.publish, position: 'midway', side: 'top', font: { size: 12 }, textColor: 'gray' }}
         style={{ stroke: 'gray', dashPattern: [4, 3] }}
       />
       <Draw
@@ -121,7 +121,7 @@ const OccurrenceFigure: FC<OccurrenceFigureProps> = props => {
           { id: 'occ-art-2', anchor: 'left' },
         ]}
         arrow="->"
-        label={{ text: t.publish, position: 'midway', side: 'above', style: { font: { size: 12 }, textColor: 'gray' } }}
+        label={{ text: t.publish, position: 'midway', side: 'top', font: { size: 12 }, textColor: 'gray' }}
         style={{ stroke: 'gray', dashPattern: [4, 3] }}
       />
     </Layout>

@@ -13,12 +13,12 @@ import {
   LAYOUT_NAMESPACE,
   LayoutAlignment,
   LayoutAlignmentSchema,
+  LayoutAlignmentWithBaselineSchema,
   LayoutArtifactContainerSchema,
   LayoutArtifactItemBaseSchema,
   LayoutContainerBoxSchema,
   LayoutDistribution,
   LayoutDistributionSchema,
-  LayoutEdgeAlignmentSchema,
   LayoutGapSchema,
   LayoutItemBaseSchema,
   LayoutItemKind,
@@ -105,8 +105,8 @@ export const GridLayoutItemSchema = LayoutItemBaseSchema.extend({
   kind: literal(LayoutItemKind.Grid).describe('Discriminator for an item owned by GridLayout.'),
   column: GridPlacementSchema.optional().describe('Optional explicit column placement.'),
   row: GridPlacementSchema.optional().describe('Optional explicit row placement.'),
-  justifySelf: LayoutEdgeAlignmentSchema.optional().describe('Optional horizontal alignment within the grid area.'),
-  alignSelf: LayoutAlignmentSchema.optional().describe('Optional vertical alignment within the grid area.'),
+  justifySelf: LayoutAlignmentSchema.optional().describe('Optional horizontal alignment within the grid area.'),
+  alignSelf: LayoutAlignmentWithBaselineSchema.optional().describe('Optional vertical alignment within the grid area.'),
 }).describe('Sparse JSON-safe item owned by GridLayout.');
 
 const GridLayoutBaseSchema = CompositeBaseSchema.extend({
@@ -131,10 +131,10 @@ const GridLayoutBaseSchema = CompositeBaseSchema.extend({
   overlap: zodEnum(GridOverlap).default(GridOverlap.Reject).describe('Policy for fully explicit authored overlap.'),
   columnGap: LayoutGapSchema.default(0).describe('Physical horizontal gap between column tracks.'),
   rowGap: LayoutGapSchema.default(0).describe('Physical vertical gap between row tracks.'),
-  justifyItems: LayoutEdgeAlignmentSchema.default(LayoutAlignment.Stretch).describe(
-    'Default horizontal item alignment.',
+  justifyItems: LayoutAlignmentSchema.default(LayoutAlignment.Stretch).describe('Default horizontal item alignment.'),
+  alignItems: LayoutAlignmentWithBaselineSchema.default(LayoutAlignment.Stretch).describe(
+    'Default vertical item alignment.',
   ),
-  alignItems: LayoutAlignmentSchema.default(LayoutAlignment.Stretch).describe('Default vertical item alignment.'),
   justifyContent: LayoutDistributionSchema.default(LayoutDistribution.Start).describe(
     'Horizontal distribution of the resolved column group.',
   ),

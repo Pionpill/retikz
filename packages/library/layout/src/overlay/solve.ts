@@ -1,7 +1,7 @@
 import type { LayoutChildResult } from '@retikz/core';
 import { BuiltinLayoutAlignmentGuideName, LayoutAlignmentGuideDimension } from '@retikz/core';
 
-import type { LayoutAlignment, LayoutEdgeAlignment, LayoutRect } from '../_layout';
+import type { LayoutAlignment, LayoutAlignmentWithBaseline, LayoutRect } from '../_layout';
 import {
   alignAllocationInSlot,
   compensatedLayoutSum,
@@ -30,8 +30,8 @@ export type OverlayHeightProfileItem =
       yResult: LayoutChildResult;
     })
   | (OverlayProfileBase & {
-      /** 非基线的垂直边对齐方式 */
-      alignment: LayoutEdgeAlignment;
+      /** 不含基线的垂直对齐方式 */
+      alignment: LayoutAlignment;
       /** 仅需垂直槽位高度的轻量测量结果 */
       yResult: { slotSize: { height: number } };
     });
@@ -43,7 +43,7 @@ type InputOverlayItemPlacement = Pick<CanonicalOverlayLayoutItem, 'placement' | 
   /** 子项在水平槽位内生效的对齐方式 */
   justify: LayoutAlignment;
   /** 子项在垂直槽位内生效的对齐方式 */
-  align: LayoutAlignment;
+  align: LayoutAlignmentWithBaseline;
   /** 用于定位真实分配边界的子项测量结果 */
   result: LayoutChildResult;
 };

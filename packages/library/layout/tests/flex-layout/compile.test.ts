@@ -18,6 +18,7 @@ import {
   FlexLayoutDirection,
   FlexLayoutWrap,
   LayoutAlignment,
+  LayoutAlignmentWithBaseline,
   LayoutDistribution,
   LayoutItemKind,
   LayoutOverflow,
@@ -545,7 +546,7 @@ describe('FlexLayout 编译契约', () => {
     const result = compileFlex(
       createFlexLayout({
         size: { x: { kind: 'fixed', value: 50 }, y: { kind: 'content' } },
-        alignItems: LayoutAlignment.FirstBaseline,
+        alignItems: LayoutAlignmentWithBaseline.FirstBaseline,
         children: [
           { kind: LayoutItemKind.Flex, key: 'a', child: leaf('a', 20, 10, { firstBaseline: 7 }), basis: 20 },
           { kind: LayoutItemKind.Flex, key: 'b', child: leaf('b', 20, 15), basis: 20 },
@@ -569,7 +570,7 @@ describe('FlexLayout 编译契约', () => {
     const result = compileFlex(
       createFlexLayout({
         size: { x: { kind: 'fixed', value: 20 }, y: { kind: 'fixed', value: 10 } },
-        alignItems: LayoutAlignment.LastBaseline,
+        alignItems: LayoutAlignmentWithBaseline.LastBaseline,
         children: [
           {
             kind: LayoutItemKind.Flex,
@@ -590,7 +591,7 @@ describe('FlexLayout 编译契约', () => {
     const result = compileFlex(
       createFlexLayout({
         size: { x: { kind: 'fixed', value: 20 }, y: { kind: 'fixed', value: 30 } },
-        alignItems: LayoutAlignment.LastBaseline,
+        alignItems: LayoutAlignmentWithBaseline.LastBaseline,
         children: [
           {
             kind: LayoutItemKind.Flex,

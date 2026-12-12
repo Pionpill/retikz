@@ -1,5 +1,6 @@
 import {
   LayoutAlignment,
+  LayoutAlignmentWithBaseline,
   LayoutDistribution,
   compensatedLayoutSum,
   distributeWeightedLayoutSizes,
@@ -58,7 +59,7 @@ export type FlexCrossItem = Readonly<{
   /** 交叉轴结束侧的外边距 */
   marginEnd: number;
   /** 子项在当前行内的交叉轴对齐方式 */
-  alignment: LayoutAlignment;
+  alignment: LayoutAlignmentWithBaseline;
   /** 首基线相对于槽位起始边的偏移量 */
   firstBaselineOffset?: number;
   /** 末基线相对于槽位起始边的偏移量 */
@@ -263,13 +264,13 @@ export const resolveFlexLineCrossMetrics = (items: ReadonlyArray<FlexCrossItem>)
     const offset = item.firstBaselineOffset ?? 0;
     const lastOffset = item.lastBaselineOffset ?? item.slotSize;
     ordinary = Math.max(ordinary, compensatedLayoutSum([item.marginStart, item.slotSize, item.marginEnd]));
-    if (item.alignment === LayoutAlignment.FirstBaseline) {
+    if (item.alignment === LayoutAlignmentWithBaseline.FirstBaseline) {
       firstAscent = Math.max(firstAscent, item.marginStart + offset);
       firstDescent = Math.max(firstDescent, item.slotSize - offset + item.marginEnd);
       hasFirst = true;
     }
 
-    if (item.alignment === LayoutAlignment.LastBaseline) {
+    if (item.alignment === LayoutAlignmentWithBaseline.LastBaseline) {
       lastAscent = Math.max(lastAscent, item.marginStart + lastOffset);
       lastDescent = Math.max(lastDescent, item.slotSize - lastOffset + item.marginEnd);
       hasLast = true;
@@ -320,7 +321,7 @@ export const resolveFlexItemCrossSlotStart = (
   line: FlexCrossLine,
   slotSize: number,
   margins: { start: number; end: number },
-  alignment: LayoutAlignment,
+  alignment: LayoutAlignmentWithBaseline,
   guideOffset: number,
 ): number => {
   if (alignment === LayoutAlignment.End) return line.crossStart + line.finalCrossSize - margins.end - slotSize;
@@ -329,11 +330,11 @@ export const resolveFlexItemCrossSlotStart = (
     return line.crossStart + margins.start + (available - slotSize) / 2;
   }
 
-  if (alignment === LayoutAlignment.FirstBaseline && line.firstTarget !== undefined) {
+  if (alignment === LayoutAlignmentWithBaseline.FirstBaseline && line.firstTarget !== undefined) {
     return line.crossStart + line.firstTarget - guideOffset;
   }
 
-  if (alignment === LayoutAlignment.LastBaseline && line.lastTarget !== undefined) {
+  if (alignment === LayoutAlignmentWithBaseline.LastBaseline && line.lastTarget !== undefined) {
     return line.crossStart + line.lastTarget - guideOffset;
   }
 
