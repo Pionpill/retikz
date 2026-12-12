@@ -46,7 +46,6 @@ const groupShellMetrics = (group: CanonicalGroup, context: CompositeCompileConte
 
 /**
  * 基于已解析的 Graph 注册表测量分组外框的最小尺寸与正文内缩
- *
  * @param source 待测量的分组 IR
  * @param context 当前复合组件编译上下文
  * @param options 已校验的 Graph 扩展注册表集合
@@ -60,7 +59,6 @@ export const measureResolvedGroupShell = (
 
 /**
  * 测量分组外框的最小尺寸与正文内缩，自动依据分组的标题区、内边距与外框配置计算
- *
  * @param source 待测量的分组 IR
  * @param context 当前复合组件编译上下文
  * @param options 可选的 Graph 扩展定义配置，默认仅使用内置注册表

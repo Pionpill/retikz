@@ -91,7 +91,6 @@ export type BranchDiagramDefinitionOptions = DiagramDefinitionOptions &
 
 /**
  * 声明一条可供 `BranchDiagramDefinitionOptions.branchLayouts` 注册的 Branch 布局定义
- *
  * @param definition Branch 布局定义
  * @returns 原样返回传入的定义对象，用于提供类型推断与约束检查
  */

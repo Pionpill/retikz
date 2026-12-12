@@ -373,7 +373,6 @@ export type FlowRoutePointsQuery = Readonly<{
 export type FlowLayoutExecutionContext = Readonly<{
   /**
    * 依据真实 Core 节点几何查询关系端点在 Flow 根坐标系中的落点坐标
-   *
    * @param query 端点目标、当前元素布局结果及可选关系来源索引
    * @returns 端点在 Flow 根坐标系中的坐标
    */
@@ -389,14 +388,12 @@ export type FlowLayoutExecutionContext = Readonly<{
   ) => Readonly<Position>;
   /**
    * 依据真实 Graph 几何解析穿点样条的全部参考点坐标
-   *
    * @param query 包含元素位置、起止端点与中间目标的查询参数
    * @returns 包含起点、全部中间点与终点的根坐标系坐标序列
    */
   resolveRoutePoints: (query: FlowRoutePointsQuery) => ReadonlyArray<Readonly<Position>>;
   /**
    * 对单个固定排列容器执行内置线性或网格排版
-   *
    * @param input 容器配置及直接子项测量尺寸
    * @returns 容器局部坐标系下的整体边界与各直接子项矩形
    */
@@ -499,7 +496,6 @@ export type FlowLayoutDefinition = Readonly<{
   defaults: FlowLayoutDefaults;
   /**
    * 同步执行布局计算，为全部元素返回边界并按原序返回关系路由
-   *
    * @description 输入树中每个固定排列容器均须调用一次 `context.placeLayout`
    * @param input 已测量的元素树、关系列表与根作用域配置
    * @param context 提供端点查询、穿点解析与固定排列计算的同步执行上下文

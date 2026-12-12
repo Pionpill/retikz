@@ -15,7 +15,6 @@ import type { FlowMeasurement } from './types';
 
 /**
  * 检查最终布局输出中各关系参考路由与障碍元素及先序标签的潜在冲突，并通过 `context.warn` 发布非致命诊断警告
- *
  * @param measurement 布局前采集的完整测量快照
  * @param output 已校验的最终布局输出
  * @param context 当前复合组件编译上下文

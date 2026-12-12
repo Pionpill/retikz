@@ -8,7 +8,6 @@ export type EntityCreateOptions = Omit<ZodInfer<typeof EntitySchema>, 'namespace
 
 /**
  * 构造一条 Graph 实体 IR 记录
- *
  * @param input 实体属性配置
  * @returns 带 `namespace` 与 `type` 标识的实体 IR 对象
  */

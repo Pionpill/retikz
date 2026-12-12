@@ -42,7 +42,6 @@ const providerKeyToken = (key: CompositeCoreProviderKey): string => `${key.names
 
 /**
  * 递归扫描 Graph 容器子节点，将非 Graph 语义的普通子元素交由外层 `normalizeScene` 归一化并重映射运行时绑定路径
- *
  * @param children 待处理的混合子节点列表
  * @param context 外层 `normalizeScene` 传入的嵌入归一化上下文
  * @param label 用于错误提示的宿主槽位名称

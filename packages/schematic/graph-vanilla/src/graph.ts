@@ -35,7 +35,6 @@ export const graphInputEmbedAdapter: InputEmbedAdapter<GraphOptions> = {
 
 /**
  * 创建 Graph 根嵌入节点，用于在 Vanilla 场景中组织实体、关系、分组与局部上下文
- *
  * @param input Graph 属性、子节点及可选的自定义扩展定义
  * @returns 可供 Vanilla 场景消费的嵌入节点
  */

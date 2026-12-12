@@ -104,7 +104,6 @@ const resolveFlowLayoutDefinition = (definition: FlowLayoutDefinition): FlowLayo
 
 /**
  * 合并内置与自定义 Flow 布局定义并校验完整性，按对象引用去重后选定默认布局
- *
  * @param options 自定义布局列表与默认布局名称，默认仅包含内置布局并选用 `layered`
  * @returns 包含全部已注册布局映射与默认布局定义的解析结果
  * @throws {RetikzDiagramError} 定义无效时抛出 `DIAGRAM_PROVIDER_DEFINITION_INVALID`；同名冲突时抛出 `DIAGRAM_PROVIDER_DEFINITION_DUPLICATE`；默认布局未注册时抛出 `DIAGRAM_PROVIDER_DEFINITION_NOT_REGISTERED`
@@ -142,7 +141,6 @@ export const resolveFlowLayoutRegistry = (options: FlowLayoutRegistryOptions = {
 
 /**
  * 从当前生效的 Flow 布局注册表生成可 JSON 序列化的布局目录，供外部工具查询可用能力与默认配置
- *
  * @param options 自定义布局列表与默认布局名称；省略时列出内置布局并标记 `layered` 为默认
  * @returns 按内置优先、自定义在后的顺序排列的布局目录条目数组
  * @throws {RetikzDiagramError} 布局定义无效、名称冲突或默认布局未注册时抛出对应错误码

@@ -294,7 +294,6 @@ const relationInputs = (
 
 /**
  * 基于最终 Graph 注册表测量所有实体、分组外框与关系标签尺寸，求解容器宽高对齐约束并生成完整布局计算输入
- *
  * @param diagram 已解析的规范 Flow 流程图模型
  * @param context 当前复合组件编译上下文
  * @param definition 选定的 Flow 布局定义

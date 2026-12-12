@@ -36,7 +36,6 @@ export const groupInputEmbedAdapter: InputEmbedAdapter<GroupOptions> = {
 
 /**
  * 创建 Graph 分组嵌入节点，用于在 Vanilla 场景中包裹带外框的子图内容
- *
  * @param input 分组外框、标题区、局部上下文与子节点配置
  * @returns 可供 Vanilla 场景消费的嵌入节点
  */

@@ -535,7 +535,6 @@ const projectFlowGroups = (
 
 /**
  * 解析并校验 Flow 流程图输入：检查全局标识唯一性、包含树无环与完整覆盖、端点合法性，并完成主题与 Graph 语义投影
- *
  * @param source 待解析的 Flow 流程图 IR
  * @param context 当前主题及 Flow / Graph 扩展定义上下文
  * @returns 解析完成的规范 Flow 流程图模型

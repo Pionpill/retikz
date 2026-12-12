@@ -25,7 +25,6 @@ export const relationInputEmbedAdapter: InputEmbedAdapter<RelationOptions> = {
 
 /**
  * 创建 Graph 关系嵌入节点，用于嵌入 Vanilla 场景或 Graph 容器中
- *
  * @param input 关系属性配置；`source`/`target` 可直接传入节点 `id` 字符串，路由支持通过 `way` 简写
  * @returns 可供 Vanilla 场景消费的嵌入节点
  */

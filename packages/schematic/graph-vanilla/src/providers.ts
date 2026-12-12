@@ -24,7 +24,6 @@ const hasDefinitionOptions = (options: GraphDefinitionOptions): boolean =>
 
 /**
  * 从配置对象中提取 Graph 自定义扩展定义字段，供依赖提供者装配使用
- *
  * @param props 包含扩展定义字段的配置对象
  * @returns 仅包含实体、关系与主题扩展定义字段的新对象
  */
@@ -40,7 +39,6 @@ export const graphDefinitionOptionsOf = (props: GraphDefinitionOptions): GraphDe
 
 /**
  * 以指定 Graph 复合组件提供者为根，按依赖图收集完整的 Core 依赖提供者集合
- *
  * @param rootKey 根提供者标识键
  * @param options 可选的自定义 Graph 扩展定义配置，默认为空对象
  * @param childRoots 额外需要一并纳入的嵌套子提供者标识键列表，默认为空数组

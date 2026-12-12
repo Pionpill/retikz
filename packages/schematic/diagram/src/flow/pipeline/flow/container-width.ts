@@ -35,7 +35,6 @@ const widthFailure = (element: CanonicalFlowElement, reason: string): never => {
 
 /**
  * 求解设置了 `containerWidth: 'match-largest'` 的纵向线性容器，统一同级横向行或单行分组的宽度，并为启用 `itemWidth: 'fill'` 的行重新测量可拉伸实体
- *
  * @param diagram 已解析的规范 Flow 流程图模型
  * @param input 初始测量得到的布局计算输入
  * @param context 当前复合组件编译上下文

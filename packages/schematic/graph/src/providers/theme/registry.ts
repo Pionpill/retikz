@@ -3,7 +3,6 @@ import { RetikzGraphError, RetikzGraphErrorCode } from '../../errors';
 
 /**
  * 校验自定义 Graph 主题定义并构建按名称索引的注册表
- *
  * @param custom 自定义 Graph 主题定义列表
  * @returns 按主题名称索引的只读映射
  * @throws {RetikzGraphError} 出现同名主题定义时抛出 `GRAPH_PROVIDER_DEFINITION_DUPLICATE`

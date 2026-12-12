@@ -174,7 +174,6 @@ const layoutMeasuredFlow = (
 
 /**
  * 创建 Flow 流程图的编译回调，串联解析、能力检查、测量、布局求解、诊断、Graph 物化、外框装配与产物生成
- *
  * @param options 已校验的 Flow、Diagram 与 Graph 扩展注册表集合
  * @returns 供 `defineComposite` 使用的编译回调
  */

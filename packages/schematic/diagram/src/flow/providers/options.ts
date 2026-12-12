@@ -74,7 +74,6 @@ export type FlowDiagramDefinitionRegistries = Readonly<{
 
 /**
  * 合并多处来源贡献的 Flow、Diagram 与 Graph 扩展配置，并构建本次编译共享的注册表集合
- *
  * @param optionSets 各提供者贡献的扩展配置集合
  * @returns 合并并校验完成的注册表集合
  * @throws {RetikzDiagramError} 存在同名冲突定义、冲突默认布局名或未注册默认布局时抛出对应错误码

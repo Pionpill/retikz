@@ -136,7 +136,6 @@ const projectPlacementBounds = (
 
 /**
  * 构造基于 `@retikz/layout` Flex/Grid 编译器实现的 `placeLayout` 执行上下文
- *
  * @param context 当前复合组件编译上下文
  * @param flow 当前 Flow 布局计算输入（用于读取网格标签预留与已分配宽度）
  * @returns 包含 `placeLayout` 方法的部分执行上下文

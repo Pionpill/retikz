@@ -91,7 +91,6 @@ void branchDiagramLayoutHostPropKeysCheck;
 
 /**
  * 从组件属性中按自身属性提取 `<BranchDiagram>` 独立渲染所需的 `<Layout>` 宿主属性
- *
  * @param props 包含宿主属性的对象
  * @returns 仅保留显式传入宿主属性的新对象
  */
@@ -115,7 +114,6 @@ export type BranchDiagramProps = Omit<InputBranchDiagram, 'nodes' | 'branches'> 
 
 /**
  * 收集 `<BranchDiagram>` 的 JSX 属性与平级 `<BranchNode>` / `<Branch>` 子节点，组装为 Vanilla `BranchDiagramOptions`
- *
  * @param props `<BranchDiagram>` 组件属性
  * @param rejectHostProps 嵌入模式为 `true`，此时传入独立 `<Layout>` 宿主属性将抛出错误
  * @returns 对应的 Vanilla `BranchDiagramOptions` 对象
@@ -166,7 +164,6 @@ export const collectBranchDiagramInput = (
 
 /**
  * 将嵌入在 `<Layout>` 内的 `<BranchDiagram>` 属性转换为 Vanilla 嵌入配置
- *
  * @param props 收集到的组件属性对象
  * @param _context React 嵌入收集上下文
  * @returns 对应的 `BranchDiagramOptions`

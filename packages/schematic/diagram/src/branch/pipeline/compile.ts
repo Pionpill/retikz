@@ -22,7 +22,6 @@ const translateBounds = (bounds: Readonly<BoundsRect>, position: Readonly<Positi
 
 /**
  * 编译分支图：依次执行拓扑解析、节点尺寸测量、布局求解、关系路由物化、外框装配与布局产物生成
- *
  * @param source 分支图 IR
  * @param context 当前复合组件编译上下文
  * @param definition 选定的 Branch 布局定义

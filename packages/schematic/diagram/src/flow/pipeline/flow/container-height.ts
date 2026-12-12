@@ -8,7 +8,6 @@ import { createFlowLayoutExecutionContext } from './layout-placement';
 
 /**
  * 自内向外求解设置了 `containerHeight: 'match-largest'` 的横向线性容器，统一其直接分组高度并将多余垂直空间均分给内部纵向线性容器的间距
- *
  * @param diagram 已解析的规范 Flow 流程图模型
  * @param input 初始测量得到的布局计算输入
  * @param context 当前复合组件编译上下文

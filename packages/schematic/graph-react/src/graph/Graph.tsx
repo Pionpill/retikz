@@ -131,7 +131,6 @@ const GraphComponent: FC<GraphProps> = props => {
 
 /**
  * Graph 根组件，支持独立渲染与嵌入外层 `<Layout>` 两种模式
- *
  * @description 独立使用时自动创建 `<Layout>` 并合并 `<GraphThemeProvider>` 注入的主题定义；作为 `<Layout>` 子节点嵌入时，需将 `width`、`renderer` 等宿主属性移至外层 `<Layout>`，否则抛出 `RetikzGraphReactError`
  */
 export const Graph = GraphComponent as GraphEmbeddableComponent<GraphProps>;

@@ -85,7 +85,6 @@ type RetikzDiagramErrorOptions = RetikzErrorOptions<RetikzDiagramErrorCode, Reti
 export class RetikzDiagramError extends RetikzError<RetikzDiagramErrorCode, RetikzDiagramErrorDetails> {
   /**
    * 创建 Diagram 结构化错误实例
-   *
    * @param options 错误码、描述消息及可选诊断详情
    */
   constructor(options: RetikzDiagramErrorOptions) {

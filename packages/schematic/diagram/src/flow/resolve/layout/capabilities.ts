@@ -189,7 +189,6 @@ const deriveFlowLayoutCapabilities = (
 
 /**
  * 在调用布局回调前校验选定的 `FlowLayoutDefinition` 覆盖当前流程图所需的全部结构、方向与路由能力
- *
  * @param definition 选定的 Flow 布局定义
  * @param diagram 已解析的规范 Flow 流程图模型
  * @throws {RetikzDiagramError} 存在未支持的能力项时抛出 `DIAGRAM_FLOW_LAYOUT_CAPABILITY_UNSUPPORTED`，并在详情中列出缺失能力与相关元素 `id`

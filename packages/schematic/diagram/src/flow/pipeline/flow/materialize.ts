@@ -164,7 +164,6 @@ const materializeRelation = (relation: CanonicalFlowRelation, output: FlowLayout
 
 /**
  * 将布局确定的元素边界物化为仅包含元素与分组嵌套树的 `IRGraph`，供端点查询与最终渲染共用
- *
  * @param measurement 布局前采集的完整测量快照
  * @param elements 全部元素在 Flow 根坐标系中的布局矩形
  * @returns 携带真实元素形状、分组外框与嵌套包含关系的 `IRGraph`
@@ -186,7 +185,6 @@ export const materializeFlowElements = (
 
 /**
  * 将已校验的完整 Flow 布局输出（含元素、分组与关系路由）物化为可供 Graph 编译绘制的 `IRGraph`
- *
  * @param measurement 布局前采集的完整测量快照
  * @param output 已校验的完整 Flow 布局输出
  * @returns 包含全部定位元素与路由关系的 `IRGraph`

@@ -20,7 +20,6 @@ export type OrthogonalRoute = Extract<FlowLayoutRoute, { kind: 'orthogonal' }>;
 
 /**
  * 依据共同作用域的主方向、端点间隙与平行关系偏移生成正交候选路线；坐标对齐的两端点直接返回直线，回边走外侧通道
- *
  * @param input 布局计算输入
  * @param elements 全部元素的根坐标系布局矩形
  * @param relationIndex 当前关系在输入中的索引
@@ -188,7 +187,6 @@ const obstacleIntervals = (
 
 /**
  * 按冲突障碍数、累计穿越长度与标签冲突数为一条正交候选路线评分
- *
  * @param route 候选正交参考路线
  * @param relation 对应的关系输入
  * @param obstacles 障碍元素列表

@@ -73,7 +73,6 @@ const calculateStrongComponentIds = (
 
 /**
  * 基于强连通分量缩点与显式 `rank` 约束，计算作用域内每个元素的最小满足层级
- *
  * @param elements 当前作用域直接子项列表
  * @param edges 作用域内的有向拓扑边列表
  * @returns 按元素 `id` 索引的最终层级映射

@@ -37,7 +37,6 @@ import { FLOW_BEND_ANGLES } from '../../shared/geometry';
 
 /**
  * 抛出可定位至布局输出字段路径的 `DIAGRAM_FLOW_LAYOUT_OUTPUT_INVALID` 错误
- *
  * @param definition 产出无效结果的布局定义
  * @param path 出错字段在布局输出中的路径
  * @param reason 违反的具体契约原因
@@ -97,7 +96,6 @@ const collapsePoints = (points: ReadonlyArray<Position>): ReadonlyArray<Position
 
 /**
  * 按深度优先前序将嵌套的 Flow 布局元素树展开为扁平数组
- *
  * @param elements 顶层或子级元素列表
  * @returns 包含所有祖先与后代的扁平元素列表
  */
@@ -237,7 +235,6 @@ export type PlacementRecord = Readonly<{
 
 /**
  * 校验布局回调传给 `placeLayout` 的容器参数与直接子项顺序是否与输入完全一致
- *
  * @param definition 当前执行的 Flow 布局定义
  * @param expected 输入树中对应的固定排列容器
  * @param input 布局回调实际传入 `placeLayout` 的参数
@@ -293,7 +290,6 @@ export const assertPlacementInput = (
 
 /**
  * 校验 `placeLayout` 返回的容器与直接子项边界，确保子项顺序完整且保留测量尺寸
- *
  * @param definition 当前执行的 Flow 布局定义
  * @param input 传给 `placeLayout` 的容器排列输入
  * @param value `placeLayout` 返回的原始排列输出
@@ -336,7 +332,6 @@ export const resolvePlacementOutput = (
 
 /**
  * 核对输入树中每个固定排列容器均已恰好调用一次 `placeLayout`，且最终输出严格保留了其相对排版结果
- *
  * @param definition 当前执行的 Flow 布局定义
  * @param input 完整的布局计算输入
  * @param output 已校验的最终布局输出
@@ -550,7 +545,6 @@ const assertRoute = (
 
 /**
  * 全面校验并归一化 Flow 布局回调输出：检查元素覆盖、尺寸保持、包含关系、兄弟无重叠、端点约束、路由参数值域及标签预留尺寸
- *
  * @param definition 当前执行的 Flow 布局定义
  * @param input 已测量的布局计算输入
  * @param value 布局回调返回的原始输出

@@ -43,7 +43,6 @@ export type RetikzGraphErrorOptions = RetikzErrorOptions<RetikzGraphErrorCode, R
 export class RetikzGraphError extends RetikzError<RetikzGraphErrorCode, RetikzGraphErrorDetails> {
   /**
    * 创建 Graph 结构化错误实例
-   *
    * @param options 错误码、描述消息及可选诊断详情
    */
   constructor(options: RetikzGraphErrorOptions) {

@@ -470,7 +470,6 @@ const flattenElements = (
 
 /**
  * 执行内置 `layered` 分层布局算法，计算全部元素的根坐标系边界与关系参考路线
- *
  * @param input 已测量的元素树、关系列表与根作用域配置
  * @param context 提供固定容器排列与端点查询的同步执行上下文
  * @returns 完整的元素与关系布局结果
@@ -493,7 +492,6 @@ export const layoutLayeredFlow = (
 
 /**
  * 复用分层布局的容器排版与标签预留规则，测量单个 Flow 元素子树的自然宽高
- *
  * @param element 待测量的元素节点（实体、分组或固定排列容器）
  * @param input 所属的完整布局计算输入
  * @param placeLayout 固定排列容器的执行回调

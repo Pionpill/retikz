@@ -7,7 +7,6 @@ import { graphScopeProps } from './lower';
 
 /**
  * 创建 Graph 复合组件的编译回调，将局部上下文投影后的子节点包装进单个 Core Scope
- *
  * @param options 已校验的 Graph 扩展注册表集合
  * @returns 供 `defineComposite` 使用的编译回调
  */

@@ -6,7 +6,6 @@ import { GraphStatus, GraphType } from '../../shared';
 
 /**
  * 根据当前 Core Theme 生成内置的 Neutral Graph 默认样式与状态规则基线
- *
  * @param theme 当前生效的完整 Core Theme
  * @returns 包含 Entity、Relation、Group、Block 默认配置及语义状态规则的基线结果
  */

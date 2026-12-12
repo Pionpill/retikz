@@ -29,7 +29,6 @@ export type GroupCaptionComposition = Readonly<{
 
 /**
  * 从 Group IR 中提取透传给 Core Scope 的属性，剔除分组外框、标题区与 Graph 上下文字段
- *
  * @param source 分组 IR
  * @returns 可直接用于构造 Core Scope 的属性对象
  */
@@ -132,7 +131,6 @@ const captionContent = (source: IRGroup): IRChild | undefined => {
 
 /**
  * 将分组的 `caption` 配置下沉为可供外框测量与最终绘制共用的组合片段
- *
  * @param source 分组 IR
  * @returns 标题区组合片段；未配置 `caption` 时返回 `undefined`
  */
@@ -170,7 +168,6 @@ const groupContent = (group: CanonicalGroup): IRChild => {
 
 /**
  * 读取分组外框的有效内边距，优先采用显式 `padding`，省略时回退到 `10`
- *
  * @param group 已解析的规范分组
  * @returns 分组外框内边距配置
  */
@@ -178,7 +175,6 @@ export const groupPaddingOf = (group: CanonicalGroup) => group.source.padding ??
 
 /**
  * 将规范分组下沉为 Standard `Surface` 组合节点
- *
  * @param group 已解析的规范分组
  * @returns 包含外框外观、标题区与正文的 Surface IR
  */
@@ -196,7 +192,6 @@ export const lowerGroupSurface = (group: CanonicalGroup): IRSurface =>
 
 /**
  * 创建与分组最终外框尺寸重合的透明 Core Node，用于承载附着在分组边界的 `labels`
- *
  * @param source 分组 IR
  * @param width 探测得到的分组外框宽度
  * @param height 探测得到的分组外框高度

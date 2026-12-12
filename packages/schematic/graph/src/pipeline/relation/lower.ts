@@ -41,7 +41,6 @@ const pathAppearanceOf = (appearance: MergedRelationAppearance): IRPathStyle => 
 
 /**
  * 将规范关系及其解析后的结构与外观下沉为单个 Core Path
- *
  * @param relation 已解析的规范关系；省略 `source.route` 时默认生成从起点到终点的直线段
  * @param structure 合并后的端点标记与虚线结构
  * @param appearance 合并后的路径样式、端标外观与标签样式

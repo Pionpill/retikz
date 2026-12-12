@@ -187,7 +187,6 @@ const collectFoundationFlexRegions = (
 
 /**
  * 装配 Diagram 外框与主绘图区，在同一编译探测中返回可重放的外框结果及各具名区域几何
- *
  * @param resolution 已解析的 Diagram 外框与展示区配置
  * @param drawingChild 具体图类型生成的主绘图区子元素
  * @param context 当前复合组件编译上下文

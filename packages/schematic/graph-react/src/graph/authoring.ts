@@ -86,7 +86,6 @@ void graphLayoutHostPropKeysCheck;
 
 /**
  * 从组件属性中按自身属性提取 `<Graph>` 独立渲染所需的 `<Layout>` 宿主属性
- *
  * @param props 包含宿主属性的对象
  * @returns 仅保留显式传入宿主属性的新对象
  */
@@ -201,7 +200,6 @@ const entityTextOf = (children: ReactNode, embedIdPrefix: string): IRTextBlock |
 
 /**
  * 将 `<Entity>` 的 JSX 属性与文本子节点收集为 `EntityOptions`
- *
  * @param props `<Entity>` 组件属性
  * @param embedIdPrefix 为内部转换生成的嵌入标识前缀
  * @returns 对应的 Vanilla `EntityOptions` 对象
@@ -283,7 +281,6 @@ const relationRouteOf = (children: ReactNode, embedIdPrefix: string): Array<IRGr
 
 /**
  * 将 `<Relation>` 的 JSX 属性与 `<Step>` 子节点收集为 `RelationOptions`
- *
  * @param props `<Relation>` 组件属性
  * @param embedIdPrefix 为内部转换生成的嵌入标识前缀
  * @returns 对应的 Vanilla `RelationOptions` 对象
@@ -314,7 +311,6 @@ export const collectRelationInput = (props: RelationProps, embedIdPrefix: string
 
 /**
  * 复用 `@retikz/react` 通用收集器遍历 Graph 或 Group 下的混合 JSX 子元素
- *
  * @param children React 子元素树
  * @param embedIdPrefix 为嵌套嵌入节点分配的标识前缀
  * @returns 包含有序 Vanilla 子元素列表的收集结果
@@ -328,7 +324,6 @@ export const collectGraphChildren = (children: ReactNode, embedIdPrefix: string)
 
 /**
  * 将 `<Group>` 的 JSX 属性与子节点收集为 Vanilla `GroupOptions`
- *
  * @param props `<Group>` 组件属性
  * @param embedIdPrefix 为嵌套嵌入节点分配的标识前缀
  * @returns 包含组装后 `GroupOptions` 的包装对象

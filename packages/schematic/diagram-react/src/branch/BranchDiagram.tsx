@@ -74,7 +74,6 @@ const BranchDiagramComponent: FC<BranchDiagramProps> = props => {
 
 /**
  * 分支图根组件，支持独立渲染与嵌入外层 `<Layout>` 两种模式
- *
  * @description 通过平级 `<BranchNode>` 与 `<Branch>` 子节点声明共享节点和分支路径；嵌入外层 `<Layout>` 时，需将 `width`、`renderer` 等宿主属性移至外层 `<Layout>`，否则抛出 `RetikzDiagramReactError`
  */
 export const BranchDiagram = BranchDiagramComponent as BranchEmbeddableComponent<BranchDiagramProps>;

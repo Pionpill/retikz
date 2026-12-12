@@ -74,7 +74,6 @@ export type GraphDefinitionRegistries = Readonly<{
 
 /**
  * 合并多处来源贡献的 Graph 扩展定义，并按对象引用去重
- *
  * @param optionSets 来自各层作用域或宿主的扩展定义集合
  * @returns 合并去重后的扩展定义配置
  * @throws {RetikzGraphError} 同一注册键收到两个不同定义对象时抛出 `GRAPH_PROVIDER_DEFINITION_CONFLICT`
@@ -142,7 +141,6 @@ export const mergeGraphDefinitionOptions = (
 
 /**
  * 一次性校验并构建全部 Graph 扩展定义注册表
- *
  * @param options 待注册的自定义实体、关系与主题定义，默认为空对象
  * @returns 已校验并可供解析与下沉阶段共享的注册表集合
  * @throws {RetikzGraphError} 存在重复注册、缺失引用或冲突方向定义时抛出对应错误码

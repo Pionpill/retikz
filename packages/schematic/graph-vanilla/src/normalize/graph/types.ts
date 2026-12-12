@@ -10,7 +10,6 @@ import type { WayDSL, InputChild } from '@retikz/vanilla';
 
 /**
  * 从输入类型中移除 `type` 判别字段，同时对联合类型按各分支分布处理
- *
  * @template TInput 待移除 `type` 字段的输入类型
  */
 export type WithoutInputType<TInput> = TInput extends unknown ? Omit<TInput, 'type'> : never;

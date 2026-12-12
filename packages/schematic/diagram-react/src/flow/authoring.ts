@@ -95,7 +95,6 @@ void flowDiagramLayoutHostPropKeysCheck;
 
 /**
  * 从组件属性中按自身属性提取 `<FlowDiagram>` 独立渲染所需的 `<Layout>` 宿主属性
- *
  * @param props 包含宿主属性的对象
  * @returns 仅保留显式传入宿主属性的新对象
  */
@@ -114,7 +113,6 @@ type FlowMarkerKind = 'entity' | 'entities' | 'group' | 'layout' | 'relation' | 
 
 /**
  * 专用于 `<FlowDiagram>` JSX 树静态收集的声明标记组件类型
- *
  * @template TProps 标记组件接收的属性类型
  */
 export type FlowMarkerComponent<TProps> = FC<TProps> & {
@@ -295,7 +293,6 @@ export type FlowDiagramProps = Omit<InputFlowDiagram, 'entities' | 'groups' | 'l
 
 /**
  * 递归收集 `<FlowDiagram>` 的 JSX 属性与声明标记子节点，组装为 Vanilla `FlowDiagramOptions`
- *
  * @param props `<FlowDiagram>` 组件属性
  * @param rejectHostProps 嵌入模式为 `true`，此时传入独立 `<Layout>` 宿主属性将抛出错误
  * @returns 对应的 Vanilla `FlowDiagramOptions` 对象
@@ -329,7 +326,6 @@ export const collectFlowDiagramInput = (props: FlowDiagramProps, rejectHostProps
 
 /**
  * 将嵌入在 `<Layout>` 内的 `<FlowDiagram>` 属性转换为 Vanilla 嵌入配置
- *
  * @param props 收集到的组件属性对象
  * @param _context React 嵌入收集上下文
  * @returns 对应的 `FlowDiagramOptions`

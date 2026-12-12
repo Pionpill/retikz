@@ -7,7 +7,6 @@ import type { DiagramFoundationResolution, DiagramFoundationResolveContext, Diag
 
 /**
  * 解析与具体图类型无关的 Diagram 外框与展示区配置，合并主题基线、实例默认配置与显式覆盖
- *
  * @param source 图示的 `presentation`、`frame` 与 `defaultDiagram` 片段
  * @param context 当前 Core Theme 与 Diagram 主题注册表
  * @returns 可供外框装配下沉的完整解析结果

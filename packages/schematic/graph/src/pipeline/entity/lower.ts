@@ -48,7 +48,6 @@ const definedNodeFields = (source: IRGraphEntity): Partial<IRNode> =>
 
 /**
  * 将规范实体、角色几何结构与解析后的外观合并下沉为单个 Core Node
- *
  * @param entity 已解析的规范实体（调用前须具备 `source.position`）
  * @param appearance 合并主题与规则后的实体有效样式和布局
  * @returns 对应的 Core Node IR

@@ -21,7 +21,6 @@ const missingDefinition = (capability: string, key: string, availableKeys: Itera
 
 /**
  * 查询指定实体角色下已注册的子类型定义
- *
  * @param registry 实体子类型注册表
  * @param role 所属实体角色标识
  * @param kind 实体子类型标识
@@ -35,7 +34,6 @@ export const entityKindDefinitionOf = (
 
 /**
  * 收集全部已注册的实体子类型标识集合，供主题与规则选择器校验使用
- *
  * @param registry 实体子类型注册表
  * @returns 去重后的实体子类型标识集合
  */
@@ -51,7 +49,6 @@ export const entityKindKeys = (registry: EntityKindRegistry): ReadonlySet<string
 
 /**
  * 合并内置与自定义实体角色并构建注册表
- *
  * @param custom 额外注册的自定义实体角色定义列表
  * @returns 按角色标识索引的实体角色注册表
  * @throws {RetikzGraphError} 出现重复角色标识时抛出 `GRAPH_PROVIDER_DEFINITION_DUPLICATE`
@@ -72,7 +69,6 @@ export const resolveEntityRoleRegistry = (
 
 /**
  * 校验自定义实体子类型并按所属角色构建嵌套注册表
- *
  * @param custom 自定义实体子类型定义列表
  * @param roles 已解析的实体角色注册表，用于校验子类型归属
  * @returns 按角色与子类型二级索引的注册表
@@ -107,7 +103,6 @@ export const resolveEntityKindRegistry = (
 
 /**
  * 校验自定义实体谓词并构建注册表
- *
  * @param custom 自定义实体谓词定义列表
  * @param roles 已解析的实体角色注册表
  * @param kinds 已解析的实体子类型注册表

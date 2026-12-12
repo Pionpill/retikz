@@ -39,7 +39,6 @@ const uniqueDirections = (
 
 /**
  * 合并内置与自定义关系角色并构建注册表，同时校验允许方向、默认方向与各方向结构定义的一致性
- *
  * @param custom 额外注册的自定义关系角色定义列表
  * @returns 按角色标识索引的关系角色注册表
  * @throws {RetikzGraphError} 角色或方向重复时抛出 `GRAPH_PROVIDER_DEFINITION_DUPLICATE`；允许方向为空、默认方向越界或方向结构表与允许方向不一致时抛出 `GRAPH_PROVIDER_DEFINITION_CONFLICT`
@@ -81,7 +80,6 @@ export const resolveRelationRoleRegistry = (
 
 /**
  * 校验自定义关系子类型并构建注册表，确保方向收窄与结构覆盖均落在所属角色允许范围内
- *
  * @param custom 自定义关系子类型定义列表
  * @param roles 已解析的关系角色注册表
  * @returns 按子类型标识索引的关系子类型注册表
@@ -138,7 +136,6 @@ export const resolveRelationKindRegistry = (
 
 /**
  * 校验自定义关系谓词并构建注册表
- *
  * @param custom 自定义关系谓词定义列表
  * @param roles 已解析的关系角色注册表
  * @param kinds 已解析的关系子类型注册表

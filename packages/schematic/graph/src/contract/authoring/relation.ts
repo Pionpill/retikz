@@ -8,7 +8,6 @@ export type RelationCreateOptions = Omit<ZodInfer<typeof RelationSchema>, 'names
 
 /**
  * 构造一条 Graph 关系 IR 记录
- *
  * @param input 关系的端点、角色、路由与样式配置
  * @returns 带 `namespace` 与 `type` 标识的关系 IR 对象
  */

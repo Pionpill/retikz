@@ -25,7 +25,6 @@ export const entityInputEmbedAdapter: InputEmbedAdapter<EntityOptions> = {
 
 /**
  * 创建 Graph 实体嵌入节点，用于嵌入 Vanilla 场景或 Graph 容器中
- *
  * @param input 实体属性配置；使用自定义角色、子类型或谓词时，需在外层 `graph()` 中注册对应定义
  * @returns 可供 Vanilla 场景消费的嵌入节点
  */

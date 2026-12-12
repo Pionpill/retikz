@@ -39,7 +39,6 @@ const DEFAULT_GRAPH_PROVIDERS: ReadonlyArray<AnyCoreDependencyProvider> = Object
 
 /**
  * 创建 Graph 家族的完整 Core 依赖提供者集合（含 Graph 复合组件、布局、外框、形状与箭头）
- *
  * @param options 自定义语义与主题扩展定义；省略时复用共享的内置默认提供者集合
  * @returns 只读的 Core 依赖提供者列表
  */

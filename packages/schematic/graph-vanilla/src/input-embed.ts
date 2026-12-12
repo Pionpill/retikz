@@ -3,7 +3,6 @@ import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 
 /**
  * 封装 Graph 嵌入节点，并在提供显式 `id` 时透传给 Vanilla 嵌入标识
- *
  * @template TProps 嵌入节点携带的配置对象类型
  * @param adapter 对应的嵌入节点适配器
  * @param props 传入适配器的节点配置

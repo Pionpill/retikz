@@ -104,7 +104,6 @@ const artifactRelations = (
 
 /**
  * 将外框装配几何与平移后的元素、关系布局结果组装为渲染器无关的 `FlowDiagramArtifact`
- *
  * @param options 布局名称、外框及具名区域几何、绘图区偏移、规范元素/关系及布局输出
  * @returns 位于统一外框局部坐标系中的 `FlowDiagramArtifact`
  * @throws {RetikzDiagramError} 缺少某元素的布局矩形时抛出 `DIAGRAM_FLOW_MATERIALIZATION_FAILED`

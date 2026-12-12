@@ -6,7 +6,6 @@ export type GraphCreateOptions = Omit<IRGraph, 'namespace' | 'type'>;
 
 /**
  * 构造一个 Graph 根组合节点 IR
- *
  * @param input 图根作用域属性、局部默认配置、规则与子节点
  * @returns 带 `namespace` 与 `type` 标识的 Graph 根 IR 对象
  */

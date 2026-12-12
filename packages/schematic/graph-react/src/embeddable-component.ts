@@ -4,7 +4,6 @@ import type { FC } from 'react';
 
 /**
  * 可被 `@retikz/react` 场景收集器直接识别的 Graph 嵌入组件类型
- *
  * @template TProps React 组件接收的属性类型
  */
 export type GraphEmbeddableComponent<TProps> = FC<TProps> & {

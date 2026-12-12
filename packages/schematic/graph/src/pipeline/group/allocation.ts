@@ -49,7 +49,6 @@ export const groupBodyAllocationProvider: CoreDependencyProvider = Object.freeze
 
 /**
  * 构造一个仅用于向 Group 外框申报正文分配边界的占位子元素
- *
  * @param bounds 分组正文在局部坐标系中的分配矩形
  * @returns 对应的内部复合组件 IR
  */

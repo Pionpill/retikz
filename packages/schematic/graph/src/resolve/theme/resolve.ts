@@ -78,7 +78,6 @@ const mergeRelationDefaults = (
 
 /**
  * 合并两层 Group 或 Block 外框默认外观，跳过 `override` 中为 `undefined` 的字段
- *
  * @param current 当前外框默认外观
  * @param override 高优先级覆盖外观
  * @returns 合并后的外框外观；两者均为 `undefined` 时返回 `undefined`
@@ -93,7 +92,6 @@ export const mergeGraphSurfaceDefaults = (
 
 /**
  * 按目标类别合并两层 Graph 局部默认配置，保持各子字段原有的覆盖粒度
- *
  * @param current 基础默认配置
  * @param override 高优先级覆盖配置
  * @returns 合并后的 Graph 默认配置；两者均为 `undefined` 时返回 `undefined`
@@ -120,7 +118,6 @@ export const mergeGraphDefaults = (
 
 /**
  * 按由外向内的作用域顺序汇总祖先配置层对 Group 或 Block 外框的默认外观
- *
  * @param layers 按继承顺序排列的祖先配置层
  * @param target 外框目标类型（`group` 或 `block`）
  * @returns 合并后的外框默认外观；所有层均未配置时返回 `undefined`
@@ -167,7 +164,6 @@ const isJsonObject = (value: JsonValue): value is JsonObject =>
 
 /**
  * 递归判断选择器中的谓词参数是否为目标规范参数的子集
- *
  * @param selector 选择器中声明的期望参数对象
  * @param params 成员经 Schema 解析后的实际谓词参数对象
  * @returns 所有期望键值均匹配时返回 `true`，否则返回 `false`
@@ -209,7 +205,6 @@ export type CanonicalSelectorSubject = Readonly<{
 
 /**
  * 判断成员的完整语义摘要是否命中指定的主题或规则选择器
- *
  * @param selector 待匹配的选择器；为 `undefined` 时匹配所有成员
  * @param subject 成员的规范语义摘要
  * @returns 命中时返回 `true`，否则返回 `false`
@@ -250,7 +245,6 @@ const selectorKeys = (value: string | ReadonlyArray<string> | undefined): Readon
 
 /**
  * 校验选择器中引用的角色、子类型与谓词键均已在对应成员注册表中注册
- *
  * @param selector 待校验的选择器；为 `undefined` 时直接通过
  * @param context 包含目标成员可用注册表的校验上下文
  * @throws {RetikzGraphError} 任一引用键未注册时抛出 `GRAPH_PROVIDER_DEFINITION_NOT_REGISTERED`
@@ -289,7 +283,6 @@ export const assertGraphThemeSelector = (
 
 /**
  * 根据当前 Core Theme 与已注册的 Graph 主题定义，合并生成完整的默认配置与有序规则
- *
  * @param theme 当前生效的 Core Theme；当 `theme.name` 为 `undefined` 时直接返回内置 Neutral 基线
  * @param styles 按名称索引的 Graph 主题定义注册表
  * @returns 合并基线与命名主题覆盖后的默认配置与规则集合

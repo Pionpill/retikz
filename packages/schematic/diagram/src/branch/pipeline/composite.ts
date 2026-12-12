@@ -30,7 +30,6 @@ const makeDefinition: CoreDependencyProvider<BranchDiagramDefinitionOptions>['ma
 
 /**
  * 创建携带布局与主题扩展配置的 Branch 分支图依赖提供者
- *
  * @param options 可选的 Branch、Diagram 与 Graph 扩展配置，默认为空对象
  * @returns 声明了 Graph、Overlay、Flex 与 Legend 依赖的提供者
  */
@@ -45,7 +44,6 @@ export const createBranchDiagramProvider = (
 
 /**
  * 创建包含 Branch 分支图及其全部 Graph、布局与图例传递依赖的完整提供者贡献
- *
  * @param options 可选的 Branch、Diagram 与 Graph 扩展配置，默认为空对象
  * @returns 可直接传入场景编译器的 `CoreProviderContribution`
  */

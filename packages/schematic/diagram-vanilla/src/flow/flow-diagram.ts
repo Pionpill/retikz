@@ -27,7 +27,6 @@ export const flowDiagramInputEmbedAdapter: InputEmbedAdapter<FlowDiagramOptions>
 
 /**
  * 创建 Flow 流程图嵌入节点，用于嵌入 Vanilla 场景中
- *
  * @param input 流程图元素目录、关系、展示外框及可选扩展定义
  * @returns 可供 Vanilla 场景消费的嵌入节点
  */

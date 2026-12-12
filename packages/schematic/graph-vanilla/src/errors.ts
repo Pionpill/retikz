@@ -44,7 +44,6 @@ export type RetikzGraphVanillaErrorOptions = RetikzErrorOptions<
 export class RetikzGraphVanillaError extends RetikzError<RetikzGraphVanillaErrorCode, RetikzGraphVanillaErrorDetails> {
   /**
    * 创建 Graph Vanilla 结构化错误实例
-   *
    * @param options 错误码、描述消息及可选诊断详情
    */
   constructor(options: RetikzGraphVanillaErrorOptions) {

@@ -9,7 +9,6 @@ import type { CanonicalGroup } from './types';
 
 /**
  * 解析分组的局部上下文与外框主题默认外观，生成规范分组模型
- *
  * @param source 待解析的分组 IR
  * @param options 已解析的 Graph 扩展定义注册表
  * @param theme 当前生效的 Core Theme，默认使用 `DEFAULT_CANONICAL_THEME`

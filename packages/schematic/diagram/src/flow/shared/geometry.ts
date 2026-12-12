@@ -8,7 +8,6 @@ const MAX_DEPTH = 8;
 
 /**
  * 计算曲线段的精确轴对齐包围盒
- *
  * @param segment 待求包络的曲线段
  * @returns 包含整条曲线段极值的包围矩形
  */
@@ -20,7 +19,6 @@ export const getFlowCurveBounds = (segment: CurveSegment): BoundsRect => {
 
 /**
  * 判断两个矩形在包含相切与数值容差（`DEFAULT_EPSILON`）的前提下是否重叠
- *
  * @param a 第一个矩形
  * @param b 第二个矩形
  * @returns 两矩形相交或相切时返回 `true`
@@ -33,7 +31,6 @@ export const doFlowBoundsOverlap = (a: Readonly<BoundsRect>, b: Readonly<BoundsR
 
 /**
  * 通过自适应二分细分查找曲线段与障碍矩形可能接触的连续参数区间
- *
  * @param segment 待检测的曲线段
  * @param obstacle 障碍物包围盒
  * @param exemptStart 为 `true` 时忽略触及参数起点 `0` 的接触区间，默认 `false`

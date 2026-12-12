@@ -21,7 +21,6 @@ export type FlowRelationEndpoints = Readonly<{
 
 /**
  * 在浮点容差范围内判断两个端点坐标是否重合
- *
  * @param a 第一个端点坐标
  * @param b 第二个端点坐标
  * @returns 两坐标在容差内重合时返回 `true`
@@ -33,7 +32,6 @@ export const coincidentFlowEndpoints = (a: Readonly<Position>, b: Readonly<Posit
 
 /**
  * 解析单个关系端点在 Flow 根坐标系中的参考坐标；指定 `anchor` 时查询真实 Core 边界，否则返回元素中心
- *
  * @param target 关系端点目标
  * @param elements 全部元素的根坐标系布局矩形
  * @param context 布局执行上下文（当 `target.anchor` 存在时必需）
@@ -89,7 +87,6 @@ const allocationFailure = (record: EndpointRecord, reason: string): never => {
 
 /**
  * 按元素与侧边汇总关系端点约束，保留固定 `anchor` 并在各侧为请求分离的端点分配均分槽位
- *
  * @param input 布局计算输入
  * @param elements 全部元素的最终根坐标系布局矩形
  * @param context 可选的布局执行上下文，用于核验固定锚点与同侧落点是否重合

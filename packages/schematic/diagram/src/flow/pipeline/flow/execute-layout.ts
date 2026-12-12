@@ -29,7 +29,6 @@ const callbackFailed = (definition: FlowLayoutDefinition, reason: string, cause?
 
 /**
  * 在深拷贝并冻结的输入隔离环境下同步执行 Flow 布局定义，校验全部元素边界、固定容器调用记录与关系路由约束
- *
  * @param definition 选定的 Flow 布局定义
  * @param input 已测量的布局计算输入
  * @param placementContext 提供端点查询、穿点解析与固定容器排列的执行上下文

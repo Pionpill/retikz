@@ -18,7 +18,6 @@ const mergeFields = <T extends object>(base: T | undefined, override: T | undefi
 
 /**
  * 合并两层稀疏 Flow 布局意图，高优先级覆盖中非 `undefined` 的字段替换基础值
- *
  * @param base 基础布局意图
  * @param override 高优先级覆盖意图
  * @returns 合并后的布局意图对象
@@ -102,7 +101,6 @@ const mergeGroupDefaults = (
 
 /**
  * 按布局间距、实体、分组与关系四类目标合并两层 Flow 稀疏默认配置
- *
  * @param base 基础默认配置
  * @param override 高优先级覆盖配置
  * @returns 合并后的 Flow 默认配置
@@ -152,7 +150,6 @@ const resolveRegisteredDefaults = (
 
 /**
  * 合并当前 Core Theme 对应的命名 Flow 主题定义与实例内联 `defaultFlow`，解析最终 Flow 默认配置
- *
  * @param theme 当前生效的完整 Core Theme
  * @param styles 按名称索引的 Flow 主题定义注册表
  * @param inline 可选的实例级 `defaultFlow` 覆盖

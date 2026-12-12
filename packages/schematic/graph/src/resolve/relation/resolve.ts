@@ -61,7 +61,6 @@ const resolvePredicate = (
 
 /**
  * 依据注册表校验关系的角色、子类型、谓词与有效方向，生成规范关系模型
- *
  * @param source 待解析的关系 IR
  * @param context 包含关系角色、子类型与谓词注册表的解析上下文
  * @returns 包含原始输入、已命中定义与有效方向的规范关系
@@ -315,7 +314,6 @@ const relationSourceAppearanceOf = (source: IRGraphRelation): IRGraphRelationDef
 
 /**
  * 将祖先作用域的默认配置与匹配规则按继承顺序投影到关系 IR 中，关系自身的显式字段保持最高优先级
- *
  * @param relation 已解析的规范关系
  * @param context 包含注册表与由外向内配置层的投影上下文
  * @returns 合并局部默认配置与规则后的关系 IR；若无任何有效覆盖则直接返回原 `relation.source`
@@ -387,7 +385,6 @@ const relationAppearance = (
 
 /**
  * 依据当前主题与注册表解析关系的最终端点标记与虚线结构
- *
  * @param relation 已解析的规范关系
  * @param context 包含当前主题、主题定义与语义注册表的上下文
  * @returns 合并后的关系完整结构配置
@@ -398,7 +395,6 @@ export const resolveRelationStructure = (relation: CanonicalRelation, context: R
 
 /**
  * 依据当前主题与注册表解析关系的最终路径样式、端标外观与标签样式
- *
  * @param relation 已解析的规范关系
  * @param context 包含当前主题、主题定义与语义注册表的上下文
  * @returns 合并后的关系有效外观配置
@@ -409,7 +405,6 @@ export const resolveRelationAppearance = (relation: CanonicalRelation, context: 
 
 /**
  * 在单次主题解析中同时计算关系绘制所需的完整结构与有效外观
- *
  * @param relation 已解析的规范关系
  * @param context 包含当前主题、主题定义与语义注册表的上下文
  * @returns 包含 `structure` 与 `appearance` 的绘制配置对象

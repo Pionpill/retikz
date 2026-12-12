@@ -113,7 +113,6 @@ const mainContent = (resolution: DiagramFoundationResolution, drawingChild: IRCh
 
 /**
  * 将已解析的 Diagram 外框、标题区、图例与主绘图区组合下沉为单个 Standard `Surface`
- *
  * @param resolution 已解析的 Diagram 外框与展示区配置
  * @param drawingChild 具体图类型生成的主绘图区子元素
  * @returns 完整的 Diagram 外框 `IRSurface`

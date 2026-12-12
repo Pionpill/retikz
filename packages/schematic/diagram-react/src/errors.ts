@@ -36,7 +36,6 @@ export type RetikzDiagramReactErrorOptions = RetikzErrorOptions<
 export class RetikzDiagramReactError extends RetikzError<RetikzDiagramReactErrorCode, RetikzDiagramReactErrorDetails> {
   /**
    * 创建 Diagram React 结构化错误实例
-   *
    * @param options 错误码、描述消息及诊断详情
    */
   constructor(options: RetikzDiagramReactErrorOptions) {

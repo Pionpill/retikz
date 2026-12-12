@@ -16,7 +16,6 @@ import { createFlowBezierCurve, flowRouteLabelBounds } from './geometry';
 
 /**
  * 判断一条路由配置是否需要由布局进行自动候选择优（如未指定折点的正交路由、自动贝塞尔或自动弯曲）
- *
  * @param routing 关系的有效路由配置
  * @returns 需要自动寻优时返回 `true`，否则返回 `false`
  */
@@ -33,7 +32,6 @@ export const isFlowAutomaticRouting = (routing: FlowLayoutRouting): boolean =>
 
 /**
  * 收集当前关系寻优时需参与避让的其他关系标签预留框（仅纳入所有固定路由及顺序靠前的已求解自动路由）
- *
  * @param relations 全部关系输入列表
  * @param outputs 当前已生成的路由与标签预留结果列表
  * @param index 当前正在求解的关系索引
@@ -63,7 +61,6 @@ const unavailable = (relation: InputFlowLayoutRelation, relationIndex: number): 
 
 /**
  * 构造贝塞尔路由的初始基线：显式控制点直接保留，自动模式沿起止连线生成同类型共线基线
- *
  * @param routing 贝塞尔路由配置
  * @param points 起止端点坐标元组
  * @param relation 当前关系输入
@@ -98,7 +95,6 @@ export const createFlowBezierBaseline = (
 
 /**
  * 统计一条贝塞尔参考路线与障碍元素及先序标签的碰撞情况，并收集阻挡矩形供下一轮候选取样
- *
  * @param route 待评估的贝塞尔参考路线
  * @param relation 对应的关系输入
  * @param obstacles 该关系需要避让的障碍元素列表
@@ -158,7 +154,6 @@ export const evaluateFlowBezierConflicts = (
 
 /**
  * 通过最多两轮有界目标点反求搜索最优自动贝塞尔路线，依次按节点冲突、标签冲突、曲线长度与法向偏移择优
- *
  * @param initial 初始共线贝塞尔基线
  * @param relation 当前关系输入
  * @param layout 关系所属作用域的布局配置（用于确定避让净空）

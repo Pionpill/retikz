@@ -18,7 +18,6 @@ import { doFlowBoundsOverlap, findFlowCurveObstacleIntervals, getFlowCurveBounds
 
 /**
  * 复用 Core 弯曲控制点公式将 `FlowBendRoute` 转换为三次贝塞尔曲线段
- *
  * @param route 已确定参数的弯曲参考路线
  * @returns 对应的三次贝塞尔 `CurveSegment`
  */
@@ -35,7 +34,6 @@ export const createFlowBendCurve = (route: FlowBendRoute): CurveSegment => {
 
 /**
  * 将数值贝塞尔参考路线转换为 Math `CurveSegment` 以便复用曲线求值与相交检测
- *
  * @param route 二次或三次贝塞尔参考路线
  * @returns 对应的 `CurveSegment`
  */
@@ -52,7 +50,6 @@ export const createFlowBezierCurve = (route: FlowBezierRoute): CurveSegment =>
 
 /**
  * 收集单条关系路由寻优时需参与避让的障碍包围盒（排除不可见布局容器及起止端点的祖先分组外框）
- *
  * @param input 布局计算输入（含元素树与叶节点外边距）
  * @param elementLayouts 全部元素的根坐标系布局矩形
  * @param relation 待评估的关系输入
@@ -101,7 +98,6 @@ export const flowRelationObstacles = (
 
 /**
  * 检测穿点样条各曲线段与障碍物的接触情况，跨段合并连续接触区间后忽略首尾端点自身的连接区
- *
  * @param route 已解析点列的穿点样条参考路线
  * @param relation 对应的关系输入
  * @param obstacles 障碍元素列表
@@ -169,7 +165,6 @@ const routeCommands = (route: FlowLayoutRoute): Array<PathCommand> => {
 
 /**
  * 计算折线中点处的紧凑关系标签预留矩形
- *
  * @param points 折线顶点序列
  * @param size 测量得到的标签宽高
  * @returns Flow 根坐标系下的标签预留矩形
@@ -214,7 +209,6 @@ export const compactRouteLabelBounds = (
 
 /**
  * 基于参考路线与标签定位参数估算关系标签的预留矩形（倾斜标签返回旋转后的轴对齐包围盒）
- *
  * @param route 关系的参考路线
  * @param relation 包含标签测量尺寸与可选定位配置的关系输入
  * @returns Flow 根坐标系下的标签预留矩形；无标签或路线无法采样时返回 `undefined`
@@ -257,7 +251,6 @@ export const flowRouteLabelBounds = (
 
 /**
  * 按碰撞障碍数量与累计接触参数跨度为一条弯曲候选路线评分
- *
  * @param route 候选弯曲参考路线
  * @param relation 对应的关系输入
  * @param obstacles 障碍元素列表
@@ -292,7 +285,6 @@ export const scoreFlowBendNodes = (
 
 /**
  * 将弯曲参考几何计算失败包装为可定位至原始关系的 `RetikzDiagramError` 并抛出
- *
  * @param relationIndex 关系在输入中的索引
  * @param relation 对应的关系输入
  * @param cause 底层 Core 抛出的原始异常

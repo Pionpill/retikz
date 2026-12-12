@@ -14,7 +14,6 @@ export type GraphThemeProviderProps = {
 
 /**
  * 为子树中独立渲染的 `<Graph>` 组件注入共享的 Graph 主题定义，支持多层嵌套累加
- *
  * @param props 主题定义列表与子元素
  * @returns 包装后的 Context Provider 元素
  */

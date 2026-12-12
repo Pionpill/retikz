@@ -13,7 +13,6 @@ import { lowerEntity } from './lower';
 
 /**
  * 基于已解析的 Graph 注册表创建 Entity 复合组件定义
- *
  * @param options 已校验的 Graph 扩展注册表集合
  * @returns 可供 Core 编译消费的 Entity 复合组件定义
  */
@@ -33,7 +32,6 @@ export const createEntityDefinitionFromOptions = (
 
 /**
  * 创建使用指定扩展配置的 Entity 复合组件定义
- *
  * @param options 自定义实体角色、子类型、谓词与主题配置，默认仅包含内置定义
  * @returns Entity 复合组件定义
  * @throws {RetikzGraphError} 扩展配置存在重复、缺失引用或约束冲突时抛出
@@ -59,7 +57,6 @@ const makeEntityDefinition: CoreDependencyProvider<GraphDefinitionOptions>['make
 
 /**
  * 创建携带指定扩展配置的 Entity 依赖提供者
- *
  * @param options 当前提供者贡献的 Graph 扩展配置，默认为空对象
  * @returns 声明了所需内置形状依赖的 Entity 提供者
  */

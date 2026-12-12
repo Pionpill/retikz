@@ -74,7 +74,6 @@ const collapsePoints = (points: ReadonlyArray<Readonly<Position>>): ReadonlyArra
 
 /**
  * 基于全部元素的最终根坐标系边界计算所有关系的端点分配、参考路线与标签预留框
- *
  * @param input 已测量的布局计算输入
  * @param elements 全部元素的最终根坐标系布局矩形
  * @param context 布局执行上下文（解析 `smooth` 经过点或显式锚点时必需）

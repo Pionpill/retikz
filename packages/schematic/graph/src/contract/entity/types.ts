@@ -32,7 +32,6 @@ export type EntityKindDefinition = Readonly<{
 
 /**
  * 声明实体谓词时使用的强类型定义
- *
  * @template TSchema 校验谓词参数的 JSON 对象 Schema 类型
  */
 export type InputEntityPredicateDefinition<TSchema extends ZodType<JsonObject>> = Readonly<{

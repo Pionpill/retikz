@@ -193,7 +193,6 @@ const projectGroupColors = (children: ReadonlyArray<IRChild>, context: GroupColo
 
 /**
  * 将 Graph 根节点的局部默认配置、规则与分组分类色递归投影到可见后代节点
- *
  * @param source 待解析的 Graph 根 IR
  * @param options 已解析的 Graph 扩展定义注册表
  * @param theme 当前生效的 Core Theme，默认使用 `DEFAULT_CANONICAL_THEME`
@@ -212,7 +211,6 @@ export const resolveGraph = (
 
 /**
  * 将单个 Group 节点的局部默认配置与规则投影到其可见后代节点
- *
  * @param source 待解析的 Group IR
  * @param options 已解析的 Graph 扩展定义注册表
  * @param blockTheme 当前主题解析得到的 Block 外框默认外观

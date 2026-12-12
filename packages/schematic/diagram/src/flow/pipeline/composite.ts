@@ -45,7 +45,6 @@ const makeFlowDiagramDefinition: CoreDependencyProvider<FlowDiagramDefinitionOpt
 
 /**
  * 创建携带指定 Flow、Diagram 与 Graph 扩展配置的 Flow 流程图依赖提供者
- *
  * @param options 可选的布局、主题与 Graph 扩展配置，默认为空对象
  * @returns 声明了 Graph、Flex、Grid 与 Legend 依赖的提供者
  */

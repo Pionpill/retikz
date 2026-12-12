@@ -39,7 +39,6 @@ export type RetikzGraphReactErrorOptions = RetikzErrorOptions<RetikzGraphReactEr
 export class RetikzGraphReactError extends RetikzError<RetikzGraphReactErrorCode, RetikzGraphReactErrorDetails> {
   /**
    * 创建 Graph React 结构化错误实例
-   *
    * @param options 错误码、描述消息及可选诊断详情
    */
   constructor(options: RetikzGraphReactErrorOptions) {

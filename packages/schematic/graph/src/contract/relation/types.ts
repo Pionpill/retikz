@@ -39,7 +39,6 @@ export type RelationKindDefinition = Readonly<{
 
 /**
  * 声明关系谓词时使用的强类型定义
- *
  * @template TSchema 校验谓词参数的 JSON 对象 Schema 类型，其解析输出将传入 `resolveStructure`
  */
 export type InputRelationPredicateDefinition<TSchema extends ZodType<JsonObject>> = Readonly<{

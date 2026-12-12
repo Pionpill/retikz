@@ -74,7 +74,6 @@ const FlowDiagramComponent: FC<FlowDiagramProps> = props => {
 
 /**
  * 流程图根组件，支持独立渲染与嵌入外层 `<Layout>` 两种模式
- *
  * @description 通过声明式子组件组织实体、分组、固定排列容器与根级关系；嵌入外层 `<Layout>` 时，需将 `width`、`renderer` 等宿主属性移至外层 `<Layout>`，否则抛出 `RetikzDiagramReactError`
  */
 export const FlowDiagram = FlowDiagramComponent as FlowEmbeddableComponent<FlowDiagramProps>;
