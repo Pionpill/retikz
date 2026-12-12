@@ -81,7 +81,6 @@ type FormatTableOptions = Readonly<{
 
 /**
  * 按单元格计划格式化表格标量值并生成格式化阶段模型
- *
  * @param model 规范语义表格模型
  * @param options 对齐的单元格计划与可选自定义格式化器定义
  * @returns 保留原始语义模型与单元格顺序的只读格式化模型

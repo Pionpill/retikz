@@ -44,7 +44,6 @@ const ratioForPositiveSourceAxis = (targetSize: number, sourceSize: number): num
 
 /**
  * 根据内容分配边界、内容区边界与适配策略计算轴向缩放比例
- *
  * @param sourceAllocationBounds 内容缩放前的分配边界
  * @param contentBox 单元格内容区边界
  * @param fit 内容缩放适配策略
@@ -92,7 +91,6 @@ export const calculateTableCellFitScale = (
 
 /**
  * 将内容边界经轴向缩放与表格局部平移投影到目标坐标系
- *
  * @param bounds 待投影的原始矩形边界
  * @param scale 相对重放根节点的轴向缩放比例
  * @param translation 表格局部坐标系平移量

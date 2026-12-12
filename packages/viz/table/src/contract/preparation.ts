@@ -41,7 +41,6 @@ export type TableDataOptions = Readonly<{
 
 /**
  * 表格异步数据准备选项
- *
  * @template TSource 原生数据源句柄类型，关联数据绑定与执行器支持的源；默认 `never` 表示仅接受规范结果或原始行
  */
 export type TableDataPreparationOptions<TSource = never> = Readonly<{
@@ -62,7 +61,6 @@ export type PreparedTableData = DataTransformResult & { readonly sourceFieldLook
 export type TableDataPreparation = Readonly<{
   /**
    * 执行数据准备并返回可供表格编译消费的结果
-   *
    * @returns 准备完成的数据结果；手工表格或未绑定数据的自定义结构表格返回 `undefined`
    */
   execute: () => Promise<PreparedTableData | undefined>;

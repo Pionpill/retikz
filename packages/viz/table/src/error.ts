@@ -32,14 +32,12 @@ const EMPTY_DETAILS = Object.freeze({});
 export class RetikzTableError extends RetikzError<RetikzTableErrorCode> {
   /**
    * 使用默认错误码创建 Table 错误
-   *
    * @param message 面向调用方的错误消息
    * @param options 可选的原始异常原因配置
    */
   constructor(message: string, options?: RetikzTableErrorCauseOptions);
   /**
    * 使用结构化参数创建 Table 错误
-   *
    * @param options 包含错误码与可选消息、详情和原始原因的参数对象
    */
   constructor(options: RetikzTableErrorOptions);

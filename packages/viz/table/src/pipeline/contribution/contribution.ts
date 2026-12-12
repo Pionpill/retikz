@@ -34,7 +34,6 @@ const snapshotLowerOptions = (input: TablesLoweringOptions): TablesLoweringOptio
 
 /**
  * 创建可供 React 与 Vanilla 宿主统一聚合的表格运行时提供者贡献
- *
  * @param input 表格数据集、编译扩展选项以及单元格内嵌组合定义
  * @returns 包含根键与提供者列表的运行时贡献对象
  */

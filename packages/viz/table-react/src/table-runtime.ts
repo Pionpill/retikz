@@ -180,7 +180,6 @@ const manualTableOf = (props: ManualTableProps): InputManualTable => {
 
 /**
  * 将三种表格 React 组件属性解析为统一的独立或嵌入运行时输入
- *
  * @param kind 表格 React 组件入口类型
  * @param props 对应表格组件的 React 属性
  * @param options 嵌入模式标记；`embedded: true` 时拒绝仅支持独立渲染的宿主属性
@@ -271,7 +270,6 @@ export const resolveReactTableRuntime = (
 
 /**
  * 将表格 React 组件属性转换为可供 Vanilla 适配器消费的嵌入式表格输入
- *
  * @param kind 表格 React 组件入口类型
  * @param props 对应表格组件的 React 属性
  * @returns 供 `tableInputEmbedAdapter` 消费的嵌入输入对象

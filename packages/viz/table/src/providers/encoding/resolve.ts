@@ -79,7 +79,6 @@ const guardResolution = (name: string, resolution: CellVisualScaleResolution): C
 
 /**
  * 解析单元格视觉比例尺并校验选项、结果结构与求值确定性
- *
  * @param input 视觉比例尺引用、命中标量值、调色板上下文与注册表
  * @returns 已冻结的比例尺解析结果；当比例尺因输入不足返回 `undefined` 时透传 `undefined`
  * @throws {RetikzTableError} 当比例尺未注册或返回结果违反图例与映射不变量时抛出

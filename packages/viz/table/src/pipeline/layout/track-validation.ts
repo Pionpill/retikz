@@ -16,7 +16,6 @@ const assertFinitePositive = (value: number, name: string): void => {
 
 /**
  * 校验单条规范轨道的静态值域与嵌套上下界约束
- *
  * @param track 已展开默认值的规范轨道尺寸
  * @param index 轨道在轴上的规范下标，用于构造错误消息
  * @throws {RetikzTableError} 当固定尺寸非负性、弹性权重正数约束或固定上下界顺序被违反时抛出

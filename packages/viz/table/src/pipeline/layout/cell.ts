@@ -107,7 +107,6 @@ const alignmentAnchor = (start: number, size: number, alignment: TableCellAlignm
 
 /**
  * 根据内容分配边界与单元格内边距计算单元格外部尺寸贡献
- *
  * @param allocationBounds 单元格内容的分配边界
  * @param padding 单元格四边内边距
  * @returns 已冻结的外部宽与高
@@ -130,7 +129,6 @@ export const computeTableCellOuterSize = (
 
 /**
  * 根据已求解的行列轨道与间距计算跨行列单元格的表格局部外框
- *
  * @param input 行列轨道几何、单元格起始下标、跨度与行列间距
  * @returns 已冻结的单元格外框边界（包含跨越的内部轨道间距）
  * @throws {RetikzTableError} 当轨道顺序、跨度或间距非法时抛出
@@ -175,7 +173,6 @@ export const computeTableCellBox = (input: InputTableCellBox): BoundsRect => {
 
 /**
  * 按四边内边距向内收缩单元格外框，计算内容区边界
- *
  * @param box 单元格在表格局部坐标下的外框
  * @param padding 单元格四边内边距
  * @returns 已冻结的内容区边界，宽高下限夹紧为 0
@@ -197,7 +194,6 @@ export const computeTableCellContentBox = (box: BoundsRect, padding: Readonly<Bo
 
 /**
  * 根据内容区与缩放后分配边界的对齐锚点计算表格局部平移量
- *
  * @param input 内容区边界、分配边界及横纵对齐方式
  * @returns 已冻结的表格局部平移量
  * @throws {RetikzTableError} 当输入边界或结果平移量非有限值时抛出

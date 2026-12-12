@@ -88,7 +88,6 @@ const resolvePresentationCarriers = (
 
 /**
  * 将格式化阶段的表格模型逐单元格转换为 Core 内容节点并生成呈现阶段模型
- *
  * @param model 格式化阶段表格模型
  * @param options 可选的呈现载体列表与自定义呈现器定义
  * @returns 保留规范语义模型与单元格顺序的只读呈现模型

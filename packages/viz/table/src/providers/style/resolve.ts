@@ -82,7 +82,6 @@ const mergeLayoutDefaults = (
 
 /**
  * 按表格默认样式语义合并两份稀疏默认值片段
- *
  * @param current 下层默认值片段
  * @param patch 上层覆盖补丁；字段为 `null` 时清除下层对应默认值
  * @returns 合并并清理空分组后的独立默认值副本
@@ -137,7 +136,6 @@ const sourceRecordsOf = (layers: ReadonlyArray<TableThemeDefaultsSource>): Reado
 
 /**
  * 根据生效 Core 主题与已注入表格主题定义解析表格默认样式
- *
  * @param effectiveTheme 当前生效的 Core 主题上下文，默认采用浅色主题与默认调色板
  * @param tableThemeDefinitions 可选的表格主题定义列表
  * @returns 已冻结的表格默认样式解析结果与按级联顺序排列的来源层记录

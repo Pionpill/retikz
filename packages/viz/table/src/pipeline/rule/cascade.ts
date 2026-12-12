@@ -45,7 +45,6 @@ const setTrace = (trace: MutableAppearanceTrace, path: string, source: TableCell
 
 /**
  * 按单元格外观的字段级联规则合并单次补丁并同步更新逐叶溯源
- *
  * @param appearance 当前累积的单元格外观
  * @param currentTrace 当前外观的逐叶来源溯源
  * @param patch 待叠加的外观补丁

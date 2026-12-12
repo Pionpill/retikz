@@ -11,7 +11,6 @@ import type { CompileTableOptions, CompileTableResult, TableCompileArtifact } fr
 
 /**
  * 判断组合编译产物是否来自单根表格场景的顶层 Table 节点
- *
  * @param artifact Core 编译产出的组合产物条目
  * @returns 当该产物属于顶层根 Table 节点时返回 `true`
  */
@@ -23,7 +22,6 @@ export const isRootTableArtifact = (artifact: CompositeArtifact): artifact is Ta
 
 /**
  * 编译单根表格场景并返回完整编译结果与根表格布局清单
- *
  * @template TComposite 额外注册的组合定义类型联合，决定编译结果中可出现的扩展产物类型，默认为 `never`
  * @param spec 顶层表格组合 IR
  * @param datasets 供明细或自定义结构读取的外部数据集映射

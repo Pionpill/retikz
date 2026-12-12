@@ -14,7 +14,6 @@ export type TableThemeDefinition = Readonly<{
   name: string;
   /**
    * 根据当前位置的完整 Core Theme 解析表格稀疏默认值
-   *
    * @param theme 当前生效的规范化 Core 主题
    * @returns 表格稀疏默认样式覆盖片段
    */

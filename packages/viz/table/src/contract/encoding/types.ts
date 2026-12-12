@@ -17,7 +17,6 @@ export type CellVisualScaleResolveContext = Readonly<{
 export type CellVisualScaleResolution = Readonly<{
   /**
    * 将单元格原始标量值映射为颜色字符串
-   *
    * @param value 规范单元格的原始标量值
    * @returns 映射得到的 CSS 颜色；不在定义域内或无法映射时返回 `undefined`
    */
@@ -34,7 +33,6 @@ export type CellVisualScaleResolution = Readonly<{
 
 /**
  * 单元格视觉比例尺的扩展定义契约
- *
  * @template TOptions 经 `optionsSchema` 校验后传入 `resolve` 的 JSON 选项类型，默认为 `JsonObject`
  */
 export type CellVisualScaleDefinition<TOptions extends JsonObject = JsonObject> = Readonly<{
@@ -44,7 +42,6 @@ export type CellVisualScaleDefinition<TOptions extends JsonObject = JsonObject> 
   optionsSchema: ZodType<TOptions>;
   /**
    * 根据选项、命中单元格的原始值与样式调色板构建单次解析结果
-   *
    * @param options 经 `optionsSchema` 校验后的比例尺选项
    * @param values 当前视觉编码选中的单元格原始标量值列表
    * @param context 同次编译解析出的表格样式调色板上下文
@@ -63,7 +60,6 @@ export type AnyCellVisualScaleDefinition = Omit<CellVisualScaleDefinition, 'opti
   optionsSchema: ZodType;
   /**
    * 运行时比例尺解析函数，由注册表在 `optionsSchema` 校验后调用
-   *
    * @param options 经 `optionsSchema` 校验后的选项值
    * @param values 当前视觉编码选中的单元格原始标量值列表
    * @param context 同次编译解析出的表格样式调色板上下文

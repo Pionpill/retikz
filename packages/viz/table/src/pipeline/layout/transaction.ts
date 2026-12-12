@@ -722,7 +722,6 @@ const resolvePresentedTableTransaction = (
 
 /**
  * 编排表格默认样式、结构解析、规则与视觉编码、格式化、呈现与两阶段布局事务
- *
  * @param spec 顶层表格组合 IR
  * @param datasets 按数据集引用名索引的外部行数据集
  * @param options 表格扩展定义与数据选项

@@ -15,7 +15,6 @@ const buildDetailColumn = (column: InputTableDetailColumn): IRTableDetailColumn 
 
 /**
  * 根据明细表格配置构造独立的明细表格 IR
- *
  * @param input 明细表格作者输入配置，包含外部数据引用与列定义
  * @returns 深拷贝后的独立明细表格 IR
  */
@@ -39,7 +38,6 @@ export const createDetailTableIR = (input: InputDetailTableConfig): IRDetailTabl
 
 /**
  * 根据手工表格配置构造独立的手工表格 IR
- *
  * @param input 手工表格作者输入配置，包含二维单元格矩阵与可选行类型
  * @returns 深拷贝后的独立手工表格 IR
  */

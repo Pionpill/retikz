@@ -209,7 +209,6 @@ const growFlexibleNaturalSizes = (
 
 /**
  * 将跨轨道单元格的外部尺寸要求传播为逐轨道尺寸贡献
- *
  * @param input 规范轨道尺寸、单轨道贡献、跨轨道约束与轨道间距
  * @returns 已冻结的逐轨道贡献与各跨轨道单元格未满足尺寸
  * @throws {RetikzTableError} 当跨度下标、长度、范围或外部尺寸非法时抛出

@@ -21,7 +21,6 @@ export type InputCellPresentation = Readonly<{
 
 /**
  * 单元格呈现器的扩展定义契约
- *
  * @template TOptions 经 `optionsSchema` 校验后传入 `present` 的 JSON 选项类型，默认为 `JsonObject`
  */
 export type CellPresentationDefinition<TOptions extends JsonObject = JsonObject> = {
@@ -31,7 +30,6 @@ export type CellPresentationDefinition<TOptions extends JsonObject = JsonObject>
   optionsSchema: ZodType<TOptions>;
   /**
    * 将标量值转换为单元格局部坐标系下的 Core 子节点
-   *
    * @param input 标量值、单元格上下文与最终外观
    * @param options 经 `optionsSchema` 校验后的呈现选项
    * @returns 在单元格局部坐标系中编写的 Core 子节点
@@ -45,7 +43,6 @@ export type AnyCellPresentationDefinition = Omit<CellPresentationDefinition, 'op
   optionsSchema: ZodType;
   /**
    * 运行时呈现函数，由注册表在 `optionsSchema` 校验后调用
-   *
    * @param input 标量值、单元格上下文与最终外观
    * @param options 经 `optionsSchema` 校验后的选项值
    * @returns 在单元格局部坐标系中编写的 Core 子节点

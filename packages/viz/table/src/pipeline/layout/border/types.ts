@@ -138,7 +138,6 @@ export type TableBorderGraph = Readonly<{
 
 /**
  * 根据边框来源构造稳定的排序键
- *
  * @param source 单元格、外边界或内部网格边框来源
  * @returns 与单元格 `id` 无关的规范来源排序键
  */

@@ -37,7 +37,6 @@ const buildCell = (element: ReactElement<CellProps, typeof Cell>): IRManualTable
 
 /**
  * 从 `<Row>` 与 `<Cell>` 子节点构造手工表格所需的矩形行矩阵与行语义类型
- *
  * @param children 传给 `<ManualTable>` 的 React 子节点
  * @returns 等宽矩形单元格矩阵及可选的逐行语义类型列表
  * @throws {RetikzTableReactError} 当子节点类型不合法、跨度非法、跨行类型、重叠或未声明任何单元格时抛出

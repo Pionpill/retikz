@@ -77,7 +77,6 @@ const presets: Readonly<Record<ThemeMode, IRTableDefaults>> = deepFreeze({
 
 /**
  * 克隆指定主题模式下的内置表格基线默认值
- *
  * @param mode 目标明暗主题模式
  * @returns 独立深拷贝后的表格默认样式片段
  */

@@ -41,7 +41,6 @@ export type TableRenderArtifactResult = Readonly<{
 export type TableRenderer = {
   /**
    * 编译表格并同时返回 SVG 字符串与只读布局清单
-   *
    * @param spec 顶层表格组合 IR
    * @param options 启用 `artifacts: true` 的渲染选项
    * @returns 包含 SVG 字符串与布局清单的只读结果对象
@@ -49,7 +48,6 @@ export type TableRenderer = {
   (spec: IRTable, options: TableRenderArtifactOptions): TableRenderArtifactResult;
   /**
    * 编译表格并返回 SVG 字符串
-   *
    * @param spec 顶层表格组合 IR
    * @param options 可选的渲染与表格扩展选项
    * @returns 渲染生成的 SVG 字符串
@@ -59,7 +57,6 @@ export type TableRenderer = {
 
 /**
  * 异步表格渲染的共享选项，`datasets` 与 `dataBindings` 互斥
- *
  * @template TSource 原生数据源句柄类型，关联数据绑定与执行器支持的源，默认为 `never`
  */
 export type TableRenderAsyncCommonOptions<TSource = never> = Omit<TableRenderCommonOptions, 'datasets'> &
@@ -78,7 +75,6 @@ export type TableRenderAsyncCommonOptions<TSource = never> = Omit<TableRenderCom
 export type AsyncTableRenderer = {
   /**
    * 异步完成数据准备并编译渲染，同时返回 SVG 字符串与表格布局清单
-   *
    * @template TSource 数据绑定与执行器支持的原生数据源句柄类型，默认为 `never`
    * @param spec 顶层表格组合 IR
    * @param options 启用 `artifacts: true` 的异步渲染选项
@@ -90,7 +86,6 @@ export type AsyncTableRenderer = {
   ): Promise<TableRenderArtifactResult>;
   /**
    * 异步完成数据准备并编译渲染，返回 SVG 字符串
-   *
    * @template TSource 数据绑定与执行器支持的原生数据源句柄类型，默认为 `never`
    * @param spec 顶层表格组合 IR
    * @param options 可选的异步渲染与数据准备选项

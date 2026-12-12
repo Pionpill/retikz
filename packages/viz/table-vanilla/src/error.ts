@@ -20,7 +20,6 @@ type RetikzTableVanillaErrorOptions = Readonly<{
 export class RetikzTableVanillaError extends RetikzError<RetikzTableVanillaErrorCode, Readonly<{ message: string }>> {
   /**
    * 创建 Table Vanilla 错误实例
-   *
    * @param message 面向调用方的错误消息
    * @param options 可选的原始异常原因配置
    */

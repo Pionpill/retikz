@@ -18,14 +18,12 @@ export type TableStructureContext = Readonly<{
   }>;
   /**
    * 解析当前结构所需字段的测量类型
-   *
    * @param sourceFields 待解析的字段名或点分路径集合
    * @returns 字段路径到测量类型的只读映射
    */
   resolveFieldTypes: (sourceFields: ReadonlySet<string>) => ReadonlyMap<string, FieldMeasurementType>;
   /**
    * 按稳定来源下标与字段路径读取标量值
-   *
    * @param sourceIndex 外部数据记录的稳定来源下标
    * @param field 字段名或点分路径
    * @returns 对应标量值；字段缺失时返回 `undefined`
@@ -35,7 +33,6 @@ export type TableStructureContext = Readonly<{
 
 /**
  * 表格结构能力的扩展定义契约
- *
  * @template TStructure 经 `schema` 校验后传入 `build` 的精确结构操作类型，默认为 `IRTableStructureOperation`
  */
 export type TableStructureDefinition<TStructure extends IRTableStructureOperation = IRTableStructureOperation> = {
@@ -43,7 +40,6 @@ export type TableStructureDefinition<TStructure extends IRTableStructureOperatio
   schema: ZodType<TStructure>;
   /**
    * 将结构操作转换为声明式的规范行列与单元格候选输出
-   *
    * @param spec 经 `schema` 校验后的结构操作
    * @param context 只读数据访问上下文
    * @returns 供表格管线校验并规范化的行列与单元格结构
@@ -57,7 +53,6 @@ export type AnyTableStructureDefinition = Omit<TableStructureDefinition, 'schema
   schema: ZodType;
   /**
    * 运行时结构构建函数，由注册表在 `schema` 校验后调用
-   *
    * @param spec 经 `schema` 校验后的结构操作
    * @param context 只读数据访问上下文
    * @returns 供表格管线校验并规范化的行列与单元格结构

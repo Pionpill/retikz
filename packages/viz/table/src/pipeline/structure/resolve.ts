@@ -53,7 +53,6 @@ const createSemanticTableModel = (
 
 /**
  * 通过结构注册表解析表格结构操作，并输出补全默认值的规范语义表格模型
- *
  * @param operation 内置或自定义表格结构操作
  * @param options 外部数据引用、数据集、预处理数据、区域默认内边距及自定义结构定义
  * @returns 已递归冻结的规范语义表格模型

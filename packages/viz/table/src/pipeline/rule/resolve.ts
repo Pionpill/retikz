@@ -273,7 +273,6 @@ const applyRule = (plan: MutablePlan, rule: IRTableCellRule, ruleIndex: number, 
 
 /**
  * 结合默认样式、视觉编码与根级规则解析全部规范单元格的最终计划、编码摘要与图例描述
- *
  * @param model 规范语义表格模型
  * @param options 规则、视觉编码、自定义比例尺、样式调色板及已解析默认样式
  * @returns 已递归冻结的单元格计划、图例描述列表与视觉编码摘要

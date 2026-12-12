@@ -36,7 +36,6 @@ const alignmentError = (detail: string): never => {
 
 /**
  * 根据规范语义模型、布局几何、可见边框与溯源上下文构造表格布局清单
- *
  * @param tableId 可选的公开表格标识
  * @param model 规范语义表格模型
  * @param layout 已求解的表格轨道与单元格几何

@@ -4,7 +4,6 @@ import { BUILTIN_CELL_PRESENTATIONS } from './definitions';
 
 /**
  * 合并内置与自定义单元格呈现器定义并构建只读注册表
- *
  * @param custom 可选的自定义单元格呈现器定义列表
  * @returns 按名称索引的呈现器只读注册表
  * @throws {RetikzTableError} 当存在同名呈现器定义时抛出
@@ -27,7 +26,6 @@ export const resolveCellPresentationRegistry = (
 
 /**
  * 从注册表中查找指定名称的单元格呈现器定义
- *
  * @param name 呈现器注册名
  * @param registry 已解析的呈现器注册表
  * @returns 匹配的呈现器定义

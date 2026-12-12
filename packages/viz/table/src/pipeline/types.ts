@@ -38,7 +38,6 @@ export type TableCompileArtifact = CompositeArtifact<
 
 /**
  * 编译单个表格场景的分层选项
- *
  * @template TComposite 额外注册的组合定义类型联合，决定编译结果中可出现的扩展产物类型，默认为 `never`
  */
 export type CompileTableOptions<TComposite extends AnyCompositeDefinition = never> = Readonly<{
@@ -52,7 +51,6 @@ export type CompileTableOptions<TComposite extends AnyCompositeDefinition = neve
 
 /**
  * 单次表格编译产出的场景、完整产物列表与根表格布局清单
- *
  * @template TComposite 额外注册的组合定义类型联合，决定编译结果中可出现的扩展产物类型，默认为 `never`
  */
 export type CompileTableResult<TComposite extends AnyCompositeDefinition = never> = Readonly<

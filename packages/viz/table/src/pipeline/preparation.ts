@@ -277,7 +277,6 @@ const tableDataError = (spec: IRTable, cause: unknown): RetikzTableError =>
 
 /**
  * 同步解析表格所需的外部数据格式与内置数据变换
- *
  * @param spec 顶层表格组合 IR
  * @param datasets 按数据集引用名索引的外部行数据集
  * @param options 数据格式、顺序、变换语义定义及同步计算实现
@@ -298,7 +297,6 @@ export const resolveTableData = (
 
 /**
  * 预检表格异步数据准备流程并返回单次执行句柄
- *
  * @template TSource 原生数据源句柄类型，关联数据绑定与执行器支持的源，默认为 `never`
  * @param spec 顶层表格组合 IR
  * @param request 包含数据绑定、可选变换执行器、取消信号与血缘选项的准备请求

@@ -45,7 +45,6 @@ type TableCellContentPlacement = Readonly<{
 
 /**
  * 计算单元格内容在缩放、对齐与溢出策略作用下的最终放置几何
- *
  * @param input 内容原始边界、内容区边界、对齐方式、缩放策略与溢出策略
  * @returns 已冻结的缩放、平移、分配边界、可见边界与裁剪结果
  */

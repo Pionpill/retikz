@@ -50,7 +50,6 @@ export type TableCommonProps = TableLayoutHostProps &
     composites?: ReadonlyArray<AnyCompositeDefinition>;
     /**
      * 独立渲染完成且布局清单内容发生变化时触发的回调
-     *
      * @param manifest 本次编译产出的只读表格布局清单
      */
     onManifest?: (manifest: TableLayoutManifest) => void;
@@ -78,7 +77,6 @@ export type TableProps = TableCommonProps &
 
 /**
  * 附带静态 Tier 2 嵌入式适配器协议的表格 React 组件类型
- *
  * @template TProps 可嵌入表格组件接受的属性类型
  */
 export type InputEmbeddableTableComponent<TProps> = FC<TProps> & {
@@ -88,7 +86,6 @@ export type InputEmbeddableTableComponent<TProps> = FC<TProps> & {
   inputEmbedAdapter: InputEmbedAdapter<InputTableEmbed>;
   /**
    * 将 React 组件属性转换为可供 Vanilla 适配器消费的嵌入输入
-   *
    * @param props 表格 React 组件接收的属性对象
    * @returns 供 `tableInputEmbedAdapter` 消费的标准化嵌入输入
    */

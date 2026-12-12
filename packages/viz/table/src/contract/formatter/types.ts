@@ -14,7 +14,6 @@ export type InputCellFormatter = Readonly<{
 
 /**
  * 单元格格式化器的扩展定义契约
- *
  * @template TOptions 经 `optionsSchema` 校验后传入 `format` 的 JSON 选项类型，默认为 `JsonObject`
  */
 export type CellFormatterDefinition<TOptions extends JsonObject = JsonObject> = {
@@ -24,7 +23,6 @@ export type CellFormatterDefinition<TOptions extends JsonObject = JsonObject> = 
   optionsSchema: ZodType<TOptions>;
   /**
    * 将单元格原始标量值转换为用于展示的标量值
-   *
    * @param input 原始标量值与单元格上下文
    * @param options 经 `optionsSchema` 校验后的格式化选项
    * @returns 供后续呈现器消费的标量值
@@ -38,7 +36,6 @@ export type AnyCellFormatterDefinition = Omit<CellFormatterDefinition, 'optionsS
   optionsSchema: ZodType;
   /**
    * 运行时格式化函数，由注册表在 `optionsSchema` 校验后调用
-   *
    * @param input 原始标量值与单元格上下文
    * @param options 经 `optionsSchema` 校验后的选项值
    * @returns 供后续呈现器消费的标量值

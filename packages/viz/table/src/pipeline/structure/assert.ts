@@ -21,7 +21,6 @@ const assertUniqueIds = (owner: string, values: ReadonlyArray<{ id?: string }>):
 
 /**
  * 校验表格结构定义产出的行列标识唯一性、坐标范围、来源一致性与跨度不重叠约束
- *
  * @param output 结构定义生成的声明式行列与单元格输出
  * @param source 结构类型及手工表格原始矩阵元数据
  * @param context 结构构建阶段的数据访问上下文

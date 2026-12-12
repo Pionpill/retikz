@@ -6,7 +6,6 @@ import { InputTableKind } from './types';
 
 /**
  * 将无框架表格作者输入归一化为顶层表格组合 IR
- *
  * @param table 明细、手工或自定义结构表格作者输入
  * @returns 规范化的顶层表格组合 IR
  */

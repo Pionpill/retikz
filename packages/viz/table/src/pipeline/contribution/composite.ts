@@ -215,7 +215,6 @@ const makeNestedDefinition: CoreDependencyProvider<AnyCompositeDefinition>['make
 
 /**
  * 创建携带数据集与编译选项的表格组合依赖提供者
- *
  * @param data 按数据集引用名索引的外部行数据集
  * @param lowerOptions 表格结构、格式化、呈现、视觉编码、主题与数据扩展选项
  * @returns 已冻结的 Core 依赖提供者，供宿主聚合生成唯一表格组合定义
@@ -232,7 +231,6 @@ export const createTableProvider = (
 
 /**
  * 创建用于透传单元格内嵌组合定义的依赖提供者
- *
  * @param definition 单元格内容所需的外部 Tier 2 组合定义
  * @returns 已冻结的 Core 依赖提供者
  */

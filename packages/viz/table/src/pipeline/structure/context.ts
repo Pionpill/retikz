@@ -8,7 +8,6 @@ import { deepFreeze } from '../../shared';
 
 /**
  * 构造供表格结构定义读取的只读数据访问上下文，仅通过受控方法暴露标量字段与测量类型
- *
  * @param data 表格根绑定的外部数据引用；无数据时返回空上下文
  * @param datasets 按数据集引用名索引的外部行数据集
  * @param preparedData 可选的已完成预处理的数据结果
