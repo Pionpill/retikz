@@ -4,7 +4,12 @@ import { compileCells, layoutLinearCells, createOperationArrow, linearDirectionV
 import { resolveStack } from './resolve';
 import type { IRStack } from './schema';
 
-/** 在输入序列上一次测量，再沿指定方向放置并下沉框与标签 */
+/**
+ * 将栈声明编译为按栈底到栈顶堆叠的线性单元格布局，并生成可选的栈顶开放三边边框、栈顶折线入栈与出栈箭头及整体标签装饰
+ * @param source 栈组件的声明对象
+ * @param context 复合组件编译上下文，提供布局测量、结果回放与作用域创建能力
+ * @returns 包含栈整体边界尺寸与编译后子图元的复合编译结果
+ */
 export const compileStack = (source: IRStack, context: CompositeCompileContext): CompositeCompileResult => {
   const { namespace, type, items, layout, defaultCell, label, arrow, border, padding, ...scope } = resolveStack(source);
   const input = typeof arrow === 'object' ? arrow.input : arrow;

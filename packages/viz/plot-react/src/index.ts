@@ -1,4 +1,3 @@
-// @retikz/plot-react public API barrel.
 export { buildPlotIR, buildPlotAuthoring, collectPlotExtensionAuthoring } from './adapter';
 export type {
   DatumLabelProps,

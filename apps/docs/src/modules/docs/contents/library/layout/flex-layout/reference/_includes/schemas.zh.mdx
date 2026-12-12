@@ -19,6 +19,14 @@
   }}
 />
 
+## 子项对齐与空间分配
+
+- **子项对齐**：`LayoutAlignmentSchema` 接受 `start`、`center`、`end` 和 `stretch`。`stretch` 请求子项填满可用槽位。若槽位宽 300、子容器固定宽 100，子容器仍宽 100。
+- **基线对齐**：`LayoutAlignmentWithBaselineSchema` 在四个基础值上增加 `first-baseline` 和 `last-baseline`。Flex 只在交叉轴为 `y` 时支持基线对齐（`row`、`row-reverse`）。方向为 `column` 或 `column-reverse` 时，Schema 校验会拒绝 `alignItems` 或 `alignSelf` 中的基线值。
+- **空间分配**：`LayoutDistributionSchema` 在四个基础值上增加 `space-between`、`space-around` 和 `space-evenly`。此处的 `stretch` 只分配正的剩余空间。Flex 的 `alignContent` 将交叉轴余量均分给多条布局行；Grid 的 `justifyContent` 和 `alignContent` 分别将水平和垂直余量均分给没有固定上限的列轨道和行轨道。
+
+Flex 主轴上的 `justifyContent` 使用 `FlexMainDistributionSchema`，接受上述七种分配方式中除 `stretch` 以外的六种。要让子项沿主轴伸展，请设置子项的 `grow`。
+
 ## 公共间距 Schema
 
 `@retikz/layout` 导出 `LayoutGapSchema`，表示单个有限非负间距；`LayoutRowColumnGapSchema` 接受单个间距或 `{ row, column }`。对象形式要求两个字段齐全：`row` 表示垂直间距，`column` 表示水平间距。允许零，拒绝负数和额外对象字段。

@@ -25,11 +25,11 @@ export const TableCellRole = {
   Data: 'data',
 } as const;
 
-/** Table Cell payload 的判别值 */
+/** 单元格载荷类型枚举 */
 export const TableCellPayloadKind = {
-  /** 交给 presentation provider 的标量值 */
+  /** 经格式化与呈现能力转换为内容的标量值 */
   Value: 'value',
-  /** 直接放置的 Core child */
+  /** 直接放置的 Core 子节点 */
   Content: 'content',
 } as const;
 
@@ -53,45 +53,45 @@ export const TableVerticalAlignment = {
   End: 'end',
 } as const;
 
-/** Cell 内容尺寸适配策略 */
+/** 单元格内容尺寸适配策略枚举 */
 export const TableCellFit = {
   /** 保持内容原始尺寸 */
   None: 'none',
-  /** 等比缩放并完整包含 */
+  /** 等比缩放以完整放入内容区 */
   Contain: 'contain',
-  /** 等比缩放并完整覆盖 */
+  /** 等比缩放以完全覆盖内容区 */
   Cover: 'cover',
-  /** 分轴缩放到 content box */
+  /** 分别按横纵轴缩放以填满内容区 */
   Stretch: 'stretch',
 } as const;
 
-/** Cell 内容溢出策略 */
+/** 单元格内容溢出策略枚举 */
 export const TableCellOverflow = {
-  /** 保留 content box 外的可见内容 */
+  /** 超出内容区的部分保持可见 */
   Visible: 'visible',
-  /** 裁剪到 content box */
+  /** 超出内容区的部分按内容区边界裁剪 */
   Clip: 'clip',
 } as const;
 
-/** Cell 语义位置取值 */
+/** 单元格语义区域类型 */
 export type TableCellLocation = ValueOf<typeof TableCellLocation>;
 
-/** Cell 语义角色取值 */
+/** 单元格语义角色类型 */
 export type TableCellRole = ValueOf<typeof TableCellRole>;
 
-/** Table Cell payload 判别值 */
+/** 单元格载荷类型 */
 export type TableCellPayloadKind = ValueOf<typeof TableCellPayloadKind>;
 
-/** Cell 横向对齐取值 */
+/** 单元格横向对齐方式 */
 export type TableHorizontalAlignment = ValueOf<typeof TableHorizontalAlignment>;
 
-/** Cell 纵向对齐取值 */
+/** 单元格纵向对齐方式 */
 export type TableVerticalAlignment = ValueOf<typeof TableVerticalAlignment>;
 
-/** Cell 内容 fit 取值 */
+/** 单元格内容尺寸适配策略 */
 export type TableCellFit = ValueOf<typeof TableCellFit>;
 
-/** Cell 内容 overflow 取值 */
+/** 单元格内容溢出策略 */
 export type TableCellOverflow = ValueOf<typeof TableCellOverflow>;
 
 /** 校验单元格所属的表格语义区域 */
@@ -155,7 +155,7 @@ export const TableCellValuePayloadSchema = strictObject({
   ),
 }).describe('Scalar value Cell payload resolved through the presentation registry.');
 
-/** 校验直接使用 Core 子项、跳过标量呈现的单元格载荷 */
+/** 校验直接放置 Core 子项的单元格载荷 */
 export const TableCellContentPayloadSchema = strictObject({
   kind: literal(TableCellPayloadKind.Content).describe('Discriminator for a direct Core child Cell payload.'),
   content: ChildSchema.describe('Direct JSON-safe Core or Tier 2 child authored in Cell-local coordinates.'),
@@ -207,20 +207,20 @@ export const ManualTableCellSchema = union([
   ManualTableContentCellSchema,
 ]).describe('Manual Table Cell entry authored as scalar shorthand or a rich value/content object.');
 
-/** Table Cell 矩形跨度 IR */
+/** 单元格矩形跨度 IR */
 export type IRTableCellSpan = ZodInfer<typeof TableCellSpanSchema>;
 
-/** Table Cell 布局策略 IR */
+/** 单元格布局策略 IR */
 export type IRTableCellLayout = ZodInfer<typeof TableCellLayoutSchema>;
 
-/** Cell 内容 payload */
+/** 单元格载荷 IR */
 export type IRTableCellPayload = ZodInfer<typeof TableCellPayloadSchema>;
 
-/** 数据值 Cell payload */
+/** 标量值单元格载荷 IR */
 export type IRTableCellValuePayload = ZodInfer<typeof TableCellValuePayloadSchema>;
 
-/** 直接内容 Cell payload */
+/** 直接内容单元格载荷 IR */
 export type IRTableCellContentPayload = ZodInfer<typeof TableCellContentPayloadSchema>;
 
-/** 显式 manual Table Cell */
+/** 手工表格单元格输入 IR */
 export type IRManualTableCell = ZodInfer<typeof ManualTableCellSchema>;

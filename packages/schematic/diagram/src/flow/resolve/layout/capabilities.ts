@@ -101,7 +101,7 @@ const inheritedRoutingForScope = (
   return diagram.routing;
 };
 
-/** 从 Canonical Flow 推导当前调用真正需要的布局能力 */
+/** 根据规范 Flow 模型分析本次编译实际依赖的布局能力项与涉及元素 */
 const deriveFlowLayoutCapabilities = (
   definition: FlowLayoutDefinition,
   diagram: CanonicalFlowDiagram,
@@ -187,7 +187,12 @@ const deriveFlowLayoutCapabilities = (
   return evidence;
 };
 
-/** 在 callback 前验证选中 Definition 覆盖全部实际能力 */
+/**
+ * 在调用布局回调前校验选定的 `FlowLayoutDefinition` 覆盖当前流程图所需的全部结构、方向与路由能力
+ * @param definition 选定的 Flow 布局定义
+ * @param diagram 已解析的规范 Flow 流程图模型
+ * @throws {RetikzDiagramError} 存在未支持的能力项时抛出 `DIAGRAM_FLOW_LAYOUT_CAPABILITY_UNSUPPORTED`，并在详情中列出缺失能力与相关元素 `id`
+ */
 export const assertFlowLayoutCapabilities = (definition: FlowLayoutDefinition, diagram: CanonicalFlowDiagram): void => {
   const required = deriveFlowLayoutCapabilities(definition, diagram);
   const unsupported = required.filter(requirement => {

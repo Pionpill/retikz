@@ -19,7 +19,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 const clone = <T>(value: T): T => structuredClone(value);
 
-/** 删除 defaults overlay 中的 null 清除标记与由此产生的空嵌套分组 */
+/** 清除默认样式补丁中的 `null` 清除标记及由此产生的空分组对象 */
 const pruneClearedRecords = (value: unknown, preserveRoot = false): unknown => {
   if (value === null || value === undefined) return undefined;
   if (Array.isArray(value)) return value.map(item => clone(item));
@@ -80,7 +80,12 @@ const mergeLayoutDefaults = (
   patch: Record<string, unknown>,
 ): Record<string, unknown> => mergeRecord(current ?? {}, patch);
 
-/** 按正式 Table Source 粒度合并两个 defaults 片段 */
+/**
+ * 按表格默认样式语义合并两份稀疏默认值片段
+ * @param current 下层默认值片段
+ * @param patch 上层覆盖补丁；字段为 `null` 时清除下层对应默认值
+ * @returns 合并并清理空分组后的独立默认值副本
+ */
 export const mergeTableDefaults = (
   current: IRTableDefaults | undefined,
   patch: DeepReadonly<IRTableDefaults> | undefined,
@@ -129,7 +134,13 @@ const sourceRecordsOf = (layers: ReadonlyArray<TableThemeDefaultsSource>): Reado
     ...(layer.defaults === undefined ? {} : { defaults: clone(layer.defaults) }),
   }));
 
-/** 按 Core Theme、Table style 与 style definition 解析 Table defaults */
+/**
+ * 根据生效 Core 主题与已注入表格主题定义解析表格默认样式
+ * @param effectiveTheme 当前生效的 Core 主题上下文，默认采用浅色主题与默认调色板
+ * @param tableThemeDefinitions 可选的表格主题定义列表
+ * @returns 已冻结的表格默认样式解析结果与按级联顺序排列的来源层记录
+ * @throws {RetikzTableError} 当指定了主题名称但未注册对应定义、存在重复注册或主题解析器抛错时抛出
+ */
 export const resolveTableThemeDefaults = (
   effectiveTheme: TableThemeContext = defaultTheme,
   tableThemeDefinitions: ReadonlyArray<TableThemeDefinition> | undefined = undefined,

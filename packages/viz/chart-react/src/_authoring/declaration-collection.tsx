@@ -36,11 +36,15 @@ const duplicateDeclarationError = (name: string, path: ChartDeclarationPath): Re
   new RetikzChartReactError(`chart react: ${name} may appear at most once at ${JSON.stringify(path)}`);
 
 /**
- * 收集具体 Chart chartType 的公共与私有 direct-child declarations
+ * 收集具体图表组件下的公共子声明、展示文本标记与图表专属的 encodings / properties / mark 子声明
  * @template TEncodings 当前图表的精确字段映射结构类型
  * @template TProperties 当前图表的精确视觉属性结构类型
- * @template TMarkProps 子 mark 声明组件接受的属性类型
- * @template TMark 由 mark 子声明转换得到的领域输入类型
+ * @template TMarkProps 图元子声明组件接受的属性类型
+ * @template TMark 由图元子声明转换得到的领域图元 IR 类型
+ * @param children 图表组件的 JSX 子节点
+ * @param options 当前图表对应的 encodings、properties 与 mark 声明组件及转换配置
+ * @returns 汇总后的公共与图表专属子声明集合
+ * @throws {RetikzChartReactError} 当唯一声明重复出现或包含未识别子元素时抛出
  */
 export const collectTypedChartDeclarations = <TEncodings, TProperties, TMarkProps, TMark>(
   children: ReactNode,

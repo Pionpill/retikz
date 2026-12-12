@@ -14,22 +14,22 @@ import type {
 } from '../contract';
 import type { TABLE_NAMESPACE } from '../schemas';
 
-/** Table lowering 的运行时扩展选项 */
+/** 表格编译与下沉阶段的运行时扩展选项 */
 export type TablesLoweringOptions = TableDataOptions &
   Readonly<{
-    /** 用户自定义 structure definitions */
+    /** 自定义表格结构定义列表 */
     structureDefinitions?: ReadonlyArray<AnyTableStructureDefinition>;
-    /** 用户自定义 Cell presentation definitions */
+    /** 自定义单元格呈现器定义列表 */
     presentationDefinitions?: ReadonlyArray<AnyCellPresentationDefinition>;
-    /** 用户自定义 Cell formatter definitions */
+    /** 自定义单元格格式化器定义列表 */
     formatterDefinitions?: ReadonlyArray<AnyCellFormatterDefinition>;
-    /** 用户自定义 Cell visual scale definitions */
+    /** 自定义单元格视觉比例尺定义列表 */
     visualScaleDefinitions?: ReadonlyArray<AnyCellVisualScaleDefinition>;
-    /** 用户自定义 Table Theme definitions */
+    /** 自定义表格主题定义列表 */
     tableThemeDefinitions?: ReadonlyArray<TableThemeDefinition>;
   }>;
 
-/** Table layout-aware composite 的 typed artifact */
+/** 表格组合节点产出的带类型编译产物 */
 export type TableCompileArtifact = CompositeArtifact<
   typeof TABLE_NAMESPACE,
   'table',
@@ -37,25 +37,25 @@ export type TableCompileArtifact = CompositeArtifact<
 >;
 
 /**
- * 直接编译单个 Table 的分层选项
- * @template TComposite 额外注册的组合定义类型联合，决定编译结果中可出现的扩展产物类型；默认 never
+ * 编译单个表格场景的分层选项
+ * @template TComposite 额外注册的组合定义类型联合，决定编译结果中可出现的扩展产物类型，默认为 `never`
  */
 export type CompileTableOptions<TComposite extends AnyCompositeDefinition = never> = Readonly<{
-  /** 可选的有效 Core 根 Theme，与独立 Scope 的语义相同 */
+  /** 可选的 Core 根主题配置 */
   theme?: IRScene['theme'];
-  /** Table structure 与 presentation definitions */
+  /** 表格结构、格式化、呈现、视觉编码、主题与数据扩展选项 */
   lower?: TablesLoweringOptions;
-  /** 其余 Core compile options 与额外 composite definitions */
+  /** 其余 Core 编译选项及额外组合定义 */
   compile?: CompileOptions<TComposite>;
 }>;
 
 /**
- * 单次 Table compile 的 Scene、完整 artifacts 与精确根 manifest
- * @template TComposite 额外注册的组合定义类型联合，决定编译结果中可出现的扩展产物类型；默认 never
+ * 单次表格编译产出的场景、完整产物列表与根表格布局清单
+ * @template TComposite 额外注册的组合定义类型联合，决定编译结果中可出现的扩展产物类型，默认为 `never`
  */
 export type CompileTableResult<TComposite extends AnyCompositeDefinition = never> = Readonly<
   CompileResult<TableCompileArtifact | CompositeArtifactOf<TComposite>> & {
-    /** exact root Table artifact 的同一 immutable value 引用 */
+    /** 与根表格编译产物共享同一引用的只读布局清单 */
     manifest: TableLayoutManifest;
   }
 >;

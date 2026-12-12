@@ -18,7 +18,13 @@ import { resolvePaddedDomain } from './domain';
 import { positionScaleOf, resolvePositionMapping, domainPaddingScaleOf, resolveColorMapping } from './mapping';
 import type { ScaleResolveContext } from './types';
 
-/** 读取位置消费者的显式策略；数学定义不携带视觉许可 */
+/**
+ * 读取指定比例尺类型在位置通道上的消费策略（合并内置策略与自定义位置通道声明）
+ * @param type 比例尺类型名称
+ * @param context 包含比例尺注册表、自定义通道与当前角色的解析上下文
+ * @returns 命中的位置比例尺消费策略；非位置比例尺返回 `undefined`
+ * @throws {RetikzPlotError} 当多个位置通道为同一比例尺类型声明了冲突策略时抛出
+ */
 export const resolvePositionScalePolicy = (
   type: string,
   context: ScaleResolveContext,
@@ -226,8 +232,11 @@ export const resolvePositionScale = (
 };
 
 /**
- * 读取 position scale definition 声明的拓扑连续性
- * @description 统一经 registry lookup 与 family 诊断，供坐标系推断空间插值默认值；不按内置 type 猜测
+ * 读取位置比例尺对应的拓扑连续性（`continuous` 或 `discrete`），供坐标系推断插值与边界默认值
+ * @param operation 比例尺操作配置
+ * @param context 比例尺解析上下文
+ * @returns 该位置比例尺的拓扑连续性
+ * @throws {RetikzPlotError} 当比例尺类型未注册或不属于位置比例尺时抛出
  */
 export const resolvePositionScaleContinuity = (
   operation: IRPlotScaleOperation,
@@ -318,8 +327,8 @@ export const assertBaselineScaleCompatible = (
 };
 
 /**
- * 按字段类型派生默认 position scale operation
- * @description continuous→linear、temporal→time、categorical→band；无字段绑定时使用 linear
+ * 按字段测量类型派生默认位置比例尺配置
+ * @description `temporal` 派生为 `time`，`categorical` 派生为 `band`，其余类型或未定类型派生为 `linear`
  */
 export const derivePositionScale = (fieldType: FieldMeasurementType | undefined, name: string): IRPlotScale => {
   switch (fieldType) {

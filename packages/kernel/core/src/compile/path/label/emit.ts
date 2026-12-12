@@ -1,4 +1,4 @@
-import type { CurveSegmentSample } from '@retikz/math';
+import type { CurveSegmentSample, Position } from '@retikz/math';
 
 import type { GroupPrimitive, PathDefinitionLabel, ScenePrimitive, TextPrimitive } from '../../../contract';
 import { combineOpacity } from '../../../resolve';
@@ -11,13 +11,18 @@ import type { CompiledPathLabelLayout, PathLabelContext } from './types';
 /** 尚未放置与舍入的标签局部内容 */
 export type PathLabelContent = Array<TextPrimitive | GroupPrimitive>;
 
+/** 局部标签内容的原点坐标 */
+const LOCAL_LABEL_ORIGIN: Position = [0, 0];
+
+const identityRound = (value: number): number => value;
+
 /** 在原点产生可复用的文本和公式内容，保留未舍入坐标；局部裁区按当前精度登记 */
 export const emitPathLabelContent = (
   canon: PathDefinitionLabel,
   block: CompiledTextBlockLayout,
   hostOpacity: number | undefined,
   registerClipPath?: PathLabelContext['registerClipPath'],
-  round: (value: number) => number = value => value,
+  round: (value: number) => number = identityRound,
 ): PathLabelContent =>
   emitTextBlock(
     block,
@@ -27,18 +32,20 @@ export const emitPathLabelContent = (
       opacity: combineOpacity(canon.opacity, hostOpacity),
       textAlign: canon.text.textAlign,
     },
-    0,
-    0,
-    value => value,
-    registerClipPath === undefined
-      ? undefined
-      : path =>
-          registerClipPath({
-            ...path,
-            commands: path.commands.map(command =>
-              'to' in command ? { ...command, to: [round(command.to[0]), round(command.to[1])] } : command,
-            ),
-          }),
+    LOCAL_LABEL_ORIGIN,
+    {
+      round: identityRound,
+      registerClipPath:
+        registerClipPath === undefined
+          ? undefined
+          : path =>
+              registerClipPath({
+                ...path,
+                commands: path.commands.map(command =>
+                  'to' in command ? { ...command, to: [round(command.to[0]), round(command.to[1])] } : command,
+                ),
+              }),
+    },
   );
 
 /** 将单个局部文本或公式图元平移并按场景精度舍入 */

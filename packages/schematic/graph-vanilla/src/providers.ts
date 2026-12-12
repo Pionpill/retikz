@@ -22,7 +22,11 @@ const hasDefinitionOptions = (options: GraphDefinitionOptions): boolean =>
   options.relationPredicates !== undefined ||
   options.graphThemeDefinitions !== undefined;
 
-/** 从 adapter props 提取只供 provider dataset 使用的 Graph definitions */
+/**
+ * 从配置对象中提取 Graph 自定义扩展定义字段，供依赖提供者装配使用
+ * @param props 包含扩展定义字段的配置对象
+ * @returns 仅包含实体、关系与主题扩展定义字段的新对象
+ */
 export const graphDefinitionOptionsOf = (props: GraphDefinitionOptions): GraphDefinitionOptions => ({
   entityRoles: props.entityRoles,
   entityKinds: props.entityKinds,
@@ -33,7 +37,14 @@ export const graphDefinitionOptionsOf = (props: GraphDefinitionOptions): GraphDe
   graphThemeDefinitions: props.graphThemeDefinitions,
 });
 
-/** 创建以指定 Graph semantic provider 为根的完整依赖贡献 */
+/**
+ * 以指定 Graph 复合组件提供者为根，按依赖图收集完整的 Core 依赖提供者集合
+ * @param rootKey 根提供者标识键
+ * @param options 可选的自定义 Graph 扩展定义配置，默认为空对象
+ * @param childRoots 额外需要一并纳入的嵌套子提供者标识键列表，默认为空数组
+ * @returns 包含去重根键列表与完整传递依赖提供者的贡献对象
+ * @throws {RetikzGraphVanillaError} 根提供者或传递依赖缺失时抛出 `GRAPH_VANILLA_PROVIDER_MISSING` 或 `GRAPH_VANILLA_PROVIDER_DEPENDENCY_MISSING`
+ */
 export const createGraphProviderDependencies = (
   rootKey: CoreProviderKey,
   options: GraphDefinitionOptions = {},

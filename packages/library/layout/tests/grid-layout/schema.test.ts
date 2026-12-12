@@ -15,7 +15,7 @@ import {
   GridAutoFlow,
   GridLayoutSchema,
   GridOverlap,
-  LayoutAlignment,
+  LayoutAlignmentWithBaseline,
   LayoutDistribution,
   LayoutItemKind,
 } from '../../src';
@@ -169,7 +169,7 @@ describe('GridLayout schema 和工厂', () => {
         columns: [{ kind: 'content', mode: 'natural' }],
         autoFlow: GridAutoFlow.Column,
         overlap: GridOverlap.Allow,
-        alignItems: LayoutAlignment.FirstBaseline,
+        alignItems: LayoutAlignmentWithBaseline.FirstBaseline,
         justifyContent: LayoutDistribution.SpaceEvenly,
         children: [],
       }),
@@ -177,7 +177,7 @@ describe('GridLayout schema 和工厂', () => {
     expect(() =>
       parseGridLayout({
         columns: [{ kind: 'fixed', value: 1 }],
-        children: [{ kind: 'grid', key: 'a', child, justifySelf: LayoutAlignment.FirstBaseline }],
+        children: [{ kind: 'grid', key: 'a', child, justifySelf: LayoutAlignmentWithBaseline.FirstBaseline }],
       }),
     ).toThrow();
     expect(() =>

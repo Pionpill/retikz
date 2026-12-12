@@ -51,6 +51,16 @@ Layout 不建立专用 solver registry 或 `defineLayout()` 扩展轴。三个�
 
 这些旧 ADR 的 Superseded 表示 owner 迁移；算法、几何和失败语义继续继承。Source 输入以当前稀疏契约为准：IR 使用 schema 的 input 类型，factory 与 adapter 保留作者省略字段，领域 resolve 复用 schema 默认补全 Canonical，LayoutItem key 可省略且不回写自动 key。旧文中的 Standard 路径、必填默认值和 adapter contribution 限制不再是当前公开契约；跨领域 provider contribution 复用 Core 通用装配机制
 
+### 共享对齐与分布词汇
+
+对齐与空间分布以 `@retikz/layout` 包根导出的三组同名常量、取值类型与 `Schema` 为准，取代 Standard ADR-007 至 ADR-010 中的旧命名（移除 `LayoutEdgeAlignment` 与 `LayoutEdgeAlignmentSchema`，原含基线的六值 `LayoutAlignment` 拆分为四值基础对齐与六值基线对齐）：
+
+- `LayoutAlignment` / `LayoutAlignmentSchema`：四个基础值 `start`、`center`、`end`、`stretch`，用于子项在槽位内的对齐。`stretch` 请求子项填满可用槽位，子容器自身的固定尺寸与尺寸上下限仍然生效。
+- `LayoutAlignmentWithBaseline` / `LayoutAlignmentWithBaselineSchema`：在基础四值上增加 `first-baseline` 与 `last-baseline`（共六值），用于支持基线的子项对齐轴；`FlexLayout` 的 `alignItems` / `alignSelf` 保持该六值类型，在 `column` / `column-reverse`（交叉轴为 `x`）下于 Schema 校验阶段拒绝基线值。
+- `LayoutDistribution` / `LayoutDistributionSchema`：复用四个基础值并增加 `space-between`、`space-around`、`space-evenly`（共七值），用于分配剩余空间；其中 `stretch` 仅对正剩余空间生效，在 `FlexLayout.alignContent` 中均分给多条布局行，在 `GridLayout` 的 `justifyContent` / `alignContent` 中均分给无固定上限的可伸展轨道。`FlexLayout.justifyContent` 使用六值 `FlexMainDistribution` / `FlexMainDistributionSchema`，排除 `stretch`（主轴伸展由子项 `grow` 控制）。
+
+外部 JSON 字符串、各字段可接受值域、默认值与求解算法保持不变。
+
 ### 公开入口
 
 `@retikz/layout` 根入口面向直接作者，导出三类 Layout 的 schema、输入 / IR / artifact 类型、Definition、factory、LayoutItem、共享 Box 词汇与 artifact schema。根入口不静态加载 Inspector，也不暴露低层 composition helper

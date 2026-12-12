@@ -33,7 +33,7 @@ import {
   triangleMarkProvider,
 } from './providers';
 
-/** Extension 提供的全部可选路径标记 Definition */
+/** 扩展包内置的全部路径标记定义集合，可直接注册到 Core 标记注册表 */
 export const extensionMarkDefinitions: ReadonlyArray<MarkDefinition> = [
   oplusMarkDefinition,
   otimesMarkDefinition,
@@ -51,7 +51,7 @@ export const extensionMarkDefinitions: ReadonlyArray<MarkDefinition> = [
   breakMarkDefinition,
 ];
 
-/** Extension 提供的全部路径标记 Provider */
+/** 扩展包内置的全部路径标记依赖提供者集合，用于向 Core 编译上下文批量注册路径标记能力 */
 export const extensionMarkProviders: ReadonlyArray<CoreDependencyProvider> = [
   oplusMarkProvider,
   otimesMarkProvider,

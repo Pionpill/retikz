@@ -1,9 +1,9 @@
 import type { RetikzErrorOptions, ValueOf } from '@retikz/foundation';
 import { RetikzError } from '@retikz/foundation';
 
-/** Standard 包结构化错误码 */
+/** Standard 包结构化错误码枚举 */
 export const RetikzStandardErrorCode = {
-  /** 作者输入或索引标识不满足组件声明约束 */
+  /** 调用方输入或标识引用不满足组件声明约束 */
   AuthoringInvalid: 'STANDARD_AUTHORING_INVALID',
   /** 组件几何参数或计算结果无效 */
   GeometryInvalid: 'STANDARD_GEOMETRY_INVALID',
@@ -23,9 +23,12 @@ export type RetikzStandardErrorCode = ValueOf<typeof RetikzStandardErrorCode>;
 /** Standard 包错误的构造参数 */
 export type RetikzStandardErrorOptions = RetikzErrorOptions<RetikzStandardErrorCode>;
 
-/** Standard 包在 authoring、几何和 lowering 阶段报告的结构化错误 */
+/** Standard 包在输入校验、几何计算、组件注册与编译展开阶段抛出的结构化错误 */
 export class RetikzStandardError extends RetikzError<RetikzStandardErrorCode> {
-  /** 创建 Standard 包结构化错误 */
+  /**
+   * 创建 Standard 包结构化错误实例
+   * @param options 错误码、描述消息、结构化详情与可选原因
+   */
   constructor(options: RetikzStandardErrorOptions) {
     super(options);
   }

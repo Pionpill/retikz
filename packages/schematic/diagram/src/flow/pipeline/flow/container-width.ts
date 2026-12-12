@@ -13,7 +13,7 @@ import { measureFlowLayoutElement } from '../../providers';
 import type { CanonicalFlowDiagram, CanonicalFlowElement, CanonicalFlowEntity } from '../../resolve';
 import { createFlowLayoutExecutionContext } from './layout-placement';
 
-/** 容器宽度配置无法满足时报告作者所在位置 */
+/** 抛出可定位至对应约束字段的宽度不可满足错误 */
 const widthFailure = (element: CanonicalFlowElement, reason: string): never => {
   throw new RetikzDiagramError({
     code: RetikzDiagramErrorCode.FlowConstraintUnsatisfiable,
@@ -33,7 +33,15 @@ const widthFailure = (element: CanonicalFlowElement, reason: string): never => {
   });
 };
 
-/** 在共享编排中确定同级容器预算，再重测需要增长的直接节点 */
+/**
+ * 求解设置了 `containerWidth: 'match-largest'` 的纵向线性容器，统一同级横向行或单行分组的宽度，并为启用 `itemWidth: 'fill'` 的行重新测量可拉伸实体
+ * @param diagram 已解析的规范 Flow 流程图模型
+ * @param input 初始测量得到的布局计算输入
+ * @param context 当前复合组件编译上下文
+ * @param remeasure 按分配宽度重新测量单个实体的回调
+ * @returns 写入 `allocatedWidth` 与重测实体尺寸的新布局计算输入
+ * @throws {RetikzDiagramError} 容器方向、子项结构或 `fill` 使用位置不满足约束时抛出 `DIAGRAM_FLOW_CONSTRAINT_UNSATISFIABLE`
+ */
 export const allocateFlowContainerWidths = (
   diagram: CanonicalFlowDiagram,
   input: InputFlowLayoutComputation,

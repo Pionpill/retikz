@@ -12,7 +12,13 @@ import { resolveArray } from './resolve';
 import { ArrayDirection, ArrayIndexPosition } from './schema';
 import type { IRArray } from './schema';
 
-/** 按轴累加单格尺寸与间距，内容只测量一次并复用 */
+/**
+ * 将数组声明编译为由单元格与可选索引带组成的核心绘图结果
+ * @description 会先规范化输入并对所有单元格及索引标签各测量一次，再沿行或列单轴依次排布。未显式指定固定尺寸或 `'content'` 宽度的单元格会统一采用同类最大测量尺寸，最后将回放后的索引元素与外框标签一并下沉为核心图元
+ * @param node 待编译的数组 IR 节点
+ * @param context 核心复合组件编译上下文，用于测量内容、回放子结果与构建下沉图元
+ * @returns 包含单元格、索引标签、外框装饰与整体占用尺寸的编译结果
+ */
 export const compileArray = (node: IRArray, context: CompositeCompileContext): CompositeCompileResult => {
   const {
     namespace: _namespace,

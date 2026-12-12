@@ -12,7 +12,7 @@ export type PlotThemeProviderProps = {
   children?: ReactNode;
 };
 
-/** 为 standalone Plot 子树注入 Plot-owned Theme definitions */
+/** 为子树内的独立 Plot 注入 Plot 主题样式定义 */
 export const PlotThemeProvider: FC<PlotThemeProviderProps> = props => {
   const { plotThemeDefinitions, children } = props;
   const parent = usePlotThemeDefinitions();

@@ -3,12 +3,12 @@ import type { FC } from 'react';
 
 import { ChartDisplayName } from '../display-name';
 
-/** Chart 坐标系声明属性 */
+/** `ChartCoordinate` 声明组件的属性 */
 export type ChartCoordinateProps = Readonly<{
-  /** 坐标系名简写或完整 Plot coordinate operation */
+  /** 坐标系名称简写或完整的 Plot 坐标系操作配置 */
   coordinate: InputChartCoordinate;
 }>;
 
-/** 声明 Chart 根坐标系 */
+/** 声明图表根级坐标系，作为具体图表组件的直接子声明使用 */
 export const ChartCoordinate: FC<ChartCoordinateProps> = () => null;
 ChartCoordinate.displayName = ChartDisplayName.ChartCoordinate;

@@ -109,7 +109,7 @@ export const buildPositionScale = (
   }
 };
 
-/** cartesian x scale 类型：含 <IntervalMark> 或 <IntervalMark> → band；否则按 <PlotScale dimension="x"> 或缺省 linear */
+/** 计算笛卡尔 x 轴比例尺：需要带宽分组时使用 `band`，否则按显式声明或默认 `linear` 构造 */
 export const buildCartesianXScale = (forceBand: boolean, explicit: InputPlotScale | undefined): IRPlotScale => {
   if (forceBand && explicit !== undefined && explicit.type !== 'band') {
     throw new RetikzPlotVanillaError(
@@ -122,7 +122,7 @@ export const buildCartesianXScale = (forceBand: boolean, explicit: InputPlotScal
   return buildPositionScale(AUTO_X, explicit?.type ?? 'linear', explicit);
 };
 
-/** cartesian y（值轴）scale 类型：含 <IntervalMark>（heatmap 双 band）→ band；否则按 <PlotScale dimension="y"> 或缺省 linear；log / sqrt 由 lowering L1 守住仅 point/line */
+/** 计算笛卡尔 y 轴比例尺：存在二维区间带宽时使用 `band`，否则按显式声明或默认 `linear` 构造 */
 export const buildCartesianYScale = (hasRect: boolean, explicit: InputPlotScale | undefined): IRPlotScale => {
   if (hasRect && explicit !== undefined && explicit.type !== 'band') {
     throw new RetikzPlotVanillaError(
@@ -136,8 +136,8 @@ export const buildCartesianYScale = (hasRect: boolean, explicit: InputPlotScale 
 };
 
 /**
- * polar 角向 scale 类型推断：IntervalMark angle → linear（连续累积角界）；IntervalMark x/y → band（径向柱分类）；
- *   闭合 line（雷达）→ point（类别落等距点）；否则 linear（极坐标折线）
+ * 推断极坐标角向比例尺类型
+ * @description 扇区按连续累积角界采用 `linear`，径向柱状分类采用 `band`，闭合折线采用 `point`，其余默认 `linear`
  */
 export const buildAngleScale = (
   collected: PlotDeclarationNormalizationState,

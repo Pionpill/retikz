@@ -57,11 +57,11 @@ export const assertDataTransformResult = (expected: FieldModel, result: DataTran
 };
 
 /**
- * 接入规范结果的完整模型；空行仍保留未定字段与分类顺序
- * @param resolution 用于核对最终字段模型的语义计划
- * @param result 含规范值行和完整字段模型的计算结果
- * @returns 使用结果行与字段模型创建的数据视图，空行仍保留模型
- * @throws {RetikzDataError} 结果模型或已确定类型的字段值不符合预期
+ * 校验变换结果并构造 `DataView`；即使行数组为空仍保留完整字段模型与分类顺序
+ * @param resolution 用于核对最终输出模型的语义计划
+ * @param result 包含规范数据行与字段模型的计算结果
+ * @returns 校验通过后构造的 `DataView`
+ * @throws {RetikzDataError} 结果字段模型或值域与预期不符时抛出
  */
 export const ingestDataTransformResult = (
   resolution: DataTransformResolution,
@@ -72,7 +72,11 @@ export const ingestDataTransformResult = (
   return createDataView(result.rows, result.model);
 };
 
-/** 取消终止请求，不被解释为 unsupported */
+/**
+ * 检查取消信号是否已触发，已中止时立即抛出取消错误
+ * @param signal 可选请求取消信号
+ * @throws {RetikzDataError} `signal.aborted` 为 `true` 时抛出
+ */
 export const assertDataExecutionActive = (signal?: AbortSignal): void => {
   if (signal?.aborted) throw new RetikzDataError('data: execution cancelled', { cause: signal.reason });
 };

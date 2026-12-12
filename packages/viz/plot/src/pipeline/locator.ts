@@ -242,7 +242,7 @@ export const buildPlotLocatorFromDataArtifact = (
         contextMatches(entry.meta, opts),
     );
 
-  /** path mark没有独立datum Node时，从本次lowering artifact投影结构锚点 */
+  // path 图元没有独立 datum Node 时，从本次下沉产物投影结构锚点
   const structuralPathAnchorAt = (
     markIndex: number,
     transformedIndex: number,
@@ -348,7 +348,7 @@ export const buildPlotLocatorFromDataArtifact = (
     let count = 0;
 
     for (const [transformedIndex, row] of rows.entries()) {
-      // 系列值匹配：先精确相等，再宽松字符串比对（resolve 的 '5' 字符串 token 匹配数值 5；#4）
+      // 系列值匹配：先精确相等，再按字符串比对（兼容 resolve 传入的字符串形式数值）
       const fieldValue = resolveFieldPath(row, seriesField);
       if (fieldValue !== value && String(fieldValue) !== String(value)) continue;
 
@@ -441,8 +441,12 @@ export const buildPlotLocatorFromDataArtifact = (
 };
 
 /**
- * 用与 Plot 编译使用同一份spec、datasets与options创建locator
- * @description locator直接消费一次完整lowering的Scene与runtime artifact，避免重放prepare、transform与frame链
+ * 使用与 Plot 编译相同的 `spec`、`datasets` 和 `options` 创建场景锚点定位器
+ * @description 定位器直接消费一次完整下沉产出的场景与运行时产物；当数据集缺失或画布尺寸非法时返回恒返回 `null` 的空定位器
+ * @param spec Plot IR 节点
+ * @param datasets 外部数据集映射表
+ * @param options 布局、扩展定义与主题等独立编译选项
+ * @returns 支持按数据项、系列值或点路径地址查询场景锚点的定位器
  */
 export const createPlotLocator = (
   spec: IRPlot,

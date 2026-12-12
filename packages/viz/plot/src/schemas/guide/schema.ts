@@ -415,12 +415,12 @@ export const AxisTickLabelLayoutSchema = union([
   }),
 ]).describe('Axis tick label adaptive layout strategy');
 
-/** Axis tick 与 label 中心之间的非负间距 */
+/** 校验坐标轴刻度末端与标签中心之间的非负间距 */
 export const AxisTickLabelGapSchema = LayoutGapSchema.describe(
   'Non-negative gap between an axis tick end and its label center.',
 );
 
-/** Axis tick label 带与 title 中心之间的非负间距 */
+/** 校验坐标轴刻度标签带与标题中心之间的非负间距 */
 export const AxisTitlePaddingSchema = LayoutGapSchema.describe(
   'Non-negative padding from the axis tick label band to the title center.',
 );
@@ -526,22 +526,22 @@ export const AxisTitleSchema = strictObject({
   ...GuideTextStyleSchema.shape,
 }).describe('Axis title text block and style');
 
-/** Legend swatch 的基准尺寸 */
+/** 校验图例色块的基准尺寸 */
 export const LegendSwatchSizeSchema = PositiveNumberSchema.describe('Positive legend swatch size in user units.');
 
-/** Legend ramp 的主轴长度 */
+/** 校验连续色带图例的主轴长度 */
 export const LegendRampLengthSchema = PositiveNumberSchema.describe('Positive legend ramp length in user units.');
 
-/** Legend ramp 的短轴厚度 */
+/** 校验连续色带图例的短轴厚度 */
 export const LegendRampThicknessSchema = PositiveNumberSchema.describe('Positive legend ramp thickness in user units.');
 
-/** Legend symbol 的目标视觉盒尺寸 */
+/** 校验图例符号的目标视觉盒尺寸 */
 export const LegendSymbolSizeSchema = PositiveNumberSchema.describe('Positive legend symbol box size in user units.');
 
-/** Legend symbol 在 fit 后应用的正比例 */
+/** 校验图例符号在尺寸适配后应用的正缩放比例 */
 export const LegendSymbolScaleSchema = PositiveNumberSchema.describe('Positive legend symbol scale factor.');
 
-/** Legend 内部相邻内容的非负间距 */
+/** 校验图例内部相邻内容之间的非负间距 */
 export const LegendLayoutGapSchema = LayoutGapSchema.describe('Non-negative legend layout gap in user units.');
 
 /** 校验图例视觉样式，位置、朝向和刻度等语义仍由图例根字段控制 */

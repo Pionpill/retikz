@@ -59,7 +59,13 @@ const mergeSourceValue = (base: unknown, override: unknown, field: string | unde
 const hasPlotDefaultsValue = (defaults: IRPlotDefaults | undefined): boolean =>
   defaults !== undefined && hasDefinedValue(defaults);
 
-/** 按正式 Source 粒度合并 Plot defaults */
+/**
+ * 按字段粒度合并两份 Plot 视觉默认配置
+ * @description 数组、标量、`false`、`null`、`font`、`textOverflow` 以及不同判别值的对象整体替换；其余对象逐字段深合并，空对象与空 `font` 不覆盖基线
+ * @param base 基础 Plot 默认配置
+ * @param override 稀疏覆盖配置
+ * @returns 合并后的新 Plot 默认配置对象
+ */
 export const mergePlotDefaults = (
   base: IRPlotDefaults | undefined,
   override: IRPlotDefaults | undefined,

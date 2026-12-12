@@ -32,7 +32,11 @@ const pathStepSchema = createPathStepSchema(
   PlotPathStepAxisTargetSchema,
 ).describe('Path construction after data position projection, with Core geometry parameters');
 
+/** 数据绑定路径步骤 IR */
 export type IRPlotPathStep = ZodInfer<typeof pathStepSchema>;
-/** 数据绑定步骤的持久化入口，隐藏组合 schema 的内部类型展开 */
+
+/** 数据绑定步骤的公开解析契约，隐藏组合 schema 的内部类型展开 */
 export const PlotPathStepSchema: ZodType<IRPlotPathStep> = pathStepSchema;
+
+/** 数据绑定路径步骤可引用的目标，支持绘图坐标、数据位置编码或图元实例引用 */
 export type IRPlotPathStepTarget = ZodInfer<typeof PlotPathStepTargetSchema>;

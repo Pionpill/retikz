@@ -1,5 +1,4 @@
 import type {
-  Transform,
   CompileOccurrenceLocator,
   CompositeEvaluationResult,
   IRComposite,
@@ -32,6 +31,7 @@ import { bindGeneratedSceneChildren, sceneOutputCapture } from '../../provenance
 import type { CompileRuntime, CompositeCompileOwner } from '../../runtime';
 import { enterContext } from '../../runtime';
 import { createCompileChildPath, formatCompileOccurrence, freezeCompileArtifact } from '../../shared';
+import type { PreparedChildSite } from '../_shared';
 import type { SubtreeCompileOptions, SubtreeCompileRuntime } from '../subtree';
 import { createCompositeCallbackContext } from './context';
 import { createCompositeDeclarations, materializeCompositeDeclaration, cacheablePage } from './declarations';
@@ -49,12 +49,11 @@ import {
 } from './output-list';
 import { preflightCompositeOutputs } from './preflight';
 import type { CompositeProbeContext } from './probe';
-import type { CompositeExecutionContext, CompositeMemoSlot } from './types';
+import type { CompositeExecutionContext, CompositeMemoSlot, CompositeOutputTarget } from './types';
 
-/** 当前组件的执行模式、测量轴及输出来源归属 */
+/** 当前组件的执行模式、测量轴及增量槽位 */
 type CompositeCompileOptions = Pick<SubtreeCompileOptions, 'probe' | 'measurementAxis'> & {
-  /** 当前组件的语义来源 owner */
-  semanticOwner?: CompileOwnerKey;
+  /** 作者实例的增量记忆槽位 */
   memoSlot?: CompositeMemoSlot;
 };
 
@@ -269,32 +268,23 @@ const compileCompositeLayout = (
   };
   /** 写入组件产物前，统一检查输出句柄和 replay 凭证的归属、重复使用及裁剪信息 */
   if (compositeArtifact !== undefined) frame.state.artifacts.push(compositeArtifact);
-  const compileChildren = (
-    outputs: typeof children,
-    offset: number,
-    target: SubtreeCompileRuntime,
-    parent: CompileOccurrenceLocator,
-    segment: 'output' | 'scopeChild',
-    parentOwner?: CompileOwnerKey,
-    transforms?: ReadonlyArray<Transform>,
-  ) => {
-    const preparedOutputs = preflightCompositeOutputs(context, outputs, owner);
+  const compileChildren = (outputs: typeof children, target: CompositeOutputTarget, offset = 0) => {
+    const prepared = preflightCompositeOutputs(context, outputs, owner);
     compileCompositeOutputChildren(
-      context,
+      { execution: context, owner, compositeDepth: compositeDepth + 1, prepared },
       outputs,
-      offset,
       target,
-      parent,
-      segment,
-      compositeDepth + 1,
-      owner,
-      preparedOutputs,
-      parentOwner,
-      transforms,
+      { offset },
     );
   };
+  const rootTarget: CompositeOutputTarget = {
+    frame: outputFrame,
+    parentOccurrence: occurrence,
+    scopeSegment: 'output',
+    semanticOwner,
+  };
   const tree = result.tree;
-  if (!tree) compileChildren(children, 0, outputFrame, occurrence, 'output', semanticOwner);
+  if (!tree) compileChildren(children, rootTarget);
   else {
     if (semanticOwner && runtime.state.execution.provenanceTracker?.[sceneOutputCapture]) {
       const slotsOf =
@@ -321,19 +311,18 @@ const compileCompositeLayout = (
         // 只替换 children 的遍历方式；Scope 本身仍走普通 IR 的诊断、裁剪与来源通路
         const scope: IRScope = { type: 'scope', ...props, children: [] };
         host.registerScopeChildren(scope, (target, transforms) =>
-          runPages(
-            list,
-            provided
+          runPages(list, {
+            frame: provided
               ? {
                   context: { ...target.context, subtreeContext: enterContext(target.context.subtreeContext, provided) },
                   state: target.state,
                 }
               : target,
-            parent,
-            'scopeChild',
-            target.context.compileOwner,
-            transforms,
-          ),
+            parentOccurrence: parent,
+            scopeSegment: 'scopeChild',
+            semanticOwner: target.context.compileOwner,
+            authoredPreliminaryTransforms: transforms,
+          }),
         );
         return scope;
       },
@@ -341,7 +330,13 @@ const compileCompositeLayout = (
       pagedScope: (props, list, parent) => {
         const handle = createCompositeScopeChild(session, owner, props, []);
         context.scopes!.set(session.outputChildren.get(handle)!.child, (target, parentOwner, transforms) =>
-          runPages(list, target, parent, 'scopeChild', parentOwner, transforms),
+          runPages(list, {
+            frame: target,
+            parentOccurrence: parent,
+            scopeSegment: 'scopeChild',
+            semanticOwner: parentOwner,
+            authoredPreliminaryTransforms: transforms,
+          }),
         );
         return handle;
       },
@@ -364,14 +359,8 @@ const compileCompositeLayout = (
         return createCompositeReplayChild(session, owner, evaluated.result, wrapper);
       },
     };
-    const runPages = (
-      list: typeof tree,
-      targetFrame: SubtreeCompileRuntime,
-      parent: CompileOccurrenceLocator,
-      segment: 'output' | 'scopeChild',
-      parentOwner?: CompileOwnerKey,
-      transforms?: ReadonlyArray<Transform>,
-    ) => {
+    const runPages = (list: typeof tree, target: CompositeOutputTarget) => {
+      const { frame: targetFrame, parentOccurrence: parent, scopeSegment: segment } = target;
       let closed = true;
       for (const [pageIndex, page] of list.pages.entries()) {
         const offset = pageIndex * compositePageSize;
@@ -379,19 +368,15 @@ const compileCompositeLayout = (
           sourcePath: parent.sourcePath,
           expansionPath: [...parent.expansionPath, { kind: segment, index }],
         });
-        const compile = (target: SubtreeCompileRuntime) =>
+        const compile = (pageFrame: SubtreeCompileRuntime) =>
           compileChildren(
             result.canBorrowChildren && tree === list && children.length
               ? children.slice(offset, offset + page.length)
               : page.map((item, i) =>
                   materializeCompositeDeclaration(item, position(offset + i), operations, list.duplicates),
                 ),
+            pageFrame === targetFrame ? target : { ...target, frame: pageFrame },
             offset,
-            target,
-            parent,
-            segment,
-            parentOwner,
-            transforms,
           );
         if (
           list.pages.length > 1 &&
@@ -418,7 +403,7 @@ const compileCompositeLayout = (
       }
       return closed;
     };
-    const closed = runPages(tree, outputFrame, occurrence, 'output', semanticOwner);
+    const closed = runPages(tree, rootTarget);
     if (slot)
       slot.closedChildren =
         closed && !tree.authors && explicitAllocation === undefined && explicitAlignmentGuides === undefined;
@@ -439,14 +424,13 @@ const compileCompositeLayout = (
 export const compileComposite = (
   execution: CompositeExecutionContext,
   ir: IRComposite,
-  index: number,
   frame: SubtreeCompileRuntime,
-  occurrence: CompileOccurrenceLocator,
-  compositeDepth: number,
+  site: PreparedChildSite,
   options: CompositeCompileOptions = {},
 ): LayoutContribution | undefined => {
   const { runtime, host } = execution;
-  const { probe, measurementAxis, semanticOwner } = options;
+  const { index, occurrence, compositeDepth, semanticOwner } = site;
+  const { probe, measurementAxis } = options;
   if (ir.paintOnly || ir.pointerEvents)
     frame = {
       state: frame.state,

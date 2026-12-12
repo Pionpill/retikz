@@ -17,6 +17,7 @@ import type {
 } from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
 
+import type { CompileOwnerKey } from '../../provenance';
 import type { CompositeReplayTransaction, CompileRuntime } from '../../runtime';
 import type { PendingPathEmission } from '../leaf';
 import type { ScopeExecutionSteps } from '../scope';
@@ -110,4 +111,30 @@ export type TreeOutputState = {
   pendingPathCount: number;
   /** 仅增量作者实例及其试算子树携带 */
   compositeDispatcher?: CompositeElementDispatcher;
+};
+
+/** 单个子树执行器的运行环境与输出状态配对 */
+export type TreeExecutionHost = {
+  /** 当前编译运行环境 */
+  runtime: CompileRuntime;
+  /** 当前子树输出的排序与延迟路径计数 */
+  output: TreeOutputState;
+};
+
+/** 单个子元素在当前层的索引、出现位置与来源归属 */
+export type ChildCompileSite = {
+  /** 当前层中的声明或输出下标 */
+  index: number;
+  /** 编译期出现位置 */
+  occurrence: CompileOccurrenceLocator;
+  /** 语义归属标识（开启来源追踪时提供） */
+  semanticOwner?: CompileOwnerKey;
+};
+
+/** 已准备出现位置、展开深度与生成标记的子元素编译位点 */
+export type PreparedChildSite = ChildCompileSite & {
+  /** 当前组件展开深度 */
+  compositeDepth: number;
+  /** 是否来自组件输出生成 */
+  generated: boolean;
 };

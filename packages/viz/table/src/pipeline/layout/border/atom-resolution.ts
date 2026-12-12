@@ -4,7 +4,7 @@ import { deepFreeze } from '../../../shared';
 import type { CompiledTableBorderAtom, TableBorderAtom } from './types';
 import { tableBorderSourceOrderKey } from './types';
 
-/** 按 conflict tuple 把更高优先候选排在前面 */
+/** 按冲突优先级元组比较两条边框候选，优先级更高的排在前面 */
 const compareContributions = (left: TableBorderContribution, right: TableBorderContribution): number => {
   if (left.priority !== right.priority) return left.priority < right.priority ? 1 : -1;
   if (left.specificity !== right.specificity) return right.specificity - left.specificity;
@@ -23,7 +23,7 @@ const compareContributions = (left: TableBorderContribution, right: TableBorderC
 
 const sideRank = { top: 0, right: 1, bottom: 2, left: 3 } as const;
 
-/** 按 collapse numeric key 或 separate row/column/side 形成 canonical atom 顺序 */
+/** 按合并模式的数值边界键或独立模式的行列边顺序排列原子边段 */
 const compareAtoms = (left: TableBorderAtom, right: TableBorderAtom): number => {
   const leftParts = left.key.split(':');
   const rightParts = right.key.split(':');
@@ -46,11 +46,16 @@ const compareAtoms = (left: TableBorderAtom, right: TableBorderAtom): number => 
   return left.key.localeCompare(right.key);
 };
 
-/** 按 canonical conflict tuple 解析 Border Graph atom winners */
+/**
+ * 按规范冲突优先级规则解析每个原子边段的最终胜出边框候选
+ * @param atoms 待解析的原子边段列表
+ * @returns 已按规范顺序排列并递归冻结的原子边段解析结果
+ * @throws {RetikzTableError} 当原子边段键重复、几何非法、缺少候选或贡献键不合法时抛出
+ */
 export const resolveCanonicalTableBorderAtoms = (
   atoms: ReadonlyArray<TableBorderAtom>,
 ): ReadonlyArray<CompiledTableBorderAtom> => {
-  /** 验证 atom 几何为 finite 正向轴对齐线段 */
+  // 校验原子边段几何为有限且正向的轴对齐线段
   const assertAtomGeometry = (atom: TableBorderAtom): void => {
     const values = [atom.start.x, atom.start.y, atom.end.x, atom.end.y];
     if (!values.every(Number.isFinite)) {

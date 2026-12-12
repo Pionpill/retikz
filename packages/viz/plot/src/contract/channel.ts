@@ -189,10 +189,18 @@ export type MarkChannels = {
   descriptors?: ReadonlyArray<ScaleDescriptor>;
 };
 
-/** 获取字段绑定的字段路径，不解释固定属性 */
+/**
+ * 获取字段通道绑定的字段路径
+ * @param channel 通道绑定（字段名字符串或 `{ field, scale }` 对象）
+ * @returns 对应的数据字段路径
+ */
 export const channelField = (channel: IRPlotChannel): string => (typeof channel === 'string' ? channel : channel.field);
 
-/** 获取字段绑定显式指定的比例尺名称 */
+/**
+ * 获取字段通道绑定中显式指定的比例尺名称
+ * @param channel 通道绑定（字段名字符串或 `{ field, scale }` 对象）
+ * @returns 显式绑定的比例尺名称；使用字段名简写时返回 `undefined`
+ */
 export const channelScale = (channel: IRPlotChannel): string | undefined =>
   typeof channel === 'string' ? undefined : channel.scale;
 
@@ -218,42 +226,42 @@ export type ChannelResolution<T> = {
 };
 
 /**
- * 通道的输出空间
- * @description 用判别 union 描述 range / palette，避免 number 通道配 symbol 调色板这类非法组合
+ * 通道的输出空间定义
+ * @description 按输出值类型区分默认区间或符号调色板，避免不兼容的值域组合
  */
 export type ChannelOutputSpace =
   | {
-      /** 区分颜色、数值、符号及其他 JSON 视觉值 */
+      /** 颜色输出空间 */
       outputKind: 'color';
     }
   | {
-      /** 区分颜色、数值、符号及其他 JSON 视觉值 */
+      /** 数值输出空间 */
       outputKind: 'number';
       /** 数值通道缺省的输出区间 */
       range: readonly [number, number];
-      /** 是否把连续映射结果限制在输出区间内 */
+      /** 是否将连续映射结果限制在输出区间内 */
       clamp?: boolean;
     }
   | {
-      /** 区分颜色、数值、符号及其他 JSON 视觉值 */
+      /** 符号形状输出空间 */
       outputKind: 'symbol';
       /** 符号通道可选用的形状序列 */
       palette: ReadonlyArray<IRShapeValue>;
     }
   | {
-      /** 区分颜色、数值、符号及其他 JSON 视觉值 */
+      /** 布尔输出空间 */
       outputKind: 'boolean';
     }
   | {
-      /** 区分颜色、数值、符号及其他 JSON 视觉值 */
+      /** 数组输出空间 */
       outputKind: 'array';
     }
   | {
-      /** 区分颜色、数值、符号及其他 JSON 视觉值 */
+      /** 对象输出空间 */
       outputKind: 'object';
     }
   | {
-      /** 区分颜色、数值、符号及其他 JSON 视觉值 */
+      /** 任意 JSON 值输出空间 */
       outputKind: 'json';
     };
 
@@ -382,9 +390,9 @@ export type MarkChannelDefinition<T extends ChannelValue = ChannelValue> = BaseC
 export type NodeChannelDefinition<T extends ChannelValue = ChannelValue> = BaseChannelDefinition<
   typeof ChannelDefinitionKind.Node
 > & {
-  /** 输出空间 + 默认范围 / 调色板 */
+  /** 输出空间与默认范围或调色板 */
   output: ChannelOutputSpace;
-  /** legend 形态（size→梯度气泡 / opacity→ramp / shape→symbol）；无 legend 的通道省略 */
+  /** 图例呈现形式（如 `size` 对应分级符号、`opacity` 对应连续色带、`shape` 对应符号）；无图例时省略 */
   legend?: 'swatch' | 'ramp' | 'size' | 'symbol';
   /** 结合数据上下文与图元绑定，返回逐行解析器及可选图例描述；无绑定时返回 undefined */
   resolve: (ctx: NodeChannelDefinitionResolveContext, mark: IRPlotMark) => ChannelResolution<T> | undefined;
@@ -423,9 +431,9 @@ export type ScopeChannelDefinition<T extends ChannelValue = ChannelValue> = Base
 export type PathChannelDefinition<T extends ChannelValue = ChannelValue> = BaseChannelDefinition<
   typeof ChannelDefinitionKind.Path
 > & {
-  /** 输出空间 + 默认范围 / 调色板 */
+  /** 输出空间与默认范围或调色板 */
   output: ChannelOutputSpace;
-  /** legend 形态（opacity→ramp / strokeWidth→size）；无 legend 的通道省略 */
+  /** 图例呈现形式（如 `opacity` 对应连续色带、`strokeWidth` 对应分级符号）；无图例时省略 */
   legend?: 'swatch' | 'ramp' | 'size' | 'symbol';
   /** 结合数据上下文与图元绑定，返回逐行解析器及可选图例描述；无绑定时返回 undefined */
   resolve: (ctx: PathChannelDefinitionResolveContext, mark: IRPlotMark) => ChannelResolution<T> | undefined;
@@ -464,10 +472,10 @@ export type ChannelDefinition<T extends ChannelValue = ChannelValue> =
   | PathChannelDefinition<T>;
 
 /**
- * 定义一个通道（统一入口）；具体 kind 决定解析后进入 position / mark / scope / node / path 哪条消费路径
- * @param def 包含种类判别、绑定读取或解析回调的通道定义
- * @returns 原样返回传入的定义对象，不执行注册或解析
+ * 定义通用通道，按 `kind` 决定解析后进入 position、label、mark、scope、node 或 path 消费路径
  * @template T 原样返回的具体通道定义类型
+ * @param def 包含种类判别、绑定读取或解析回调的通道定义
+ * @returns 原样返回传入的通道定义对象
  */
 export const defineChannel = <T extends ChannelDefinition>(def: T): T => def;
 
@@ -568,7 +576,11 @@ export type AnyChannelDefinition =
       deliver: (path: IRPath, value: never, context: PathChannelDeliveryContext) => void;
     };
 
-/** 定义标签通道，不创建独立 registry */
+/**
+ * 定义标签字段通道，复用统一通道注册、解析与投递链路
+ * @param definition 标签通道定义；`kind` 可省略，返回时固定为 `ChannelDefinitionKind.Label`
+ * @returns 补充种类判别后的标签通道定义对象
+ */
 export const defineLabelChannel = (
   definition: WithOptionalProperties<LabelChannelDefinition, 'kind'>,
 ): LabelChannelDefinition => ({ ...definition, kind: ChannelDefinitionKind.Label });

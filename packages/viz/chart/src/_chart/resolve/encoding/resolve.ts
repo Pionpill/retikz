@@ -5,11 +5,14 @@ import { resolveChartEncodingTransforms } from './transform';
 import type { ChartEncodingFieldConsumer } from './types';
 
 /**
- * 把 exact recipe field mappings 解析为 direct bindings 与有序 Plot operations
- * @description schema 继续由具体 chartType 拥有；该 helper 只编排 owner Definition、ordered slots 与 consumer 连接
- * @template TSource 当前 chartType 的精确 Chart 输入声明类型，关联 recipe 与运行时组装
- * @template TEncodingSlot 当前 recipe 允许的字段映射槽位名称
+ * 将配方的精确字段映射解析为直接字段绑定、派生聚合变换与比例尺连接
+ * @template TSource 当前 chartType 的精确 Chart Source IR 类型
+ * @template TEncodingSlot 当前配方允许的字段映射槽位名称
  * @template TConsumerSlot 当前消费方实际使用的字段映射槽位子集
+ * @param context 包含已校验 Chart Source、字段映射与运行期注册表的解析上下文
+ * @param encodingSlots 当前配方的有序编码槽位列表
+ * @param consumers 各编码槽位对应的字段与比例尺消费声明
+ * @returns 包含直接字段投影、聚合变换与比例尺绑定的解析结果
  */
 export const resolveChartEncodingMappings = <
   TSource extends IRChartSource,

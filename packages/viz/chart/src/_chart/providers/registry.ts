@@ -184,7 +184,7 @@ const runtimeDefinitionKeys = [
   'channels',
 ] as const satisfies ReadonlyArray<keyof ChartRuntimeDefinitionOptions>;
 
-/** 确保同一Chart provider中的recipe共享同一组Plot lowering runtime Definition */
+/** 校验同一 Chart provider 中的配方共享同一组 Plot lowering 运行期定义 */
 const sharedRuntimeDefinitionsOf = (
   contributions: ReadonlyArray<Pick<ChartRecipeProviderContribution, 'runtimeDefinitions'>>,
 ): ChartRuntimeDefinitionOptions => {
@@ -206,7 +206,7 @@ const sharedRuntimeDefinitionsOf = (
   return shared;
 };
 
-/** 复用Data / Plot owner registry resolver建立Chart encoding runtime sidecar */
+/** 复用 Data 与 Plot 注册表解析器建立 Chart 编码运行期定义映射 */
 const resolveEncodingRuntime = (definitions: ChartRuntimeDefinitionOptions): ChartEncodingRuntime => {
   try {
     return Object.freeze({
@@ -231,8 +231,11 @@ const duplicateDefinition = (label: string, key: string): RetikzChartError =>
   });
 
 /**
- * 解析数据准备与正式编译共用的 recipe 注册表
- * @template TSource 当前 chartType 的精确 Chart 输入声明类型，关联 recipe 与运行时组装
+ * 合并并校验当前编译边界的配方、schema 与编码运行期注册表
+ * @template TSource 当前 chartType 的精确 Chart Source IR 类型
+ * @param contributions 同属一个 family 的 Chart 配方 contribution 列表
+ * @returns 不含命名主题映射的配方注册表对象
+ * @throws {RetikzChartError} 当列表为空、family 不一致、schema 标识不匹配、槽位非法或存在重复配方时抛出
  */
 export const resolveChartRecipeRegistry = <TSource extends IRChartSource>(
   contributions: ReadonlyArray<InputChartRecipeProviderContribution<TSource>>,
@@ -290,7 +293,13 @@ export const resolveChartRecipeRegistry = <TSource extends IRChartSource>(
   });
 };
 
-/** 在正式编译边界合并命名主题及其继承链 */
+/**
+ * 在正式编译边界合并配方注册表与命名主题定义，并校验主题继承链
+ * @template TSource 当前 chartType 的精确 Chart Source IR 类型
+ * @param contributions 同属一个 family 的 Chart 配方 contribution 列表
+ * @returns 包含配方、主题、联合 schema 与运行期定义的完整注册表
+ * @throws {RetikzChartError} 当配方注册失败、主题定义非法、主题重名、父主题缺失或存在继承环时抛出
+ */
 export const resolveChartProviderRegistry = <TSource extends IRChartSource>(
   contributions: ReadonlyArray<InputChartRecipeProviderContribution<TSource>>,
 ): ChartProviderRegistry => {

@@ -9,7 +9,7 @@ import { GraphDisplayName } from '../display-name';
 import type { GraphEmbeddableComponent } from '../embeddable-component';
 import { collectRelationInput } from './authoring';
 
-/** Relation Source 的 React 编写参数 */
+/** `<Relation>` 组件属性；路由可通过 `route`、`way` 或 JSX `<Step>` 子节点三选一声明，全部省略时直连起止端点 */
 export type RelationProps = Omit<InputRelation, 'type' | 'route' | 'way'> &
   (
     | { route: Array<IRGraphRelationRouteStep>; way?: never; children?: never }
@@ -22,7 +22,7 @@ const createRelationInput = (props: Readonly<Record<string, unknown>>, context: 
 
 const RelationComponent: FC<RelationProps> = () => null;
 
-/** 将 Relation Source 接入 React 编写流程 */
+/** 在 React 中声明一条 Graph 语义关系，支持通过 `route`、`way` 或 `<Step>` 子节点自定义路径 */
 export const Relation = RelationComponent as GraphEmbeddableComponent<RelationProps>;
 
 Relation.displayName = GraphDisplayName.Relation;

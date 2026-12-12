@@ -52,42 +52,42 @@ const hasExplicitContinuousRange = (def: IRPlotScaleOperation): boolean =>
 
 /**
  * 二维笛卡尔运行时坐标帧
- * @description 由 IR 坐标配置和 x/y scale 解析得到，lowering 阶段通过它把数据通道值投影成屏幕坐标。
- *   该类型描述可执行的投影能力，不等同于 schemas 层的 JSON IR 类型
+ * @description 封装水平 `x` 与垂直 `y` 位置比例尺、点投影及轴对齐矩形单元投影能力
  */
 export type CartesianCoordinateFrame = {
-  /** 判别字段：2D 笛卡尔 */
+  /** 判别字段：二维笛卡尔坐标系 */
   type: typeof BuiltinPlotCoordinate.Cartesian2D;
-  /** 位置角色序（[x, y]）；mark 按此序取 encoding 通道值 */
+  /** 位置角色顺序（`['x', 'y']`） */
   roles: ReadonlyArray<DimensionRole>;
-  /** x（水平）位置 scale */
+  /** 水平 `x` 位置比例尺 */
   primary: PositionScale;
-  /** y（垂直）位置 scale */
+  /** 垂直 `y` 位置比例尺 */
   secondary: PositionScale;
-  /** 按通用 coordinate contract 暴露各 role 的位置 scale */
+  /** 按通用坐标契约暴露各角色的位置比例尺 */
   roleScales: Partial<Record<DimensionRole, PositionScale>>;
-  /** 投影：[primary.coordinate(x), secondary.coordinate(y)]；任一非有限 → null */
+  /** 将 `(x, y)` 原始值投影为屏幕坐标；任一结果非有限时返回 `null` */
   project: (primaryValue: unknown, secondaryValue: unknown) => Position | null;
-  /** N 通道投影：按 roles 序传值（[x, y]），内部委托 project；任一非有限 → null */
+  /** 按 `[x, y]` 顺序投影角色值；任一结果非有限时返回 `null` */
   projectRoles: (values: ReadonlyArray<unknown>) => Position | null;
-  /** 原始 x/y 经 position scale 映射 */
+  /** 将原始 `x`、`y` 值映射为比例尺输出值 */
   mapRoles: (values: ReadonlyArray<unknown>) => ReadonlyArray<number> | null;
-  /** 已映射 x/y 直接解释为屏幕位置 */
+  /** 将已映射的 `x`、`y` 数值直接转换为屏幕坐标 */
   projectMappedRoles: (values: ReadonlyArray<number>) => Position | null;
   /** 直角坐标线段投影 */
   projectSegment: NonNullable<CoordinateFrame['projectSegment']>;
-  /** 笛卡尔 role-space containment 边界度量 */
+  /** 笛卡尔坐标系的角色空间边界约束度量 */
   placementBoundary: NonNullable<CoordinateFrame['placementBoundary']>;
-  /** 映射后角色递增时的屏幕切向 */
+  /** 映射后角色递增时的屏幕切向量 */
   tangentAt?: CoordinateFrame['tangentAt'];
-  /** 正交 cell → 轴对齐矩形（闭式快路）：position = 两区间中点、width/height = 区间跨度 */
+  /** 将正交单元闭式投影为轴对齐矩形，中心为区间中点、宽高为区间跨度 */
   projectCell: (cell: Cell) => CellGeometry;
 };
 
 /**
- * 建二维笛卡尔运行时坐标帧
- * @description primary 是 x 角色位置 scale，secondary 是 y 角色位置 scale；返回的 frame 同时提供点投影与 rect cell 快路。
- *   这是 lowering 内部的运行时对象，不进入 JSON IR，也不从根入口暴露给用户作为构造公共坐标系的主路径
+ * 创建二维笛卡尔运行时坐标帧
+ * @param primary `x` 角色的位置比例尺
+ * @param secondary `y` 角色的位置比例尺
+ * @returns 具备点投影与轴对齐矩形单元投影能力的二维笛卡尔坐标帧
  */
 export const createCartesianCoordinate = (
   primary: PositionScale,
@@ -148,44 +148,46 @@ export const createCartesianCoordinate = (
 
 /**
  * 一维笛卡尔运行时坐标帧
- * @description 用单一位置 scale 沿 horizontal/vertical 方向投影，另一屏幕维度固定在 baseline。
- *   适用于单轴图形或 1D 坐标语法解析后的 lowering；它仍然产出二维屏幕坐标
+ * @description 使用单一位置比例尺沿水平或垂直方向投影，另一屏幕维度固定在基线位置
  */
 export type Cartesian1DCoordinateFrame = {
-  /** 判别字段：1D 笛卡尔直线 */
+  /** 判别字段：一维笛卡尔直线坐标系 */
   type: typeof BuiltinPlotCoordinate.Cartesian1D;
-  /** 一维坐标帧不提供绘图区背景、边框和区域锚点 */
+  /** 一维坐标帧不支持绘图区背景、边框和区域锚点 */
   supportsPlotArea: false;
-  /** 位置角色序（[x]，单通道） */
+  /** 位置角色顺序（单通道 `['x']`） */
   roles: ReadonlyArray<DimensionRole>;
-  /** 轴向（horizontal 沿 x、vertical 沿 y） */
+  /** 轴向：`horizontal` 沿水平 `x` 轴，`vertical` 沿垂直 `y` 轴 */
   orientation: Cartesian1DOrientationType;
-  /** 塌缩维固定基线（horizontal=底边屏幕 y、vertical=左边屏幕 x） */
+  /** 固定基线坐标（水平时为屏幕 `y`，垂直时为屏幕 `x`） */
   baseline: number;
-  /** 单一位置 scale */
+  /** 单一位置比例尺 */
   primary: PositionScale;
-  /** 按通用 coordinate contract 暴露 x role 的位置 scale */
+  /** 按通用坐标契约暴露 `x` 角色的位置比例尺 */
   roleScales: Partial<Record<DimensionRole, PositionScale>>;
-  /** 投影别名（2 入参形态，secondary 忽略）：等价 projectRoles([primaryValue]) */
+  /** 二元投影便捷方法，忽略第二参数并委托 `projectRoles` */
   project: (primaryValue: unknown, secondaryValue: unknown) => Position | null;
-  /** N 通道投影：roles 长度 1，传 [value] → horizontal [scale(v), baseline] / vertical [baseline, scale(v)]；非有限 → null */
+  /** 将单元素 `[value]` 投影到水平 `[scale(v), baseline]` 或垂直 `[baseline, scale(v)]`；非有限时返回 `null` */
   projectRoles: (values: ReadonlyArray<unknown>) => Position | null;
-  /** 原始 x 经 position scale 映射 */
+  /** 将原始 `x` 值映射为比例尺输出值 */
   mapRoles: (values: ReadonlyArray<unknown>) => ReadonlyArray<number> | null;
-  /** 已映射 x 投影到 horizontal / vertical 屏幕轴 */
+  /** 将已映射的 `x` 数值投影到水平或垂直屏幕轴 */
   projectMappedRoles: (values: ReadonlyArray<number>) => Position | null;
   /** 直角坐标线段投影 */
   projectSegment: NonNullable<CoordinateFrame['projectSegment']>;
-  /** 一维笛卡尔 role-space containment 边界度量 */
+  /** 一维笛卡尔坐标系的角色空间边界约束度量 */
   placementBoundary: NonNullable<CoordinateFrame['placementBoundary']>;
-  /** 映射后角色递增时的屏幕切向 */
+  /** 映射后角色递增时的屏幕切向量 */
   tangentAt?: CoordinateFrame['tangentAt'];
 };
 
 /**
- * 建一维笛卡尔运行时坐标帧
- * @description 单 scale 沿 orientation 指定的轴投影，另一屏幕维度固定在 baseline。
- *   1D 坐标没有面积 cell 语义，因此不提供 projectCell，interval / reference band 等 cell 类 mark 会 fail-loud
+ * 创建一维笛卡尔运行时坐标帧
+ * @description 一维坐标系无二维面积单元语义，因此不提供 `projectCell`
+ * @param scale 单一位置比例尺
+ * @param orientation 直线轴向（`horizontal` 或 `vertical`）
+ * @param baseline 另一屏幕维度固定的基线坐标
+ * @returns 一维笛卡尔运行时坐标帧
  */
 export const createCartesian1DCoordinate = (
   scale: PositionScale,

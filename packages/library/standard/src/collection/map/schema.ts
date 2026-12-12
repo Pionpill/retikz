@@ -9,24 +9,24 @@ import { DataExpandSchema } from '../_cell/data';
 import { CellSchema, CellDefaultSchema } from '../_cell/schema';
 import type { IRCell } from '../_cell/schema';
 
-/** Map 共享单格配置与键值角色覆盖 */
+/** 键值映射全局单元格默认配置的校验 schema，支持设置所有单元格共享的默认样式与布局，并分别针对键列与值列覆盖默认值 */
 export const MapCellDefaultSchema = CellDefaultSchema.extend({
   key: CellDefaultSchema.optional().describe('Key cell defaults overriding shared cell fields.'),
   value: CellDefaultSchema.optional().describe('Value cell defaults overriding shared cell fields.'),
 }).describe('Shared cell defaults with key and value role overrides.');
 
-/** Map 的行列间距 */
+/** 键值映射两列排布布局的校验 schema，定义统一间距或独立的行间距与列间距（默认 `2`） */
 export const MapLayoutSchema = strictObject({
   gap: LayoutRowColumnGapSchema.default(2).describe('Uniform or separate row and column gaps between cells.'),
 }).describe('Map two-column spacing.');
 
-/** 校验由键格和值格组成的一条展示记录；展示键允许重复 */
+/** 键值映射单条展示记录的校验 schema，由键单元格与值单元格组成，允许不同条目使用相同的展示键文本 */
 export const MapEntrySchema = strictObject({
   key: union([string(), CellSchema]).describe('Text or drawable content for the key cell.'),
   value: union([string(), CellSchema]).describe('Text or drawable content for the value cell.'),
 }).describe('One key/value display pair; displayed keys may repeat.');
 
-/** 校验仅提供有序键标签的 Map 骨架，值格保持无内容 */
+/** 键值映射示意骨架的校验 schema，仅按顺序声明键侧纯文本标签，对应的值单元格保持空内容 */
 export const MapSkeletonSchema = strictObject({
   keys: array(string()).describe(
     'Ordered plain-text keys; repeated and empty keys are allowed. Values have no content.',
@@ -49,7 +49,10 @@ const MapBaseSchema = CompositeBaseSchema.extend({
   defaultCell: MapCellDefaultSchema.optional(),
 });
 
-/** 校验键值集合的显式条目、JSON 数据或骨架输入，并拒绝混用互斥来源 */
+/**
+ * 键值映射复合组件完整 IR 的校验 schema
+ * @description 支持 `entries`、`data` 与 `skeleton` 三种互斥的内容入口；在 `entries` 入口下还会校验所有显式声明的键格与值格 `id` 全局唯一
+ */
 export const MapSchema = union([
   MapBaseSchema.required({ entries: true })
     .extend({
@@ -87,15 +90,16 @@ export const MapSchema = union([
   }),
 ]).describe('Two-column ordered key/value presentation from entries, JSON data, or a schematic skeleton.');
 
-/** 稀疏 Map Source，展示键允许重复 */
+/** 键值映射复合组件的输入 IR 类型，支持通过 `entries`、`data` 或 `skeleton` 三种互斥方式声明有序两列键值对 */
 export type IRMap = Omit<input<typeof MapSchema>, keyof IRScopeProps | 'entries' | 'data' | 'dataExpand' | 'skeleton'> &
   IRScopeProps &
   (
     | {
-        /** 显式键值单元格 */ entries: Array<{
-          /** 当前条目的键侧文本或单元格声明 */
+        /** 按展示顺序排列的显式键值对列表，与 `data`、`skeleton` 互斥；允许不同条目使用相同的展示键 */
+        entries: Array<{
+          /** 当前条目的键侧纯文本或单元格声明 */
           key: string | IRCell;
-          /** 当前条目的值侧文本或单元格声明 */
+          /** 当前条目的值侧纯文本或单元格声明 */
           value: string | IRCell;
         }>;
         data?: never;
@@ -103,16 +107,18 @@ export type IRMap = Omit<input<typeof MapSchema>, keyof IRScopeProps | 'entries'
         dataExpand?: never;
       }
     | {
-        /** 递归展示 JSON 对象，不推导单元格 id */ data: NonNullable<input<typeof MapSchema>['data']>;
+        /** 待按自有可枚举键顺序递归展示的 JSON 对象，与 `entries`、`skeleton` 互斥；不会自动派生单元格标识 */
+        data: NonNullable<input<typeof MapSchema>['data']>;
         entries?: never;
         skeleton?: never;
-        /** 嵌套对象与数组的展开选择；true 全部展开，false 全部显示为文本，数组选择 map / array
+        /**
+         * 嵌套非空 JSON 对象与数组的展开策略；设为 `true` 时全部递归展开，设为 `false` 时全部渲染为纯文本，也可传入组件名数组选择仅展开 `'map'` 或 `'array'`
          * @default true
          */
         dataExpand?: input<typeof MapSchema>['dataExpand'];
       }
     | {
-        /** 无真实数据的示意骨架，与 data 及显式结构互斥 */
+        /** 不含真实数据的键值映射示意骨架，与 `entries`、`data` 互斥 */
         skeleton: NonNullable<input<typeof MapSchema>['skeleton']>;
         entries?: never;
         data?: never;

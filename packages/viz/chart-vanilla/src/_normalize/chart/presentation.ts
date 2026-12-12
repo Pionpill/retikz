@@ -2,15 +2,17 @@ import type { IRChartPresentation, IRChartPresentationRegion } from '@retikz/cha
 
 import type { InputChartPresentation, InputChartPresentationRegion } from './types';
 
-/** 把 Vanilla presentation shorthand 归一为固定四槽位
- *
- * Plot 不写入 Source presentation；Chart resolver 在消费时负责插入固定 Plot 槽位
+/**
+ * 将 Vanilla 展示区域简写（`title`、`subtitle`、`note`、`source`）归一化为正式的 `IRChartPresentation` 对象
+ * @param input 展示区域四个固定槽位的文本简写或完整区域配置
+ * @param existing 可选的已有展示区域配置，作为合并基线
+ * @returns 至少存在一个槽位时返回合并后的 `IRChartPresentation`，全部为空时返回 `undefined`
  */
 export const normalizeChartPresentation = (
   input: InputChartPresentation,
   existing: IRChartPresentation | undefined = undefined,
 ): IRChartPresentation | undefined => {
-  /** 把 Vanilla presentation shorthand 归一为固定四槽位正式区域 */
+  // 将字符串或文本块简写包装为正式展示区域对象
   const presentationRegionOf = (region: InputChartPresentationRegion): IRChartPresentationRegion =>
     typeof region === 'string' || Array.isArray(region) ? { text: region } : region;
 

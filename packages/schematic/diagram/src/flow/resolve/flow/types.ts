@@ -15,111 +15,111 @@ import type {
   IRFlowRouting,
 } from '../../schemas';
 
-/** Flow Source 中可修复字段的 JSON path */
+/** 指向 Flow 输入中某个字段的属性路径，用于诊断与报错定位 */
 export type FlowSourcePath = ReadonlyArray<string | number>;
 
-/** 解析一个 Flow Source 所需的 Theme 与开放 definitions */
+/** 解析 Flow 流程图所需的主题与扩展注册上下文 */
 export type FlowResolveContext = Readonly<{
-  /** 当前宿主已经解析的 Core 主题 */
+  /** 当前生效的完整 Core Theme */
   theme: CanonicalTheme;
-  /** 可供当前 Flow 选择的主题样式定义 */
+  /** 按名称索引的 Flow 主题定义注册表 */
   flowThemeDefinitions: ReadonlyMap<string, FlowThemeDefinition>;
-  /** 解析 Graph 语义投影所使用的扩展定义 */
+  /** 供 Graph 语义投影使用的扩展定义配置 */
   graph?: GraphDefinitionOptions;
 }>;
 
-/** 解析后的 Flow Entity */
+/** 解析完成后的规范 Flow 实体 */
 export type CanonicalFlowEntity = Readonly<{
-  /** 标识可见的 Flow 实体 */
+  /** 实体判别标识 */
   type: 'entity';
-  /** 作者元素身份，用于引用与布局结果关联 */
+  /** 全局唯一的实体标识 */
   id: string;
-  /** 保留作者语义的实体源描述 */
+  /** 原始实体 IR 输入 */
   source: IRFlowEntity;
-  /** 交给 Graph 测量与编译的实体投影 */
+  /** 投影生成的 Graph 实体 IR，供测量与最终物化使用 */
   graph: IRGraphEntity;
-  /** 当前布局作用域中的显式层级约束 */
+  /** 在最近布局作用域内的可选层级约束 */
   rank?: number;
-  /** 合并默认与实例覆盖后的 Flow 实体样式 */
+  /** 合并默认配置与实例覆盖后的有效视觉样式 */
   style: IRFlowEntityStyle;
-  /** 合并默认与实例覆盖后的实体布局参数 */
+  /** 合并默认配置与实例覆盖后的有效尺寸与文本排版参数 */
   layout: IRFlowEntityLayout;
-  /** 实体在作者输入中的定位路径 */
+  /** 该实体在原始输入中的属性路径 */
   path: FlowSourcePath;
 }>;
 
-/** 解析后投影为 Graph Group 的可见 Flow Group */
+/** 解析完成后的规范 Flow 可见分组 */
 export type CanonicalFlowGroup = Readonly<{
-  /** 标识具有可见 Graph 外壳的 Flow 分组 */
+  /** 可见分组判别标识 */
   type: 'group';
-  /** 作者分组身份，可用作关系端点 */
+  /** 全局唯一的分组标识，可作为关系端点引用 */
   id: string;
-  /** 保留作者语义的分组源描述 */
+  /** 原始分组 IR 输入 */
   source: IRFlowGroup;
-  /** 交给 Graph 测量与编译的可见分组投影 */
+  /** 投影生成的 Graph 分组 IR，供外框测量与最终物化使用 */
   graph: IRGroup;
-  /** 父布局作用域中的显式层级约束 */
+  /** 在父布局作用域内的可选层级约束 */
   rank?: number;
-  /** 当前分组的有效布局意图 */
+  /** 分组内部作用域的稀疏布局意图 */
   layout: IRFlowLayoutIntent;
-  /** 分组内关系可继承的路由覆盖 */
+  /** 分组作用域内关系可继承的默认路由覆盖 */
   routing?: IRFlowRouting;
-  /** 按直接包含顺序排列的已解析子项 */
+  /** 按直接包含顺序排列的已解析子元素树 */
   elements: ReadonlyArray<CanonicalFlowElement>;
-  /** 分组在作者输入中的定位路径 */
+  /** 该分组在原始输入中的属性路径 */
   path: FlowSourcePath;
 }>;
 
-/** 解析后只建立固定空间排列的 Flow Layout */
+/** 解析完成后的规范 Flow 不可见排列容器 */
 export type CanonicalFlowLayout = Readonly<{
-  /** 标识不绘制外壳的固定排列容器 */
+  /** 不可见排列容器判别标识 */
   type: 'layout';
-  /** 作者容器身份，不作为关系端点 */
+  /** 全局唯一的容器标识 */
   id: string;
-  /** 保留作者语义的固定排列源描述 */
+  /** 原始布局容器 IR 输入 */
   source: IRFlowLayout;
-  /** 父布局作用域中的显式层级约束 */
+  /** 在父布局作用域内的可选层级约束 */
   rank?: number;
-  /** 当前容器的有效布局意图 */
+  /** 容器内部作用域的有效布局意图 */
   layout: IRFlowLayoutIntent;
-  /** 按直接包含顺序排列的已解析子项 */
+  /** 按直接包含顺序排列的已解析子元素树 */
   elements: ReadonlyArray<CanonicalFlowElement>;
-  /** 容器在作者输入中的定位路径 */
+  /** 该容器在原始输入中的属性路径 */
   path: FlowSourcePath;
 }>;
 
-/** 解析后的 Flow element */
+/** 解析完成后的 Flow 元素联合（实体、可见分组或不可见排列容器） */
 export type CanonicalFlowElement = CanonicalFlowEntity | CanonicalFlowGroup | CanonicalFlowLayout;
 
-/** 解析后的 Flow Relation */
+/** 解析完成后的规范 Flow 关系 */
 export type CanonicalFlowRelation = Readonly<{
-  /** 端点已经解析为布局目标的关系源描述 */
+  /** 端点已归一化为 `FlowLayoutEndpoint` 的关系输入 */
   source: Omit<IRFlowRelation, 'source' | 'target'> & {
-    /** 已解析的关系起点布局目标 */
+    /** 已补全默认落点策略的关系起点约束 */
     source: FlowLayoutEndpoint;
-    /** 已解析的关系终点布局目标 */
+    /** 已补全默认落点策略的关系终点约束 */
     target: FlowLayoutEndpoint;
   };
-  /** 交给 Graph 编译的关系语义投影 */
+  /** 投影生成的 Graph 关系 IR，包含已解析的有效方向与样式 */
   graph: IRGraphRelation;
-  /** 当前关系的有效路由覆盖 */
+  /** 关系局部的显式路由覆盖 */
   routing?: IRFlowRouting;
-  /** 关系在作者输入中的定位路径 */
+  /** 该关系在原始输入中的属性路径 */
   path: FlowSourcePath;
 }>;
 
-/** Flow Source 与有效配置确定后的内部完整形态 */
+/** 解析完成后的规范 Flow 流程图模型 */
 export type CanonicalFlowDiagram = Readonly<{
-  /** 保留作者语义的完整 Flow 源描述 */
+  /** 原始 Flow 流程图 IR 输入 */
   source: IRFlowDiagram;
-  /** 解析后供元素与关系使用的默认片段 */
+  /** 合并主题与内联 `defaultFlow` 后的有效默认配置 */
   defaults: IRFlowDefaults;
-  /** 根布局作用域的有效布局意图 */
+  /** 根作用域的有效布局意图 */
   layout: IRFlowLayoutIntent;
-  /** 根级关系路由覆盖 */
+  /** 根作用域的关系默认路由覆盖 */
   routing?: IRFlowRouting;
-  /** 按根包含顺序排列的已解析元素树 */
+  /** 按根级包含顺序排列的已解析元素树 */
   elements: ReadonlyArray<CanonicalFlowElement>;
-  /** 保持源声明顺序的已解析关系 */
+  /** 保持原始声明顺序的已解析根级关系列表 */
   relations: ReadonlyArray<CanonicalFlowRelation>;
 }>;

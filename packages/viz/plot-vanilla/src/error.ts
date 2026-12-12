@@ -5,9 +5,9 @@ import { RetikzError } from '@retikz/foundation';
 export const RetikzPlotVanillaErrorCode = {
   /** 未被更精确分类覆盖的 Plot Vanilla 错误 */
   Default: 'PLOT_VANILLA_ERROR',
-  /** Extension 包含不可序列化声明 */
+  /** 扩展声明包含不可序列化内容 */
   NormalizeExtensionNonSerializable: 'PLOT_VANILLA_NORMALIZE_EXTENSION_NON_SERIALIZABLE',
-  /** Chart extension child 不受支持 */
+  /** 图表扩展子节点不受支持 */
   NormalizeChartChildUnsupported: 'PLOT_VANILLA_NORMALIZE_CHART_CHILD_UNSUPPORTED',
   /** 声明来源重复 */
   NormalizeDeclarationSourceDuplicate: 'PLOT_VANILLA_NORMALIZE_DECLARATION_SOURCE_DUPLICATE',
@@ -34,9 +34,16 @@ const EMPTY_DETAILS = Object.freeze({});
 
 /** Plot Vanilla 包统一的结构化错误 */
 export class RetikzPlotVanillaError extends RetikzError<RetikzPlotVanillaErrorCode> {
-  /** 使用默认错误码创建 Plot Vanilla 错误 */
+  /**
+   * 使用默认错误码创建 Plot Vanilla 错误
+   * @param message 错误消息
+   * @param options 可选的底层错误原因
+   */
   constructor(message: string, options?: RetikzPlotVanillaErrorCauseOptions);
-  /** 使用结构化参数创建 Plot Vanilla 错误 */
+  /**
+   * 使用结构化参数创建 Plot Vanilla 错误
+   * @param options 包含错误码、消息、详情与原因的结构化选项
+   */
   constructor(options: RetikzPlotVanillaErrorOptions);
   constructor(
     optionsOrMessage: RetikzPlotVanillaErrorOptions | string,

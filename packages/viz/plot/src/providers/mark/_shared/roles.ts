@@ -19,7 +19,13 @@ export const roleValue = (mark: IRPlotMark, role: DimensionRole, row: DataRecord
   return positionValue(positionForRole(mark, role), row);
 };
 
-/** 按 frame.roles 序取某 mark 某行的位置值数组（喂 frame.projectRoles；坐标系无关） */
+/**
+ * 按坐标帧 `roles` 顺序提取图元在当前数据行的原始位置值数组
+ * @param mark 图元声明
+ * @param row 当前数据行；独立实例可为 `undefined`
+ * @param frame 当前运行时坐标帧
+ * @returns 按 `frame.roles` 顺序排列的原始角色值列表
+ */
 export const roleValues = (mark: IRPlotMark, row: DataRecord | undefined, frame: CoordinateFrame): Array<unknown> =>
   frame.roles.map(role => roleValue(mark, role, row));
 

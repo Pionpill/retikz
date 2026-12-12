@@ -7,14 +7,14 @@ import type { InputRelation, WithoutInputType } from './normalize';
 import { normalizeRelation } from './normalize';
 import { createGraphProviderDependencies } from './providers';
 
-/** Relation embed 的 Source authoring 输入 */
+/** `relation()` 接收的关系配置项 */
 export type RelationOptions = WithoutInputType<InputRelation>;
 
 const inputOf = (props: RelationOptions): InputRelation => {
   return { type: 'relation', ...props };
 };
 
-/** Relation Source 的 InputEmbed adapter */
+/** 将 Vanilla 关系嵌入节点转换为 Graph 关系 IR 并声明依赖的适配器 */
 export const relationInputEmbedAdapter: InputEmbedAdapter<RelationOptions> = {
   kind: relationEmbedKind,
   lower: props => ({
@@ -24,8 +24,8 @@ export const relationInputEmbedAdapter: InputEmbedAdapter<RelationOptions> = {
 };
 
 /**
- * 创建 Relation Source 的 authoring embed 节点
- * @param input 关系编写字段，端点可使用 id 字符串，路径可使用 way
- * @returns 供 Vanilla 内容树使用的 embed 节点，由 relationInputEmbedAdapter 转换为 Relation Source
+ * 创建 Graph 关系嵌入节点，用于嵌入 Vanilla 场景或 Graph 容器中
+ * @param input 关系属性配置；`source`/`target` 可直接传入节点 `id` 字符串，路由支持通过 `way` 简写
+ * @returns 可供 Vanilla 场景消费的嵌入节点
  */
 export const relation = (input: RelationOptions) => createGraphInputEmbed(relationInputEmbedAdapter, input, input.id);

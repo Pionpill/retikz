@@ -171,8 +171,9 @@ for (const count of [4, 64]) {
         const workload = createTextEmitWorkload(count, mixed);
         const before = structuredClone(workload);
         const round = (value: number) => value;
+        const emitContext = { round };
         return {
-          run: () => emitTextBlock(workload.layout, workload.paint, 20, 30, round),
+          run: () => emitTextBlock(workload.layout, workload.paint, [20, 30], emitContext),
           verify: result => {
             expect(result).toHaveLength(count * (mixed ? 2 : 1));
             const texts = result.filter(primitive => primitive.type === 'text');

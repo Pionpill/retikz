@@ -8,7 +8,7 @@ import type {
   IRTableTrackOverride,
 } from '../../schemas';
 
-/** 已物化运行时默认值的弹性轨道尺寸 */
+/** 已补全默认弹性权重的弹性轨道尺寸 */
 type CanonicalTableFractionTrackSize = Readonly<
   Omit<IRTableFractionTrackSize, 'weight'> & {
     /** 有限正弹性权重 */
@@ -16,103 +16,103 @@ type CanonicalTableFractionTrackSize = Readonly<
   }
 >;
 
-/** 已物化运行时默认值的 minmax 轨道尺寸 */
+/** 已补全默认值的上下界约束轨道尺寸 */
 type CanonicalTableMinmaxTrackSize = Readonly<{
-  /** minmax 判别值 */
+  /** 上下界轨道判别值 */
   kind: 'minmax';
   /** 固定或内容自然下界 */
   min: IRTableFixedTrackSize | IRTableAutoTrackSize;
-  /** 固定、内容自然或已解析弹性上界 */
+  /** 固定、内容自然或已补全权重的弹性上界 */
   max: IRTableFixedTrackSize | IRTableAutoTrackSize | CanonicalTableFractionTrackSize;
 }>;
 
-/** numeric solver 消费的轨道尺寸 */
+/** 供轨道数值求解器消费的规范轨道尺寸 */
 export type CanonicalTableTrackSize =
   | IRTableFixedTrackSize
   | IRTableAutoTrackSize
   | CanonicalTableFractionTrackSize
   | CanonicalTableMinmaxTrackSize;
 
-/** 单个 canonical 轨道的外部分配尺寸贡献 */
+/** 单个规范轨道的外部尺寸贡献 */
 export type TableTrackContribution = Readonly<{
-  /** canonical 轨道 index */
+  /** 规范轨道下标 */
   trackIndex: number;
-  /** finite nonnegative 外部分配尺寸 */
+  /** 有限非负外部尺寸贡献 */
   size: number;
 }>;
 
-/** 单轴 Table 轨道求解输入 */
+/** 单轴表格轨道求解输入 */
 export type InputTableTrackSizing = Readonly<{
-  /** 与 canonical 轨道同序的 resolved size */
+  /** 与规范轨道同序的已解析轨道尺寸 */
   tracks: ReadonlyArray<CanonicalTableTrackSize>;
-  /** 与内容类型无关的数值贡献 */
+  /** 逐轨道数值尺寸贡献列表 */
   contributions: ReadonlyArray<TableTrackContribution>;
-  /** 相邻轨道间 finite nonnegative gap */
+  /** 相邻轨道间的有限非负间距 */
   gap: number;
-  /** finite nonnegative 可用轴向空间，省略表示 unconstrained */
+  /** 有限非负可用轴向空间；省略表示无外层尺寸约束 */
   availableSize?: number;
 }>;
 
-/** 已物化默认值的 Table layout 配置 */
+/** 已补全默认值的规范表格布局配置 */
 export type CanonicalTableLayout = Readonly<{
-  /** 默认 column 轨道尺寸 */
+  /** 默认列轨道尺寸 */
   columnSize: CanonicalTableTrackSize;
-  /** 默认 body row 轨道尺寸 */
+  /** 默认表体行轨道尺寸 */
   rowSize: CanonicalTableTrackSize;
-  /** 默认 columnHeader row 轨道尺寸 */
+  /** 默认列表头行轨道尺寸 */
   headerRowSize: CanonicalTableTrackSize;
-  /** canonical column 覆盖 */
+  /** 按规范下标指定的列轨道覆盖 */
   columns: ReadonlyArray<IRTableTrackOverride>;
-  /** canonical row 覆盖 */
+  /** 按规范下标指定的行轨道覆盖 */
   rows: ReadonlyArray<IRTableTrackOverride>;
   /** 相邻列间距 */
   columnGap: number;
   /** 相邻行间距 */
   rowGap: number;
-  /** 可选 Table border 模式与默认候选 */
+  /** 可选表格边框拓扑模式与默认边框候选 */
   borders?: IRTableBorders;
 }>;
 
-/** canonical row 或 column 的已求解轨道几何 */
+/** 已求解的单个行或列轨道几何 */
 export type CompiledTableTrackLayout = Readonly<{
   /** 可选的轨道语义标识 */
   id?: string;
-  /** canonical 声明顺序 */
+  /** 规范声明下标 */
   index: number;
-  /** Table 局部轴向偏移 */
+  /** 表格局部坐标轴上的起始偏移 */
   offset: number;
-  /** 轨道尺寸 */
+  /** 已求解的轨道尺寸 */
   size: number;
 }>;
 
-/** 单个 Cell 的完整布局几何 */
+/** 单个单元格的完整布局几何 */
 export type CompiledTableCellLayout = Readonly<{
   /** 可选的单元格语义标识 */
   cellId?: string;
-  /** Cell 左上角 bounds */
+  /** 表格局部坐标系中的单元格外框 */
   box: BoundsRect;
-  /** padding 收缩后的 content box */
+  /** 扣除四边内边距后的内容区边界 */
   contentBox: BoundsRect;
-  /** replay-root local 的 source allocation bounds */
+  /** 重放根节点局部坐标系下的原始分配边界 */
   sourceAllocationBounds: BoundsRect;
-  /** replay-root local 的 source visual bounds */
+  /** 重放根节点局部坐标系下的原始视觉边界 */
   sourceVisualOverflowBounds: BoundsRect;
-  /** fit/alignment 后的 Table-local allocation bounds */
+  /** 经缩放与对齐后的表格局部内容分配边界 */
   contentAllocationBounds: BoundsRect;
-  /** overflow policy 后的 Table-local visual bounds */
+  /** 应用溢出策略后的表格局部可见边界 */
   visualOverflowBounds: BoundsRect;
 }>;
 
-/** Table 完整轨道与 Cell 布局结果 */
+/** 表格完整的轨道与单元格布局几何 */
 export type CompiledTableLayout = Readonly<{
-  /** tracks + gaps 的 Table allocation bounds */
+  /** 由全部轨道与间距构成的表格分配边界 */
   allocationBounds: BoundsRect;
-  /** 可见 Cell / border 的 Table-local union */
+  /** 全部可见单元格与边框在表格局部坐标系下的视觉并集 */
   visualOverflowBounds: BoundsRect;
-  /** 与 semantic rows 同序的轨道 */
+  /** 与语义行同序的已求解行轨道列表 */
   rows: ReadonlyArray<CompiledTableTrackLayout>;
-  /** 与 semantic columns 同序的轨道 */
+  /** 与语义列同序的已求解列轨道列表 */
   columns: ReadonlyArray<CompiledTableTrackLayout>;
-  /** 与 semantic Cells 同序的几何 */
+  /** 与语义单元格同序的已求解单元格几何列表 */
   cells: ReadonlyArray<CompiledTableCellLayout>;
 }>;

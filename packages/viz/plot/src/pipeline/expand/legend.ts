@@ -24,9 +24,8 @@ import { lowerLegend } from '../guide';
 import type { MarkDataView } from './types';
 
 /**
- * 收集所有 mark 在某非位置通道上的字段 descriptor（size / opacity / shape）
- * @description resolver 双产出的 descriptor 注册到 channel → descriptor 表；同通道多 mark 取首个有 descriptor 的
- *   legend 据 scale name 消歧；未具名的默认 scale 用 channel/field/type 签名区分
+ * 收集所有 mark 在非位置通道（size / opacity / shape 等）上的字段描述符
+ * @description 每个通道解析出的描述符按序注册；具名比例尺按名称消歧，未具名默认比例尺按通道、字段与类型签名区分
  */
 export const collectChannelDescriptors = (
   node: IRPlot,
@@ -148,7 +147,7 @@ const legendRampTickScale = (
   return { ...scale, tickKind: fieldType === FieldMeasurementType.Temporal ? 'time' : 'number' };
 };
 
-/** 数值刻度 nice 化 + 格式化：复用 axis 的 scaleTicks 链，domain → {value, offset 0..1, label} */
+/** 数值刻度取整与格式化：复用坐标轴的刻度链，将数值定义域转为包含归一化偏移与标签的刻度项 */
 const niceNumericTicks = (
   domain: readonly [number, number],
   count: number,
@@ -195,10 +194,8 @@ type LegendLoweringBase = {
 };
 
 /**
- * color legend 解析：消费 channel definition 产出的 colorScale descriptor → 按 legendForm 选 swatch / ramp / 分箱
- * @description legendForm='ramp'（sequential / diverging）→ core linearGradient 连续色带 + nice 刻度；
- *   legendForm='swatch' + edges（quantize/threshold/quantile）→ 每档区间 swatch（区间标签闭开口契约）；
- *   legendForm='swatch' 无 edges（ordinal）→ 逐类别色块 swatch。evaluator / domain / range 来自实绘解析结果
+ * 解析颜色图例：消费通道定义产出的颜色比例尺描述符并按图例形态生成色块、连续色带或分箱条目
+ * @description `ramp`（sequential / diverging）生成线性渐变色带与刻度；带 `edges` 的 `swatch`（quantize / threshold / quantile）生成区间色块；无 `edges` 的 `swatch`（ordinal）生成逐类别色块
  */
 const resolveColorLegend = (
   descriptor: ScaleDescriptor,
@@ -261,7 +258,7 @@ const resolveColorLegend = (
   return { ...base, form: 'swatch', title, entries };
 };
 
-/** 单个 legend 在其所在边的预留带宽 / 带高（user units）；无文字度量 → 固定估算，溢出可接受（plot-design §13.1） */
+/** 单个图例在其所在边的预留带宽或带高（用户单位），在无文字度量时采用固定估算值 */
 const LEGEND_BAND_EXTENT = 80;
 
 /** legend 与主体绘图区之间的间距（user units）；在预留带内让出，避免图例紧贴内容 */
@@ -340,10 +337,8 @@ const legendLayerId = (plotId: string | undefined, channel: string, index: numbe
 };
 
 /**
- * 解析所有 legend guide → core legend scope（据通道 + 绑定 scale 类型选 swatch / ramp / 分箱 / 梯度符号）
- * @description color descriptor 从 IRPlot.scales 具名 color scale 取（多于一个且未消歧 → fail-loud）；
- *   其它通道从 resolver descriptor 与 channel definition 取值。形态由 definition.legend 决定，标签复用 axis formatter 链。
- *   每个 legend 下沉成归属当前 plot owner 的稳定 id 独立 scope，落在传入的预留带内
+ * 将所有图例声明解析为 Core 图例作用域，根据通道与绑定比例尺类型选择色块、色带、分箱或梯度符号形态
+ * @description 颜色通道存在多个未消歧比例尺时直接报错；每个图例生成归属当前 Plot 的稳定 ID 作用域并落在对应预留带内
  */
 export const buildLegendLayers = (
   node: IRPlot,

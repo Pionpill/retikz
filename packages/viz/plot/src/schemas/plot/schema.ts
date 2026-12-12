@@ -565,8 +565,8 @@ export type IRPlotDataExecution = ZodInfer<typeof PlotDataExecutionSchema>;
 export type IRPlot = Omit<ZodInfer<typeof PlotSchema>, 'coordinate' | 'composition' | 'scales'> &
   Pick<ZodInput<typeof PlotSchema>, 'coordinate' | 'composition' | 'scales'>;
 
-/** Plot 与高层图表共同复用的 JSON-safe facet 作者配置 */
+/** Plot 与高层图表共用的可序列化分面配置 */
 export type IRPlotFacetConfiguration = ZodInfer<typeof PlotFacetConfigurationSchema>;
 
-/** 不含identity与dimension的facet选项 */
+/** 不含排列身份与分区维度的分面选项 */
 export type IRPlotFacetOptions = ZodInfer<typeof PlotFacetOptionsSchema>;

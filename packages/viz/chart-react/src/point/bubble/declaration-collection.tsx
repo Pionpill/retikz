@@ -16,7 +16,11 @@ type CollectedBubbleChartDeclarations = CollectedTypedChartDeclarations<
   BubbleChartMark
 >;
 
-/** 收集 BubbleChart 的公共与具体类型 direct-child declarations */
+/**
+ * 收集 `<BubbleChart>` 的公共子声明与气泡图专属的 encodings、properties、mark 声明
+ * @param children `<BubbleChart>` 的 JSX 子节点
+ * @returns 收集到的气泡图子声明集合
+ */
 export const collectBubbleChartDeclarations = (children: ReactNode): CollectedBubbleChartDeclarations =>
   collectTypedChartDeclarations(children, {
     encodingsComponent: BubbleEncodings,

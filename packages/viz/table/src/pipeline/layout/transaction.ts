@@ -49,29 +49,29 @@ import type {
   TableTrackContribution,
 } from './types';
 
-/** 同次 Table compile transaction 的输出 */
+/** 单次表格布局事务编译产出的子节点与布局清单 */
 type TableTransactionCompilation = Readonly<{
-  /** 当前 callback 可直接提交的 output children */
+  /** 可直接返回给 Core 组合编译回调的子节点列表 */
   children: ReadonlyArray<IRChild | CompositeCompileChild>;
-  /** 与 output children 同源、待 artifact schema 接纳的 manifest candidate */
+  /** 与输出子节点同源的布局清单 */
   manifest: ReturnType<typeof buildTableLayoutManifest>;
 }>;
 
-/** 已完成 presentation 的 Table 后半布局事务输入 */
+/** 已完成呈现阶段的表格布局事务输入 */
 type InputPresentedTableTransaction = Readonly<{
-  /** 可选 Table root identity */
+  /** 可选的表格根标识 */
   tableId?: string;
-  /** 透传到 Table root Scope 的 JSON metadata */
+  /** 透传到表格根 Scope 的 JSON 元数据 */
   meta?: JsonObject;
-  /** Table 轨道、间距与默认 border 配置 */
+  /** 表格轨道、间距与默认边框配置 */
   layout?: IRTableLayout;
-  /** 与 canonical semantic model 严格对齐的呈现结果 */
+  /** 与规范语义模型严格对齐的呈现结果 */
   presented: PresentedTableModel;
-  /** 同次 style resolution 与选择值 */
+  /** 同次编译生效的 Core 主题上下文 */
   theme: CompositeCompileContext['theme'];
   /** 当前表格布局与呈现共同采用的已解析默认值 */
   defaultTable: TableDefaultsResolution;
-  /** 同次 Cell/encoding plan bundle */
+  /** 同次编译产出的单元格计划、图例描述与视觉编码摘要 */
   plan: TablePlanResolution;
 }>;
 
@@ -82,9 +82,9 @@ type TableCellProbe = Readonly<{
 
 type TableTransactionStage = 'intrinsic Cell layout' | 'constrained Cell layout' | 'Border Scope layout';
 
-/** Table transaction 中稳定指向 canonical Cell 的地址 */
+/** 表格布局事务中用于精确定位单元格的地址 */
 type TableTransactionCellLocator = Readonly<{
-  /** 用户显式提供的可选 Cell identity */
+  /** 作者显式指定的可选单元格标识 */
   id?: string;
   /** 规范行下标 */
   rowIndex: number;
@@ -92,7 +92,7 @@ type TableTransactionCellLocator = Readonly<{
   columnIndex: number;
 }>;
 
-/** 创建 Table transaction 精确阶段错误 */
+/** 创建携带表格阶段与单元格定位详情的事务错误 */
 const tableTransactionStageError = (
   stage: TableTransactionStage,
   cause: unknown,
@@ -126,7 +126,7 @@ const tableTransactionStageError = (
   });
 };
 
-/** 给选中 failure 的同一错误对象补充 Table 阶段上下文，保留 Core identity brand */
+/** 为选中失败路径的错误对象补充表格阶段上下文，并保留原有 Error 实例 */
 const runTableTransactionStage = <TResult>(
   stage: TableTransactionStage,
   tableId: string | undefined,
@@ -146,7 +146,7 @@ const runTableTransactionStage = <TResult>(
   }
 };
 
-/** 只为可恢复 probe failure 补充 Table 阶段上下文，Core fatal error 在 layoutChild 调用点直接穿透 */
+/** 提取探测结果；若遇到可恢复失败则补充表格阶段上下文后重新抛出 */
 const resultOfTableProbe = (
   context: CompositeCompileContext,
   probe: LayoutChildProbe,
@@ -160,24 +160,24 @@ const resultOfTableProbe = (
 
 const zeroBounds = (): BoundsRect => ({ x: 0, y: 0, width: 0, height: 0 });
 
-/** 把父级水平 proposal 映射为 Table column solver 的有限可用尺寸 */
+/** 将父级水平布局提案转换为列轨道求解器可用的有限空间上限 */
 const availableColumnSizeOf = (proposal: LayoutAxisProposal): number | undefined => {
   if (proposal.kind === LayoutAxisProposalKind.Exact) return proposal.value;
   if (proposal.kind === LayoutAxisProposalKind.Range) return proposal.max;
   return undefined;
 };
 
-/** 合并两个非空可见 bounds */
+/** 合并两个非空可见边界矩形 */
 const unionBounds = (left: BoundsRect | undefined, right: BoundsRect): BoundsRect => {
   if (left === undefined) return { ...right };
 
   return mergeBoundsRects(left, right);
 };
 
-/** 判断 bounds 是否具有二维可见面积 */
+/** 判断边界矩形是否具有正面积 */
 const hasArea = (bounds: BoundsRect): boolean => bounds.width > 0 && bounds.height > 0;
 
-/** 根据 canonical ids、sizes 与 gap 构造同序轨道几何 */
+/** 根据轨道标识、最终尺寸与轨道间距生成同序轨道布局几何 */
 const trackLayoutsOf = (
   ids: ReadonlyArray<string | undefined>,
   sizes: ReadonlyArray<number>,
@@ -191,7 +191,7 @@ const trackLayoutsOf = (
   });
 };
 
-/** 从 Core Theme 与 Table Source 片段构造同次 defaults resolution */
+/** 结合 Core 主题与表格规格中的稀疏默认片段解析完整表格默认样式 */
 const resolveTableDefaults = (
   theme: CompositeCompileContext['theme'],
   spec:
@@ -233,7 +233,7 @@ const resolveTableDefaults = (
   });
 };
 
-/** 从 resolved defaults 找到某个字段最终采用的 Source 层 */
+/** 从已解析的默认样式层中查找指定属性路径的最终来源路径 */
 const defaultsSourcePathOf = (defaults: TableDefaultsResolution, path: ReadonlyArray<string>): string | undefined => {
   for (let index = defaults.layers.length - 1; index >= 0; index -= 1) {
     const layer = defaults.layers[index];
@@ -254,7 +254,7 @@ const defaultsSourcePathOf = (defaults: TableDefaultsResolution, path: ReadonlyA
   return undefined;
 };
 
-/** 把 IR border 候选物化为 graph 消费态 */
+/** 将边框 IR 候选转换为边框图消费的完整线条或隐藏候选 */
 const resolveBorderCandidate = (
   border: DeepReadonly<IRTableBorder>,
   masterColor: string,
@@ -277,7 +277,7 @@ const resolveBorderCandidate = (
   };
 };
 
-/** 把 Table defaults border 物化为带 Source provenance 的低优先级 graph candidate */
+/** 将默认样式层中的边框转换为携带溯源路径的低优先级边框候选 */
 const resolveDefaultBorderCandidate = (
   border: DeepReadonly<IRTableBorder>,
   masterColor: string,
@@ -287,7 +287,7 @@ const resolveDefaultBorderCandidate = (
   defaults: { path: sourcePath },
 });
 
-/** 把 Cell 四侧 border 按固定物理顺序物化为 Border Graph 输入 */
+/** 按固定四边顺序解析单元格边框为边框图候选映射 */
 const resolveCellBorders = (
   borders: DeepReadonly<IRTableCellBorders>,
   masterColor: string,
@@ -311,7 +311,7 @@ const resolveCellBorders = (
   ),
 });
 
-/** 从单轴 Cell outer sizes 构造 span-aware canonical contributions */
+/** 根据单轴单元格外部尺寸计算含跨轨道传播的逐轨道贡献 */
 const contributionsOf = (
   cells: ReadonlyArray<SemanticTableCell>,
   tracks: ReadonlyArray<CanonicalTableTrackSize>,
@@ -342,7 +342,7 @@ const contributionsOf = (
   return computeTableSpanContributions({ tracks, contributions: direct, constraints, gap }).contributions;
 };
 
-/** 校验 Presented model 与 canonical semantic Cells 同序同 identity */
+/** 校验呈现模型与规范语义单元格的数量、标识、载荷类型及原始值严格一致 */
 const assertPresentedAlignment = (presented: PresentedTableModel): void => {
   if (presented.semantic.cells.length !== presented.cells.length) {
     throw new RetikzTableError('table: transaction presentation Cell count differs from semantic model');
@@ -369,7 +369,7 @@ const assertPresentedAlignment = (presented: PresentedTableModel): void => {
   });
 };
 
-/** 计算单个 Cell 覆盖的 column outer width */
+/** 计算单个单元格所跨越列的总宽度（含内部列间距） */
 const cellColumnWidth = (
   cell: SemanticTableCell,
   columns: ReadonlyArray<CompiledTableTrackLayout>,
@@ -380,7 +380,7 @@ const cellColumnWidth = (
     .reduce((total, track) => total + track.size, 0) +
   Math.max(0, cell.span.columns - 1) * columnGap;
 
-/** 创建最终 Cell runtime Scope，并只 replay selected child result */
+/** 构造单个单元格的最终 Core Scope，并在需要时重放其已探测内容 */
 const cellOutputOf = (
   context: CompositeCompileContext,
   probe: TableCellProbe,
@@ -432,7 +432,7 @@ const cellOutputOf = (
   );
 };
 
-/** 从 Presented model 执行完整 Table layout-aware 后半事务 */
+/** 基于已呈现的表格模型执行两阶段约束布局、边框图求解与 Core 下沉 */
 const resolvePresentedTableTransaction = (
   input: InputPresentedTableTransaction,
   context: CompositeCompileContext,
@@ -720,7 +720,14 @@ const resolvePresentedTableTransaction = (
   };
 };
 
-/** 解析 Table spec 与 definitions，并执行一次 layout-aware compile transaction */
+/**
+ * 编排表格默认样式、结构解析、规则与视觉编码、格式化、呈现与两阶段布局事务
+ * @param spec 顶层表格组合 IR
+ * @param datasets 按数据集引用名索引的外部行数据集
+ * @param options 表格扩展定义与数据选项
+ * @param context Core 组合编译上下文，提供主题、父级布局提案与子项探测能力
+ * @returns 可直接提交给 Core 组合编译回调的子节点列表与布局清单
+ */
 export const resolveTableTransaction = (
   spec: IRTable,
   datasets: ExternalDatasets,

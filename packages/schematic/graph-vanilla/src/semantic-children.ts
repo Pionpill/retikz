@@ -15,11 +15,11 @@ const providerKeyByType: Readonly<Record<GraphType, CompositeCoreProviderKey>> =
   relation: relationProviderKey,
 });
 
-/** 判断 Vanilla child 是否为可直接归一化的 Graph-family semantic 输入 */
+/** 判断子节点是否为可直接按 Graph 语义归一化的内置输入 */
 const isGraphSemanticInput = (child: InputGraphChild): child is InputGraphMember =>
   !('namespace' in child) && child.type in providerKeyByType;
 
-/** 判断 Vanilla child 是否应交由 Core authoring normalizer 处理 */
+/** 判断子节点是否应委托给外层 Vanilla 宿主进行归一化 */
 const isGraphAuthoringChild = (child: InputGraphChild): child is InputChild => !isGraphSemanticInput(child);
 
 const visitSemanticChildren = (
@@ -40,7 +40,15 @@ const visitSemanticChildren = (
 
 const providerKeyToken = (key: CompositeCoreProviderKey): string => `${key.namespace}.${key.type}`;
 
-/** 递归归一化 Graph-family semantic 输入中的非 semantic authoring children */
+/**
+ * 递归扫描 Graph 容器子节点，将非 Graph 语义的普通子元素交由外层 `normalizeScene` 归一化并重映射运行时绑定路径
+ * @param children 待处理的混合子节点列表
+ * @param context 外层 `normalizeScene` 传入的嵌入归一化上下文
+ * @param label 用于错误提示的宿主槽位名称
+ * @param slotPath 将顶层子项索引映射为相对路径的回调，默认返回 `['children', index]`
+ * @returns 组装好的 Graph 归一化器集合、嵌套提供者根键、外层归一化结果及重映射后的运行时输入绑定
+ * @throws {RetikzGraphVanillaError} 存在普通子元素但缺少 `context.normalizeChildren` 时抛出 `GRAPH_VANILLA_NORMALIZE_SCENE_REQUIRED`
+ */
 export const normalizeGraphAuthoringChildren = (
   children: ReadonlyArray<InputGraphChild>,
   context: InputEmbedContext,

@@ -116,10 +116,11 @@ for (const kind of ['shape', 'circle', 'ellipse'] as const) {
       const canonical = kind === 'shape' ? undefined : createExplicitBoundary(kind);
       const state = createBoundaryStore().getOrCreateState(geometry.shape);
       const expected: IRPosition = [kind === 'shape' ? 54 : kind === 'circle' ? 68 : 18 + 40 * Math.SQRT2, 22];
+      const options = { boundary: kind, canon: canonical, state };
       // 显式缓存预置属于输入准备，正式测量仍包含每次绑定、margin及provider点求值
-      if (kind === 'circle') evaluateBoundaryPoint(geometry, [200, 22], kind, canonical, undefined, state);
+      if (kind === 'circle') evaluateBoundaryPoint(geometry, [200, 22], options);
       return {
-        run: () => evaluateBoundaryPoint(geometry, [200, 22], kind, canonical, undefined, state),
+        run: () => evaluateBoundaryPoint(geometry, [200, 22], options),
         verify: result => {
           verifyPosition(result, expected);
           expect(geometry.geometry).toEqual(before);
@@ -139,8 +140,9 @@ for (const count of [16, 1024] as const) {
       const geometry = createBoundaryGeometry(false);
       const points = createBoundaryPolyline(count);
       const before = structuredClone(points);
+      const options = { boundary: 'shape' as const };
       return {
-        run: () => clipBoundaryPolyline(geometry, points, 'shape'),
+        run: () => clipBoundaryPolyline(geometry, points, options),
         verify: result => {
           expect(result).toHaveLength(count / 2 + 1);
           verifyPosition(result[0], [50, 30]);

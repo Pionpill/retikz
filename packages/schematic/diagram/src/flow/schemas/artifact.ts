@@ -16,20 +16,20 @@ import type { infer as ZodInfer, ZodType } from 'zod';
 import { FlowRoutingKind } from '../shared';
 import { FlowEndpointTargetSchema, FlowOrthogonalRoutingSchema } from './flow';
 
-/** 校验 Flow 框架或区域的分配边界与保守可视边界 */
+/** 校验 Flow 外框或区域的分配矩形与可见矩形 */
 export const FlowArtifactBoundsSchema = strictObject({
   allocationBounds: LayoutArtifactRectSchema.describe('Final allocation rectangle in Flow-local coordinates.'),
   visualBounds: LayoutArtifactRectSchema.describe('Conservative visual rectangle in Flow-local coordinates.'),
 }).describe('Allocation and visual bounds for one Flow frame or region.');
 
-/** 校验 Flow 叶节点在局部坐标中的最终布局边界 */
+/** 校验单个 Flow 实体在局部坐标系中的最终布局边界 */
 export const FlowLeafArtifactSchema = strictObject({
   id: NonBlankStringSchema.describe('Authored Flow element identity.'),
   kind: literal('entity').describe('Flow Entity artifact discriminator.'),
   bounds: LayoutArtifactRectSchema.describe('Final element layout bounds in Flow-local coordinates.'),
 }).describe('Final layout geometry for one Flow leaf element.');
 
-/** 递归 Flow Group artifact schema 的显式输出类型 */
+/** 递归校验分组产物时的显式输出类型 */
 type FlowGroupArtifactSchemaOutput = Readonly<{
   id: string;
   kind: 'group';
@@ -44,7 +44,7 @@ type FlowLayoutArtifactSchemaOutput = Readonly<{
   elements: Array<FlowElementArtifactSchemaOutput>;
 }>;
 
-/** Flow artifact 递归元素 schema 的显式输出联合 */
+/** Flow 产物树中递归元素的联合输出类型 */
 type FlowElementArtifactSchemaOutput =
   | ZodInfer<typeof FlowLeafArtifactSchema>
   | FlowGroupArtifactSchemaOutput
@@ -105,7 +105,7 @@ const flowBendRouteShape = {
   points: tuple([PositionSchema, PositionSchema]).describe('Two reference endpoint centers in Flow-local coordinates.'),
 };
 
-/** 校验仅使用一组有效参数的参考路由；边界裁剪与箭头缩短由 Core 完成 */
+/** 校验单条关系的参考路由产物（仅包含当前路由种类对应的参数；边界裁剪与箭头缩短由 Core 执行） */
 export const FlowRouteArtifactSchema = union([
   strictObject({
     kind: literal(FlowRoutingKind.Smooth),
@@ -159,29 +159,29 @@ export const FlowDiagramArtifactSchema = strictObject({
   relations: array(FlowRelationArtifactSchema).describe('Authored root relations in Source order.'),
 }).describe('Renderer-neutral Flow Diagram artifact in one Flow-local coordinate system.');
 
-/** Flow frame 或 region 的分配边界与可见边界 */
+/** Flow 外框或具名区域的分配边界与可见边界 */
 export type FlowArtifactBounds = ZodInfer<typeof FlowArtifactBoundsSchema>;
 
-/** 单个 Flow Entity 的最终布局几何 */
+/** 单个 Flow 实体的最终布局几何产物 */
 export type FlowLeafArtifact = ZodInfer<typeof FlowLeafArtifactSchema>;
 
-/** 单个递归 Flow Group 的最终布局几何 */
+/** 单个递归 Flow 分组的最终布局几何产物 */
 export type FlowGroupArtifact = ZodInfer<typeof FlowGroupArtifactSchema>;
 
-/** 单个递归 Flow Layout 的最终布局几何 */
+/** 单个递归 Flow 布局容器的最终布局几何产物 */
 export type FlowLayoutArtifact = ZodInfer<typeof FlowLayoutArtifactSchema>;
 
-/** Flow Entity、Flow Group 与 Flow Layout 的最终布局几何联合 */
+/** Flow 实体、分组与布局容器的几何产物联合 */
 export type FlowElementArtifact = ZodInfer<typeof FlowElementArtifactSchema>;
 
-/** Flow Relation 的 renderer-neutral 规范路由 */
+/** 渲染器无关的 Flow 关系规范路由产物 */
 export type FlowRouteArtifact = ZodInfer<typeof FlowRouteArtifactSchema>;
 
-/** 单个 Flow Relation 的最终 renderer-neutral 几何 */
+/** 单条 Flow 关系的最终几何产物（端点、路由与可选标签预留区） */
 export type FlowRelationArtifact = ZodInfer<typeof FlowRelationArtifactSchema>;
 
-/** 单次 Flow Diagram 编译产生的 renderer-neutral artifact */
+/** 单次 Flow 流程图编译输出的渲染器无关布局产物 */
 export type FlowDiagramArtifact = ZodInfer<typeof FlowDiagramArtifactSchema>;
 
-/** Core 编译结果中的 Flow Diagram typed artifact envelope */
+/** Core 编译结果中携带 `FlowDiagramArtifact` 的类型化复合组件产物信封 */
 export type FlowDiagramCompileArtifact = CompositeArtifact<'diagram', 'flow', FlowDiagramArtifact>;

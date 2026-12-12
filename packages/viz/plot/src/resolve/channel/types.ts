@@ -7,9 +7,9 @@ import type { AnyMarkDefinition } from '../../providers';
 import type { ChannelRegistry } from '../../providers';
 import type { IRPlot, IRPlotMark, IRPlotScaleOperation } from '../../schemas';
 
-/** channel 领域 resolver 的窄上下文；provider definition context 由 resolver 在调用点投影 */
+/** 通道解析器的窄上下文 */
 export type ChannelResolveContext = {
-  /** Shared mathematical mapping resolver */
+  /** 共享数学比例尺映射解析函数 */
   resolveScaleMapping: ChannelDefinitionResolveContext['resolveScaleMapping'];
   /** 当前 plot source，用于 definition 读取 scale / data model 等声明 */
   node: IRPlot;

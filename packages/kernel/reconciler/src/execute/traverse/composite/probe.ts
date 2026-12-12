@@ -33,6 +33,7 @@ import {
   freezeOccurrence,
   withCompileWarningOccurrence,
 } from '../../shared';
+import type { CompositeElementDispatcher } from '../_shared';
 import { createTreePositionContext, createLayoutTargetResolver } from '../_shared';
 import { createPathResolveContext } from '../leaf';
 import type { SubtreeCompileHost } from '../subtree';
@@ -81,21 +82,60 @@ export type CompositeProbeContext = {
   host: SubtreeCompileHost;
 };
 
+/** 单次隔离试算的目标子项、布局提案与出现位置 */
+export type CompositeProbeTarget = {
+  /** 待试算的子元素 IR */
+  child: IRChild;
+  /** 隔离试算使用的布局提案副本 */
+  proposal: LayoutProposal;
+  /** 试算出现位置 */
+  occurrence: CompileOccurrenceLocator;
+};
+
+/** 单次隔离试算继承的变换链、默认配置、主题与运行时输入 */
+export type CompositeProbeEnvironment = {
+  /** 继承的祖先变换链 */
+  scopeChain: ReadonlyArray<Transform>;
+  /** 继承的合并默认配置 */
+  scopeDefaults: MergedScopeDefaults;
+  /** 继承的规范化主题 */
+  theme: CanonicalTheme;
+  /** 绑定子项携带的运行时输入作用域 */
+  inputs?: CompositeInputScope;
+  /** 重放物化时是否已包含当前作用域链 */
+  scopeChainApplied?: boolean;
+};
+
+/** 单次隔离求值的可选测量与观察策略 */
+export type CompositeEvaluateOptions = {
+  /** 仅求单轴尺寸贡献时指定的测量轴 */
+  measurementAxis?: LayoutMeasurementAxis;
+  /** 增量试算复用阶段分发器 */
+  compositeDispatcher?: CompositeElementDispatcher;
+  /** 是否观察名称引用读取以判断试算结果可缓存性 */
+  observeDependencies?: boolean;
+};
+
 /** 在隔离工作区执行子布局并收集未提交贡献 */
 export const evaluateCompositeLayout = (
   probeContext: CompositeProbeContext,
-  child: IRChild,
-  clonedProposal: LayoutProposal,
-  probeOccurrence: CompileOccurrenceLocator,
-  probeScopeChain: ReadonlyArray<Transform>,
-  probeScopeDefaults: MergedScopeDefaults,
-  probeTheme: CanonicalTheme,
-  probeInputs?: CompositeInputScope,
-  measurementAxis?: LayoutMeasurementAxis,
-  compositeDispatcher = probeContext.host.compositeDispatcher?.probe(probeOccurrence, false).begin(),
-  observeDependencies = false,
+  target: CompositeProbeTarget,
+  environment: CompositeProbeEnvironment,
+  options: CompositeEvaluateOptions = {},
 ) => {
   const { key, occurrence, compositeDepth, runtime, host } = probeContext;
+  const { child, proposal: clonedProposal, occurrence: probeOccurrence } = target;
+  const {
+    scopeChain: probeScopeChain,
+    scopeDefaults: probeScopeDefaults,
+    theme: probeTheme,
+    inputs: probeInputs,
+  } = environment;
+  const {
+    measurementAxis,
+    compositeDispatcher = probeContext.host.compositeDispatcher?.probe(probeOccurrence, false).begin(),
+    observeDependencies = false,
+  } = options;
 
   const workspace = createWorkspaceCompileState(runtime.context);
   const warnings = workspace.diagnosticCollector.warnings;
@@ -219,20 +259,22 @@ export const evaluateCompositeLayout = (
 /** 将隔离布局结果封装为可选择重放的事务 */
 export const probeCompositeLayout = (
   probeContext: CompositeProbeContext,
-  child: IRChild,
-  clonedProposal: LayoutProposal,
-  probeOccurrence: CompileOccurrenceLocator,
-  probeScopeChain: ReadonlyArray<Transform>,
-  probeScopeDefaults: MergedScopeDefaults,
-  probeTheme: CanonicalTheme,
-  scopeChainApplied = false,
-  probeInputs?: CompositeInputScope,
+  target: CompositeProbeTarget,
+  environment: CompositeProbeEnvironment,
 ): {
   layoutResult: LayoutChildResult;
   transaction: CompositeReplayTransaction;
   resolvePathTargets: (query: PathTargetQuery) => PathTargetQueryResult;
 } => {
   const { owner, key, runtime, host } = probeContext;
+  const { child, proposal: clonedProposal, occurrence: probeOccurrence } = target;
+  const {
+    scopeChain: probeScopeChain,
+    scopeDefaults: probeScopeDefaults,
+    theme: probeTheme,
+    scopeChainApplied = false,
+    inputs: probeInputs,
+  } = environment;
   // 同一出现位置分开记录原始试算与变换后的重放；命中只借用局部产物，replay 凭据仍属于本轮
   const probeStage = host.compositeDispatcher?.probe(probeOccurrence, scopeChainApplied);
   const eligible =
@@ -287,19 +329,10 @@ export const probeCompositeLayout = (
     probeProvenanceTracker,
     targetChain,
     readReference,
-  } = evaluateCompositeLayout(
-    probeContext,
-    child,
-    clonedProposal,
-    probeOccurrence,
-    probeScopeChain,
-    probeScopeDefaults,
-    probeTheme,
-    probeInputs,
-    undefined,
-    dispatcher,
-    eligible,
-  );
+  } = evaluateCompositeLayout(probeContext, target, environment, {
+    compositeDispatcher: dispatcher,
+    observeDependencies: eligible,
+  });
   const resources: SceneResources = {
     paints: workspace.paintRegistry.getResources(),
     clips: workspace.clipRegistry.getResources(),

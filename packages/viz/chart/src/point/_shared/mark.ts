@@ -15,13 +15,22 @@ const markEncodingOf = (encodings: JsonObject, name: string): string | { field: 
   return mapping.scale === undefined ? mapping.field : { field: mapping.field, scale: mapping.scale };
 };
 
-/** 将 Chart 固定透明度统一为 Plot 的独立因子 */
+/**
+ * 将常量透明度配置规范化为 Plot 接受的独立通道对象格式
+ * @param properties 包含可选 `opacity` 字段的属性对象
+ * @returns 规范化后的透明度对象，未配置时返回 `undefined`
+ */
 export const markOpacityOf = (properties: JsonObject): JsonObject | undefined => {
   const opacity = properties.opacity as IRGraphicStyle['opacity'];
   return typeof opacity === 'number' ? { overall: opacity } : opacity;
 };
 
-/** 保留非样式 slot 的覆盖规则，同时逐成员继承 opacity */
+/**
+ * 按后写覆盖原则合并多组图元属性，同时逐通道合并 `opacity`
+ * @template T 包含可选 `opacity` 字段的属性对象类型
+ * @param properties 按优先级从低到高排列的属性片段列表
+ * @returns 合并后的属性对象
+ */
 export const mergeMarkProperties = <T extends { opacity?: IRGraphicStyle['opacity'] }>(
   ...properties: Array<T | undefined>
 ): T => ({
@@ -78,7 +87,13 @@ export const pointPropertySlots: ReadonlyArray<keyof IRPointProperties> = [
 /** 不包含常量尺寸的 Point property slots */
 export const pointPropertySlotsWithoutSize = pointPropertySlots.filter(slot => slot !== 'size');
 
-/** 把 Chart Point slots 解析为 Plot Point mark */
+/**
+ * 将点图字段映射与常量属性解析为 Plot Point mark IR
+ * @param encodings 经编码解析后的直接字段映射对象
+ * @param properties 合并后的点图常量属性对象
+ * @param options 可选的坐标系视图绑定配置
+ * @returns 生成的 `IRPlotPointMark`
+ */
 export const resolvePointMark = (
   encodings: JsonObject,
   properties: JsonObject,
@@ -112,7 +127,11 @@ const objectOf = (source: JsonObject, key: string): JsonObject => {
   return isJsonObject(value) ? value : {};
 };
 
-/** 由 authored mark context 合并继承与显式 slot；显式值优先 */
+/**
+ * 合并作者侧图元继承的槽位与显式声明的槽位，显式属性与映射优先
+ * @param context Chart mark 解析上下文
+ * @returns 合并后的 `encodings` 与 `properties`
+ */
 export const markSlotsOf = (
   context: ChartMarkResolveContext,
 ): Readonly<{ encodings: JsonObject; properties: JsonObject }> => {

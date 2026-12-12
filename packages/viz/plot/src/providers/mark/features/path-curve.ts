@@ -216,6 +216,13 @@ const naturalSegments = (points: ReadonlyArray<[number, number]>): Array<Extract
   return segments;
 };
 
+/**
+ * 按指定曲线连接方式将屏幕坐标点序列转为 Core 路径步骤
+ * @param points 有序屏幕坐标点列表
+ * @param closed 是否首尾闭合
+ * @param curve 相邻点曲线插值类型，默认取 `PathCurve.Linear`
+ * @returns Core 路径步骤列表；顶点数不足无法构成有效曲线时返回 `null`
+ */
 export const pointsToCurveSteps = (
   points: ReadonlyArray<[number, number]>,
   closed: boolean,

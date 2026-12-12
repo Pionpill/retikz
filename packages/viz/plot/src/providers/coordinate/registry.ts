@@ -16,7 +16,7 @@ import { BUILTIN_COORDINATES } from './private';
 export const resolveCoordinateRegistry = (
   custom?: ReadonlyArray<AnyCoordinateDefinition>,
 ): Map<string, AnyCoordinateDefinition> => {
-  /** 校验坐标系定位角色可作为稳定、无歧义的 encoding key */
+  // 校验坐标系定位角色可作为稳定、无歧义的 encoding key
   const assertCoordinateRoles = (type: string, roles: ReadonlyArray<string>): void => {
     const seen = new Set<string>();
 

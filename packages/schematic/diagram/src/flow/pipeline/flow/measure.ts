@@ -37,7 +37,7 @@ type MeasurementState = {
   scopePaths: Map<string, ReadonlyArray<string>>;
 };
 
-/** 用当前 Graph Source 测量一个 Flow Entity，并把唯一最终 Source 记录在 measurement 中 */
+/** 探测单个实体的自然尺寸与外边距，并将最终采用的 Graph IR 与探测结果写入测量状态 */
 const measureEntity = (
   element: CanonicalFlowEntity,
   graph: IRGraphEntity,
@@ -59,7 +59,7 @@ const measureEntity = (
   };
 };
 
-/** 在一个无外壳 Layout scope 内，把直接 Entity 重测为同一可见外框宽度 */
+/** 对设置了 `itemWidth: 'match-largest'` 的固定排列容器，按最大自然可见宽度统一重测其直接实体子项 */
 const applyLayoutItemWidth = (
   source: IRFlowLayout,
   elements: ReadonlyArray<CanonicalFlowElement>,
@@ -292,7 +292,15 @@ const relationInputs = (
     };
   });
 
-/** 使用最终 Graph definitions 构造一次 detached Flow layout 输入 */
+/**
+ * 基于最终 Graph 注册表测量所有实体、分组外框与关系标签尺寸，求解容器宽高对齐约束并生成完整布局计算输入
+ * @param diagram 已解析的规范 Flow 流程图模型
+ * @param context 当前复合组件编译上下文
+ * @param definition 选定的 Flow 布局定义
+ * @param options Graph 扩展定义配置
+ * @returns 包含规范模型、布局计算输入与元素测量映射的完整测量快照
+ * @throws {RetikzDiagramError} 实体、分组或标签探测失败时抛出 `DIAGRAM_FLOW_MEASUREMENT_FAILED`；宽高对齐约束无法满足时抛出 `DIAGRAM_FLOW_CONSTRAINT_UNSATISFIABLE`
+ */
 export const measureFlowDiagram = (
   diagram: CanonicalFlowDiagram,
   context: CompositeCompileContext,

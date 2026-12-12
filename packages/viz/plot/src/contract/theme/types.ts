@@ -2,18 +2,18 @@ import type { CanonicalTheme } from '@retikz/core';
 
 import type { IRPlotAxisRule, IRPlotDefaults } from '../../schemas';
 
-/** Plot Theme 作者相对 Neutral preset 提供的稀疏 defaults/rules */
+/** Plot 主题定义相对中性默认基线返回的稀疏覆盖片段 */
 export type PlotThemeSource = Readonly<{
-  /** 可选稀疏 Plot Source defaults */
+  /** 可选稀疏 Plot 视觉默认配置 */
   defaults?: IRPlotDefaults;
-  /** 可选有序 Axis Source rules */
+  /** 可选有序坐标轴视觉规则列表 */
   rules?: ReadonlyArray<IRPlotAxisRule>;
 }>;
 
-/** 为一个 Core Theme 解析 Plot-owned defaults/rules 的运行时定义 */
+/** 按 Core 主题解析 Plot 视觉默认值与坐标轴规则的运行时定义 */
 export type PlotThemeDefinition = Readonly<{
-  /** 与 Core Theme 对齐的开放名称 */
+  /** 与 Core 主题名称对应的开放标识 */
   name: string;
-  /** 从当前位置完整 Core Theme 解析 Plot defaults/rules 稀疏片段 */
+  /** 根据当前生效的完整 Core 主题解析 Plot 稀疏覆盖片段 */
   resolve: (theme: CanonicalTheme) => PlotThemeSource;
 }>;

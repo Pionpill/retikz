@@ -19,14 +19,16 @@ const buildLineChartRuntime = (input: LineChartOptions) => {
   );
 };
 
-/** 绑定当前配方的同步转换 */
+/** 折线图的同步 `InputEmbed` 适配器 */
 export const lineChartInputEmbedAdapter = {
   kind: 'chart.line',
   lower: (input: LineChartOptions, _context: InputEmbedContext) => lowerChartInput(buildLineChartRuntime(input)),
 };
 
 /**
- * 创建可直接组合到 Vanilla Scene 的 Line 节点
+ * 创建可直接嵌入 Vanilla Scene 的折线图节点
+ * @param options 折线图数据、字段映射、展示区域与样式配置
+ * @returns 绑定折线图适配器的 `InputEmbed` 节点
  */
 export const lineChart = (options: LineChartOptions): InputEmbed<LineChartOptions> =>
   embed({

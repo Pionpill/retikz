@@ -41,10 +41,10 @@ import { BuiltinPlotScale } from '../../../schemas';
 import { PLOT_SHAPE_PALETTE } from '../../theme';
 import { createMarkValueResolver, booleanChannelValue, resolveNumericChannel } from '../_shared';
 
-/** opacity 通道连续映射的最小不透明度（range 下界，避免最小值全透明不可见）；契约常量，测试 import 断言 */
+/** `opacity` 通道连续映射的默认最小不透明度，避免最小值完全透明 */
 export const OPACITY_MIN = 0.2;
 
-/** strokeWidth 通道连续映射的最小 / 最大描边宽度（user units）；避免最小值落成不可见边框 */
+/** `strokeWidth` 通道连续映射的默认最小描边宽度（用户坐标单位） */
 export const STROKE_WIDTH_MIN = 0.5;
 
 /** 数值描边宽度通道的默认最大输出值 */
@@ -135,9 +135,13 @@ const defineSimpleNodeChannel = <TValue extends JsonValue>(
   });
 
 /**
- * 解析数值 Node 通道字段 → 行→数值（opacity / strokeWidth / fillOpacity / rotate / padding / zIndex… 共享基型）
- * @description field 变体若给 scale 或默认 range，则过 linear scale；否则直接使用字段原始有限数。
- *   非 continuous 字段（temporal / categorical）fail-loud；constant 变体由 nodeDefault / node 本身处理，不在这里产 resolver
+ * 解析数值类 Node 通道的字段编码
+ * @description 指定比例尺或默认 `range` 时经过连续比例尺映射，否则直接使用字段原始有限数值
+ * @param context Node 通道解析上下文
+ * @param channel 字段编码绑定；省略时返回 `undefined`
+ * @param channelName 通道名称
+ * @param options 默认输出范围、钳位与取整选项
+ * @returns 逐行数值解析器及可选图例描述符；未绑定时返回 `undefined`
  */
 export const resolveNumericNodeChannel = (
   context: NodeChannelDefinitionResolveContext,
@@ -147,10 +151,12 @@ export const resolveNumericNodeChannel = (
 ): ChannelResolution<number> | undefined => resolveNumericChannel(context, channel, channelName, options);
 
 /**
- * size 通道解析：行 → 半径（px）
- * @description 读取 mark 上结构化的 size 字段。常量 value 直接作最终半径（绕过 scale）；字段过 sqrt 半径 scale
- *   （显式 sqrt scale 引用或自动合成），domain 默认 [0, maxPositive]、range [SIZE_MIN_RADIUS, SIZE_MAX_RADIUS]。
- *   边界：无正值 → 全 SIZE_MIN_RADIUS；单正值 → range 上界；负值 fail-loud
+ * 解析 `size` 通道的字段编码为逐行半径值
+ * @description 显式指定比例尺时走对应数值比例尺；否则自动按 `sqrt` 比例尺将 `[0, maxPositive]` 映射到 `[SIZE_MIN_RADIUS, SIZE_MAX_RADIUS]`，全为 0 时回落到 `SIZE_MIN_RADIUS`
+ * @param ctx Node 通道解析上下文
+ * @param mark 待解析的图元声明
+ * @returns 逐行半径解析器及图例描述符；未绑定 `size` 编码时返回 `undefined`
+ * @throws {RetikzPlotError} 当绑定字段含负数或字段类型非连续时抛出
  */
 export const resolveSizeChannel = (
   ctx: NodeChannelDefinitionResolveContext,
@@ -187,9 +193,8 @@ export const resolveSizeChannel = (
 };
 
 /**
- * shape 通道解析：行 → shape 值
- * @description 读取 mark 上结构化的 shape 字段。常量 value 直用；categorical 字段按 domain 索引从有效 shape palette
- *   循环取值。非 categorical 字段 fail-loud（形状是分类编码）
+ * 解析 `shape` 通道的字段编码为逐行形状名称
+ * @description 指定比例尺时按比例尺映射并校验形状名称；未指定时要求分类字段，并按定义域顺序循环取用当前形状调色板
  */
 const resolveShapeChannel = (
   ctx: NodeChannelDefinitionResolveContext,

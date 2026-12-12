@@ -15,10 +15,18 @@ import { resolveFlowEndpointPosition } from './endpoints';
 import type { flowRelationObstacles } from './geometry';
 import { flowRouteLabelBounds } from './geometry';
 
-/** 正交有限候选的源意图与参考点链 */
+/** 正交参考路线类型别名 */
 export type OrthogonalRoute = Extract<FlowLayoutRoute, { kind: 'orthogonal' }>;
 
-/** 在实际作用域和边界间隙中生成正交候选，对齐端点不产生绕行 */
+/**
+ * 依据共同作用域的主方向、端点间隙与平行关系偏移生成正交候选路线；坐标对齐的两端点直接返回直线，回边走外侧通道
+ * @param input 布局计算输入
+ * @param elements 全部元素的根坐标系布局矩形
+ * @param relationIndex 当前关系在输入中的索引
+ * @param endpoints 已分配的起止端点目标
+ * @param context 可选的布局执行上下文
+ * @returns 按优先级排序的候选正交路线列表
+ */
 export const createFlowOrthogonalCandidates = (
   input: InputFlowLayoutComputation,
   elements: ReadonlyArray<FlowLayoutElementOutput>,
@@ -133,7 +141,7 @@ export const createFlowOrthogonalCandidates = (
   );
 };
 
-/** 轴对齐点链的连续碰撞区间按路径长度合并，只豁免首尾连接区间 */
+/** 计算轴对齐折线与障碍矩形相交的连续路径长度区间，并忽略起止端点自身连接区 */
 const obstacleIntervals = (
   points: ReadonlyArray<Readonly<Position>>,
   box: Readonly<BoundsRect>,
@@ -177,7 +185,14 @@ const obstacleIntervals = (
   );
 };
 
-/** 正交路线按节点数、实际穿越长度、标签冲突逐项比较 */
+/**
+ * 按冲突障碍数、累计穿越长度与标签冲突数为一条正交候选路线评分
+ * @param route 候选正交参考路线
+ * @param relation 对应的关系输入
+ * @param obstacles 障碍元素列表
+ * @param labels 需参与避让的其他关系标签列表
+ * @returns 三元评分元组及该路线的标签预留框
+ */
 export const evaluateFlowOrthogonalConflicts = (
   route: OrthogonalRoute,
   relation: InputFlowLayoutRelation,

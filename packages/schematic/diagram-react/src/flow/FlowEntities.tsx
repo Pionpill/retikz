@@ -4,14 +4,15 @@ import type { FC } from 'react';
 import { DiagramDisplayName } from '../display-name';
 import type { FlowMarkerComponent } from './authoring';
 
-/** Flow 批量 Entity 支持的单项输入 */
+/** `<FlowEntities>` 批量声明中的单项输入：字符串同时作为 `id` 与 `text`，对象形式提供完整配置 */
 export type FlowEntityItem = string | InputFlowEntity;
 
-/** Flow 批量 Entity 的 React 编写参数 */
+/** `<FlowEntities>` 组件属性 */
 export type FlowEntitiesProps = Readonly<{
-  /** 按 authoring 顺序展开的 Entity 文本或完整输入 */
+  /** 按声明顺序展开的实体列表 */
   items: ReadonlyArray<FlowEntityItem>;
-  /** 是否作为当前 owner 的完整 Entity 清单，启用后不能与同 owner 的其它 Entity marker 共存
+  /**
+   * 设为 `true` 表示当前列表构成所属容器的完整实体清单，此时不可与同容器内的其他实体声明共存
    * @default false
    */
   complete?: boolean;
@@ -19,7 +20,7 @@ export type FlowEntitiesProps = Readonly<{
 
 const FlowEntitiesComponent: FC<FlowEntitiesProps> = () => null;
 
-/** 在当前位置批量声明 Flow Entity */
+/** 在 `<FlowDiagram>`、`<FlowGroup>` 或 `<FlowLayout>` 内按顺序批量声明多个 Flow 实体 */
 export const FlowEntities = FlowEntitiesComponent as FlowMarkerComponent<FlowEntitiesProps>;
 
 FlowEntities.displayName = DiagramDisplayName.FlowEntities;

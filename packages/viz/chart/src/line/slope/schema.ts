@@ -18,7 +18,7 @@ export const SlopePointPropertiesSchema = PointPropertiesSchema.pick({
   opacity: true,
 });
 
-/** 两阶段间的直线描边；不开放曲线、闭合和缺值桥接 */
+/** 坡度图两端连接直线的常量描边样式 schema */
 export const SlopePathPropertiesSchema = PathPropertiesSchema.pick({
   stroke: true,
   strokeWidth: true,
@@ -56,7 +56,7 @@ export const SlopeChartPropertiesSchema = strictObject({
   label: union([boolean(), SlopeLabelPropertiesSchema]).default(true).optional(),
 });
 
-/** 坡度图标记的稀疏样式；缺省保留继承而非提前默认化 */
+/** 坡度图作者侧图元的稀疏样式 schema，缺省字段保留继承语义 */
 const SlopeMarkPropertiesSchema = strictObject({
   path: SlopePathPropertiesSchema.extend({
     strokeWidth: SlopePathPropertiesSchema.shape.strokeWidth.unwrap().unwrap().optional(),
@@ -118,5 +118,5 @@ export type IRSlopePointProperties = ZodInfer<typeof SlopePointPropertiesSchema>
 /** 坡度图端点标签样式属性 */
 export type IRSlopeLabelProperties = ZodInfer<typeof SlopeLabelPropertiesSchema>;
 
-/** 坡度图内部 mark 配置 */
+/** 坡度图作者侧图元配置 IR */
 export type IRSlopeMark = ZodInfer<typeof SlopeChartMarkSchema>;

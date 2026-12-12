@@ -9,7 +9,7 @@ import {
   FlexLayoutItemSchema,
   FlexLayoutSchema,
   FlexLayoutWrap,
-  LayoutAlignment,
+  LayoutAlignmentWithBaseline,
   LayoutDistribution,
   LayoutItemKind,
 } from '../../src';
@@ -152,14 +152,14 @@ describe('FlexLayout schema 和工厂', () => {
     expect(() =>
       parseFlexLayout({
         direction: FlexLayoutDirection.Column,
-        alignItems: LayoutAlignment.FirstBaseline,
+        alignItems: LayoutAlignmentWithBaseline.FirstBaseline,
         children: [],
       }),
     ).toThrow(/baseline/i);
     expect(() =>
       parseFlexLayout({
         direction: FlexLayoutDirection.ColumnReverse,
-        children: [{ kind: 'flex', key: 'label', child, alignSelf: LayoutAlignment.LastBaseline }],
+        children: [{ kind: 'flex', key: 'label', child, alignSelf: LayoutAlignmentWithBaseline.LastBaseline }],
       }),
     ).toThrow(/baseline/i);
     expect(
@@ -167,7 +167,7 @@ describe('FlexLayout schema 和工厂', () => {
         direction: FlexLayoutDirection.Row,
         wrap: FlexLayoutWrap.WrapReverse,
         justifyContent: LayoutDistribution.SpaceBetween,
-        alignItems: LayoutAlignment.FirstBaseline,
+        alignItems: LayoutAlignmentWithBaseline.FirstBaseline,
         children: [{ kind: 'flex', key: 'label', child }],
       }),
     ).toMatchObject({

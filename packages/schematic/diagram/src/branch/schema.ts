@@ -7,21 +7,21 @@ import type { input, output } from 'zod';
 
 import { DiagramDefaultsSchema, DiagramFrameSchema, DiagramPresentationSchema } from '../_diagram';
 
-/** 校验分支推进方向及节点、泳道之间的净间距 */
+/** 校验分支图的推进方向及节点、泳道净间距配置 */
 export const BranchLayoutIntentSchema = strictObject({
   direction: zodEnum(['right', 'left', 'down', 'up']).default('right').describe('Logical progression direction.'),
   nodeGap: NonNegativeNumberSchema.default(48).describe('Net progression gap including outside labels.'),
   laneGap: NonNegativeNumberSchema.default(48).describe('Net lane gap including outside labels.'),
 }).describe('Provider-neutral Branch layout intent.');
 
-/** 校验分支标记尺寸，不包含正文内边距或连线外边距 */
+/** 校验分支节点标记的尺寸覆盖项（`width` 与 `minimumSize`） */
 export const BranchNodeLayoutSchema = NodeLayoutSchema.pick({ width: true, minimumSize: true })
   .extend({
     minimumSize: NodeLayoutSchema.shape.minimumSize.unwrap().default(10),
   })
   .describe('Marker dimensions without body padding or connection margin.');
 
-/** 校验由布局定位的分支节点标记及其外部标签 */
+/** 校验分支图中的单个共享节点标记及其外部标签配置 */
 export const BranchNodeSchema = strictObject({
   id: NonBlankStringSchema.describe('Unique authored node identity.'),
   shape: NodeSchema.shape.shape.default('circle'),
@@ -61,7 +61,7 @@ const BranchArtifactBoundsSchema = strictObject({
   visualBounds: LayoutArtifactRectSchema,
 });
 
-/** 校验组装后分配区域局部坐标中的节点、路径及展示区域几何 */
+/** 校验组装后外框局部坐标系中的分支图布局产物（含区域、节点、连接段与分支索引） */
 export const BranchDiagramArtifactSchema = strictObject({
   layout: strictObject({ definition: NonBlankStringSchema }).describe('Selected layout definition.'),
   frame: BranchArtifactBoundsSchema.describe('Bounds of the complete diagram.'),
@@ -97,12 +97,12 @@ export type IRBranchNode = input<typeof BranchNodeSchema>;
 
 export type IRBranchLayoutIntent = input<typeof BranchLayoutIntentSchema>;
 
-/** 保留节点与布局缺省值尚未物化的分支图作者输入 */
+/** 可 JSON 序列化的分支图输入，保留可省略的节点默认值与布局缺省项 */
 export type IRBranchDiagram = Omit<output<typeof BranchDiagramSchema>, 'layout' | 'nodes' | 'position'> &
   Pick<input<typeof BranchDiagramSchema>, 'position'> & {
-    /** 分支方向与净间距覆盖值，由布局解析补齐缺省项 */
+    /** 可选的推进方向与净间距覆盖，省略项由布局解析补齐 */
     layout?: IRBranchLayoutIntent;
-    /** 共享节点目录，保留各节点可省略的尺寸与外观字段 */
+    /** 共享节点目录，按声明顺序作为拓扑平局决胜依据 */
     nodes: Array<IRBranchNode>;
   };
 

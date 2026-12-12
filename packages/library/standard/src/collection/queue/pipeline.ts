@@ -4,7 +4,12 @@ import { compileCells, layoutLinearCells, createOperationArrow, linearDirectionV
 import { resolveQueue } from './resolve';
 import type { IRQueue } from './schema';
 
-/** 按队首到队尾排列，并下沉两端开放的边框与进出箭头 */
+/**
+ * 将队列声明编译为按队首到队尾排列的线性单元格布局，并生成可选的两端开放平行边框、队尾入队与队首出队箭头及整体标签装饰
+ * @param source 队列组件的声明对象
+ * @param context 复合组件编译上下文，提供布局测量、结果回放与作用域创建能力
+ * @returns 包含队列整体边界尺寸与编译后子图元的复合编译结果
+ */
 export const compileQueue = (source: IRQueue, context: CompositeCompileContext): CompositeCompileResult => {
   const { namespace, type, items, layout, defaultCell, label, arrow, border, padding, ...scope } = resolveQueue(source);
   const input = typeof arrow === 'object' ? arrow.input : arrow;

@@ -8,20 +8,20 @@ import type { IRGridLayoutItem } from './grid';
 import { OverlayLayoutArtifactSchema, OverlayLayoutItemSchema } from './overlay';
 import type { IROverlayLayoutItem } from './overlay';
 
-/** 按 kind 校验 Flex、Grid 或 Overlay 的编译观测产物 */
+/** 按 `kind` 判别校验 Flex、Grid 或 Overlay 布局容器的编译观测产物 */
 export const LayoutArtifactSchema = discriminatedUnion('kind', [
   FlexLayoutArtifactSchema,
   GridLayoutArtifactSchema,
   OverlayLayoutArtifactSchema,
 ]).describe('Closed union of Layout compile artifact payloads.');
 
-/** 按 kind 校验 Flex、Grid 或 Overlay 容器接受的子项 */
+/** 校验 Flex、Grid 或 Overlay 布局容器接受的子项联合配置 */
 export const LayoutItemSchema = union([FlexLayoutItemSchema, GridLayoutItemSchema, OverlayLayoutItemSchema]).describe(
   'Closed union of items accepted by Layout containers.',
 );
 
-/** 三种 Layout compile artifact payload 的判别联合 */
+/** Flex、Grid 与 Overlay 三类布局编译产物的判别联合类型 */
 export type LayoutArtifact = ZodInfer<typeof LayoutArtifactSchema>;
 
-/** 三种 Layout item canonical IR 的判别联合 */
+/** Flex、Grid 与 Overlay 三类布局子项持久化 IR 的联合类型 */
 export type IRLayoutItem = IRFlexLayoutItem | IRGridLayoutItem | IROverlayLayoutItem;
