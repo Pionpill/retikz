@@ -1,7 +1,7 @@
 import type { AnyMarkDefinition } from '../../providers';
 import type { IRPlotMark } from '../../schemas';
 
-/** mark 领域 resolver 使用的内置行为定义表 上下文 */
+/** 图元领域解析器使用的内置行为定义表上下文 */
 export type MarkResolveContext = {
   /** provider 层的内置图元行为定义 */
   registry: Readonly<Record<IRPlotMark['type'], AnyMarkDefinition>>;

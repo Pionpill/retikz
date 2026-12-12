@@ -1,9 +1,9 @@
 import type { DiagramThemeDefinition } from './theme';
 
-/** 具体 Diagram Definition 可以注入的共享运行时能力 */
+/** 所有具体图类型共享的 Diagram 运行时扩展配置 */
 export type DiagramDefinitionOptions = Readonly<{
   /**
-   * 与 Core Theme 同名的 Diagram Theme definitions；使用命名主题时需提供匹配定义
+   * 按名称与 Core Theme 关联的 Diagram 主题定义；使用命名主题时需提供对应定义
    * @default []
    */
   diagramThemeDefinitions?: ReadonlyArray<DiagramThemeDefinition>;

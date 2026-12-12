@@ -7,12 +7,10 @@ import { createTypedChartComponent, createTypedChartInput } from '../../_authori
 import { ChartDisplayName } from '../../display-name';
 import { collectSlopeChartDeclarations } from './declaration-collection';
 
-/**
- * Slope Chart React 属性
- */
+/** `SlopeChart` 组件的根级属性 */
 export type SlopeChartProps = TypedChartCommonProps<IRSlopeChart>;
 
-/** 组装 Slope 声明并复用 Vanilla factory 的 React Chart 组件 */
+/** 坡度图 React 组件，支持独立渲染或嵌入外层 `<Layout>`，可通过根属性或子声明配置数据、编码与样式 */
 export const SlopeChart = createTypedChartComponent<SlopeChartProps, IRSlopeChart, SlopeChartOptions>(
   ChartDisplayName.SlopeChart,
   props =>

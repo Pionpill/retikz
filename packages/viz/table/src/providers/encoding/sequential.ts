@@ -12,7 +12,7 @@ const domainSchema = tuple([number(), number()]).refine(([start, end]) => start 
 
 const rangeSchema = tuple([CssColorSchema, CssColorSchema]);
 
-/** 连续数值颜色 scale */
+/** 将连续数值线性插值为颜色的内置视觉比例尺 */
 export const SEQUENTIAL_COLOR_CELL_VISUAL_SCALE = defineCellVisualScale({
   name: BuiltinTableCellVisualScale.SequentialColor,
   optionsSchema: strictObject({

@@ -16,7 +16,11 @@ type CollectedSlopeChartDeclarations = CollectedTypedChartDeclarations<
   SlopeChartMark
 >;
 
-/** 收集 SlopeChart 的 encodings、properties 与 mark 声明 */
+/**
+ * 收集 `<SlopeChart>` 的公共子声明与坡度图专属的 encodings、properties、mark 声明
+ * @param children `<SlopeChart>` 的 JSX 子节点
+ * @returns 收集到的坡度图子声明集合
+ */
 export const collectSlopeChartDeclarations = (children: ReactNode): CollectedSlopeChartDeclarations =>
   collectTypedChartDeclarations(children, {
     encodingsComponent: SlopeEncodings,

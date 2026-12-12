@@ -10,27 +10,27 @@ import type {
 
 /**
  * 图例绑定的非位置通道名
- * @description schema 只要求非空字符串；该通道是否存在、是否产出 legend descriptor，由 channel registry 在 lowering 时解析
+ * @description 需为非空字符串；该通道是否存在以及是否产出图例描述符由通道注册表在编译阶段解析
  */
 export type LegendChannelValue = string;
 
 /**
- * guide 绑定的坐标系定位维度名
- * @description schema 只要求非空字符串；该维度是否被坐标系支持，由 CoordinateDefinition.roles 在 lowering 时校验
+ * 坐标轴绑定的坐标系定位维度名
+ * @description 需为非空字符串；该维度是否受当前坐标系支持由 `CoordinateDefinition.roles` 校验
  */
 export type GuideDimensionValue = string;
 
-/** guide（axis 或 legend） */
+/** 引导组件 IR，可为坐标轴或图例 */
 export type IRPlotGuide = ZodInfer<typeof GuideSchema>;
 
-/** guide 刻度来源声明 */
+/** 引导组件的刻度来源配置 */
 export type IRPlotGuideTickSource = ZodInfer<typeof GuideTickSourceSchema>;
 
-/** guide 刻度标签格式声明 */
+/** 引导组件的刻度标签格式配置 */
 export type IRPlotGuideTickLabelFormat = ZodInfer<typeof GuideTickLabelFormatSchema>;
 
-/** 坐标轴 guide（轴线 + 刻度 + 标签 + 可选网格） */
+/** 坐标轴引导组件 IR，包含轴线、刻度、标签与可选网格 */
 export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;
 
-/** 图例 guide（swatch / 色带 ramp / 分箱 / 梯度符号，由 color scale 或 channel definition 决定形态） */
+/** 图例引导组件 IR，具体展现形式由颜色比例尺或通道定义决定 */
 export type IRPlotLegendGuide = ZodInfer<typeof LegendGuideSchema>;

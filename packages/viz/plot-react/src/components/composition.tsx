@@ -7,7 +7,7 @@ export type PlotFacetProps = Omit<InputPlotFacet, 'row' | 'column'> & {
   row?: InputPlotFacetDimension;
   /** 用于生成分面列的字段或维度声明 */
   column?: InputPlotFacetDimension;
-  /** 由 Plot 收集器展开的分面子声明，不直接渲染 DOM */
+  /** 由 Plot 收集器展开的分面子声明 */
   children?: ReactNode;
 };
 
@@ -15,13 +15,13 @@ export type PlotFacetProps = Omit<InputPlotFacet, 'row' | 'column'> & {
 export type PlotScaffoldProps = Omit<InputPlotScaffold, 'tracks'> & {
   /** 直接提供的轨道输入，与子声明一起交给 Plot 组合解析 */
   tracks?: InputPlotScaffold['tracks'];
-  /** 共享骨架内的轨道等声明，不直接渲染 DOM */
+  /** 共享骨架内的轨道及子声明 */
   children?: ReactNode;
 };
 
 /** 声明共享骨架中的单条轨道及其子内容 */
 export type PlotTrackProps = InputPlotTrack & {
-  /** 由 Plot 收集器解析的轨道内容，不直接渲染 DOM */
+  /** 由 Plot 收集器解析的轨道子声明 */
   children?: ReactNode;
 };
 

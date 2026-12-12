@@ -1,6 +1,10 @@
 import type { IRPlotPathStep, IRPlotPathStepTarget } from '../schemas';
 
-/** 枚举步骤实际消费的位置槽，不读取标签 */
+/**
+ * 枚举单个路径步骤消费的位置目标槽
+ * @param step 数据绑定路径步骤
+ * @returns 由槽位名与对应目标组成的列表；无目标槽的闭合或圆弧简写步骤返回空数组
+ */
 export const pathStepTargets = (step: IRPlotPathStep): Array<{ role: string; target: IRPlotPathStepTarget }> => {
   switch (step.kind) {
     case 'cycle':

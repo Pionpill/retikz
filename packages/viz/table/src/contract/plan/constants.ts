@@ -1,56 +1,56 @@
 import type { ValueOf } from '@retikz/foundation';
 
-/** Cell plan 来源的判别值 */
+/** 单元格级联决策来源类型枚举 */
 export const TableCellPlanSourceKind = {
   /** 内置默认值 */
   Default: 'default',
-  /** 正式 Source defaults 来源 */
+  /** 表格默认样式来源层 */
   Defaults: 'defaults',
-  /** Structure 显式 Cell 值 */
+  /** 结构定义中显式编写的单元格值 */
   Structure: 'structure',
-  /** 按顺序应用的视觉编码 */
+  /** 按声明顺序应用的视觉编码 */
   Encoding: 'encoding',
-  /** 按声明顺序应用的 root rule */
+  /** 按声明顺序应用的根级单元格规则 */
   RootRule: 'rootRule',
 } as const;
 
-/** Cell appearance winner trace 的规范叶路径 */
+/** 单元格外观溯源使用的规范叶路径枚举 */
 export const TableCellAppearanceTracePath = {
-  /** Cell 背景填充 */
+  /** 单元格背景填充 */
   BackgroundFill: '/background/fill',
-  /** Cell 背景填充不透明度 */
+  /** 单元格背景填充不透明度 */
   BackgroundFillOpacity: '/background/fillOpacity',
-  /** Cell 内容主颜色 */
+  /** 单元格内容主颜色 */
   ContentColor: '/content/defaults/style/color',
-  /** Cell 内容填充 */
+  /** 单元格内容填充 */
   ContentFill: '/content/defaults/style/fill',
-  /** Cell 内容填充不透明度 */
+  /** 单元格内容填充不透明度 */
   ContentFillOpacity: '/content/defaults/style/opacity/fill',
-  /** Cell 内容描边 */
+  /** 单元格内容描边 */
   ContentStroke: '/content/defaults/style/stroke',
-  /** Cell 内容描边宽度 */
+  /** 单元格内容描边宽度 */
   ContentStrokeWidth: '/content/defaults/style/strokeWidth',
-  /** Cell 内容描边不透明度 */
+  /** 单元格内容描边不透明度 */
   ContentStrokeOpacity: '/content/defaults/style/opacity/stroke',
-  /** Cell 内容整体不透明度 */
+  /** 单元格内容整体不透明度 */
   ContentOpacity: '/content/defaults/style/opacity/overall',
-  /** 共享默认 shadow */
+  /** 内容共享默认阴影 */
   ContentShadow: '/content/defaults/style/shadow',
-  /** 共享默认 blendMode */
+  /** 内容共享默认混合模式 */
   ContentBlendMode: '/content/defaults/style/blendMode',
-  /** 共享默认 dashPattern */
+  /** 内容共享默认虚线图案 */
   ContentDashPattern: '/content/defaults/style/dashPattern',
-  /** 共享默认 dashOffset */
+  /** 内容共享默认虚线偏移 */
   ContentDashOffset: '/content/defaults/style/dashOffset',
-  /** 共享默认 lineCap */
+  /** 内容共享默认线帽 */
   ContentLineCap: '/content/defaults/style/lineCap',
-  /** 共享默认 lineJoin */
+  /** 内容共享默认线连接 */
   ContentLineJoin: '/content/defaults/style/lineJoin',
-  /** 共享默认 lineCap */
+  /** Node 默认线帽 */
   ContentNodeDefaultLineCap: '/content/defaults/node/style/lineCap',
-  /** 共享默认 lineJoin */
+  /** Node 默认线连接 */
   ContentNodeDefaultLineJoin: '/content/defaults/node/style/lineJoin',
-  /** Cell 内容样式重置配置 */
+  /** 单元格内容样式重置配置 */
   ContentResetStyle: '/content/defaults/reset',
   /** Node 默认主颜色 */
   ContentNodeDefaultColor: '/content/defaults/node/style/color',
@@ -88,7 +88,7 @@ export const TableCellAppearanceTracePath = {
   ContentNodeDefaultTextWrap: '/content/defaults/node/layout/textWrap',
   /** Node 默认文本溢出策略 */
   ContentNodeDefaultTextOverflow: '/content/defaults/node/layout/textOverflow',
-  /** Node 默认精确边框宽度 */
+  /** Node 默认宽度 */
   ContentNodeDefaultWidth: '/content/defaults/node/layout/width',
   /** Node 默认虚线开关 */
   ContentNodeDefaultDashed: '/content/defaults/node/style/dashed',
@@ -152,134 +152,134 @@ export const TableCellAppearanceTracePath = {
   ContentPathDefaultRotate: '/content/defaults/path/rotate',
   /** Path 默认缩放 */
   ContentPathDefaultScale: '/content/defaults/path/scale',
-  /** node 标签默认 color */
+  /** Node 标签默认颜色 */
   ContentNodeLabelDefaultColor: '/content/defaults/node/label/color',
-  /** node 标签默认 textColor */
+  /** Node 标签默认文本颜色 */
   ContentNodeLabelDefaultTextColor: '/content/defaults/node/label/textColor',
-  /** node 标签默认文本对齐 */
+  /** Node 标签默认文本对齐 */
   ContentNodeLabelDefaultTextAlign: '/content/defaults/node/label/textAlign',
-  /** node 标签默认行高 */
+  /** Node 标签默认行高 */
   ContentNodeLabelDefaultLineHeight: '/content/defaults/node/label/lineHeight',
-  /** node 标签默认折行宽度 */
+  /** Node 标签默认折行宽度 */
   ContentNodeLabelDefaultMaxTextWidth: '/content/defaults/node/label/maxTextWidth',
   /** Node 标签默认文本换行策略 */
   ContentNodeLabelDefaultTextWrap: '/content/defaults/node/label/textWrap',
   /** Node 标签默认文本溢出策略 */
   ContentNodeLabelDefaultTextOverflow: '/content/defaults/node/label/textOverflow',
-  /** node 标签默认 opacity */
+  /** Node 标签默认不透明度 */
   ContentNodeLabelDefaultOpacity: '/content/defaults/node/label/opacity',
-  /** node 标签默认 position */
+  /** Node 标签默认位置 */
   ContentNodeLabelDefaultPosition: '/content/defaults/node/label/position',
-  /** node 标签默认 align */
+  /** Node 标签默认对齐基准 */
   ContentNodeLabelDefaultAlign: '/content/defaults/node/label/align',
-  /** node 标签默认 placement */
+  /** Node 标签默认方位 */
   ContentNodeLabelDefaultPlacement: '/content/defaults/node/label/placement',
-  /** node 标签默认 distance */
+  /** Node 标签默认偏移距离 */
   ContentNodeLabelDefaultDistance: '/content/defaults/node/label/distance',
-  /** node 标签默认 rotate */
+  /** Node 标签默认旋转角度 */
   ContentNodeLabelDefaultRotate: '/content/defaults/node/label/rotate',
-  /** node 标签默认 keepUpright */
+  /** Node 标签默认保持正向可读 */
   ContentNodeLabelDefaultKeepUpright: '/content/defaults/node/label/keepUpright',
-  /** node 标签默认 pin */
+  /** Node 标签默认引线开关 */
   ContentNodeLabelDefaultPin: '/content/defaults/node/label/pin',
-  /** node 标签字体 family */
+  /** Node 标签默认字体族 */
   ContentNodeLabelDefaultFontFamily: '/content/defaults/node/label/font/family',
-  /** node 标签字体 size */
+  /** Node 标签默认字体大小 */
   ContentNodeLabelDefaultFontSize: '/content/defaults/node/label/font/size',
-  /** node 标签字体 weight */
+  /** Node 标签默认字体粗细 */
   ContentNodeLabelDefaultFontWeight: '/content/defaults/node/label/font/weight',
-  /** node 标签字体 style */
+  /** Node 标签默认字体样式 */
   ContentNodeLabelDefaultFontStyle: '/content/defaults/node/label/font/style',
-  /** path 标签默认 color */
+  /** Path 标签默认颜色 */
   ContentPathLabelDefaultColor: '/content/defaults/path/label/color',
-  /** path 标签默认 textColor */
+  /** Path 标签默认文本颜色 */
   ContentPathLabelDefaultTextColor: '/content/defaults/path/label/textColor',
-  /** path 标签默认文本对齐 */
+  /** Path 标签默认文本对齐 */
   ContentPathLabelDefaultTextAlign: '/content/defaults/path/label/textAlign',
-  /** path 标签默认行高 */
+  /** Path 标签默认行高 */
   ContentPathLabelDefaultLineHeight: '/content/defaults/path/label/lineHeight',
-  /** path 标签默认折行宽度 */
+  /** Path 标签默认折行宽度 */
   ContentPathLabelDefaultMaxTextWidth: '/content/defaults/path/label/maxTextWidth',
   /** Path 标签默认文本换行策略 */
   ContentPathLabelDefaultTextWrap: '/content/defaults/path/label/textWrap',
   /** Path 标签默认文本溢出策略 */
   ContentPathLabelDefaultTextOverflow: '/content/defaults/path/label/textOverflow',
-  /** path 标签默认 opacity */
+  /** Path 标签默认不透明度 */
   ContentPathLabelDefaultOpacity: '/content/defaults/path/label/opacity',
-  /** path 标签默认 position */
+  /** Path 标签默认位置 */
   ContentPathLabelDefaultPosition: '/content/defaults/path/label/position',
-  /** 路径标签定位所采用的几何 */
+  /** Path 标签默认定位几何 */
   ContentPathLabelDefaultPositionGeometry: '/content/defaults/path/label/positionGeometry',
-  /** 路径标签默认定位模式 */
+  /** Path 标签默认定位模式 */
   ContentPathLabelDefaultPositionMode: '/content/defaults/path/label/positionMode',
-  /** path 标签默认 side */
+  /** Path 标签默认所在侧 */
   ContentPathLabelDefaultSide: '/content/defaults/path/label/side',
-  /** path 标签默认 sloped */
+  /** Path 标签默认沿路径倾斜 */
   ContentPathLabelDefaultSloped: '/content/defaults/path/label/sloped',
-  /** path 标签默认 interrupt */
+  /** Path 标签默认打断路径描边 */
   ContentPathLabelDefaultInterrupt: '/content/defaults/path/label/interrupt',
-  /** path 标签默认 gap */
+  /** Path 标签默认打断间隙 */
   ContentPathLabelDefaultGap: '/content/defaults/path/label/gap',
-  /** path 标签默认 distance */
+  /** Path 标签默认偏移距离 */
   ContentPathLabelDefaultDistance: '/content/defaults/path/label/distance',
-  /** path 标签字体 family */
+  /** Path 标签默认字体族 */
   ContentPathLabelDefaultFontFamily: '/content/defaults/path/label/font/family',
-  /** path 标签字体 size */
+  /** Path 标签默认字体大小 */
   ContentPathLabelDefaultFontSize: '/content/defaults/path/label/font/size',
-  /** path 标签字体 weight */
+  /** Path 标签默认字体粗细 */
   ContentPathLabelDefaultFontWeight: '/content/defaults/path/label/font/weight',
-  /** path 标签字体 style */
+  /** Path 标签默认字体样式 */
   ContentPathLabelDefaultFontStyle: '/content/defaults/path/label/font/style',
-  /** 路径箭头默认 shape */
+  /** Path 箭头默认形状 */
   ContentPathArrowDefaultShape: '/content/defaults/path/arrow/shape',
-  /** 路径箭头默认 scale */
+  /** Path 箭头默认缩放 */
   ContentPathArrowDefaultScale: '/content/defaults/path/arrow/scale',
-  /** 路径箭头默认 length */
+  /** Path 箭头默认长度 */
   ContentPathArrowDefaultLength: '/content/defaults/path/arrow/length',
-  /** 路径箭头默认 width */
+  /** Path 箭头默认宽度 */
   ContentPathArrowDefaultWidth: '/content/defaults/path/arrow/width',
-  /** 路径箭头默认 color */
+  /** Path 箭头默认颜色 */
   ContentPathArrowDefaultColor: '/content/defaults/path/arrow/color',
-  /** 路径箭头默认自定义参数 */
+  /** Path 箭头默认自定义参数 */
   ContentPathArrowDefaultParams: '/content/defaults/path/arrow/params',
-  /** 路径箭头默认 fill */
+  /** Path 箭头默认填充 */
   ContentPathArrowDefaultFill: '/content/defaults/path/arrow/fill',
-  /** 路径箭头默认填充规则 */
+  /** Path 箭头默认填充规则 */
   ContentPathArrowDefaultFillRule: '/content/defaults/path/arrow/fillRule',
-  /** 路径箭头默认混合模式 */
+  /** Path 箭头默认混合模式 */
   ContentPathArrowDefaultBlendMode: '/content/defaults/path/arrow/blendMode',
-  /** 路径箭头默认阴影 */
+  /** Path 箭头默认阴影 */
   ContentPathArrowDefaultShadow: '/content/defaults/path/arrow/shadow',
-  /** 路径箭头默认 opacity */
+  /** Path 箭头默认不透明度 */
   ContentPathArrowDefaultOpacity: '/content/defaults/path/arrow/opacity',
-  /** 路径箭头默认 strokeWidth */
+  /** Path 箭头默认描边宽度 */
   ContentPathArrowDefaultStrokeWidth: '/content/defaults/path/arrow/strokeWidth',
-  /** 路径箭头默认 start */
+  /** Path 箭头默认起点标记 */
   ContentPathArrowDefaultStart: '/content/defaults/path/arrow/start',
-  /** 路径箭头默认 end */
+  /** Path 箭头默认终点标记 */
   ContentPathArrowDefaultEnd: '/content/defaults/path/arrow/end',
-  /** 路径箭头默认 stroke */
+  /** Path 箭头默认描边 */
   ContentPathArrowDefaultStroke: '/content/defaults/path/arrow/stroke',
-  /** 路径箭头默认 dashPattern */
+  /** Path 箭头默认虚线图案 */
   ContentPathArrowDefaultDashPattern: '/content/defaults/path/arrow/dashPattern',
-  /** 路径箭头默认 dashOffset */
+  /** Path 箭头默认虚线偏移 */
   ContentPathArrowDefaultDashOffset: '/content/defaults/path/arrow/dashOffset',
-  /** 路径箭头默认 lineCap */
+  /** Path 箭头默认线帽 */
   ContentPathArrowDefaultLineCap: '/content/defaults/path/arrow/lineCap',
-  /** 路径箭头默认 lineJoin */
+  /** Path 箭头默认线连接 */
   ContentPathArrowDefaultLineJoin: '/content/defaults/path/arrow/lineJoin',
-  /** Cell 上侧边框 */
+  /** 单元格上侧边框 */
   BorderTop: '/borders/top',
-  /** Cell 右侧边框 */
+  /** 单元格右侧边框 */
   BorderRight: '/borders/right',
-  /** Cell 下侧边框 */
+  /** 单元格下侧边框 */
   BorderBottom: '/borders/bottom',
-  /** Cell 左侧边框 */
+  /** 单元格左侧边框 */
   BorderLeft: '/borders/left',
 } as const;
 
-/** Cell plan 来源判别值 */
+/** 单元格级联决策来源类型 */
 export type TableCellPlanSourceKind = ValueOf<typeof TableCellPlanSourceKind>;
 
-/** Cell appearance winner trace 的规范叶路径 */
+/** 单元格外观溯源叶路径 */
 export type TableCellAppearanceTracePath = ValueOf<typeof TableCellAppearanceTracePath>;

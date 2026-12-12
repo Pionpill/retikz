@@ -6,12 +6,12 @@ import { createElement, Fragment, isValidElement } from 'react';
 import { ChartDisplayName } from '../display-name';
 import { RetikzChartReactError } from '../error';
 
-/** Chart marker 中支持的整行 Text authoring */
+/** 图表展示文本标记允许传入的正文内容（字符串、透明 `Fragment` 或 Core `<Text>`） */
 export type ChartTextAuthoring = ReactNode;
 
-/** Headless Chart presentation marker 的公共字段 */
+/** 图表展示文本标记组件（`ChartTitle`、`ChartSubtitle`、`ChartNote`、`ChartSource`）的公共属性 */
 export type ChartPresentationMarkerProps = Readonly<{
-  /** marker 正文：字符串、透明 Fragment 或 Core Text */
+  /** 展示文本正文，支持字符串、透明 `Fragment` 或 Core `<Text>` */
   children: ChartTextAuthoring;
 }>;
 
@@ -33,16 +33,16 @@ const createPresentationMarker = (
   return component;
 };
 
-/** Chart 标题的 headless JSX marker */
+/** 声明图表主标题的展示标记组件，渲染于副标题与绘图区之前 */
 export const ChartTitle = createPresentationMarker('title', ChartDisplayName.ChartTitle);
 
-/** Chart 副标题的 headless JSX marker */
+/** 声明图表副标题的展示标记组件，渲染于主标题之后、绘图区之前 */
 export const ChartSubtitle = createPresentationMarker('subtitle', ChartDisplayName.ChartSubtitle);
 
-/** Chart 注记的 headless JSX marker */
+/** 声明图表补充说明的展示标记组件，渲染于绘图区之后、来源说明之前 */
 export const ChartNote = createPresentationMarker('note', ChartDisplayName.ChartNote);
 
-/** Chart 来源的 headless JSX marker */
+/** 声明图表数据来源的展示标记组件，渲染于最底部 */
 export const ChartSource = createPresentationMarker('source', ChartDisplayName.ChartSource);
 
 const isPresentationMarker = (value: unknown): value is ChartPresentationMarkerComponent =>
@@ -114,10 +114,12 @@ type ChartPresentationMarkerSplit = Readonly<{
   chartChildren: ReactNode;
 }>;
 
-/** 从透明 Fragment 中抽取 presentation marker
- *
- * Marker 的 JSX 出现顺序只影响遍历，不影响固定 slot；同一个 slot 第二次
- * 出现时立即通过 Chart React 错误边界 fail-loud
+/**
+ * 从子节点与透明 `Fragment` 中提取展示文本标记，并返回其余图表子声明
+ * @description 标记在 JSX 中的书写顺序固定映射到 `title`、`subtitle`、`note`、`source` 四个槽位
+ * @param children 图表组件的原始 JSX 子节点
+ * @returns 提取出的展示文本槽位映射与剩余图表子节点
+ * @throws {RetikzChartReactError} 当同一槽位重复出现，或标记正文为空、包含非文本节点时抛出
  */
 export const splitPresentationMarkers = (children: ReactNode): ChartPresentationMarkerSplit => {
   const presentation: Partial<Record<ChartPresentationMarkerSlot, IRTextBlock>> = {};

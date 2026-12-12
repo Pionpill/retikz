@@ -140,9 +140,11 @@ type InputAxesRefinement = ZodInfer<typeof AxesBaseSchema>;
 
 type InputAxesAxis = InputAxesRefinement['x'];
 
+/** 按相对浮点容差比较两个刻度值是否相等 */
 const valuesEqual = (left: number, right: number): boolean =>
   Math.abs(left - right) <= Number.EPSILON * Math.max(1, Math.abs(left), Math.abs(right)) * 8;
 
+/** 校验单轴刻度来源的合法性以及刻度标签与实际生成刻度的唯一对应关系 */
 const refineAxisTicks = (axis: InputAxesAxis, axisKey: 'x' | 'y', ctx: RefinementCtx): void => {
   if (axis.ticks === undefined || axis.ticks === false) return;
 
@@ -215,12 +217,14 @@ const refineAxisTicks = (axis: InputAxesAxis, axisKey: 'x' | 'y', ctx: Refinemen
   });
 };
 
+/** 判断单条坐标轴是否至少启用了一项可见元素（基线、刻度、网格或轴名称） */
 const axisHasOutput = (axis: InputAxesAxis): boolean =>
   axis.line !== false ||
   (axis.ticks !== undefined && axis.ticks !== false) ||
   (axis.grid !== undefined && axis.grid !== false) ||
   axis.label !== false;
 
+/** 校验单条坐标轴的正向长度、辅助网格格点上限及刻度配置 */
 const refineAxis = (axis: InputAxesAxis, axisKey: 'x' | 'y', ctx: RefinementCtx): void => {
   const extent = resolveAxesExtent(axis.extent);
   if (extent.negative === 0 && extent.positive === 0) {
@@ -247,6 +251,7 @@ const refineAxis = (axis: InputAxesAxis, axisKey: 'x' | 'y', ctx: RefinementCtx)
   refineAxisTicks(axis, axisKey, ctx);
 };
 
+/** 校验坐标轴整体至少产生一个可见元素，并分别执行横纵双轴的跨字段检查 */
 const refineAxes = (axes: InputAxesRefinement, ctx: RefinementCtx): void => {
   if (!axisHasOutput(axes.x) && !axisHasOutput(axes.y) && axes.origin.label === false) {
     ctx.addIssue({ code: 'custom', path: ['x'], message: 'Axes requires at least one visible axis artifact.' });
@@ -256,8 +261,12 @@ const refineAxes = (axes: InputAxesRefinement, ctx: RefinementCtx): void => {
   refineAxis(axes.y, 'y', ctx);
 };
 
-/** 校验坐标轴、刻度与网格配置，并检查跨字段的坐标范围约束 */
+/**
+ * 校验静态笛卡尔参考坐标轴的完整输入结构与跨字段约束
+ * @description 除基础字段校验外，还会确保至少存在一个可见元素、各轴至少有一个方向长度大于零、
+ * 网格与规则刻度不超过单轴安全格点数上限，且显式刻度值及刻度标签条目均合法无重复
+ */
 export const AxesSchema = AxesBaseSchema.superRefine(refineAxes);
 
-/** 持久化的 Standard Axes composite */
+/** 静态笛卡尔参考坐标轴的持久化复合图元输入类型 */
 export type IRAxes = Omit<ZodInput<typeof AxesSchema>, keyof IRScopeProps> & IRScopeProps;

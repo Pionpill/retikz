@@ -45,10 +45,10 @@ const colorResolveContext = (
 });
 
 /**
- * 创建 color-like mark 通道（color / fill / stroke）
- * @description 常量 value 直返；字段值经 channel scale registry 取色。连续 / temporal 字段必须显式引用 color scale
- * @param options 通道名称、绑定读取函数与常量 paint 策略
- * @returns 使用颜色比例尺解析字段的 mark 通道定义；创建时不解析数据
+ * 创建颜色类图元通道定义（如 `color`、`fill`、`stroke`）
+ * @description 存在字段编码时经通道比例尺取色（连续或时间字段须显式引用颜色比例尺）；未绑定编码时回退读取固定属性
+ * @param options 通道名称、绑定读取函数与固定 paint 属性读取函数
+ * @returns 使用颜色比例尺解析字段的图元通道定义
  */
 export const makeColorChannelDefinition = (
   options: ColorChannelDefinitionOptions,

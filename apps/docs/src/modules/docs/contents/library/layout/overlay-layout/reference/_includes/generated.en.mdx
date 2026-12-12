@@ -2,7 +2,9 @@
 
 ## Component declarations
 
-#### <ApiSourceLink label={"OverlayLayout"} path={"packages/library/layout-react/src/overlay-layout/OverlayLayout.tsx"} startLine={34}>OverlayLayout</ApiSourceLink> / <ApiSourceLink label={"OverlayLayoutProps"} path={"packages/library/layout-react/src/overlay-layout/OverlayLayout.tsx"} startLine={12}>OverlayLayoutProps</ApiSourceLink>
+#### <ApiSourceLink label={"OverlayLayout"} path={"packages/library/layout-react/src/overlay-layout/OverlayLayout.tsx"} startLine={43}>OverlayLayout</ApiSourceLink> / <ApiSourceLink label={"OverlayLayoutProps"} path={"packages/library/layout-react/src/overlay-layout/OverlayLayout.tsx"} startLine={12}>OverlayLayoutProps</ApiSourceLink>
+
+Place it inside `<Layout>` from `@retikz/react` or inside another layout item. Wrap each direct child in `OverlayLayoutItem`
 
 <DocTabs defaultValue="members">
 
@@ -12,10 +14,10 @@ The remaining members are inherited from `OverlayLayoutOptions`, with `'children
 
 <ApiTable>
 
-| Member                | Type        | Default | Description                                                                       |
-| --------------------- | ----------- | ------- | --------------------------------------------------------------------------------- |
-| `readonly authoring?` | `unknown`   | —       | Opaque authoring data retained during normalization                               |
-| `readonly children?`  | `ReactNode` | `[]`    | Direct children must be overlay layout items; omission creates an empty container |
+| Member                | Type        | Default | Description                                                                                                                                  |
+| --------------------- | ----------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `readonly authoring?` | `unknown`   | —       | Optional source metadata passed through by the React collector and preserved during scene normalization. It is not part of the persistent IR |
+| `readonly children?`  | `ReactNode` | `[]`    | Direct children must be `OverlayLayoutItem` elements. Arrays and `Fragment` are supported; nullish values and booleans are ignored           |
 
 </ApiTable>
 
@@ -39,20 +41,23 @@ export type OverlayLayoutProps = Omit<OverlayLayoutOptions, 'children'> &
 
 </DocTabs>
 
-#### <ApiSourceLink label={"OverlayLayoutItem"} path={"packages/library/layout-react/src/layout-item/OverlayLayoutItem.tsx"} startLine={19}>OverlayLayoutItem</ApiSourceLink> / <ApiSourceLink label={"OverlayLayoutItemProps"} path={"packages/library/layout-react/src/layout-item/OverlayLayoutItem.tsx"} startLine={11}>OverlayLayoutItemProps</ApiSourceLink>
+#### <ApiSourceLink label={"OverlayLayoutItem"} path={"packages/library/layout-react/src/layout-item/OverlayLayoutItem.tsx"} startLine={25}>OverlayLayoutItem</ApiSourceLink> / <ApiSourceLink label={"OverlayLayoutItemProps"} path={"packages/library/layout-react/src/layout-item/OverlayLayoutItem.tsx"} startLine={12}>OverlayLayoutItemProps</ApiSourceLink>
+
+Pass exactly one drawable JSX element via `children` or a prebuilt Core IR node via `ir`. Set alignment or position, offset, paint order and size participation on the item
 
 **Common members**
 
 <ApiTable>
 
-| Member               | Type                                                                                                                                                                                                               | Default         | Description                                                                                                    |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------- | -------------------------------------------------------------------------------------------------------------- |
-| `readonly itemKey?`  | `string`                                                                                                                                                                                                           | —               | Stable identity within the container; omission generates a positional internal key, independently of React key |
-| `justifySelf?`       | `"start" \| "center" \| "end" \| "stretch"`                                                                                                                                                                        | —               | Optional horizontal alignment override.                                                                        |
-| `margin?`            | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`             | Item margin outside the parent allocation slot.                                                                |
-| `offset?`            | `{ x?: number \| undefined; y?: number \| undefined; }`                                                                                                                                                            | `{"x":0,"y":0}` | Finite post-placement translation.                                                                             |
-| `sizeParticipation?` | `"include" \| "exclude"`                                                                                                                                                                                           | `"include"`     | Whether the item contributes to intrinsic container size.                                                      |
-| `zIndex?`            | `number`                                                                                                                                                                                                           | `0`             | Integer paint-order layer for the item scope.                                                                  |
+| Member               | Type                                                                                                                                                                                                               | Default         | Description                                                                                                                                                                  |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `readonly itemKey?`  | `string`                                                                                                                                                                                                           | —               | Stable identifier within the overlay container, mapped to the IR `key`. If omitted, the layout engine generates a positional key without reading React’s reserved `key` prop |
+| `justifySelf?`       | `"start" \| "center" \| "end" \| "stretch"`                                                                                                                                                                        | —               | Optional horizontal alignment override.                                                                                                                                      |
+| `margin?`            | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`             | Item margin outside the parent allocation slot.                                                                                                                              |
+| `offset?`            | `{ x?: number \| undefined; y?: number \| undefined; }`                                                                                                                                                            | `{"x":0,"y":0}` | Finite post-placement translation.                                                                                                                                           |
+| `sizeParticipation?` | `"include" \| "exclude"`                                                                                                                                                                                           | `"include"`     | Whether the item contributes to intrinsic container size.                                                                                                                    |
+| `zIndex?`            | `number`                                                                                                                                                                                                           | `0`             | Integer paint-order layer for the item scope.                                                                                                                                |
+| Throws               | `—`                                                                                                                                                                                                                | —               | Thrown when rendered directly outside `OverlayLayout`                                                                                                                        |
 
 </ApiTable>
 
@@ -64,12 +69,12 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member              | Type                                                                               | Default              | Description                                                        |
-| ------------------- | ---------------------------------------------------------------------------------- | -------------------- | ------------------------------------------------------------------ |
-| `alignSelf?`        | `"start" \| "center" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"` | —                    | Optional vertical alignment override.                              |
-| `readonly children` | `ReactNode`                                                                        | —                    | Provide exactly one drawable JSX child; cannot be combined with ir |
-| `readonly ir?`      | `never`                                                                            | —                    | A serializable child drawing; cannot be combined with children     |
-| `placement?`        | `{ kind: "aligned"; }`                                                             | `{"kind":"aligned"}` | Aligned item placement.                                            |
+| Member              | Type                                                                               | Default              | Description                                                                                                            |
+| ------------------- | ---------------------------------------------------------------------------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `alignSelf?`        | `"start" \| "center" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"` | —                    | Optional vertical alignment override.                                                                                  |
+| `readonly children` | `ReactNode`                                                                        | —                    | A single drawable JSX child in this slot, such as `<Node>`, `<Scope>` or a nested layout. Mutually exclusive with `ir` |
+| `readonly ir?`      | `never`                                                                            | —                    | A prebuilt Core IR node for this item. Mutually exclusive with `children`                                              |
+| `placement?`        | `{ kind: "aligned"; }`                                                             | `{"kind":"aligned"}` | Aligned item placement.                                                                                                |
 
 </ApiTable>
 
@@ -79,12 +84,12 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member               | Type                                                                               | Default              | Description                                                        |
-| -------------------- | ---------------------------------------------------------------------------------- | -------------------- | ------------------------------------------------------------------ |
-| `alignSelf?`         | `"start" \| "center" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"` | —                    | Optional vertical alignment override.                              |
-| `readonly children?` | `never`                                                                            | —                    | Provide exactly one drawable JSX child; cannot be combined with ir |
-| `readonly ir`        | `InputEmbedContribution['node']`                                                   | —                    | A serializable child drawing; cannot be combined with children     |
-| `placement?`         | `{ kind: "aligned"; }`                                                             | `{"kind":"aligned"}` | Aligned item placement.                                            |
+| Member               | Type                                                                               | Default              | Description                                                                                                            |
+| -------------------- | ---------------------------------------------------------------------------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `alignSelf?`         | `"start" \| "center" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"` | —                    | Optional vertical alignment override.                                                                                  |
+| `readonly children?` | `never`                                                                            | —                    | A single drawable JSX child in this slot, such as `<Node>`, `<Scope>` or a nested layout. Mutually exclusive with `ir` |
+| `readonly ir`        | `InputEmbedContribution['node']`                                                   | —                    | A prebuilt Core IR node for this item. Mutually exclusive with `children`                                              |
+| `placement?`         | `{ kind: "aligned"; }`                                                             | `{"kind":"aligned"}` | Aligned item placement.                                                                                                |
 
 </ApiTable>
 
@@ -94,12 +99,12 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member              | Type                                                                                                                                                                                             | Default | Description                                                                              |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | ---------------------------------------------------------------------------------------- |
-| `alignSelf?`        | `"start" \| "center" \| "end" \| "stretch"`                                                                                                                                                      | —       | Optional vertical edge alignment override; baseline is unavailable for positioned items. |
-| `readonly children` | `ReactNode`                                                                                                                                                                                      | —       | Provide exactly one drawable JSX child; cannot be combined with ir                       |
-| `readonly ir?`      | `never`                                                                                                                                                                                          | —       | A serializable child drawing; cannot be combined with children                           |
-| `placement`         | `{ kind: "positioned"; at: { x: number; y: number; }; anchor?: { x?: number \| undefined; y?: number \| undefined; } \| undefined; width?: number \| undefined; height?: number \| undefined; }` | —       | Positioned item placement.                                                               |
+| Member              | Type                                                                                                                                                                                             | Default | Description                                                                                                            |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `alignSelf?`        | `"start" \| "center" \| "end" \| "stretch"`                                                                                                                                                      | —       | Optional vertical edge alignment override; baseline is unavailable for positioned items.                               |
+| `readonly children` | `ReactNode`                                                                                                                                                                                      | —       | A single drawable JSX child in this slot, such as `<Node>`, `<Scope>` or a nested layout. Mutually exclusive with `ir` |
+| `readonly ir?`      | `never`                                                                                                                                                                                          | —       | A prebuilt Core IR node for this item. Mutually exclusive with `children`                                              |
+| `placement`         | `{ kind: "positioned"; at: { x: number; y: number; }; anchor?: { x?: number \| undefined; y?: number \| undefined; } \| undefined; width?: number \| undefined; height?: number \| undefined; }` | —       | Positioned item placement.                                                                                             |
 
 </ApiTable>
 
@@ -109,12 +114,12 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member               | Type                                                                                                                                                                                             | Default | Description                                                                              |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | ---------------------------------------------------------------------------------------- |
-| `alignSelf?`         | `"start" \| "center" \| "end" \| "stretch"`                                                                                                                                                      | —       | Optional vertical edge alignment override; baseline is unavailable for positioned items. |
-| `readonly children?` | `never`                                                                                                                                                                                          | —       | Provide exactly one drawable JSX child; cannot be combined with ir                       |
-| `readonly ir`        | `InputEmbedContribution['node']`                                                                                                                                                                 | —       | A serializable child drawing; cannot be combined with children                           |
-| `placement`          | `{ kind: "positioned"; at: { x: number; y: number; }; anchor?: { x?: number \| undefined; y?: number \| undefined; } \| undefined; width?: number \| undefined; height?: number \| undefined; }` | —       | Positioned item placement.                                                               |
+| Member               | Type                                                                                                                                                                                             | Default | Description                                                                                                            |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `alignSelf?`         | `"start" \| "center" \| "end" \| "stretch"`                                                                                                                                                      | —       | Optional vertical edge alignment override; baseline is unavailable for positioned items.                               |
+| `readonly children?` | `never`                                                                                                                                                                                          | —       | A single drawable JSX child in this slot, such as `<Node>`, `<Scope>` or a nested layout. Mutually exclusive with `ir` |
+| `readonly ir`        | `InputEmbedContribution['node']`                                                                                                                                                                 | —       | A prebuilt Core IR node for this item. Mutually exclusive with `children`                                              |
+| `placement`          | `{ kind: "positioned"; at: { x: number; y: number; }; anchor?: { x?: number \| undefined; y?: number \| undefined; } \| undefined; width?: number \| undefined; height?: number \| undefined; }` | —       | Positioned item placement.                                                                                             |
 
 </ApiTable>
 
@@ -138,7 +143,7 @@ export type OverlayLayoutItemProps = OverlayLayoutItemAuthoringProps<IROverlayLa
 
 ## Direct calls
 
-#### <ApiSourceLink label={"overlayLayout"} path={"packages/library/layout-vanilla/src/overlay-layout.ts"} startLine={36}>overlayLayout</ApiSourceLink> / <ApiSourceLink label={"OverlayLayoutOptions"} path={"packages/library/layout-vanilla/src/normalize/types.ts"} startLine={50}>OverlayLayoutOptions</ApiSourceLink>
+#### <ApiSourceLink label={"overlayLayout"} path={"packages/library/layout-vanilla/src/overlay-layout.ts"} startLine={41}>overlayLayout</ApiSourceLink> / <ApiSourceLink label={"OverlayLayoutOptions"} path={"packages/library/layout-vanilla/src/normalize/types.ts"} startLine={52}>OverlayLayoutOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -148,13 +153,13 @@ The remaining members are inherited from `InputOverlayLayoutConfig`, with `'chil
 
 <ApiTable>
 
-| Member                   | Type                                    | Default | Description                                                                            |
-| ------------------------ | --------------------------------------- | ------- | -------------------------------------------------------------------------------------- |
-| `children?`              | `ReadonlyArray<InputOverlayLayoutItem>` | `[]`    | Authored direct items; omission is treated as an empty list                            |
-| `guides?`                | `LayoutGuideInput`                      | —       | Guide drawing function or configuration; subtree also applies it to descendant layouts |
-| `options` (Parameter)    | `OverlayLayoutOptions`                  | —       | Container and item input; the input object reference is retained                       |
-| `authoring?` (Parameter) | `unknown`                               | —       | Opaque data retained during normalization; omitted input adds no authoring data        |
-| Returns                  | `InputEmbed<OverlayLayoutOptions>`      | —       | An InputEmbed consumed by the layout adapter; creation does not solve the layout       |
+| Member                   | Type                                    | Default | Description                                                                                                                                                     |
+| ------------------------ | --------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `children?`              | `ReadonlyArray<InputOverlayLayoutItem>` | `[]`    | Direct overlay items in declaration order                                                                                                                       |
+| `guides?`                | `LayoutGuideInput`                      | —       | Layout guides. Pass a drawing function or an options object; `scope` defaults to `'self'` (this container only), and `'subtree'` also covers descendant layouts |
+| `options` (Parameter)    | `OverlayLayoutOptions`                  | —       | Container box, default alignment, guides and direct items                                                                                                       |
+| `authoring?` (Parameter) | `unknown`                               | —       | Optional source metadata preserved during scene normalization for downstream consumers and excluded from persistent IR                                          |
+| Returns                  | `InputEmbed<OverlayLayoutOptions>`      | —       | An `InputEmbed` that can be added to a scene or parent layout                                                                                                   |
 
 </ApiTable>
 
@@ -184,16 +189,16 @@ export type OverlayLayoutOptions = Omit<InputOverlayLayoutConfig, 'children'> & 
 
 <ApiTable>
 
-| Member               | Type                                                                                                                                                                                                               | Default         | Description                                               |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------- | --------------------------------------------------------- |
-| `child`              | `InputChild`                                                                                                                                                                                                       | —               | Authoring input for a direct layout child                 |
-| `justifySelf?`       | `"start" \| "center" \| "end" \| "stretch"`                                                                                                                                                                        | —               | Optional horizontal alignment override.                   |
-| `key?`               | `string`                                                                                                                                                                                                           | —               | Optional container-local stable authored item identity.   |
-| `kind`               | `"overlay"`                                                                                                                                                                                                        | —               | Discriminator for an item owned by OverlayLayout.         |
-| `margin?`            | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`             | Item margin outside the parent allocation slot.           |
-| `offset?`            | `{ x?: number \| undefined; y?: number \| undefined; }`                                                                                                                                                            | `{"x":0,"y":0}` | Finite post-placement translation.                        |
-| `sizeParticipation?` | `"include" \| "exclude"`                                                                                                                                                                                           | `"include"`     | Whether the item contributes to intrinsic container size. |
-| `zIndex?`            | `number`                                                                                                                                                                                                           | `0`             | Integer paint-order layer for the item scope.             |
+| Member               | Type                                                                                                                                                                                                               | Default         | Description                                                                  |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------- | ---------------------------------------------------------------------------- |
+| `child`              | `InputChild`                                                                                                                                                                                                       | —               | One drawing input for this slot, such as a node, path, scope or nested embed |
+| `justifySelf?`       | `"start" \| "center" \| "end" \| "stretch"`                                                                                                                                                                        | —               | Optional horizontal alignment override.                                      |
+| `key?`               | `string`                                                                                                                                                                                                           | —               | Optional container-local stable authored item identity.                      |
+| `kind`               | `"overlay"`                                                                                                                                                                                                        | —               | Discriminator for an item owned by OverlayLayout.                            |
+| `margin?`            | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`             | Item margin outside the parent allocation slot.                              |
+| `offset?`            | `{ x?: number \| undefined; y?: number \| undefined; }`                                                                                                                                                            | `{"x":0,"y":0}` | Finite post-placement translation.                                           |
+| `sizeParticipation?` | `"include" \| "exclude"`                                                                                                                                                                                           | `"include"`     | Whether the item contributes to intrinsic container size.                    |
+| `zIndex?`            | `number`                                                                                                                                                                                                           | `0`             | Integer paint-order layer for the item scope.                                |
 
 </ApiTable>
 
@@ -237,13 +242,17 @@ export type InputOverlayLayoutItem = InputLayoutItem<IROverlayLayoutItem>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"overlayLayoutInputEmbedAdapter"} path={"packages/library/layout-vanilla/src/overlay-layout.ts"} startLine={13}>overlayLayoutInputEmbedAdapter</ApiSourceLink>
+#### <ApiSourceLink label={"overlayLayoutInputEmbedAdapter"} path={"packages/library/layout-vanilla/src/overlay-layout.ts"} startLine={17}>overlayLayoutInputEmbedAdapter</ApiSourceLink>
+
+During scene normalization, converts direct items in `OverlayLayoutOptions` to Core IR, creates the overlay composite, registers `overlayLayoutProvider`, collects child dependencies and forwards runtime inputs such as `guides`
 
 ```ts
 export declare const overlayLayoutInputEmbedAdapter: InputEmbedAdapter<OverlayLayoutOptions>;
 ```
 
-#### <ApiSourceLink label={"createOverlayLayout"} path={"packages/library/layout/src/overlay/composite.ts"} startLine={33}>createOverlayLayout</ApiSourceLink> / <ApiSourceLink label={"InputOverlayLayoutConfig"} path={"packages/library/layout/src/overlay/composite.ts"} startLine={10}>InputOverlayLayoutConfig</ApiSourceLink>
+#### <ApiSourceLink label={"createOverlayLayout"} path={"packages/library/layout/src/overlay/composite.ts"} startLine={35}>createOverlayLayout</ApiSourceLink> / <ApiSourceLink label={"InputOverlayLayoutConfig"} path={"packages/library/layout/src/overlay/composite.ts"} startLine={10}>InputOverlayLayoutConfig</ApiSourceLink>
+
+Validation and resolution supply defaults for omitted optional fields
 
 <DocTabs defaultValue="members">
 
@@ -251,20 +260,20 @@ export declare const overlayLayoutInputEmbedAdapter: InputEmbedAdapter<OverlayLa
 
 <ApiTable>
 
-| Member              | Type                                                                                                                                                                                                               | Default                                           | Description                                                                  |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `alignItems?`       | `"start" \| "center" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"`                                                                                                                                 | `"center"`                                        | Default vertical alignment inherited by aligned and positioned items.        |
-| `children?`         | `Array<IROverlayLayoutItem>`                                                                                                                                                                                       | `[]`                                              | Authored direct items; omission is treated as an empty list                  |
-| `id?`               | `string`                                                                                                                                                                                                           | —                                                 | Scene-wide declaration address; does not publish composite geometry.         |
-| `justifyItems?`     | `"start" \| "center" \| "end" \| "stretch"`                                                                                                                                                                        | `"center"`                                        | Default horizontal alignment inherited by aligned and positioned items.      |
-| `key?`              | `string`                                                                                                                                                                                                           | —                                                 | Sibling identity for reconciliation, defaulting to the string index.         |
-| `overflow?`         | `"visible" \| "clip"`                                                                                                                                                                                              | `"visible"`                                       | Container visual overflow policy.                                            |
-| `padding?`          | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`                                               | Insets from allocation box to content box.                                   |
-| `paintOnly?`        | `true`                                                                                                                                                                                                             | —                                                 | Draw without publishing names or layout contributions.                       |
-| `pointerEvents?`    | `"none"`                                                                                                                                                                                                           | —                                                 | Disable pointer targeting without changing layout.                           |
-| `size?`             | `IROverlayLayout['size']`                                                                                                                                                                                          | `{"x":{"kind":"content"},"y":{"kind":"content"}}` | Container allocation size including padding.                                 |
-| `input` (Parameter) | `InputOverlayLayoutConfig`                                                                                                                                                                                         | —                                                 | Container and item configuration; Schema parsing applies static defaults     |
-| Returns             | `IROverlayLayout`                                                                                                                                                                                                  | —                                                 | Source IR with the layout namespace and container type; input is not mutated |
+| Member              | Type                                                                                                                                                                                                               | Default                                           | Description                                                             |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- | ----------------------------------------------------------------------- |
+| `alignItems?`       | `"start" \| "center" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"`                                                                                                                                 | `"center"`                                        | Default vertical alignment inherited by aligned and positioned items.   |
+| `children?`         | `Array<IROverlayLayoutItem>`                                                                                                                                                                                       | `[]`                                              | Direct overlay items in stable identity order                           |
+| `id?`               | `string`                                                                                                                                                                                                           | —                                                 | Scene-wide declaration address; does not publish composite geometry.    |
+| `justifyItems?`     | `"start" \| "center" \| "end" \| "stretch"`                                                                                                                                                                        | `"center"`                                        | Default horizontal alignment inherited by aligned and positioned items. |
+| `key?`              | `string`                                                                                                                                                                                                           | —                                                 | Sibling identity for reconciliation, defaulting to the string index.    |
+| `overflow?`         | `"visible" \| "clip"`                                                                                                                                                                                              | `"visible"`                                       | Container visual overflow policy.                                       |
+| `padding?`          | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`                                               | Insets from allocation box to content box.                              |
+| `paintOnly?`        | `true`                                                                                                                                                                                                             | —                                                 | Draw without publishing names or layout contributions.                  |
+| `pointerEvents?`    | `"none"`                                                                                                                                                                                                           | —                                                 | Disable pointer targeting without changing layout.                      |
+| `size?`             | `IROverlayLayout['size']`                                                                                                                                                                                          | `{"x":{"kind":"content"},"y":{"kind":"content"}}` | Container allocation size including padding.                            |
+| `input` (Parameter) | `InputOverlayLayoutConfig`                                                                                                                                                                                         | —                                                 | Overlay container and item configuration                                |
+| Returns             | `IROverlayLayout`                                                                                                                                                                                                  | —                                                 | Overlay input with the layout namespace and `overlayLayout` type        |
 
 </ApiTable>
 
@@ -284,7 +293,7 @@ export type InputOverlayLayoutConfig = Omit<IROverlayLayout, 'namespace' | 'type
 
 ## Persistent configuration
 
-#### <ApiSourceLink label={"IROverlayLayout"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={188}>IROverlayLayout</ApiSourceLink>
+#### <ApiSourceLink label={"IROverlayLayout"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={199}>IROverlayLayout</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -294,9 +303,9 @@ The remaining members are inherited from `ZodInput<typeof OverlayLayoutSchema>`,
 
 <ApiTable>
 
-| Member      | Type                         | Default | Description                                                 |
-| ----------- | ---------------------------- | ------- | ----------------------------------------------------------- |
-| `children?` | `Array<IROverlayLayoutItem>` | `[]`    | Authored direct items; omission is treated as an empty list |
+| Member      | Type                         | Default | Description                                   |
+| ----------- | ---------------------------- | ------- | --------------------------------------------- |
+| `children?` | `Array<IROverlayLayoutItem>` | `[]`    | Direct overlay items in stable identity order |
 
 </ApiTable>
 
@@ -314,7 +323,7 @@ export type IROverlayLayout = Omit<ZodInput<typeof OverlayLayoutSchema>, 'childr
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IROverlayLayoutItem"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={185}>IROverlayLayoutItem</ApiSourceLink>
+#### <ApiSourceLink label={"IROverlayLayoutItem"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={196}>IROverlayLayoutItem</ApiSourceLink>
 
 **Common members**
 
@@ -373,7 +382,7 @@ export type IROverlayLayoutItem = DistributiveItemIR<ZodInput<typeof OverlayLayo
 
 </DocTabs>
 
-#### <ApiSourceLink label={"OverlayLayoutSchema"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={144}>OverlayLayoutSchema</ApiSourceLink>
+#### <ApiSourceLink label={"OverlayLayoutSchema"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={155}>OverlayLayoutSchema</ApiSourceLink>
 
 <ZodSchema
   name="OverlayLayoutSchema"
@@ -384,7 +393,7 @@ Items share `kind`, `key`, `child`, and `margin`. See [LayoutItemSchema](/librar
 
 ## Execution and supporting contracts
 
-#### <ApiSourceLink label={"OverlayLayoutArtifact"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={196}>OverlayLayoutArtifact</ApiSourceLink>
+#### <ApiSourceLink label={"OverlayLayoutArtifact"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={208}>OverlayLayoutArtifact</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -412,7 +421,7 @@ export type OverlayLayoutArtifact = ZodInfer<typeof OverlayLayoutArtifactSchema>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IROverlayPlacement"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={182}>IROverlayPlacement</ApiSourceLink>
+#### <ApiSourceLink label={"IROverlayPlacement"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={193}>IROverlayPlacement</ApiSourceLink>
 
 <DocTabs defaultValue="expanded">
 
@@ -445,7 +454,7 @@ export type IROverlayPlacement = ZodInput<typeof OverlayPlacementSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LayoutSizeParticipation"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={28}>LayoutSizeParticipation</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutSizeParticipation"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={34}>LayoutSizeParticipation</ApiSourceLink>
 
 ```ts
 export const LayoutSizeParticipation = {
@@ -456,7 +465,7 @@ export const LayoutSizeParticipation = {
 export type LayoutSizeParticipation = ValueOf<typeof LayoutSizeParticipation>;
 ```
 
-#### <ApiSourceLink label={"OverlayPlacementKind"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={22}>OverlayPlacementKind</ApiSourceLink>
+#### <ApiSourceLink label={"OverlayPlacementKind"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={23}>OverlayPlacementKind</ApiSourceLink>
 
 ```ts
 export const OverlayPlacementKind = {
@@ -486,7 +495,7 @@ export const overlayLayoutDefinition: CompositeDefinition<
 });
 ```
 
-#### <ApiSourceLink label={"overlayLayoutProvider"} path={"packages/library/layout/src/overlay/composite.ts"} startLine={40}>overlayLayoutProvider</ApiSourceLink>
+#### <ApiSourceLink label={"overlayLayoutProvider"} path={"packages/library/layout/src/overlay/composite.ts"} startLine={42}>overlayLayoutProvider</ApiSourceLink>
 
 ```ts
 export const overlayLayoutProvider: CoreDependencyProvider = createLayoutCompositeProvider(overlayLayoutDefinition);

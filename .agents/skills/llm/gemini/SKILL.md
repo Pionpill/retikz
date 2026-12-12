@@ -8,8 +8,10 @@
 | Neon     | `Gemini 4 Neon`     | 常规问题：常规工程主控、跨层诊断、整体或专项评审                   |
 | Hydrogen | `Gemini 4 Hydrogen` | 简单问题与文档：边界明确的实现、文档撰写与重写、视觉核验及局部评审 |
 
+- Gemini 默认使用 Neon（`high`）；调度其他 Gemini 档位或角色时默认也显式使用 `high` 思考强度，用户指定强度优先。
 - 获批的代码范式和性能 reviewer 各用独立 Neon；启用条件与职责见[常规评审](../../flow/review.md)。
 - 已授权最终交叉评审时，Carbon 主控优先 Neon + Hydrogen，Neon 主控优先 Carbon + Hydrogen；独立性与降级条件按 [多模型交叉评审](../../flow/cross-review.md)。
+- 启用[多 Agent 阶段协同](../collaboration.md)时，文档阶段固定由 Gemini 承担（仍按 `docs` 决定读者评审）；Gemini 也可承担设计或对 GPT 的设计与实现交叉审阅（审阅 GPT 实现时重点排查过度防御代码），担任审阅方时按已批准计划调度独立 Neon 专项 reviewer，将阶段交由 GPT 时不再派同源 subagent 重复执行。
 
 ## 文档写作与重写
 

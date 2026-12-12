@@ -34,6 +34,11 @@ export const apiReferenceBranchLabels: Readonly<
     >
   >
 > = {
+  '@retikz/cli#SchemaDescriptionResult': [
+    { value: 'packages', field: 'packages', required: true, label: { zh: '包目录', en: 'Package list' } },
+    { value: 'catalog', field: 'schemas', required: true, label: { zh: '组件目录', en: 'Component catalog' } },
+    { value: 'detail', field: 'schema', required: true, label: { zh: '组件契约', en: 'Component schema' } },
+  ],
   '@retikz/plot-react#IntervalMarkProps': markViewBranches,
   '@retikz/plot-react#PointMarkProps': markViewBranches,
   '@retikz/plot-react#PlotAxisProps': [

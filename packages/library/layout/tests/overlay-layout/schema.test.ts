@@ -6,6 +6,7 @@ import type { InputOverlayLayoutConfig, IROverlayLayoutItem, IROverlayPlacement 
 import {
   createOverlayLayout,
   LayoutAlignment,
+  LayoutAlignmentWithBaseline,
   LayoutItemKind,
   LayoutSizeParticipation,
   OverlayLayoutSchema,
@@ -158,7 +159,7 @@ describe('OverlayLayout schema 和工厂', () => {
   it('拒绝有效定位基线和对齐基线 y 偏移', () => {
     expect(() =>
       parseOverlayLayout({
-        alignItems: LayoutAlignment.FirstBaseline,
+        alignItems: LayoutAlignmentWithBaseline.FirstBaseline,
         children: [
           {
             kind: 'overlay',
@@ -177,20 +178,20 @@ describe('OverlayLayout schema 和工厂', () => {
             key: 'positioned',
             child,
             placement: { kind: 'positioned', at: { x: 0, y: 0 } },
-            alignSelf: LayoutAlignment.LastBaseline,
+            alignSelf: LayoutAlignmentWithBaseline.LastBaseline,
           },
         ],
       }),
     ).toThrow();
     expect(() =>
       parseOverlayLayout({
-        alignItems: LayoutAlignment.FirstBaseline,
+        alignItems: LayoutAlignmentWithBaseline.FirstBaseline,
         children: [{ kind: 'overlay', key: 'aligned', child, offset: { x: 2, y: 1 } }],
       }),
     ).toThrow();
     expect(
       parseOverlayLayout({
-        alignItems: LayoutAlignment.FirstBaseline,
+        alignItems: LayoutAlignmentWithBaseline.FirstBaseline,
         children: [
           {
             kind: 'overlay',

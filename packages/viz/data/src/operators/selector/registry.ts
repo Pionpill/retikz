@@ -14,7 +14,7 @@ import type {
 import { BUILTIN_ROW_SELECTOR_IMPLEMENTATIONS, BUILTIN_ROW_SELECTORS } from './definitions';
 import type { IRDataSelectorOperation } from './schema';
 
-/** 默认 row selector registry 的私有稳定索引 */
+/** 默认行选择器定义注册表的只读索引 */
 const BUILTIN_ROW_SELECTOR_REGISTRY = createReadonlyMap(
   BUILTIN_ROW_SELECTORS.map(def => [extractStatisticOperation(def.schema), def] as const),
 );
@@ -59,11 +59,11 @@ export const resolveRowSelectorImplementationRegistry = <
     extractStatisticOperation,
   );
 
-/** 用选中的 definition schema 收窄 selector operation */
+/** 使用命中的选择器定义 Schema 精确解析并收窄参数 */
 const parseSelectorOperation = (definition: AnyRowSelectorDefinition, operation: IRDataSelectorOperation): never =>
   definition.schema.parse(operation) as never;
 
-/** 从注册表解析 selector 定义；缺失时给出注入入口提示 */
+/** 从注册表查询行选择器定义，未注册时抛出带注册入口提示的错误 */
 const requireSelectorDefinition = (
   operation: IRDataSelectorOperation,
   registry: ReadonlyMap<string, AnyRowSelectorDefinition> = resolveRowSelectorRegistry(),
@@ -78,7 +78,12 @@ const requireSelectorDefinition = (
   return definition;
 };
 
-/** 解析精确 selector 依赖，不执行选行 */
+/**
+ * 解析并校验行选择器依赖声明
+ * @param operation 行选择器操作声明
+ * @param registry 行选择器注册表；省略时使用内置注册表
+ * @returns 绑定了语义定义与规范参数的选择器依赖描述
+ */
 export const resolveSelectorDependency = (
   operation: IRDataSelectorOperation,
   registry: ReadonlyMap<string, AnyRowSelectorDefinition> = resolveRowSelectorRegistry(),
@@ -87,7 +92,12 @@ export const resolveSelectorDependency = (
   return { type: 'selector', operation: definition.schema.parse(operation) as IRDataSelectorOperation, definition };
 };
 
-/** 收集 selector 会读取的源字段 */
+/**
+ * 收集行选择器读取的输入字段列表
+ * @param operation 行选择器操作声明
+ * @param registry 行选择器注册表；省略时使用内置注册表
+ * @returns 依赖的输入字段名数组
+ */
 export const selectorInputFields = (
   operation: IRDataSelectorOperation,
   registry: ReadonlyMap<string, AnyRowSelectorDefinition> = resolveRowSelectorRegistry(),
@@ -96,7 +106,12 @@ export const selectorInputFields = (
   return definition.inputFields?.(parseSelectorOperation(definition, operation)) ?? [];
 };
 
-/** 精确解析 selector operation，返回本次请求内可供多个分组复用的计算入口 */
+/**
+ * 解析行选择器操作并绑定同步计算实现，返回可供多个分组复用的执行函数
+ * @param operation 行选择器操作声明
+ * @param context 当前变换上下文，提供选择器注册表、实现映射与可选血缘记录器
+ * @returns 接收单组数据行并返回命中行及排序位次的函数
+ */
 export const resolveSelectorComputation = (
   operation: IRDataSelectorOperation,
   context: TransformContext,

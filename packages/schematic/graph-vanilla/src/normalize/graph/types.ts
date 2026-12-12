@@ -9,19 +9,19 @@ import type {
 import type { WayDSL, InputChild } from '@retikz/vanilla';
 
 /**
- * 从 authoring 输入移除由 builder 确定的 Source discriminator，并保留 union 分支
- * @template TInput 待移除 type 的作者输入类型；联合类型按分支分别处理
+ * 从输入类型中移除 `type` 判别字段，同时对联合类型按各分支分布处理
+ * @template TInput 待移除 `type` 字段的输入类型
  */
 export type WithoutInputType<TInput> = TInput extends unknown ? Omit<TInput, 'type'> : never;
 
-/** Entity 的 Vanilla authoring 输入 */
+/** Graph 实体的 Vanilla 编写输入 */
 export type InputEntity = EntityCreateOptions &
   Readonly<{
-    /** 实体编写输入的判别字段，固定为 entity */
+    /** 实体输入判别值 */
     type: 'entity';
   }>;
 
-/** Relation endpoint 的 Vanilla authoring 输入，可直接引用 id 或提供完整 NodeTarget */
+/** 关系端点的 Vanilla 编写输入，支持直接填写节点 `id` 字符串或完整 `IRNodeTarget` 对象 */
 export type InputRelationEndpoint = string | IRNodeTarget;
 
 type InputRelationFields = Omit<RelationCreateOptions, 'route' | 'source' | 'target'> &
@@ -30,64 +30,64 @@ type InputRelationFields = Omit<RelationCreateOptions, 'route' | 'source' | 'tar
     target: InputRelationEndpoint;
   }>;
 
-/** 直接使用规范 Core route steps 的 Relation authoring 输入 */
+/** 使用显式 Core `route` 步骤（或省略以直连端点）的关系输入变体 */
 export type InputRelationRoute = Readonly<{
-  /** 关系编写输入的判别字段 */
+  /** 关系输入判别值 */
   type: 'relation';
-  /** 完整 Core Step 序列；省略时直连端点 */
+  /** 显式 Core 路径步骤序列；省略时默认直连起止端点 */
   route?: Array<IRGraphRelationRouteStep>;
-  /** route 形式不接受 way */
+  /** 与 `route` 互斥，此变体中不可同时提供 `way` */
   way?: never;
 }>;
 
-/** 使用 Core Way DSL、并在 Vanilla normalize 阶段转为 route 的 Relation authoring 输入 */
+/** 使用 `WayDSL` 简写并在归一化阶段展开为 `route` 的关系输入变体 */
 export type InputRelationWay = Readonly<{
-  /** 关系编写输入的判别字段 */
+  /** 关系输入判别值 */
   type: 'relation';
-  /** way 形式不接受 route */
+  /** 与 `way` 互斥，此变体中不可同时提供 `route` */
   route?: never;
-  /** 入口归一为 route 的 Core Way 路径 */
+  /** 路径简写表达式，将在归一化时展开为完整 `route` 步骤序列 */
   way: WayDSL;
 }>;
 
-/** Relation 的 Vanilla authoring 输入 */
+/** Graph 关系的 Vanilla 编写输入 */
 export type InputRelation = InputRelationFields & (InputRelationRoute | InputRelationWay);
 
-/** 与 Group Source 对齐、但允许 Vanilla child authoring sugar 的输入 */
+/** Graph 分组的 Vanilla 编写输入，支持在 `children` 中混写 Vanilla 简写子元素 */
 export type InputGroup = Omit<GroupCreateOptions, 'children'> &
   Readonly<{
-    /** 可省略的 Group 作者输入判别值 */
+    /** 可选的分组输入判别值 */
     type?: 'group';
-    /** 可见分组包含的有序绘制子内容 */
+    /** 分组内按声明顺序排列的子元素 */
     children?: ReadonlyArray<InputGraphChild>;
   }>;
 
-/** 与 Graph Source root 对齐、但允许 Vanilla child authoring sugar 的输入 */
+/** Graph 根节点的 Vanilla 编写输入，支持在 `children` 中混写 Vanilla 简写子元素 */
 export type InputGraph = Omit<GraphCreateOptions, 'children'> &
   Readonly<{
-    /** 可省略的 Graph 作者输入判别值 */
+    /** 可选的图根输入判别值 */
     type?: 'graph';
-    /** 共享当前 Graph 上下文的有序绘制子内容 */
+    /** 共享当前 Graph 局部上下文的子元素 */
     children?: ReadonlyArray<InputGraphChild>;
   }>;
 
-/** Graph children 中可直接书写的 semantic 输入 */
+/** 可直接书写在 `Graph` 或 `Group` 的 `children` 中的 Graph 语义元素输入 */
 export type InputGraphMember =
   | (InputGraph &
       Readonly<{
-        /** 在混合子内容中识别具体 Graph 组件的显式判别值 */
+        /** 嵌套 Graph 节点判别值 */
         type: 'graph';
       }>)
   | (InputGroup &
       Readonly<{
-        /** 在混合子内容中识别具体 Graph 组件的显式判别值 */
+        /** 嵌套 Group 节点判别值 */
         type: 'group';
       }>)
   | InputEntity
   | InputRelation;
 
-/** Graph-family content 的 Vanilla authoring union */
+/** `Graph` 容器允许的混合子元素输入（Graph 语义元素或任意 Core / 嵌入子元素） */
 export type InputGraphChild = InputGraphMember | InputChild;
 
-/** Group children 的 Vanilla authoring union */
+/** `Group` 容器允许的混合子元素输入 */
 export type InputGroupChild = InputGraphChild;

@@ -24,7 +24,7 @@ export const TableCellBackgroundSchema = strictObject({
   fillOpacity: OpacitySchema.optional().describe('Cell background fill opacity. Omitted fields use 1 at runtime.'),
 }).describe('Background painted inside a resolved Table Cell box.');
 
-/** 校验既有单元格的稀疏背景默认值，null 用于清除下层默认 */
+/** 校验既有单元格的稀疏背景默认值，`null` 用于清除下层默认值 */
 export const TableCellBackgroundDefaultsSchema = strictObject({
   fill: PaintValueSchema.nullable().optional().describe('Optional background paint; null removes lower defaults.'),
   fillOpacity: OpacitySchema.optional()
@@ -126,20 +126,20 @@ export const TableAppearanceDefaultsSchema = strictObject({
   .refine(value => Object.keys(value).length > 0, buildNonEmptyFieldsRefineOptions('Table appearance defaults'))
   .describe('Sparse Table Cell appearance defaults grouped by existing Cell location.');
 
-/** Table Cell box 背景 IR */
+/** 单元格背景填充 IR */
 export type IRTableCellBackground = ZodInfer<typeof TableCellBackgroundSchema>;
 
-/** Table Cell 稀疏背景默认 IR */
+/** 单元格稀疏背景默认值 IR */
 export type IRTableCellBackgroundDefaults = ZodInfer<typeof TableCellBackgroundDefaultsSchema>;
 
-/** Table Cell 内容级联默认 IR */
+/** 单元格内容级联样式默认值 IR */
 export type IRTableCellContentStyle = ZodInfer<typeof TableCellContentStyleSchema>;
 
-/** Table Cell 最终视觉外观 IR */
+/** 单元格最终视觉外观 IR */
 export type IRTableCellAppearance = ZodInfer<typeof TableCellAppearanceSchema>;
 
-/** Table Cell 稀疏外观默认 IR */
+/** 单元格稀疏外观默认值 IR */
 export type IRTableCellAppearanceDefaults = ZodInfer<typeof TableCellAppearanceDefaultsSchema>;
 
-/** Table 按 Cell location 分组的稀疏外观默认 IR */
+/** 按单元格语义区域分组的稀疏默认外观 IR */
 export type IRTableAppearanceDefaults = ZodInfer<typeof TableAppearanceDefaultsSchema>;

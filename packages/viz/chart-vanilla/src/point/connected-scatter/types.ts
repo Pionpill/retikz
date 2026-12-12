@@ -2,11 +2,9 @@ import type { IRConnectedScatterChart } from '@retikz/chart/point';
 
 import type { InputTypedChart, InputChartCommon } from '../../_authoring';
 
-/** Connected Scatter exact Source 的 plain normalizer 输入 */
+/** 连接散点图 `normalizeConnectedScatterChart` 接受的无框架源组装输入类型 */
 export type InputConnectedScatterChart = InputTypedChart<IRConnectedScatterChart>;
 
-/**
- * Connected Scatter factory 的 typed authoring 输入
- */
+/** 连接散点图 `connectedScatterChart` 工厂函数接受的完整配置选项 */
 export type ConnectedScatterChartOptions = InputChartCommon<IRConnectedScatterChart> &
   Pick<InputConnectedScatterChart, 'encodings' | 'properties' | 'guides' | 'marks'>;

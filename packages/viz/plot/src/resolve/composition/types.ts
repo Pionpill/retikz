@@ -6,15 +6,15 @@ import type { CoordinateArrangementKind, CoordinateViewPlacementKind } from '../
 /** Plot composition schema 的消费态 */
 export type Composition = NonNullable<IRPlot['composition']>;
 
-/** 把 facet 作者配置解析为完整 Plot composition 所需的窄上下文 */
+/** 将分面配置解析为完整 Plot `composition` 所需的上下文 */
 export type PlotFacetCompositionResolveContext = {
-  /** template view 使用的主 coordinate */
+  /** 模板视图使用的主坐标系配置 */
   coordinate: IRPlotCoordinateOperation;
-  /** 显式 template view id；省略时由 facet id 派生 */
+  /** 显式模板视图标识；省略时按 `${facetId}Panel` 派生 */
   templateViewId?: string;
-  /** Plot 低层 authoring 为生成 panel 指定的 coordinate */
+  /** 为生成的分面面板覆盖使用的坐标系配置 */
   facetCoordinate?: IRPlotCoordinateOperation;
-  /** Plot 低层 authoring 为生成 panel 指定的 view id template */
+  /** 生成分面面板视图标识的模板字符串 */
   panelViewIdTemplate?: string;
 };
 
@@ -94,12 +94,11 @@ export type FacetPanel = {
   rows: Array<DataRecord>;
 };
 
-/** 坐标 scope 在 composition 中的确定放置结果 */
+/** 坐标视图在组合布局中的确定放置方式 */
 type CoordinateScopePlacement =
   | Exclude<
       NonNullable<NonNullable<NonNullable<IRPlot['composition']>['views']>[number]['placement']>,
       {
-        /** 标识放置于共享骨架的轨道内 */
         kind: typeof CoordinateViewPlacementKind.Slot;
       }
     >

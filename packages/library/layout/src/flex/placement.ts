@@ -4,6 +4,7 @@ import { BuiltinLayoutAlignmentGuideName } from '@retikz/core';
 import type { LayoutAxisSpan, LayoutRect } from '../_layout';
 import {
   LayoutAlignment,
+  LayoutAlignmentWithBaseline,
   alignAllocationInSlot,
   exactAxisProposal,
   findAlignmentGuidePosition,
@@ -19,7 +20,12 @@ import { crossMarginsOf, mainMarginsOf, physicalProposal, slotSizeOn } from './m
 import type { CanonicalFlexLayout } from './resolve';
 import { FlexLayoutDirection } from './schema';
 
-/** 按已分配的行与槽位进行最终试算，保留原始输入顺序 */
+/**
+ * 依据已确定的行分布与槽位尺寸完成所有 Flex 子项的最终测量与坐标定位
+ * @description 逐行按 `justifyContent` 与主轴排布方向计算各子项的主轴位置，并结合交叉轴对齐或基线参考线求得最终平移量
+ * @returns 按原始输入顺序排列的已定位子项列表
+ * @throws {RetikzLayoutError} 当存在未落入任何行的子项导致管线不变量被破坏时抛出 `RetikzLayoutErrorCode.PipelineInvariant`
+ */
 export const placeFlexItems = ({
   context,
   node,
@@ -31,14 +37,23 @@ export const placeFlexItems = ({
   crossResults,
   crossProposalFor,
 }: {
+  /** 当前复合组件的编译上下文 */
   context: CompositeCompileContext;
+  /** 已补全默认值的 Flex 容器配置 */
   node: CanonicalFlexLayout;
+  /** 按原始输入顺序排列的已测量子项列表 */
   measured: ReadonlyArray<MeasuredFlexItem>;
+  /** 已确定主轴槽位与交叉轴位置的行状态列表 */
   lineStates: ReadonlyArray<FlexLineState>;
+  /** 主轴与交叉轴对应的物理坐标轴 */
   axes: FlexAxes;
+  /** 容器内容区在主轴上的起始位置与可用长度 */
   mainContent: LayoutAxisSpan;
+  /** 同一行相邻子项之间的固定主轴间距 */
   mainGap: number;
+  /** 交叉轴测量阶段缓存的子项完整布局结果 */
   crossResults: ReadonlyArray<{ full?: LayoutChildResult }>;
+  /** 为指定原始索引子项生成交叉轴测量提案的工厂函数 */
   crossProposalFor: (sourceIndex: number) => LayoutProposal;
 }): Array<PlacedFlexItem> => {
   const placedSlots: Array<PlacedFlexItem | undefined> = Array.from({ length: measured.length });
@@ -86,7 +101,7 @@ export const placeFlexItems = ({
 
       const crossSlotSize = slotSizeOn(finalResult, axes.cross);
       const guideName =
-        alignment === LayoutAlignment.LastBaseline
+        alignment === LayoutAlignmentWithBaseline.LastBaseline
           ? BuiltinLayoutAlignmentGuideName.LastBaseline
           : BuiltinLayoutAlignmentGuideName.FirstBaseline;
       const guideOffset = structuralGuideOffsetOf(finalResult, axes.cross, guideName).offset;
@@ -99,14 +114,17 @@ export const placeFlexItems = ({
 
       const mainTranslation = mainSlotStart - rectAxis(finalResult.allocationBounds, axes.main).start;
       let crossTranslation: number;
-      if (alignment === LayoutAlignment.FirstBaseline || alignment === LayoutAlignment.LastBaseline) {
+      if (
+        alignment === LayoutAlignmentWithBaseline.FirstBaseline ||
+        alignment === LayoutAlignmentWithBaseline.LastBaseline
+      ) {
         const baselineName =
-          alignment === LayoutAlignment.FirstBaseline
+          alignment === LayoutAlignmentWithBaseline.FirstBaseline
             ? BuiltinLayoutAlignmentGuideName.FirstBaseline
             : BuiltinLayoutAlignmentGuideName.LastBaseline;
         const target =
           line.crossStart +
-          (alignment === LayoutAlignment.FirstBaseline
+          (alignment === LayoutAlignmentWithBaseline.FirstBaseline
             ? (line.firstTarget ?? 0)
             : (line.lastTarget ?? line.finalCrossSize));
         const source = findAlignmentGuidePosition(finalResult, axes.cross, baselineName).position;

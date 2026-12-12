@@ -2,7 +2,7 @@ import type { TablesLoweringOptions } from '../types';
 import { createTableNestedDefinitionProvider, createTableProvider } from './composite';
 import type { TableRuntimeContribution, InputTableRuntimeContribution } from './types';
 
-/** 防御性复制 Table lowering definitions 的外层数组 */
+/** 浅拷贝并冻结表格编译选项中的定义列表，防止调用方后续原地修改数组 */
 const snapshotLowerOptions = (input: TablesLoweringOptions): TablesLoweringOptions =>
   Object.freeze({
     ...input,
@@ -32,7 +32,11 @@ const snapshotLowerOptions = (input: TablesLoweringOptions): TablesLoweringOptio
     ),
   });
 
-/** 创建供 React 与 Vanilla 宿主统一聚合的 Table runtime contribution */
+/**
+ * 创建可供 React 与 Vanilla 宿主统一聚合的表格运行时提供者贡献
+ * @param input 表格数据集、编译扩展选项以及单元格内嵌组合定义
+ * @returns 包含根键与提供者列表的运行时贡献对象
+ */
 export const createTableRuntimeContribution = (input: InputTableRuntimeContribution): TableRuntimeContribution => {
   const tableProvider = createTableProvider(input.data ?? {}, snapshotLowerOptions(input.lowerOptions ?? {}));
   const nestedProviders = (input.composites ?? []).map(createTableNestedDefinitionProvider);

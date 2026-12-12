@@ -8,47 +8,52 @@ import type { ProvenanceContext } from './provenance';
 import type { PositionScale, TickSet } from './scale';
 
 /**
- * lowerGuide 上下文
- * @description cartesian 使用 plotArea / projectX / projectY / ticks；polar 由 frame 驱动圆心、半径和角度几何。
- *   该类型只描述 coordinate provider 与 pipeline guide lowering 之间的协议，不承载具体下沉实现
+ * 坐标轴引导组件下沉上下文
+ * @description 笛卡尔坐标系使用 `plotArea`、`projectX`、`projectY` 与对应刻度集；极坐标系由 `frame` 驱动圆心、半径与角度几何
  */
 export type GuideContext = {
-  /** 当前 Core 编译环境的标签测量 */
+  /** 当前 Core 编译环境的标签测量函数 */
   textMeasurer: PlotLabelMeasure;
-  /** 缩进后的绘图区矩形（cartesian 轴线 / 网格框） */
+  /** 缩进后的绘图区矩形，用于笛卡尔坐标轴线与网格框 */
   plotArea: BoundsRect;
-  /** x 维位置 scale（值 -> 像素 x，含 band 中心；cartesian 用） */
+  /** x 维位置比例尺（含 band 中心），供笛卡尔坐标轴使用 */
   projectX: PositionScale;
-  /** y 维位置 scale（值 -> 像素 y；cartesian 用） */
+  /** y 维位置比例尺，供笛卡尔坐标轴使用 */
   projectY: PositionScale;
-  /** x 轴刻度集（axis 与同维 grid 复用；cartesian 用） */
+  /** x 轴刻度集，供坐标轴与同维网格复用 */
   xTicks: TickSet;
-  /** y 轴刻度集（cartesian 用） */
+  /** y 轴刻度集，供坐标轴与同维网格复用 */
   yTicks: TickSet;
-  /** label 字号（与 layout 测量同源） */
+  /** 标签字号，与布局测量保持一致 */
   fontSize: number;
-  /** axis title / composition label 与 axis 的固定间距；省略时复用默认 axis label gap */
+  /** 坐标轴标题或组合标签与坐标轴之间的固定间距；省略时使用默认间距 */
   labelGap?: number;
   /**
-   * 直线轴向覆盖（仅 cartesian1D 给）
-   * @description cartesian1D 单维角色恒为 x，但轴可竖排；给此值时 lowerCartesianGuide 按它选屏幕方向，而非按 dimension
+   * 一维直线坐标系的轴向覆盖（仅 `cartesian1D` 提供）
+   * @description 一维笛卡尔坐标系单维角色恒为 `x`，指定此字段时按其值决定屏幕水平或垂直方向
    */
   axisOrientation?: 'horizontal' | 'vertical';
-  /** polar 坐标帧（在 polar2D / polar1D 时给）：存在即按维度角色走 angular / radial 几何 */
+  /** 极坐标帧（在 `polar2D` 或 `polar1D` 下提供），用于角向与径向几何计算 */
   frame?: PolarCoordinateFrame;
-  /** angular 维刻度集（polar：angle / x 维 axis 与同维 grid 复用） */
+  /** 角向刻度集，供极坐标角向坐标轴与网格复用 */
   angularTicks?: TickSet;
-  /** radial 维刻度集（polar：radius / y 维） */
+  /** 径向刻度集，供极坐标径向坐标轴与网格复用 */
   radialTicks?: TickSet;
 };
 
-/** lowerGuide 返回：网格层（grid:true 且有刻度或 includeDomain 边界时非空）与轴层 */
+/** 坐标轴引导组件下沉结果，包含可选网格层与坐标轴层 */
 export type LoweredGuide = {
-  /** 网格层 scope（grid:true 且有刻度时）；否则 null */
+  /** 网格层 Scope；启用网格且存在刻度或定义域边界时非空，否则为 `null` */
   gridLayer: IRScope | null;
-  /** 轴层 scope（轴线 + 刻度线 + 可选标签）；空刻度时 null */
+  /** 坐标轴层 Scope，包含轴线、刻度线与可选标签；无可见元素时为 `null` */
   axisLayer: IRScope | null;
 };
 
-/** guide 下沉函数签名，供 coordinate contract 暴露给 provider resolve context */
+/**
+ * 坐标轴引导组件下沉函数签名
+ * @param guide 待下沉的坐标轴引导组件配置
+ * @param ctx 坐标轴下沉上下文
+ * @param provenance 可选的数据来源追踪上下文
+ * @returns 下沉生成的网格层与坐标轴层 Scope
+ */
 export type GuideLowerer = (guide: IRPlotAxisGuide, ctx: GuideContext, provenance?: ProvenanceContext) => LoweredGuide;

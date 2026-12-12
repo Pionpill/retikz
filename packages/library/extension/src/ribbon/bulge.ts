@@ -4,7 +4,10 @@ import { strictObject } from 'zod';
 import { BuiltinRibbonWidthProfile } from './constants';
 import { defineRibbonWidthProfile } from './profile-define';
 
-/** Extension Ribbon 内置 bulge profile */
+/**
+ * 内置的中部鼓起（`bulge`）流带宽度函数定义
+ * @description 沿中心线按正弦半波（`sin(π * offset)`）从两端的 `base` 宽度平滑过渡到中点的 `peak` 宽度，适用于中间加宽或收缩的流带
+ */
 export const bulgeRibbonWidthProfileDefinition = defineRibbonWidthProfile({
   name: BuiltinRibbonWidthProfile.Bulge,
   paramsSchema: strictObject({ base: NonNegativeNumberSchema, peak: NonNegativeNumberSchema }),
@@ -14,5 +17,5 @@ export const bulgeRibbonWidthProfileDefinition = defineRibbonWidthProfile({
   },
 });
 
-/** Extension Ribbon 默认 profile 集合 */
+/** 内置的流带宽度函数定义集合，创建流带路径定义时默认注册 */
 export const BUILTIN_RIBBON_WIDTH_PROFILES = [bulgeRibbonWidthProfileDefinition] as const;

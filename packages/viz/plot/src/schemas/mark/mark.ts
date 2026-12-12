@@ -5,7 +5,7 @@ import { IntervalMarkSchema } from './interval';
 import { PathMarkSchema } from './path';
 import { PointMarkSchema } from './point';
 
-/** 校验内置点、路径、区间与关系标记 */
+/** 校验内置点、路径与区间图元 */
 const markSchema = discriminatedUnion('type', [PointMarkSchema, PathMarkSchema, IntervalMarkSchema]).describe(
   'Mark union: point, path, and interval marks',
 );

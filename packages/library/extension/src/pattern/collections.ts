@@ -23,7 +23,7 @@ import {
   wavesPatternProvider,
 } from './providers';
 
-/** Extension 提供的全部可选填充图案 Definition */
+/** 扩展包内置的全部填充图案定义集合，可直接注册到 Core 图案注册表 */
 export const extensionPatternDefinitions: ReadonlyArray<PatternDefinition> = [
   checkerboardPatternDefinition,
   bricksPatternDefinition,
@@ -36,7 +36,7 @@ export const extensionPatternDefinitions: ReadonlyArray<PatternDefinition> = [
   crossesPatternDefinition,
 ];
 
-/** Extension 提供的全部填充图案 Provider */
+/** 扩展包内置的全部填充图案依赖提供者集合，用于向 Core 编译上下文批量注册图案能力 */
 export const extensionPatternProviders: ReadonlyArray<CoreDependencyProvider> = [
   checkerboardPatternProvider,
   bricksPatternProvider,

@@ -49,8 +49,8 @@ export const resolvePlotDataScopes = (
     throw new RetikzPlotError('Plot prepared mark scopes do not match the current source');
   }
 
-  // provenance 总开关：provenance / datumProvenance / datumIdField 任一开即启用（后两者蕴含 provenance）；
-  // 全关 → undefined；下游不写 provenance id/meta。
+  // provenance 总开关：provenance / datumProvenance / datumIdField 任一开启即启用（后两者蕴含 provenance），
+  // 全关时为 undefined，下游不写 provenance id 或 meta
   const provenanceEnabled =
     options.provenance === true || options.datumProvenance === true || options.datumIdField !== undefined;
   const provenance: ProvenanceContext | undefined = provenanceEnabled
@@ -67,8 +67,8 @@ export const resolvePlotDataScopes = (
     preparedData?.root.rows ??
     (provenance ? tagSourceIndex(datasets[node.data.reference]) : datasets[node.data.reference]);
 
-  // datasetFieldMaps 校验 + 用户源字段类型解析（strict）+ ingest 恒归一化。与 locator 共用 prepareRows 保 parity。
-  // 接入类型 Map 用于 coercion，规范视图以完整 model 为事实源；归一化置于 transform 前、无论有无 model 都跑（恒 canonical）。
+  // datasetFieldMaps 校验、用户源字段类型解析（严格模式）与摄入归一化，与 locator 共用 prepareRows 保证一致
+  // 接入类型 Map 用于类型转换，规范视图以完整 model 为事实源；归一化置于 transform 前、无论有无 model 都执行
   const preparedRootView =
     preparedData === undefined ? undefined : createDataView(preparedData.root.rows, preparedData.root.model);
   const {
@@ -92,15 +92,15 @@ export const resolvePlotDataScopes = (
 
   assertFieldOrders(node.data.model, fieldOrderRegistry);
 
-  // scheme 解析器：内置 scheme + options.colorSchemes；channel scale 取色 / legend ramp 共用。
+  // 调色板解析器共用内置色带与 options.colorSchemes，供通道比例尺取色与图例色带使用
 
   if (fieldTypeMap !== undefined && options.validateData) {
     const sampleRows = typeof options.validateData === 'object' ? (options.validateData.sampleRows ?? 100) : 100;
     assertBoundData(normalized, fieldTypeMap, sampleRows);
   }
 
-  // invalid:'error'：transform 之前对 spec 参与字段（= fieldTypeMap 键）全量校验，遇任一非法 / 缺失 fail-loud；
-  //   置于 transform 前 → 错误定位到原始源字段、不被 transform 改写干扰。默认 'skip' 不校验（哨兵留给下游跳）。
+  // invalid:'error' 在 transform 前对参与字段（fieldTypeMap 键）全量校验，遇非法或缺失值立即报错；
+  // 放在 transform 前可把错误定位到原始源字段，避免受变换改写干扰；默认 'skip' 不校验
   if (fieldTypeMap !== undefined && options.invalid === 'error') {
     assertAllValuesValid(normalized, fieldTypeMap);
   }
@@ -120,7 +120,7 @@ export const resolvePlotDataScopes = (
         );
   const rootDataView = rootTransformResult.dataView;
 
-  /** 在一个明确DataView scope内执行一次mark-local transform并保留可选lineage */
+  // 在明确 DataView 作用域内执行一次图元局部变换并保留可选 lineage
   const transformMarkData = (
     mark: IRPlotMark,
     markIndex: number,
@@ -167,7 +167,7 @@ export const resolvePlotDataScopes = (
     };
   };
 
-  /** 校验最终逻辑模型中的字段依赖，允许字段内的缺失值但拒绝已移除字段 */
+  // 校验最终逻辑模型中的字段依赖，允许字段内的缺失值但拒绝已移除字段
   const resolveMarkTransform = (
     mark: IRPlotMark,
     markIndex: number,
@@ -203,7 +203,16 @@ export const resolvePlotDataScopes = (
   };
 };
 
-/** 同步准备可复用于绘制和 lineage 的数据结果；外部执行仍走异步准备入口 */
+/**
+ * 同步准备可复用于绘制与血缘查询的数据结果
+ * @description 若包含外部或混合执行模式的数据变换，必须改用异步准备入口 `preparePlotData`
+ * @param node Plot 根 IR 节点
+ * @param datasets 按引用名索引的外部行数据集
+ * @param options Plot 编译选项
+ * @param lineage 数据血缘采集选项
+ * @returns 包含根节点、各图元与各分面数据变换结果的 `PreparedPlotData`
+ * @throws {RetikzPlotError} 缺少目标数据集、遇到非内置执行模式变换或引用不存在字段时抛出
+ */
 export const preparePlotLineageData = (
   node: IRPlot,
   datasets: ExternalDatasets,

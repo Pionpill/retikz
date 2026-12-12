@@ -11,6 +11,7 @@ export const PositionEdge = {
   End: 'end',
 } as const;
 
+/** 位置输入引用的最终坐标角色范围边界取值 */
 export type PositionEdge = ValueOf<typeof PositionEdge>;
 
 /**

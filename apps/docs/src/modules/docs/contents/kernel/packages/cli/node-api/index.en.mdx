@@ -1,0 +1,118 @@
+---
+title: Node API
+description: Import @retikz/cli in Node.js to reuse PreparedDiagram across SVG and PNG outputs, query schemas programmatically, and handle RetikzCliError.
+---
+
+When build scripts, documentation pipelines, or server jobs process multiple IR files in one process—or export both SVG and PNG from the same scene—import the functions exported by `@retikz/cli` directly to avoid spawning subprocesses or compiling the scene twice.
+
+## Basic usage
+
+### Compile once, render multiple formats
+
+`prepareDiagram` enforces size and nesting limits, parses the input against `SceneSchema`, and runs a single `SceneReconciler` pass to produce a stateless `PreparedDiagram`. Pass that object to `renderPrepared` (synchronous SVG) and `renderPng` (async PNG) without recompiling:
+
+```ts
+import { readFile, writeFile } from 'node:fs/promises';
+
+import { prepareDiagram, renderPng, renderPrepared } from '@retikz/cli';
+
+const raw = JSON.parse(await readFile('scene.json', 'utf8'));
+
+// An explicit theme overrides IR theme.mode; omitting preserves IR settings (default 'light')
+const prepared = prepareDiagram(raw, 'light');
+
+const svg = renderPrepared(prepared);
+const png = await renderPng(prepared, { dpr: 2, background: '#ffffff' });
+
+await writeFile('figure.svg', svg.content, 'utf8');
+await writeFile('figure.png', png.content);
+```
+
+- `prepared.warnings` holds compilation warnings; `svg.warnings` holds SVG animation fallback warnings (`SVG_ANIMATION_WARN`).
+- `prepared.measurer` indicates which text measurer ran (`'canvas'` or `'fallback'`).
+- When you only need an SVG string in one call and do not need warnings or reuse, call `renderSvg(raw, theme?)`.
+
+### Query input schemas programmatically
+
+`describeSchema` shares the same catalog resolution and field-path selector as `retikz schema`, supporting all three query levels:
+
+```ts
+import { describeSchema } from '@retikz/cli';
+
+// 1. List supported packages
+const packages = await describeSchema();
+
+// 2. List queryable components in core
+const catalog = await describeSchema('core');
+
+// 3. Query a nested author field path at bounded depth
+const fontView = await describeSchema('core', 'node', { path: 'style.font', depth: 1 });
+
+// 4. Request the complete self-contained contract with reachable $defs
+const fullScene = await describeSchema('core', 'scene', { depth: 0 });
+```
+
+As on the command line, `path` and `depth` require both `packageId` and `name`. `depth` defaults to `1` and must be a non-negative safe integer.
+
+## Extended usage
+
+### Handle structured `RetikzCliError` failures
+
+Argument, validation, compilation, PNG limit, package metadata, and missing Canvas errors all throw `RetikzCliError`. Narrow with `isRetikzCliError` and branch on `error.code` and `error.details`:
+
+```ts
+import { isRetikzCliError, prepareDiagram, renderPng, RetikzCliErrorCode } from '@retikz/cli';
+
+try {
+  const prepared = prepareDiagram(untrustedInput);
+  const { content } = await renderPng(prepared, { dpr: 2 });
+  // write content (Uint8Array)
+} catch (error) {
+  if (!isRetikzCliError(error)) throw error;
+
+  switch (error.code) {
+    case RetikzCliErrorCode.Input:
+      for (const issue of error.details.diagnostics ?? []) {
+        console.error(issue.code, issue.path ?? '<unknown>', issue.message);
+      }
+      break;
+    case RetikzCliErrorCode.CanvasUnavailable:
+      console.error('A working @napi-rs/canvas installation is required for PNG output.');
+      break;
+    case RetikzCliErrorCode.PngOption:
+      console.error('Invalid PNG option:', error.message);
+      break;
+    default:
+      console.error(error.code, error.message);
+  }
+}
+```
+
+## Errors and limitations
+
+- **Node.js only**: `@retikz/cli` relies on `node:fs`, `node:path`, package resolution, and optional `@napi-rs/canvas` loading; it is not intended for browser bundles. Use [`@retikz/vanilla`](/kernel/packages/vanilla) for browser DOM or general runtime integration.
+- **Keep inputs stable**: Callers must not mutate the input object while `prepareDiagram` and rendering are running.
+- **Process-wide text measurer**: The module probes `@napi-rs/canvas` once on load and reuses that measurement context across compilations, falling back to `'fallback'` without blocking SVG output if unavailable.
+
+## Further reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'API Reference',
+      description:
+        'Inspect full signatures and types for describeSchema, prepareDiagram, renderPrepared, and renderPng',
+      url: '/kernel/packages/cli/reference',
+    },
+    {
+      title: 'Commands & Receipts',
+      description: 'Read the retikz command-line options, --json receipt contract, and exit codes',
+      url: '/kernel/packages/cli/commands',
+    },
+    {
+      title: 'vanilla',
+      description: 'Use @retikz/vanilla for browser DOM mounting or incremental runtime sessions',
+      url: '/kernel/packages/vanilla',
+    },
+  ]}
+/>

@@ -4,9 +4,9 @@ import type { LayoutGuideLayer, LayoutGuideOptions, LayoutGuides } from './contr
 import { guideCross, guideFrame, guideRing } from './primitives';
 
 /**
- * 创建可按层开关和覆写颜色的默认布局辅助框绘制函数
- * @param options 图层基准开关与按层配色覆写；省略时默认启用全部图层并复用实例主题色
- * @returns 可直接传给 guides 属性的布局辅助绘制函数
+ * 创建内置的布局辅助框绘制函数，支持按图层控制显隐与自定义配色
+ * @param options 图层基准开关与按层覆写配置；省略时启用全部图层并统一使用当前容器的主题色
+ * @returns 可直接传入布局容器 `guides` 选项的 `LayoutGuides` 绘制函数
  */
 export const createLayoutGuides =
   (options?: LayoutGuideOptions): LayoutGuides =>
@@ -68,9 +68,9 @@ export const createLayoutGuides =
         }
       }
     }
-    // 默认投影解释已求解的坐标，不继承主内容的 Path 填充、旋转和缩放
+    // 在独立作用域中重置继承样式，确保辅助线直接按已求解坐标绘制，不受主内容填充、旋转或缩放影响
     return paths.length === 0 ? [] : [{ type: 'scope', defaults: { reset: true }, children: paths }];
   };
 
-/** 默认启用所有辅助层，颜色取当前容器的主题色 */
+/** 预置的默认布局辅助框绘制函数，启用全部图层并使用当前容器的主题色着色 */
 export const layoutGuides: LayoutGuides = /* @__PURE__ */ createLayoutGuides();

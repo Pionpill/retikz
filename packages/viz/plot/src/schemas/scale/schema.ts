@@ -11,12 +11,12 @@ import { array, boolean, discriminatedUnion, literal, number, object, strictObje
 
 import { BUILTIN_SCALE_TYPES, BuiltinPlotColorScheme, PlotDomainPaddingKind, BuiltinPlotScale } from './constants';
 
-/** Plot scale type：保留内置提示并允许注册自定义Definition key */
+/** 校验内置或已注册的自定义比例尺类型名称 */
 export const PlotScaleTypeSchema = createOpenStringSchema(BuiltinPlotScale).describe(
   'Built-in scale type or a custom registered scale type',
 );
 
-/** 校验非空配色名称，具体内置或自定义名称在降低阶段解析 */
+/** 校验非空配色方案名称，具体内置或自定义配色在编译阶段解析 */
 export const ColorSchemeNameSchema = createOpenStringSchema(BuiltinPlotColorScheme).describe(
   'Color scheme name: a built-in scheme (e.g. viridis / rdbu) or a custom name registered via options.colorSchemes. Validated as a non-blank string here; an unknown name fails loud at lowering. Interpolator functions never enter the IR — only the name string',
 );

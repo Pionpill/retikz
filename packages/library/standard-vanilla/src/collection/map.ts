@@ -8,15 +8,20 @@ import { standardMapEmbedKind } from '../constants';
 import type { InputCell } from './cell';
 import { dataCellDependencies, createCellCollector } from './cell';
 
-/** Map 的 Vanilla authoring 输入；键值角色覆盖统一位于 defaultCell.key/value */
+/**
+ * 键值表（Map）组件的 Vanilla 输入类型，沿用 `IRMap` 的全部配置并省略由适配器补齐的 `namespace` 与 `type`
+ * @description 键列与值列的统一单元格覆盖配置位于 `defaultCell.key` 与 `defaultCell.value`。
+ * 内容入口需在显式键值对（`entries`）、数据展开（`data`）与示意骨架（`skeleton`）中三选一，
+ * 仅 `data` 分支可配置 `dataExpand`，`entries` 分支允许在键与值单元格中嵌入 Vanilla 绘制节点
+ */
 export type InputMap = Omit<IRMap, 'namespace' | 'type' | 'entries' | 'data' | 'dataExpand' | 'skeleton'> &
   (
     | {
-        /** 按顺序提供的显式键值对，与数据和骨架入口互斥 */
+        /** 按顺序声明的显式键值对列表，与 `data`、`skeleton` 互斥 */
         entries: Array<{
-          /** 键侧文本或可包含绘制内容的单元格 */
+          /** 键单元格的纯文本或支持嵌入 Vanilla 绘制节点的单元格配置 */
           key: string | InputCell;
-          /** 值侧文本或可包含绘制内容的单元格 */
+          /** 值单元格的纯文本或支持嵌入 Vanilla 绘制节点的单元格配置 */
           value: string | InputCell;
         }>;
         data?: never;
@@ -24,15 +29,18 @@ export type InputMap = Omit<IRMap, 'namespace' | 'type' | 'entries' | 'data' | '
         dataExpand?: never;
       }
     | {
-        /** 用于展开键值对的数据，与其它内容入口互斥 */
+        /** 用于自动展开键值对的数据对象，与 `entries`、`skeleton` 互斥 */
         data: NonNullable<IRMap['data']>;
         skeleton?: never;
         entries?: never;
-        /** 仅用于数据入口的展开策略 */
+        /**
+         * 嵌套对象与数组的递归展开策略，仅在 `data` 入口下生效
+         * @default true
+         */
         dataExpand?: IRMap['dataExpand'];
       }
     | {
-        /** 用于构造空键值对的结构声明，与其它内容入口互斥 */
+        /** 不含真实数据的键值表示意骨架，与 `entries`、`data` 互斥 */
         skeleton: NonNullable<IRMap['skeleton']>;
         entries?: never;
         data?: never;
@@ -40,7 +48,13 @@ export type InputMap = Omit<IRMap, 'namespace' | 'type' | 'entries' | 'data' | '
       }
   );
 
-/** 将 Map 输入与嵌套内容交给根级 traversal */
+/**
+ * 将键值表（`InputMap`）输入下沉为 Standard `map` 复合节点的 Vanilla 嵌入适配器
+ * @description `skeleton` 分支装配键值表与路径裁剪 provider 依赖；`data` 分支统一装配嵌套数据展开所需的数组、键值表与路径裁剪 provider 依赖；
+ * `entries` 分支会委托 `context.normalizeChildren` 归一化每个条目的键与值单元格内的 Vanilla 绘制节点，
+ * 合并嵌套依赖并将运行时输入路径重映射到对应键或值单元格位置。
+ * 当 `entries` 分支缺少 `context.normalizeChildren` 或单元格绘制内容未恰好生成一个子节点时，会抛出 `AuthoringInvalid` 类型的 `RetikzStandardError`
+ */
 export const mapInputEmbedAdapter: InputEmbedAdapter<InputMap> = {
   kind: standardMapEmbedKind,
   lower: (props, context) => {
@@ -75,7 +89,12 @@ export const mapInputEmbedAdapter: InputEmbedAdapter<InputMap> = {
   },
 };
 
-/** 创建 Map embed；显式 input.id 同时用作领域与 embed 身份 */
+/**
+ * 创建键值表（Map）组件的 Vanilla 嵌入节点，用于按顺序展示键值对双列结构
+ * @description 若传入 `input.id`，该标识会同时用作外层嵌入节点与编译后键值表节点的身份标识
+ * @param input 使用显式键值对（`entries`）、JSON 对象（`data`）或示意骨架（`skeleton`）的键值表配置
+ * @returns 绑定 `mapInputEmbedAdapter` 的嵌入节点，并保留对 `input` 的引用；单元格内容归一化与校验在场景归一化与编译阶段执行
+ */
 export const map = (input: InputMap): InputEmbed<InputMap> =>
   embed({
     adapter: mapInputEmbedAdapter,

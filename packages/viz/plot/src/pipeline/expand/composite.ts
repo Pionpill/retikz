@@ -13,13 +13,13 @@ const localLowerOptionKeys = new Set(['layout', 'definitions', 'implementations'
 
 /** Plot 提供者的运行时参数 */
 export type PlotProviderParams = Readonly<{
-  /** 按引用名索引的行数据集 */
+  /** 按引用名索引的外部行数据集 */
   datasets: ExternalDatasets;
   /** Plot 编译选项 */
   lowerOptions: PlotsLoweringOptions;
 }>;
 
-/** Plot Composite provider 的公开完整 key */
+/** Plot Composite provider 的公开完整键 */
 export const plotProviderKey: CompositeCoreProviderKey = Object.freeze({
   capability: 'composite',
   namespace: PLOT_NAMESPACE,
@@ -118,7 +118,12 @@ const makePlotDefinition: CoreDependencyProvider<PlotProviderParams>['makeDefini
     mergeLowerOptions(contributions.map(params => params.lowerOptions)),
   )[0];
 
-/** 创建携带数据集与编译选项的 Plot 提供者 */
+/**
+ * 创建携带数据集与编译选项的 Plot 提供者
+ * @param datasets 按引用名索引的外部行数据集
+ * @param lowerOptions Plot 编译选项
+ * @returns 绑定了数据集与编译选项的 Plot `CoreDependencyProvider`
+ */
 export const createPlotProvider = (
   datasets: ExternalDatasets,
   lowerOptions: PlotsLoweringOptions = {},
@@ -130,7 +135,12 @@ export const createPlotProvider = (
     makeDefinition: makePlotDefinition,
   });
 
-/** 创建 Plot 及其 Standard Shape 静态依赖的完整 Core provider contribution */
+/**
+ * 创建 Plot 及其静态依赖形状与图例的完整 Core provider contribution
+ * @param datasets 按引用名索引的外部行数据集
+ * @param lowerOptions Plot 编译选项
+ * @returns 可直接注入 Core 编译流程的 `CoreProviderContribution`
+ */
 export const createPlotProviderContribution = (
   datasets: ExternalDatasets,
   lowerOptions: PlotsLoweringOptions = {},

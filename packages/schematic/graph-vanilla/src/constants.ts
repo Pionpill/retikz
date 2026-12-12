@@ -1,11 +1,11 @@
-/** Graph Source root embed 的稳定 kind */
+/** Graph 根嵌入节点的稳定标识 */
 export const graphEmbedKind = 'graph.graph';
 
-/** Group Source embed 的稳定 kind */
+/** Group 嵌入节点的稳定标识 */
 export const groupEmbedKind = 'graph.group';
 
-/** Entity Source embed 的稳定 kind */
+/** Entity 嵌入节点的稳定标识 */
 export const entityEmbedKind = 'graph.entity';
 
-/** Relation Source embed 的稳定 kind */
+/** Relation 嵌入节点的稳定标识 */
 export const relationEmbedKind = 'graph.relation';

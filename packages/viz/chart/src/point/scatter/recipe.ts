@@ -19,7 +19,7 @@ import { scatterMarkDefinition } from './mark';
 import type { IRScatterChart } from './schema';
 import { ScatterChartSchema } from './schema';
 
-/** Scatter exact schema、调度与消费检查共用的encoding顺序 */
+/** Scatter 精确 schema、调度与消费检查共用的 encoding 顺序 */
 const scatterChartEncodingSlots = ['x', 'y', 'color', 'size', 'opacity', 'shape', 'row', 'column', 'facet'] as const;
 
 const scatterPropertySlots = [...pointPropertySlots, 'domainPadding'] as const;

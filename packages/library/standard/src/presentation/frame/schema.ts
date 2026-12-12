@@ -14,13 +14,15 @@ import type { infer as ZodInfer, RefinementCtx, input as ZodInput } from 'zod';
 import { STANDARD_NAMESPACE } from '../../_shared';
 import { StandardPathBorderStyleSchema } from '../_shared/path-style';
 
-/** Frame 标题区的排列方向 */
+/** 画框标题区中主标题与辅助说明的排列方向 */
 export const FrameHeaderDirection = {
+  /** 主标题在左、辅助说明在右，沿底边对齐横向排列 */
   Horizontal: 'horizontal',
+  /** 主标题在上、辅助说明在下，沿左边对齐纵向堆叠 */
   Vertical: 'vertical',
 } as const;
 
-/** Frame 标题区排列方向取值 */
+/** 画框标题区排列方向的联合类型 */
 export type FrameHeaderDirection = ValueOf<typeof FrameHeaderDirection>;
 
 const frameHeaderShape = {
@@ -28,17 +30,26 @@ const frameHeaderShape = {
   text: NodeSchema.shape.text.unwrap().describe('Required Core Node text rendered as Frame header content.'),
 };
 
-/** 校验由 Frame 布局定位的主标题，不接受调用者指定标题位置 */
+/**
+ * 校验由画框自动排布的主标题配置
+ * @description 复用核心 `Node` 的必填 `text` 与外观、布局属性；位置由画框编译时根据正文边界计算，不开放 `position` 与 `aliasIds`
+ */
 export const FrameTitleSchema = strictObject(frameHeaderShape).describe(
   'Node-like primary title authored without an explicit position.',
 );
 
-/** 校验由 Frame 布局定位的辅助说明，不接受调用者指定说明位置 */
+/**
+ * 校验由画框自动排布的辅助说明配置
+ * @description 复用核心 `Node` 的必填 `text` 与外观、布局属性；位置由画框编译时根据正文与主标题边界计算，不开放 `position` 与 `aliasIds`
+ */
 export const FrameDescriptionSchema = strictObject(frameHeaderShape).describe(
   'Node-like supporting description authored without an explicit position.',
 );
 
-/** 校验 Frame 的边框样式与圆角，并提供默认描边 */
+/**
+ * 校验画框外边框的描边、填充样式与圆角半径
+ * @description 省略 `style` 时默认采用 1 单位宽度的 `currentColor` 描边
+ */
 export const FrameBorderSchema = strictObject({
   style: StandardPathBorderStyleSchema.default({ stroke: 'currentColor', strokeWidth: 1 }),
   cornerRadius: RectangleStepSchema.shape.cornerRadius,
@@ -74,6 +85,7 @@ const FrameBaseSchema = CompositeBaseSchema.extend({
 
 type InputFrameRefinement = ZodInfer<typeof FrameBaseSchema>;
 
+/** 检查正文子节点、主标题与辅助说明的标识是否与画框自身的 `id` 冲突 */
 const refineReservedIds = (frame: InputFrameRefinement, ctx: RefinementCtx): void => {
   if (frame.id === undefined) return;
 
@@ -102,19 +114,22 @@ const refineReservedIds = (frame: InputFrameRefinement, ctx: RefinementCtx): voi
   });
 };
 
-/** 校验带标题和说明的内容框，并检查内部保留标识与作者输入的冲突 */
+/**
+ * 校验带边框与可选标题区的内容画框复合图元
+ * @description 支持配置外框样式、内边距、标题间距、标题排列方向及至少一个正文 `Node`，并确保子节点及标题标识不与画框自身 `id` 重名
+ */
 export const FrameSchema = FrameBaseSchema.superRefine(refineReservedIds);
 
-/** Frame 主标题的持久化 Node-like 输入 */
+/** 画框主标题的持久化节点输入类型 */
 export type IRFrameTitle = ZodInfer<typeof FrameTitleSchema>;
 
-/** Frame 辅助说明的持久化 Node-like 输入 */
+/** 画框辅助说明的持久化节点输入类型 */
 export type IRFrameDescription = ZodInfer<typeof FrameDescriptionSchema>;
 
-/** 持久化的 Standard Frame composite */
+/** 带边框与可选标题区的内容画框持久化复合图元类型 */
 export type IRFrame = Omit<ZodInput<typeof FrameSchema>, keyof IRScopeProps | 'children' | 'title' | 'description'> &
   IRScopeProps &
   Pick<ZodInfer<typeof FrameSchema>, 'title' | 'description'> & {
-    /** Frame 正文使用 Core Node Source，保留可省略的位置 */
+    /** 画框正文包含的核心节点列表，保留节点可选位置的输入语义 */
     children: Array<IRNode>;
   };

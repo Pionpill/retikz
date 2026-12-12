@@ -23,7 +23,13 @@ const invalidThemeDefinition = (error: ZodError): RetikzChartError =>
     cause: error,
   });
 
-/** 校验当前 active Chart Theme Definition */
+/**
+ * 校验单个命名 Chart 主题定义的结构合法性
+ * @param theme 待校验的 Chart 主题定义
+ * @param recipes 当前活跃配方索引（预留参数）
+ * @returns 经 `ChartThemeDefinitionSchema` 校验后的主题定义
+ * @throws {RetikzChartError} 当主题声明不符合 schema 时抛出 `CHART_PROVIDER_REGISTRY_INVALID`
+ */
 export const parseChartThemeDefinition = (
   theme: ChartThemeDefinition,
   recipes: ReadonlyMap<string, unknown>,
@@ -38,7 +44,11 @@ export const parseChartThemeDefinition = (
   }
 };
 
-/** 校验当前 active 命名主题的 base 链与继承环 */
+/**
+ * 校验所有已注册命名主题的 `base` 依赖完整性与无环性
+ * @param themes 已注册的命名主题索引
+ * @throws {RetikzChartError} 当父主题缺失或继承链存在循环时抛出
+ */
 export const assertChartThemeBases = (themes: ReadonlyMap<string, ChartThemeDefinition>): void => {
   for (const theme of themes.values()) {
     const visiting = new Set<string>();
@@ -103,7 +113,13 @@ const chartThemeChainOf = (
   return chain;
 };
 
-/** 按 Core style 选取去重后的 active Theme Definition */
+/**
+ * 按 Core 主题名称从祖先到当前主题顺序展开适用的 Chart 主题继承链
+ * @param theme 当前生效的 Core 规范化主题
+ * @param themes 当前编译边界已注册的命名主题索引
+ * @returns 未命名主题时返回空数组；否则返回从根父主题到目标主题的有序定义列表
+ * @throws {RetikzChartError} 当目标主题或其父主题未注册，或继承链存在循环时抛出
+ */
 export const chartThemeDefinitionsOf = (
   theme: CanonicalTheme,
   themes: ReadonlyMap<string, ChartThemeDefinition>,

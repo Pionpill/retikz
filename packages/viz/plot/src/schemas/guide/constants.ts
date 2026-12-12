@@ -2,49 +2,49 @@ import { PathLabelPosition } from '@retikz/core';
 import type { ValueOf } from '@retikz/foundation';
 
 /**
- * guide 类型关键字（暴露给用户；成员值即 IR 判别串，裸字面量 `'axis'` 同样可用）
- * @description grammar-of-graphics 的 guide 是 scale 的可视化身（坐标轴 / 图例等）
+ * 引导组件（Guide）类型常量
+ * @description 成员值即 IR 中 `guide.type` 的判别字符串，也可直接书写对应字面量（如 `'axis'`），用于将比例尺可视化为坐标轴或图例
  */
 export const PlotGuide = {
-  /** 坐标轴：轴线 + 刻度 + 刻度标签，可选对齐网格 */
+  /** 坐标轴：包含轴线、刻度、刻度标签与可选对齐网格 */
   Axis: 'axis',
-  /** 图例：把非位置 scale（颜色 / 尺寸 / 透明度 / 形状）可视化为 swatch / 色带 ramp / 分箱 / 梯度符号 */
+  /** 图例：将颜色、尺寸、透明度或形状等非位置比例尺可视化为色块、连续色带、分箱或分级符号 */
   Legend: 'legend',
 } as const;
 
 /**
- * 坐标轴摆放方式关键字
- * @description auto 由坐标系按维度推断；side 使用笛卡尔式四边；edge 使用坐标系原生边
+ * 坐标轴放置方式常量
+ * @description `auto` 由坐标系按维度推断；`side` 放置在绘图区四边；`edge` 放置在坐标系原生边上；`origin` 穿过另一维度的指定数据值
  */
 export const AxisPlacementKind = {
-  /** 由坐标系和 dimension 自动推断 */
+  /** 由坐标系和绑定维度自动推断 */
   Auto: 'auto',
-  /** 放在 plotArea 的四个方向之一 */
+  /** 放置在绘图区的四个方位边之一 */
   Side: 'side',
-  /** 放在坐标系原生 edge 上，供 custom coordinate 使用 */
+  /** 放置在坐标系原生边上，适用于自定义坐标系 */
   Edge: 'edge',
-  /** 穿过另一维指定数据值，仅 cartesian axis 支持 */
+  /** 穿过另一维度的指定数据值，仅笛卡尔坐标轴支持 */
   Origin: 'origin',
 } as const;
 
 /**
- * 笛卡尔式四方向轴位置
- * @description 只表达 top/right/bottom/left；非四边形坐标系应使用 auto 或 edge
+ * 笛卡尔式四方向坐标轴位置常量
+ * @description 仅表达 `top`、`right`、`bottom`、`left` 四个方位；非四边形坐标系应使用 `auto` 或 `edge`
  */
 export const AxisCardinalSide = {
-  /** plotArea 上边 */
+  /** 绘图区上边 */
   Top: 'top',
-  /** plotArea 右边 */
+  /** 绘图区右边 */
   Right: 'right',
-  /** plotArea 下边 */
+  /** 绘图区下边 */
   Bottom: 'bottom',
-  /** plotArea 左边 */
+  /** 绘图区左边 */
   Left: 'left',
 } as const;
 
-/** 坐标轴线范围关键字 */
+/** 坐标轴基线范围关键字常量 */
 export const AxisLineExtentTarget = {
-  /** 使用完整 plot area 范围 */
+  /** 覆盖完整绘图区范围 */
   PlotArea: 'plotArea',
 } as const;
 
@@ -63,17 +63,17 @@ export const AxisGridApplyTo = {
   Selected: 'selected',
 } as const;
 
-/** 固定间隔 tick source kind */
+/** 固定间隔刻度来源类型常量 */
 export const GuideTickIntervalKind = {
-  /** 数值轴按固定数值步长生成 tick */
+  /** 数值轴按固定数值步长生成刻度 */
   Number: 'number',
-  /** 时间轴按固定 UTC 时间单位生成 tick */
+  /** 时间轴按固定 UTC 时间单位生成刻度 */
   Time: 'time',
-  /** 分类型轴按类别序号间隔抽取 tick */
+  /** 分类型轴按类别序号间隔抽取刻度 */
   Category: 'category',
 } as const;
 
-/** 时间间隔单位 */
+/** 时间刻度间隔单位常量 */
 export const GuideTickTimeUnit = {
   Millisecond: 'millisecond',
   Second: 'second',
@@ -86,74 +86,74 @@ export const GuideTickTimeUnit = {
   Year: 'year',
 } as const;
 
-/** tick 可见密度策略 kind */
+/** 刻度可见密度策略常量 */
 export const AxisTickDensityKind = {
-  /** 保留全部候选 tick */
+  /** 保留全部候选刻度 */
   All: 'all',
-  /** 对候选 tick 做确定性抽样 */
+  /** 对候选刻度执行确定性抽样 */
   Sample: 'sample',
 } as const;
 
-/** tick mark 形态 kind */
+/** 刻度标记形态常量 */
 export const AxisTickMarkKind = {
-  /** 短线 tick mark */
+  /** 短线刻度标记 */
   Line: 'line',
-  /** 圆形 tick mark */
+  /** 圆形刻度标记 */
   Circle: 'circle',
-  /** 方形 tick mark */
+  /** 方形刻度标记 */
   Square: 'square',
-  /** 三角形 tick mark */
+  /** 三角形刻度标记 */
   Triangle: 'triangle',
-  /** 菱形 tick mark */
+  /** 菱形刻度标记 */
   Diamond: 'diamond',
-  /** 自定义 core Node shape tick mark */
+  /** 自定义 Core Node 形状刻度标记 */
   Custom: 'custom',
 } as const;
 
-/** tick 端点避让影响范围 */
+/** 刻度端点避让影响范围常量 */
 export const AxisTickEndpointAffect = {
-  /** 只隐藏 tick mark，保留 tick label 与 grid */
+  /** 只隐藏刻度标记，保留刻度标签与网格 */
   Mark: 'mark',
-  /** 同时隐藏 tick mark 与 tick label，grid 仍使用原 tick source */
+  /** 同时隐藏刻度标记与刻度标签，网格仍使用原刻度来源 */
   MarkAndLabel: 'mark-and-label',
 } as const;
 
-/** shape tick mark 方向策略 */
+/** 形状刻度标记方向策略常量 */
 export const AxisTickShapeOrientation = {
-  /** 沿 tick 外法线方向 */
+  /** 沿刻度外法线方向 */
   Outward: 'outward',
-  /** 沿 tick 内法线方向 */
+  /** 沿刻度内法线方向 */
   Inward: 'inward',
   /** 沿轴线切向 */
   Axis: 'axis',
-  /** 使用显式 rotate 或 0 */
+  /** 使用显式 `rotate` 角度或 `0` */
   Fixed: 'fixed',
 } as const;
 
-/** tick label 重叠隐藏策略 */
+/** 刻度标签重叠隐藏策略常量 */
 export const AxisTickLabelHideStrategy = {
-  /** 顺序扫描，保留不与上一个可见 label 重叠的 label */
+  /** 顺序扫描，保留不与上一个可见标签重叠的标签 */
   Greedy: 'greedy',
-  /** 先隔一个隐藏一个，不够时继续扩大步长 */
+  /** 按等间隔步长隔项隐藏，重叠时逐步扩大步长 */
   Parity: 'parity',
 } as const;
 
-/** tick label 超出轴范围时的处理策略 */
+/** 刻度标签超出轴范围时的处理策略常量 */
 export const AxisTickLabelOverflow = {
   /** 允许超出轴范围 */
   Allow: 'allow',
   /** 超出容忍范围时隐藏 */
   Hide: 'hide',
-  /** 把首尾附近 label 推回轴范围内 */
+  /** 将首尾附近的标签推回轴范围内 */
   Flush: 'flush',
 } as const;
 
-/** axis title 沿轴线的定位关键字，复用 core path label position 词表 */
+/** 坐标轴标题沿轴线的定位常量，复用 Core 路径标签位置词表 */
 export const AxisTitlePlacementKeyword = PathLabelPosition;
 
-/** axis title 对齐锚点 */
+/** 坐标轴标题沿轴向的对齐锚点常量 */
 export const AxisTitleAnchor = {
-  /** 由坐标轴和 title 位置自动推导 */
+  /** 由坐标轴和标题位置自动推导 */
   Auto: 'auto',
   /** 沿轴线负方向一侧对齐 */
   Start: 'start',
@@ -163,7 +163,7 @@ export const AxisTitleAnchor = {
   End: 'end',
 } as const;
 
-/** axis title 的纵向锚点 */
+/** 坐标轴标题纵向基线锚点常量 */
 export const AxisTitleBaseline = {
   /** 文本顶部对齐锚点 */
   Top: 'top',
@@ -173,7 +173,7 @@ export const AxisTitleBaseline = {
   Bottom: 'bottom',
 } as const;
 
-/** axis title 旋转策略 */
+/** 坐标轴标题旋转策略常量 */
 export const AxisTitleOrientation = {
   /** 使用坐标系和轴位置推导的默认旋转 */
   Auto: 'auto',
@@ -183,25 +183,25 @@ export const AxisTitleOrientation = {
   Axis: 'axis',
 } as const;
 
-/** axis 交叉值处 tick mark 策略 */
+/** 坐标轴交叉值处刻度标记显示策略常量 */
 export const AxisCrossingTickPolicy = {
-  /** 显示交叉值 tick mark */
+  /** 显示交叉值处的刻度标记 */
   Show: 'show',
-  /** 隐藏交叉值 tick mark */
+  /** 隐藏交叉值处的刻度标记 */
   Hide: 'hide',
 } as const;
 
-/** axis 交叉值处 tick label 策略 */
+/** 坐标轴交叉值处刻度标签显示策略常量 */
 export const AxisCrossingLabelPolicy = {
-  /** 显示交叉值 tick label */
+  /** 显示交叉值处的刻度标签 */
   Show: 'show',
-  /** 隐藏交叉值 tick label */
+  /** 隐藏交叉值处的刻度标签 */
   Hide: 'hide',
-  /** 将交叉值 tick label 放到交叉点角落 */
+  /** 将交叉值处的刻度标签放置在交叉点角落 */
   Corner: 'corner',
 } as const;
 
-/** axis 交叉值 label 的角落位置 */
+/** 坐标轴交叉值标签的角落位置常量 */
 export const AxisCrossingCorner = {
   /** 左上角 */
   TopLeft: 'top-left',
@@ -214,107 +214,107 @@ export const AxisCrossingCorner = {
 } as const;
 
 /**
- * 图例摆放位置关键字（暴露给用户；裸字面量 `'right'` 同样可用）
- * @description 决定 legend 占据 plotArea 哪一边的预留带；省略默认 right（默认值在 lowering 给）
+ * 图例放置位置常量
+ * @description 决定图例在绘图区哪一侧预留布局带；省略时默认放置在 `right`
  */
 export const LegendPosition = {
-  /** plotArea 右侧 */
+  /** 绘图区右侧 */
   Right: 'right',
-  /** plotArea 左侧 */
+  /** 绘图区左侧 */
   Left: 'left',
-  /** plotArea 上方 */
+  /** 绘图区上方 */
   Top: 'top',
-  /** plotArea 下方 */
+  /** 绘图区下方 */
   Bottom: 'bottom',
 } as const;
 
 /**
- * 图例条目排布方向关键字（暴露给用户；裸字面量 `'vertical'` 同样可用）
- * @description 省略默认按 position（左右→vertical、上下→horizontal），默认值在 lowering 给
+ * 图例条目排布方向常量
+ * @description 省略时按图例位置推导：位于左右两侧时默认 `vertical`，位于上下两侧时默认 `horizontal`
  */
 export const LegendOrient = {
-  /** 纵向堆叠（条目自上而下） */
+  /** 纵向堆叠（条目自上而下排列） */
   Vertical: 'vertical',
-  /** 横向排布（条目自左而右） */
+  /** 横向排布（条目自左而右排列） */
   Horizontal: 'horizontal',
 } as const;
 
 /**
- * 图例符号尺寸适配策略
- * @description fit 会把 size legend 的符号压入 symbolSize 盒子；preserve 保留通道 descriptor 的原始半径
+ * 图例符号尺寸适配策略常量
+ * @description `fit` 将尺寸图例的符号缩放到 `symbolSize` 盒内；`preserve` 保留通道描述符给出的原始半径
  */
 export const LegendSymbolFit = {
-  /** 压入 legend symbol 盒子 */
+  /** 缩放适配到图例符号盒内 */
   Fit: 'fit',
-  /** 保留 descriptor 半径 */
+  /** 保留通道描述符原始半径 */
   Preserve: 'preserve',
 } as const;
 
-/** guide 类型 */
+/** 引导组件类型取值 */
 export type PlotGuide = ValueOf<typeof PlotGuide>;
 
-/** 坐标轴摆放方式 */
+/** 坐标轴放置方式取值 */
 export type AxisPlacementKind = ValueOf<typeof AxisPlacementKind>;
 
-/** 笛卡尔式四方向轴位置 */
+/** 笛卡尔式四方向坐标轴位置取值 */
 export type AxisCardinalSide = ValueOf<typeof AxisCardinalSide>;
 
 /** 坐标轴网格投放模式取值 */
 export type AxisGridApplyTo = ValueOf<typeof AxisGridApplyTo>;
 
-/** 坐标轴线范围关键字取值 */
+/** 坐标轴基线范围关键字取值 */
 export type AxisLineExtentTarget = ValueOf<typeof AxisLineExtentTarget>;
 
-/** 固定间隔 tick source kind 取值 */
+/** 固定间隔刻度来源类型取值 */
 export type GuideTickIntervalKind = ValueOf<typeof GuideTickIntervalKind>;
 
-/** 时间间隔单位取值 */
+/** 时间刻度间隔单位取值 */
 export type GuideTickTimeUnit = ValueOf<typeof GuideTickTimeUnit>;
 
-/** tick 可见密度策略 kind 取值 */
+/** 刻度可见密度策略取值 */
 export type AxisTickDensityKind = ValueOf<typeof AxisTickDensityKind>;
 
-/** tick mark 形态 kind 取值 */
+/** 刻度标记形态取值 */
 export type AxisTickMarkKind = ValueOf<typeof AxisTickMarkKind>;
 
-/** tick 端点避让影响范围取值 */
+/** 刻度端点避让影响范围取值 */
 export type AxisTickEndpointAffect = ValueOf<typeof AxisTickEndpointAffect>;
 
-/** shape tick mark 方向策略取值 */
+/** 形状刻度标记方向策略取值 */
 export type AxisTickShapeOrientation = ValueOf<typeof AxisTickShapeOrientation>;
 
-/** tick label 重叠隐藏策略取值 */
+/** 刻度标签重叠隐藏策略取值 */
 export type AxisTickLabelHideStrategy = ValueOf<typeof AxisTickLabelHideStrategy>;
 
-/** tick label 超出轴范围时的处理策略取值 */
+/** 刻度标签越界处理策略取值 */
 export type AxisTickLabelOverflow = ValueOf<typeof AxisTickLabelOverflow>;
 
-/** axis title 沿轴线的定位关键字取值 */
+/** 坐标轴标题沿轴线的定位常量取值 */
 export type AxisTitlePlacementKeyword = ValueOf<typeof AxisTitlePlacementKeyword>;
 
-/** axis title 对齐锚点取值 */
+/** 坐标轴标题对齐锚点取值 */
 export type AxisTitleAnchor = ValueOf<typeof AxisTitleAnchor>;
 
-/** axis title 纵向锚点取值 */
+/** 坐标轴标题纵向基线锚点取值 */
 export type AxisTitleBaseline = ValueOf<typeof AxisTitleBaseline>;
 
-/** axis title 旋转策略取值 */
+/** 坐标轴标题旋转策略取值 */
 export type AxisTitleOrientation = ValueOf<typeof AxisTitleOrientation>;
 
-/** axis 交叉值处 tick mark 策略取值 */
+/** 坐标轴交叉值处刻度标记策略取值 */
 export type AxisCrossingTickPolicy = ValueOf<typeof AxisCrossingTickPolicy>;
 
-/** axis 交叉值处 tick label 策略取值 */
+/** 坐标轴交叉值处刻度标签策略取值 */
 export type AxisCrossingLabelPolicy = ValueOf<typeof AxisCrossingLabelPolicy>;
 
-/** axis 交叉值 label 的角落位置取值 */
+/** 坐标轴交叉值标签角落位置取值 */
 export type AxisCrossingCorner = ValueOf<typeof AxisCrossingCorner>;
 
-/** 图例位置 */
+/** 图例放置位置取值 */
 export type LegendPosition = ValueOf<typeof LegendPosition>;
 
-/** 图例排布方向 */
+/** 图例条目排布方向取值 */
 export type LegendOrient = ValueOf<typeof LegendOrient>;
 
-/** 图例符号尺寸适配策略 */
+/** 图例符号尺寸适配策略取值 */
 export type LegendSymbolFit = ValueOf<typeof LegendSymbolFit>;

@@ -6,10 +6,10 @@ import { lowerAxes } from './pipeline';
 import { AxesSchema } from './schema';
 import type { IRAxes } from './schema';
 
-/** 创建 Axes 时允许省略固定 discriminator 的输入 */
+/** 创建坐标轴复合图元时的作者输入类型，省略固定的 `namespace` 与 `type` 标识字段 */
 export type InputAxes = Omit<IRAxes, 'namespace' | 'type'>;
 
-/** Standard Axes 的官方 Core composite definition */
+/** 坐标轴复合图元的核心能力定义，关联校验模式与下沉编译入口 */
 export const axesDefinition = defineComposite({
   namespace: STANDARD_NAMESPACE,
   type: 'axes',
@@ -17,14 +17,18 @@ export const axesDefinition = defineComposite({
   compile: axes => ({ children: [lowerAxes(axes)] }),
 } satisfies CompositeDefinition<IRAxes, typeof STANDARD_NAMESPACE, 'axes'>);
 
-/** 组装持久化的 Standard Axes composite */
+/**
+ * 构造持久化的坐标轴复合图元
+ * @param input 坐标轴的原点、双轴及作用域配置
+ * @returns 附带标准命名空间与 `'axes'` 类型标识的坐标轴复合图元
+ */
 export const createAxes = (input: InputAxes): IRAxes => ({
   namespace: STANDARD_NAMESPACE,
   type: 'axes',
   ...input,
 });
 
-/** Axes 的 Core Composite dependency provider */
+/** 向核心编译管线注册坐标轴复合图元的依赖提供器 */
 export const axesProvider: CoreDependencyProvider = Object.freeze({
   key: Object.freeze({ capability: 'composite', namespace: axesDefinition.namespace, type: axesDefinition.type }),
   makeDefinition: () => axesDefinition,

@@ -4,7 +4,7 @@ import type { InputEmbedAdapter, InputEmbedContext } from '@retikz/vanilla';
 import { normalizeTable } from './normalize/table';
 import type { InputTableEmbed } from './normalize/table';
 
-/** 将已就绪的 Table 数据绑定到根实例 */
+/** 供 `@retikz/vanilla` 嵌入场景使用的 Table 适配器，负责归一化表格输入并接线运行时依赖与预处理数据 */
 export const tableInputEmbedAdapter = {
   kind: TABLE_NAMESPACE,
   lower: (props: InputTableEmbed, _context: InputEmbedContext) => ({

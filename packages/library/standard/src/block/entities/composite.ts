@@ -104,6 +104,7 @@ const moduleEntryRow = (entry: ModuleEntry): IRChild => {
     : blockField({ id, label: name, value, direction });
 };
 
+/** 将包或模块实体的各分组条目转换为 `blockField` 行并写入分区映射 */
 const addModuleSections = (source: PackageSource | ModuleSource, sections: Map<SectionKey, Array<IRChild>>): void => {
   const groups: ReadonlyArray<readonly [SectionKey, ReadonlyArray<ModuleEntry> | undefined]> =
     source.type === 'packageBlock'
@@ -143,6 +144,7 @@ const lowerFunctionBodyItem = (item: FunctionBodyItem): IRChild =>
 const visibilityOf = (member: Member): keyof typeof VISIBILITY_MARKER =>
   typeof member === 'object' ? (member.visibility ?? 'public') : 'public';
 
+/** 将对象、类型、类或实例实体的属性、构造函数与方法分组转换为 `blockField` 行，并按规则决定是否渲染访问修饰符前缀 */
 const addMemberSections = (
   source: Exclude<IRCodeEntity, BodySource | PackageSource | ModuleSource>,
   sections: Map<SectionKey, Array<IRChild>>,
@@ -250,7 +252,11 @@ const defaultSectionFieldDirection = (key: SectionKey): 'column' | undefined => 
   }
 };
 
-/** 将代码实体投影为 Standard Block，并保持重排后的 body 绘图槽绑定 */
+/**
+ * 将内置代码实体展开为 Standard Block 结构树，并记录 `body` 中嵌入式绘图节点的槽位传递映射
+ * @param source 已通过 schema 校验的代码实体 IR 节点
+ * @returns 展开后的根 `block` 节点与嵌入式绘图槽位映射列表
+ */
 const expandCodeEntity = (source: IRCodeEntity) => {
   const { name, description, sectionOrder, color, type } = source;
   const templates = 'templates' in source ? source.templates : undefined;
@@ -415,7 +421,11 @@ const providers: Array<CoreDependencyProvider> = definitions.map(definition => (
   makeDefinition: () => definition,
 }));
 
-/** 代码实体结构块家族的按需依赖贡献 */
+/**
+ * 内置代码实体结构块家族的 Core 能力贡献
+ * @description 打包全部 8 种内置代码实体（对象、类型、类、实例、函数、逻辑、包、模块）的复合组件提供者，
+ * 以及它们依赖的 Block 部件、网格布局、弹性布局、表面与路径裁剪提供者
+ */
 export const codeEntityContribution: CoreProviderContribution = {
   roots: providers.map(provider => provider.key),
   providers: [
@@ -428,42 +438,74 @@ export const codeEntityContribution: CoreProviderContribution = {
   ],
 };
 
-/** 创建持久化 ObjectBlock Source */
+/**
+ * 创建具体对象结构块（`objectBlock`）IR 节点，自动补齐 `namespace: 'standard'` 与 `type: 'objectBlock'`
+ * @param options 对象结构块的名称、属性、方法及分区外观配置
+ * @returns 完整的 `objectBlock` IR 节点
+ */
 export const createObjectBlock = (
   options: CodeEntityOptions<'objectBlock'>,
 ): Extract<IRCodeEntity, { type: 'objectBlock' }> => ({ ...options, namespace: 'standard', type: 'objectBlock' });
 
-/** 创建持久化 TypeBlock Source */
+/**
+ * 创建类型声明结构块（`typeBlock`）IR 节点，自动补齐 `namespace: 'standard'` 与 `type: 'typeBlock'`
+ * @param options 类型结构块的名称、表达式定义或结构成员及分区外观配置
+ * @returns 完整的 `typeBlock` IR 节点
+ */
 export const createTypeBlock = (
   options: CodeEntityOptions<'typeBlock'>,
 ): Extract<IRCodeEntity, { type: 'typeBlock' }> => ({ ...options, namespace: 'standard', type: 'typeBlock' });
 
-/** 创建持久化 ClassBlock Source */
+/**
+ * 创建类定义结构块（`classBlock`）IR 节点，自动补齐 `namespace: 'standard'` 与 `type: 'classBlock'`
+ * @param options 类结构块的名称、实例与静态成员、构造函数及分区外观配置
+ * @returns 完整的 `classBlock` IR 节点
+ */
 export const createClassBlock = (
   options: CodeEntityOptions<'classBlock'>,
 ): Extract<IRCodeEntity, { type: 'classBlock' }> => ({ ...options, namespace: 'standard', type: 'classBlock' });
 
-/** 创建持久化 InstanceBlock Source */
+/**
+ * 创建类实例结构块（`instanceBlock`）IR 节点，自动补齐 `namespace: 'standard'` 与 `type: 'instanceBlock'`
+ * @param options 实例结构块的名称、所属类名、状态属性、构造信息及分区外观配置
+ * @returns 完整的 `instanceBlock` IR 节点
+ */
 export const createInstanceBlock = (
   options: CodeEntityOptions<'instanceBlock'>,
 ): Extract<IRCodeEntity, { type: 'instanceBlock' }> => ({ ...options, namespace: 'standard', type: 'instanceBlock' });
 
-/** 创建持久化 FunctionBlock Source */
+/**
+ * 创建函数结构块（`functionBlock`）IR 节点，自动补齐 `namespace: 'standard'` 与 `type: 'functionBlock'`
+ * @param options 函数结构块的名称、泛型、形参、逻辑区、返回值及分区外观配置
+ * @returns 完整的 `functionBlock` IR 节点
+ */
 export const createFunctionBlock = (
   options: CodeEntityOptions<'functionBlock'>,
 ): Extract<IRCodeEntity, { type: 'functionBlock' }> => ({ ...options, namespace: 'standard', type: 'functionBlock' });
 
-/** 创建持久化 LogicBlock Source */
+/**
+ * 创建独立逻辑结构块（`logicBlock`）IR 节点，自动补齐 `namespace: 'standard'` 与 `type: 'logicBlock'`
+ * @param options 逻辑结构块的名称、逻辑体及分区外观配置
+ * @returns 完整的 `logicBlock` IR 节点
+ */
 export const createLogicBlock = (
   options: CodeEntityOptions<'logicBlock'>,
 ): Extract<IRCodeEntity, { type: 'logicBlock' }> => ({ ...options, namespace: 'standard', type: 'logicBlock' });
 
-/** 创建持久化 PackageBlock Source */
+/**
+ * 创建分发包结构块（`packageBlock`）IR 节点，自动补齐 `namespace: 'standard'` 与 `type: 'packageBlock'`
+ * @param options 包结构块的名称、依赖、入口、子模块、导出及分区外观配置
+ * @returns 完整的 `packageBlock` IR 节点
+ */
 export const createPackageBlock = (
   options: CodeEntityOptions<'packageBlock'>,
 ): Extract<IRCodeEntity, { type: 'packageBlock' }> => ({ ...options, namespace: 'standard', type: 'packageBlock' });
 
-/** 创建持久化 ModuleBlock Source */
+/**
+ * 创建模块结构块（`moduleBlock`）IR 节点，自动补齐 `namespace: 'standard'` 与 `type: 'moduleBlock'`
+ * @param options 模块结构块的名称、导入、子模块、导出、内部成员及分区外观配置
+ * @returns 完整的 `moduleBlock` IR 节点
+ */
 export const createModuleBlock = (
   options: CodeEntityOptions<'moduleBlock'>,
 ): Extract<IRCodeEntity, { type: 'moduleBlock' }> => ({ ...options, namespace: 'standard', type: 'moduleBlock' });

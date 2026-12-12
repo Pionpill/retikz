@@ -63,9 +63,15 @@ const textStyle = (textColor: string, mark: IRPlotPointMark): IRNodeDefault => {
 };
 
 /**
- * point mark：每行一个 circle glyph 或无边框文本 Node（坐标系无关，经 frame.projectRoles 投影；吸收旧 text mark）
- * @description encoding.text 设 → 无边框带 text 的 Node（内容走 labelOf、缺失跳过、dx/dy 微调），样式走 textStyle（textColor）；
- *   否则 → circle glyph（size / opacity / shape 通道 per-datum、datum label 经 attachDatumLabel），样式走 pointStyle（fill）
+ * 将点图元下沉为 Core IR 图层 Scope，支持圆形符号点与无边框文本节点两种形态
+ * @description 配置 `encodings.text` 或 `properties.text` 时生成无边框文本节点，否则生成圆形符号节点并应用 `size`、`shape`、`opacity` 等逐行通道与附属标签
+ * @param mark 图元声明；非点图元返回 `null`
+ * @param instances 点图元实例来源
+ * @param frame 当前运行时坐标帧
+ * @param channels 已解析的图元通道集合
+ * @param ctx 图元下沉上下文
+ * @returns 下沉生成的图元图层 Scope；无可绘制节点时返回 `null`
+ * @throws {RetikzPlotError} 当坐标定向配置了坐标系不支持的角色、缺少切向/两段投影能力或单点实例无法有效投影时抛出
  */
 export const lowerPoint = (
   mark: IRPlotMark,

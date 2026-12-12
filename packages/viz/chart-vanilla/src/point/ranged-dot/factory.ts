@@ -19,7 +19,7 @@ const buildRangedDotChartRuntime = (input: RangedDotChartOptions) => {
   );
 };
 
-/** 绑定当前配方的同步转换 */
+/** 范围点图的同步 `InputEmbed` 适配器 */
 export const rangedDotChartInputEmbedAdapter = {
   kind: 'chart.ranged-dot',
   lower: (input: RangedDotChartOptions, _context: InputEmbedContext) =>
@@ -27,7 +27,9 @@ export const rangedDotChartInputEmbedAdapter = {
 };
 
 /**
- * 创建可直接组合到 Vanilla Scene 的 RangedDot 节点
+ * 创建可直接嵌入 Vanilla Scene 的范围点图节点
+ * @param options 范围点图数据、字段映射、展示区域与样式配置
+ * @returns 绑定范围点图适配器的 `InputEmbed` 节点
  */
 export const rangedDotChart = (options: RangedDotChartOptions): InputEmbed<RangedDotChartOptions> =>
   embed({

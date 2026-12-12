@@ -53,9 +53,9 @@ export const PointPositionDomainPaddingSchema = union([
   PointPositionDomainPaddingObjectSchema,
 ]).describe('Shared or per-role continuous position domain padding');
 
-/** Point mark 可选的字段绑定角色
- *
- * mark 省略的角色由当前 recipe 的 Chart context 继承
+/**
+ * 点图作者侧图元可选的字段绑定覆盖 schema
+ * @description 省略的通道自动继承当前配方的字段映射
  */
 export const PointMarkEncodingSchema = strictObject({
   x: NonBlankStringSchema.optional().describe('Optional horizontal position field override'),
@@ -66,14 +66,14 @@ export const PointMarkEncodingSchema = strictObject({
   shape: NonBlankStringSchema.optional().describe('Optional shape field override'),
 }).describe('Point Chart mark field-bound encodings');
 
-/** 不允许覆盖尺寸角色的 Point mark 字段绑定 */
+/** 不含 `size` 通道的点图作者侧图元字段绑定 schema */
 export const PointMarkEncodingWithoutSizeSchema = PointMarkEncodingSchema.omit({ size: true }).describe(
   'Point Chart mark field-bound encodings without size',
 );
 
-/** Chart-owned Point properties 的常量值
- *
- * 这些字段在 Source 中使用最终常量值；字段绑定必须放在 `encodings` 中
+/**
+ * 点图常量视觉与布局属性 schema
+ * @description 仅接收常量值，数据驱动的字段映射应配置在 `encodings` 中
  */
 export const PointPropertiesSchema = strictObject({
   autoPadding: PointAutoPaddingSchema.optional(),
@@ -107,16 +107,20 @@ export const PointPropertiesSchema = strictObject({
   label: MarkNodeLabelListSchema.optional(),
 }).describe('Point Chart constant properties');
 
-/** 不允许提供常量尺寸的 Point properties */
+/** 不含常量 `size` 字段的点图属性 schema */
 export const PointPropertiesWithoutSizeSchema = PointPropertiesSchema.omit({ size: true }).describe(
   'Point Chart constant properties without size',
 );
 
 /**
- * 为具体 chartType 创建精确的 Point authored mark schema
- * @template TKind mark kind 判别字段的字面量类型
- * @template TEncodingsSchema 校验该 mark 字段映射的 schema 类型
- * @template TPropertiesSchema 校验该 mark 视觉属性的 schema 类型
+ * 为具体点图 `chartType` 创建精确的作者侧图元校验 schema
+ * @template TKind mark `kind` 判别字段的字面量类型
+ * @template TEncodingsSchema 校验该 mark 字段映射覆盖的 schema 类型
+ * @template TPropertiesSchema 校验该 mark 常量属性的 schema 类型
+ * @param kind 图元 `kind` 字面量
+ * @param encodingsSchema 图元字段映射覆盖 schema
+ * @param propertiesSchema 图元常量属性 schema
+ * @returns 严格对象形式的作者侧图元 schema
  */
 export const createPointChartMarkSchema = <
   TKind extends string,

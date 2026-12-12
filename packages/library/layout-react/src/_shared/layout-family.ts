@@ -12,7 +12,7 @@ import { FlexLayoutItem, GridLayoutItem, OverlayLayoutItem } from '../layout-ite
 
 type LayoutItemAuthoringProps = FlexLayoutItemProps | GridLayoutItemProps | OverlayLayoutItemProps;
 
-/** 闭合布局种类对应的 React 子项身份 */
+/** 各类布局容器与其直属子项 React 组件的映射表 */
 const layoutItemComponents = { flex: FlexLayoutItem, grid: GridLayoutItem, overlay: OverlayLayoutItem };
 
 type LayoutItemInputByKind = Readonly<{
@@ -22,15 +22,22 @@ type LayoutItemInputByKind = Readonly<{
 }>;
 
 /**
- * 将 React 直属布局子项组装为匹配 Vanilla adapter 的 typed Input
- * @template TKind 预期的布局项种类，同时决定返回 items 的输入类型
+ * 收集并校验布局容器的直属 React 子项，组装为对应 Vanilla 布局适配器所需的输入数组
+ * @description 会自动展平 `Fragment` 和数组并跳过空值与布尔值；其余直属子元素必须是与 `expectedKind` 匹配的布局子项组件，
+ * 且每个子项的 `children` 或 `ir` 最终必须对应恰好一个可绘制输入节点
+ * @template TKind 布局容器类型，决定要求匹配的子项组件及返回数组的元素类型
+ * @param children 传给布局容器的 React `children`
+ * @param expectedKind 当前布局容器期望的子项类型（`'flex'`、`'grid'` 或 `'overlay'`）
+ * @param context React 嵌入收集上下文，用于为子项内匿名嵌入组件生成稳定的标识前缀
+ * @returns 与 `expectedKind` 对应的 Vanilla 布局子项输入数组，保持原声明顺序
+ * @throws {RetikzLayoutError} 直属子元素不是对应的布局子项组件，或子项内容未解析出恰好一个可绘制节点时抛出
  */
 export const createInputLayoutItems = <TKind extends LayoutItemKind>(
   children: ReactNode,
   expectedKind: TKind,
   context: ReactInputEmbedContext,
 ): Array<LayoutItemInputByKind[TKind]> => {
-  /** 透明展开 Fragment 和数组，同时保留需要由容器验证的直属节点 */
+  // 展平 Fragment 与数组并忽略空值和布尔值，保留需由容器逐项校验的直属子节点
   const flattenLayoutChildren = (childNodes: ReactNode): Array<ReactNode> => {
     const flattened: Array<ReactNode> = [];
     Children.forEach(childNodes, child => {
@@ -48,7 +55,7 @@ export const createInputLayoutItems = <TKind extends LayoutItemKind>(
     return flattened;
   };
 
-  /** 收集单个布局子项的 React child，不在 React 内归一化 */
+  // 解析单个布局子项的绘制内容：优先使用现成的 ir，否则将 JSX 子树转换为恰好一个 Vanilla 输入节点
   const resolveLayoutItemChild = (props: LayoutItemAuthoringProps, embedIdPrefix: string): InputChild => {
     if (props.ir !== undefined) return props.ir;
 

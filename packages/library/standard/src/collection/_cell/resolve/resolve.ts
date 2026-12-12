@@ -10,7 +10,12 @@ import {
 } from '../schema';
 import type { CanonicalCell, CellResolveContext, CellResolveSource } from './types';
 
-/** 只合并显式字段；字体子字段保留先前继承值 */
+/**
+ * 按从低到高的优先级顺序合并多个稀疏单元格样式
+ * @description 仅使用后续样式中已定义的字段覆盖前序配置；`font` 采用逐字段合并以保留前层继承的字体属性，基础图形与不透明度由 `mergeGraphicStyle` 合并
+ * @param styles 按优先级从低到高排列的单元格样式列表
+ * @returns 合并后的稀疏单元格样式
+ */
 const mergeStyle = (styles: Array<IRCellStyle | undefined>): IRCellStyle => {
   const result: IRCellStyle = mergeGraphicStyle(...styles);
 
@@ -36,7 +41,16 @@ const mergeStyle = (styles: Array<IRCellStyle | undefined>): IRCellStyle => {
   return result;
 };
 
-/** 在整体、角色、单元格合并后才应用权威字段默认 */
+/**
+ * 将单个单元格输入与继承上下文及默认规则合并为规范化单元格
+ * @description 样式与布局按单元格自身配置、角色配置、集合整体配置、基础默认值的优先级逐层回退。
+ * 当单元格内容为嵌套的标准集合组件时，默认填充改为 `'none'`、默认内边距改为 `0`；
+ * 当单元格设置了固定数值宽度或高度且未显式指定溢出策略时，默认溢出策略切换为 `'clip'`。
+ * 字符串内容会展开为无边框、无填充的文本节点
+ * @param source 单元格的纯文本缩写或结构化输入
+ * @param context 集合整体配置、角色覆盖配置与源码路径等解析上下文
+ * @returns 已补齐默认值、可直接用于测量与排布的规范化单元格
+ */
 export const resolveCell = (source: string | CellResolveSource, context: CellResolveContext): CanonicalCell => {
   const { overallStyle, overallLayout, roleStyle, roleLayout, isKey = false } = context;
   const cell = typeof source === 'string' ? { content: source } : source;

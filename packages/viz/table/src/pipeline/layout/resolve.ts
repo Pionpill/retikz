@@ -32,7 +32,13 @@ const assertTableTrackOverrides = (overrides: ReadonlyArray<IRTableTrackOverride
   }
 };
 
-/** 按 canonical index 应用稀疏覆盖并解析同序轨道尺寸 */
+/**
+ * 按规范下标应用稀疏轨道尺寸覆盖并校验每条轨道约束
+ * @param defaults 与规范轨道同序的默认尺寸列表
+ * @param overrides 稀疏轨道覆盖列表，默认为空数组
+ * @returns 已冻结的规范轨道尺寸列表
+ * @throws {RetikzTableError} 当覆盖下标非法、重复、越界或轨道尺寸不合法时抛出
+ */
 export const resolveTableTrackSizes = (
   defaults: ReadonlyArray<IRTableTrackSize>,
   overrides: ReadonlyArray<IRTableTrackOverride> = [],
@@ -41,7 +47,12 @@ export const resolveTableTrackSizes = (
   return applyTableTrackOverrides(defaults.map(resolveTableTrackSize), overrides);
 };
 
-/** 解析 Table layout 并物化稳定默认值 */
+/**
+ * 解析表格布局配置并补全轨道尺寸与行列间距默认值
+ * @param spec 可选的表格布局 IR 配置
+ * @returns 已冻结的规范表格布局配置
+ * @throws {RetikzTableError} 当轨道尺寸、覆盖声明或行列间距非法时抛出
+ */
 export const resolveTableLayout = (spec?: IRTableLayout): CanonicalTableLayout => {
   const parsed = spec ?? {};
   assertTableTrackOverrides(parsed.columns ?? []);

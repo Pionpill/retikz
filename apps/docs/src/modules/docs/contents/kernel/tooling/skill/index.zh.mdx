@@ -1,0 +1,27 @@
+---
+title: skill · 技能
+description: 浏览 @retikz/core 随包分发的 retikz-core Skill、组件清单 manifest.json、JSON 示例与 Node.js 生成脚本。
+---
+
+`@retikz/core` 随包分发 `skills/retikz-core/`，面向编写 Core JSON IR 的 AI Agent 提供绘图规则、可查询组件清单与最小可运行示例。配合 [`@retikz/cli`](/kernel/packages/cli) 使用时，需按所用 Agent 宿主的方式显式引入包内 `skills/retikz-core/` 目录。
+
+在 `examples/` 中选择可直接校验和渲染的 JSON 场景，或在 `scripts/` 中查看生成 JSON IR 的 Node.js 脚本。点击任意卡片在弹窗中阅读渲染后的全文或复制源文件：
+
+<PackageSkill skill="retikz-core" />
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    {
+      title: 'Agent Skill',
+      description: '了解 @retikz/cli 入口 Skill 与领域包 Skill 的分层协作机制',
+      url: '/kernel/packages/cli/skills',
+    },
+    {
+      title: 'cli · 命令行',
+      description: '了解 @retikz/cli 工具包的安装、命令工作流、机器回执与 Node 编程接口',
+      url: '/kernel/packages/cli',
+    },
+  ]}
+/>

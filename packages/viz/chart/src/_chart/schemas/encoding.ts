@@ -5,8 +5,10 @@ import type { ZodType } from 'zod';
 import { strictObject, union } from 'zod';
 
 /**
- * 创建接受已有尺度引用或尺度操作声明的校验器
- * @template TOperation 允许声明的 Plot 尺度操作类型
+ * 创建接受已有比例尺引用或比例尺操作声明的校验 schema
+ * @template TOperation 允许声明的 Plot 比例尺操作类型
+ * @param operationSchema 校验内联比例尺操作的 schema
+ * @returns 联合 `{ reference }` 与 `{ operation }` 的严格对象 schema
  */
 export const createChartScaleBindingSchema = <TOperation extends IRPlotScaleOperation>(
   operationSchema: ZodType<TOperation>,
@@ -21,8 +23,10 @@ export const createChartScaleBindingSchema = <TOperation extends IRPlotScaleOper
   ]).describe('Named Plot scale operation or reference');
 
 /**
- * 创建直接绑定已有字段的校验器；未提供尺度校验器时不接受 scale 字段
- * @template TScale 可选尺度绑定的类型，未提供时为 never
+ * 创建直接绑定已有字段的映射 schema，传入 `scaleSchema` 时允许声明可选的 `scale` 绑定
+ * @template TScale 可选比例尺绑定的类型，默认为 `never`
+ * @param scaleSchema 可选的比例尺绑定校验 schema
+ * @returns 直接字段映射的严格对象 schema
  */
 export const createChartDirectMappingSchema = <TScale = never>(scaleSchema?: ZodType<TScale>) =>
   strictObject({
@@ -31,8 +35,10 @@ export const createChartDirectMappingSchema = <TScale = never>(scaleSchema?: Zod
   }).describe('Direct Chart field mapping');
 
 /**
- * 创建绑定单值聚合结果的校验器；未提供尺度校验器时不接受 scale 字段
- * @template TScale 可选尺度绑定的类型，未提供时为 never
+ * 创建绑定单值聚合结果的映射 schema，传入 `scaleSchema` 时允许声明可选的 `scale` 绑定
+ * @template TScale 可选比例尺绑定的类型，默认为 `never`
+ * @param scaleSchema 可选的比例尺绑定校验 schema
+ * @returns 聚合字段映射的严格对象 schema
  */
 export const createChartAggregateMappingSchema = <TScale = never>(scaleSchema?: ZodType<TScale>) =>
   strictObject({

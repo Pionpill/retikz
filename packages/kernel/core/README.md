@@ -4,6 +4,10 @@ Framework-agnostic core of [retikz](https://pionpill.github.io/retikz/) — a Ti
 
 零框架核心：retikz 的中间表示（IR）、原子解析、布局与图元生成阶段、几何工具与 core 编译期 provider 注册面。**零 React、零 DOM**，运行时依赖为 `@retikz/foundation`、`@retikz/math` 与 `zod`，IR 100% 可 JSON 序列化。
 
+## Drawing with the CLI
+
+Start with the [Core Skill](skills/retikz-core/SKILL.md) for a complete JSON scene, common fields and export commands. From your project, open `node_modules/@retikz/core/skills/retikz-core/SKILL.md` and adapt the example before querying individual fields. The installed CLI (`./node_modules/.bin/retikz`, PowerShell: `.\node_modules\.bin\retikz.cmd`) works without pnpm or Corepack.
+
 ## Install
 
 ```bash

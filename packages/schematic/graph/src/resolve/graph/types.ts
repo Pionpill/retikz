@@ -1,4 +1,4 @@
 import type { GraphDefinitionRegistries } from '../../providers';
 
-/** Graph context projector 的完整 definition 上下文 */
+/** 解析 Graph 作用域上下文投影所需的完整注册表集合 */
 export type GraphResolveContext = GraphDefinitionRegistries;

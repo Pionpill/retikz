@@ -4,12 +4,12 @@ import type { FC } from 'react';
 import { DiagramDisplayName } from '../display-name';
 import type { FlowMarkerComponent } from './authoring';
 
-/** Flow Entity 的 React 编写参数 */
+/** `<FlowEntity>` 声明组件属性 */
 export type FlowEntityProps = InputFlowEntity;
 
 const FlowEntityComponent: FC<FlowEntityProps> = () => null;
 
-/** 声明 FlowDiagram 中的 Entity */
+/** 在 `<FlowDiagram>`、`<FlowGroup>` 或 `<FlowLayout>` 内声明单个 Flow 实体节点 */
 export const FlowEntity = FlowEntityComponent as FlowMarkerComponent<FlowEntityProps>;
 
 FlowEntity.displayName = DiagramDisplayName.FlowEntity;

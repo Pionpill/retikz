@@ -22,10 +22,10 @@ import type {
 } from './inspection';
 import type { PlotAxisRuleSchema, PlotAxisRuleSelectorSchema, PlotAxisRulesSchema } from './token-rule';
 
-/** Plot 数据颜色使用的非空有序 CSS color palette */
+/** 校验 Plot 数据着色使用的非空有序 CSS 颜色调色板 */
 export const PlotColorPaletteSchema = array(CssColorSchema).min(1).describe('Non-empty ordered Plot color palette');
 
-/** Plot shape 分类通道使用的非空有序 shape palette */
+/** 校验 Plot 形状分类通道使用的非空有序形状调色板 */
 export const PlotShapePaletteSchema = array(ShapeValueSchema).min(1).describe('Non-empty ordered Plot shape palette');
 
 const PlotAxisTicksDefaultsSchema = strictObject({
@@ -61,7 +61,7 @@ const PlotAxisGridDefaultsSchema = strictObject({
     .describe('Whether enabled major grid lines include effective scale-domain endpoints'),
 }).describe('Plot Source defaults for major axis grid visibility, line style, and domain endpoint inclusion');
 
-/** Plot Source 的 Axis 视觉默认片段 */
+/** 校验 Plot 坐标轴稀疏视觉默认片段 */
 export const PlotAxisDefaultsSchema = strictObject({
   line: union([literal(false), AxisLineStyleSchema])
     .optional()
@@ -78,7 +78,7 @@ export const PlotAxisDefaultsSchema = strictObject({
     .describe('Default visibility and visual style for existing axis grids'),
 }).describe('Sparse Plot Source defaults for existing Axis visuals');
 
-/** Plot Source 的 palette 视觉默认片段，不包含未被 Plot 消费的 sector palette */
+/** 校验 Plot 颜色与形状调色板稀疏默认片段 */
 export const PlotPaletteDefaultsSchema = strictObject({
   categorical: PlotColorPaletteSchema.optional().describe('Default categorical color palette'),
   series: PlotColorPaletteSchema.optional().describe('Default mark-series color palette'),
@@ -87,14 +87,14 @@ export const PlotPaletteDefaultsSchema = strictObject({
   shape: PlotShapePaletteSchema.optional().describe('Default categorical shape palette'),
 }).describe('Sparse Plot Source palette defaults');
 
-/** Plot Source 的绘图区边框线样式 */
+/** 校验 Plot 绘图区边框线样式 */
 export const PlotAreaBorderSchema = GuideLineStyleSchema.pick({
   stroke: true,
   strokeWidth: true,
   drawOpacity: true,
 }).describe('Plot area border line style');
 
-/** Plot Source 的绘图区视觉默认片段 */
+/** 校验 Plot 绘图区视觉默认片段 */
 export const PlotAreaDefaultsSchema = strictObject({
   fill: PaintValueSchema.optional().describe('Plot area background fill'),
   border: union([literal(false), PlotAreaBorderSchema])
@@ -102,13 +102,13 @@ export const PlotAreaDefaultsSchema = strictObject({
     .describe('Plot area outline; false disables an inherited border'),
 }).describe('Sparse Plot Source defaults for the plot area');
 
-/** Plot Source 的全局 guide typography 视觉默认片段 */
+/** 校验 Plot 引导元素全局排版视觉默认片段 */
 export const PlotTypographyDefaultsSchema = strictObject({
   ...GuideTextStyleSchema.shape,
   textColor: CssColorSchema.optional().describe('Global guide foreground master color'),
 }).describe('Sparse Plot Source defaults for guide typography');
 
-/** Plot Source 的稀疏视觉默认片段，复用正式 Plot 字段路径 */
+/** 校验 Plot 稀疏视觉默认配置，复用正式 Plot 字段路径 */
 export const PlotDefaultsSchema = strictObject({
   plotArea: PlotAreaDefaultsSchema.optional().describe('Plot area visual defaults'),
   typography: PlotTypographyDefaultsSchema.optional().describe('Global guide typography defaults'),
@@ -117,44 +117,44 @@ export const PlotDefaultsSchema = strictObject({
   palette: PlotPaletteDefaultsSchema.optional().describe('Color and shape palette defaults'),
 }).describe('Sparse Plot Source defaults for existing Plot visuals');
 
-/** Plot Source 的绘图区视觉默认片段 */
+/** Plot 绘图区视觉默认配置 */
 export type IRPlotAreaDefaults = ZodInfer<typeof PlotAreaDefaultsSchema>;
 
-/** Plot Source 的 Axis 视觉默认片段 */
+/** Plot 坐标轴视觉默认配置 */
 export type IRPlotAxisDefaults = ZodInfer<typeof PlotAxisDefaultsSchema>;
 
-/** Plot Source 的 palette 视觉默认片段 */
+/** Plot 调色板视觉默认配置 */
 export type IRPlotPaletteDefaults = ZodInfer<typeof PlotPaletteDefaultsSchema>;
 
-/** Plot Source 的全局 guide typography 视觉默认片段 */
+/** Plot 引导元素全局排版视觉默认配置 */
 export type IRPlotTypographyDefaults = ZodInfer<typeof PlotTypographyDefaultsSchema>;
 
-/** Plot 数据颜色使用的有序 CSS color palette */
+/** Plot 数据着色使用的有序 CSS 颜色调色板 */
 export type IRPlotColorPalette = ZodInfer<typeof PlotColorPaletteSchema>;
 
-/** Plot shape 分类通道使用的有序 shape palette */
+/** Plot 形状分类通道使用的有序形状调色板 */
 export type IRPlotShapePalette = ZodInfer<typeof PlotShapePaletteSchema>;
 
-/** Plot Source 的稀疏视觉默认片段 */
+/** Plot 稀疏视觉默认配置 */
 export type IRPlotDefaults = ZodInfer<typeof PlotDefaultsSchema>;
 
-/** Plot Source Axis rule 的 dimension selector */
+/** Plot 坐标轴规则的维度选择器 */
 export type IRPlotAxisRuleSelector = ZodInfer<typeof PlotAxisRuleSelectorSchema>;
 
-/** Plot Source 中按 Axis dimension 应用的有序视觉规则 */
+/** 按坐标轴维度应用的有序 Plot 视觉规则 */
 export type IRPlotAxisRule = ZodInfer<typeof PlotAxisRuleSchema>;
 
-/** Plot Source Axis rule 列表 */
+/** 有序 Plot 坐标轴规则列表 */
 export type IRPlotAxisRules = ZodInfer<typeof PlotAxisRulesSchema>;
 
-/** 一个保留在 resolver inspection 中的 Plot defaults 来源 */
+/** 解析检查结果中保留的单个 Plot 默认值来源记录 */
 export type IRPlotDefaultsSourceRecord = ZodInfer<typeof PlotDefaultsSourceRecordSchema>;
 
-/** 一个保留在 resolver inspection 中的 Plot Axis rule 来源 */
+/** 解析检查结果中保留的单个 Plot 坐标轴规则来源记录 */
 export type IRPlotAxisRuleSourceRecord = ZodInfer<typeof PlotAxisRuleSourceRecordSchema>;
 
-/** Plot cascade 解析后的完整 palette */
+/** 经主题级联解析后的完整 Plot 调色板 */
 export type IRPlotPaletteResolution = ZodInfer<typeof PlotPaletteResolutionSchema>;
 
-/** Plot-owned defaults resolution 与 inspection 结果 */
+/** Plot 主题默认值的解析与检查结果 */
 export type IRPlotThemeResolution = ZodInfer<typeof PlotThemeResolutionSchema>;

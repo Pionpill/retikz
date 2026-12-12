@@ -4,7 +4,7 @@ import type { IRPlotPaletteDefaults } from '../../../schemas';
 import { BuiltinPlotColorScheme } from '../../../schemas';
 import { PLOT_SHAPE_PALETTE } from '../shape-palette';
 
-/** 读取 Neutral Plot palette defaults */
+/** 根据分类调色板构造中性 Plot 调色板默认配置 */
 export const getNeutralPaletteDefaults = (
   categorical: NonEmptyReadonlyArray<CssColorValue>,
 ): IRPlotPaletteDefaults => ({

@@ -22,9 +22,9 @@ export const groupRowsByFields = (
 
   const groups: Array<TransformRowGroup> = [];
 
-  /** 按当前字段拆分父组，并按插入顺序展开下一层 */
+  // 按当前字段拆分父组，并按首次出现顺序递归展开下一层
   const appendGroups = (members: Array<DataRecord>, fieldIndex: number): void => {
-    /** 生成分组 key；缺失值按 null 参与序列化，保证同组缺失值稳定合并 */
+    // 生成分组键，缺失值统一按 null 序列化以稳定归并
     const groupKeyOf = (row: DataRecord, groupFields: ReadonlyArray<string>): string =>
       JSON.stringify(groupFields.map(field => resolveFieldPath(row, field) ?? null));
 
@@ -65,7 +65,7 @@ export const linearSamplesOf = (extent: readonly [number, number], sampleCount: 
   );
 };
 
-/** ⚡采样点共用同一组成员，只收集一次内置来源；各点保留独立索引数组 */
+/** 为同一分组的采样点复用一次内置来源索引收集，并为每个点保留独立索引数组 */
 export const prepareSampleProvenance = (
   members: Array<DataRecord>,
   context: TransformContext,

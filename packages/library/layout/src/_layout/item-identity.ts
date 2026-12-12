@@ -1,21 +1,24 @@
 /**
- * 带有容器局部有效 key 的 Layout item
- * @template TItem 原始布局项类型，结果将其可选 key 收窄为必填
+ * 具备容器局部唯一有效键的布局项类型
+ * @template TItem 包含可选 `key` 字段的原始布局项类型
  */
 export type KeyedLayoutItem<
   TItem extends Readonly<{
-    /** 保留作者显式值或补齐后保证唯一的布局项键 */
+    /** 作者显式指定的容器局部布局项键 */
     key?: string;
   }>,
 > = Omit<TItem, 'key'> &
   Readonly<{
-    /** 保留作者显式值或补齐后保证唯一的布局项键 */
+    /** 保留作者显式键或自动补全后保证容器内唯一的布局项键 */
     key: string;
   }>;
 
 /**
- * 为缺失 authored key 的 Layout items 创建确定且唯一的容器局部有效 key
- * @template TItem 需要补齐稳定 key 的原始布局项类型
+ * 为缺失作者键的布局项补全确定且在容器内唯一的有效键
+ * @description 已指定 `key` 的项保持原样；未指定时默认使用 `item:<索引>`，若与现有键冲突则依次追加递增数字后缀直到唯一
+ * @template TItem 包含可选 `key` 字段的原始布局项类型
+ * @param items 待补全有效键的原始布局项列表
+ * @returns 与输入顺序一致、每项均带有唯一 `key` 的布局项数组
  */
 export const createEffectiveLayoutItems = <TItem extends Readonly<{ key?: string }>>(
   items: ReadonlyArray<TItem>,

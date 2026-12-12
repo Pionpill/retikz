@@ -109,7 +109,13 @@ const flexOf = (
   };
 };
 
-/** 生成固定 title → subtitle → plot → note → source presentation 与 Surface */
+/**
+ * 按固定顺序（标题、副标题、绘图区、注释、来源）组装图表展示布局与外层 Surface
+ * @param source 待解析的 Chart Source IR
+ * @param plot 已生成的完整 Plot IR
+ * @param defaults 合成后的 Chart 外壳默认配置
+ * @returns 包含 Surface、最终 border-box 尺寸与实际出现槽位顺序的展示层解析结果
+ */
 export const resolveChartPresentation = (
   source: IRChartSource,
   plot: IRPlot,

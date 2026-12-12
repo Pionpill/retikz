@@ -14,6 +14,7 @@ import { boolean, literal, number, string } from 'zod';
 import {
   createOverlayLayout,
   LayoutAlignment,
+  LayoutAlignmentWithBaseline,
   LayoutItemKind,
   LayoutOverflow,
   LayoutSizeParticipation,
@@ -284,7 +285,7 @@ describe('OverlayLayout 编译契约', () => {
 
   it('将基线和定位的最小贡献与其自然轮廓分开', () => {
     const baseline = createOverlayLayout({
-      alignItems: LayoutAlignment.FirstBaseline,
+      alignItems: LayoutAlignmentWithBaseline.FirstBaseline,
       children: [
         {
           kind: LayoutItemKind.Overlay,
@@ -380,7 +381,7 @@ describe('OverlayLayout 编译契约', () => {
       createOverlayLayout({
         size: { x: { kind: 'fixed', value: 60 }, y: { kind: 'content' } },
         justifyItems: LayoutAlignment.Start,
-        alignItems: LayoutAlignment.FirstBaseline,
+        alignItems: LayoutAlignmentWithBaseline.FirstBaseline,
         children: [
           {
             kind: LayoutItemKind.Overlay,

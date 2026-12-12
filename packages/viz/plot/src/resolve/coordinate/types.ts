@@ -82,9 +82,9 @@ export type CoordinateResolveContext = {
   guideRoleRangeOverrides?: Partial<Record<DimensionRole, readonly [number, number]>>;
   /** provenance 上下文 */
   provenance?: ProvenanceContext;
-  /** 已合并的 coordinate definitions */
   /** 当前请求的图元定义，供实例来源解析 */
   markRegistry: Readonly<Record<IRPlotMark['type'], AnyMarkDefinition>>;
+  /** 已合并的坐标系定义注册表 */
   coordinateRegistry: ReadonlyMap<string, AnyCoordinateDefinition>;
   /** 已合并的 scale definitions */
   scaleRegistry: ReadonlyMap<string, ScaleDefinition>;
